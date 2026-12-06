@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b334"><meta name="drafter-build" content="b334"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b336"><meta name="drafter-build" content="b336"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-E2b4HNEkMIGZO20k4mIOwYLfvjrK/V3NTqaC7HJzMF0=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-es4EfUVwQAim0b5/SdkBk7FJSnk9vG4RxB+PkFD5DI4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-E2b4HNEkMIGZO20k4mIOwYLfvjrK/V3NTqaC7HJzMF0=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-bYAgapH6eZvRYGvDqUyMU/Vn5E+UwMm/j2E/sq00brs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -357,7 +357,7 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .palette-tab.tab-edge-right{border-right:0;border-radius:calc(6*var(--u)) 0 0 calc(6*var(--u))}
 .palette-tab.tab-edge-top{border-top:0;border-radius:0 0 calc(6*var(--u)) calc(6*var(--u))}
 .palette-tab.tab-edge-bottom{border-bottom:0;border-radius:calc(6*var(--u)) calc(6*var(--u)) 0 0}
-.palette-tab.tab-corner{display:flex!important;padding:calc(7*var(--u));white-space:normal;align-items:flex-start;justify-content:flex-start;overflow:hidden}
+.palette-tab.tab-corner{z-index:6;display:flex!important;padding:calc(7*var(--u));white-space:normal;align-items:flex-start;justify-content:flex-start;overflow:hidden}
 .palette-tab.tab-corner .tab-icon{margin:0;font-size:calc(24*var(--u));line-height:1}
 .palette-tab.tab-corner-tl{border-top:0;border-left:0}.palette-tab.tab-corner-tr{border-top:0;border-right:0;align-items:flex-start;justify-content:flex-end}
 .palette-tab.tab-corner-bl{border-bottom:0;border-left:0;align-items:flex-end}.palette-tab.tab-corner-br{border-bottom:0;border-right:0;align-items:flex-end;justify-content:flex-end}
@@ -716,13 +716,13 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
 <div id="cloudPanel" aria-hidden="true"><section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="cloud-head"><h2 id="cloudTitle">User Management</h2><button id="cloudClose" type="button">Close</button></div><div id="cloudAuth"></div><div id="cloudStatus" class="cloud-status" aria-live="polite">Local projects are available offline.</div><div class="cloud-row"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div><p class="cloud-muted">Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this iPad and queued for upload.</p></section></div><div id="drawingsPanel" aria-hidden="true"><section class="finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><header class="finder-head"><div><h2 id="drawingsTitle">Drawings</h2><div class="cloud-muted">Browse and organise your drawing library</div></div><button id="drawingsClose" type="button">Close</button></header><div class="finder-toolbar"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button">Refresh</button><input id="drawingSearch" type="search" placeholder="Filter drawings…" aria-label="Filter drawings"></div><div class="finder-body"><main class="finder-list"><div class="finder-list-head"><span>Name</span><span>Date Modified</span><span>Status</span><span></span></div><div id="drawingRows" role="tree" aria-label="Drawings"></div></main></div><div id="drawingStatus" class="cloud-status" aria-live="polite">Drawings are available offline.</div><p class="finder-foot">Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder.</p></section></div>
 <script>
 (() => {
-  // ../../../tmp/basil-esm-4BOPnk/core/math.js
+  // ../../../tmp/basil-esm-DGRSkR/core/math.js
   var NEAR_ZERO = 1e-9;
   var COINCIDENT = 1e-6;
   var deepClone = (value) => JSON.parse(JSON.stringify(value));
   var clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
-  // ../../../tmp/basil-esm-4BOPnk/core/bus.js
+  // ../../../tmp/basil-esm-DGRSkR/core/bus.js
   var Bus = /* @__PURE__ */ (() => {
     const create = /* @__PURE__ */ Object.create(null);
     return {
@@ -753,10 +753,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/core/ui-services.js
+  // ../../../tmp/basil-esm-DGRSkR/core/ui-services.js
   var UiServices = {};
 
-  // ../../../tmp/basil-esm-4BOPnk/core/ui-state.js
+  // ../../../tmp/basil-esm-DGRSkR/core/ui-state.js
   var DocView = {
     view: { x: -500, y: 2500, z: 0.25 },
     mview: null,
@@ -813,7 +813,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setDialogOpen: (open) => void (UiState.dlgOpen = open)
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/core/key-router.js
+  // ../../../tmp/basil-esm-DGRSkR/core/key-router.js
   var KeyRouter = (() => {
     const stack = [];
     addEventListener(
@@ -850,7 +850,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/core/dom.js
+  // ../../../tmp/basil-esm-DGRSkR/core/dom.js
   var queryOne = (selector) => document.querySelector(selector);
   var byControl = (count) => document.querySelector('[data-control="' + count + '"]');
   var COLOR_RE = /^(#[0-9a-f]{3,8}|[a-z]{3,24}|(?:rgb|hsl)a?\([0-9.,%\s\/-]+\))$/i;
@@ -884,7 +884,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/core/status.js
+  // ../../../tmp/basil-esm-DGRSkR/core/status.js
   var msg = (text) => Bus.emit("status", text);
   var Diagnostics = /* @__PURE__ */ (() => {
     const log = [];
@@ -907,7 +907,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   var renderDrawings = () => Bus.emit("drawings:render");
   var setDrawingStatus = (text, bad = false) => Bus.emit("drawings:status", { t: text, bad });
 
-  // ../../../tmp/basil-esm-4BOPnk/core/paint.js
+  // ../../../tmp/basil-esm-DGRSkR/core/paint.js
   var Paint = {
     capN: 0,
     annN: 0,
@@ -929,7 +929,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/core/store.js
+  // ../../../tmp/basil-esm-DGRSkR/core/store.js
   (() => {
     try {
       const old = [];
@@ -997,7 +997,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/core/prefs-sync.js
+  // ../../../tmp/basil-esm-DGRSkR/core/prefs-sync.js
   var PrefSync = {
     items: /* @__PURE__ */ new Map(),
     add(preferenceId, get, set) {
@@ -1016,12 +1016,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/core/canvas-element.js
+  // ../../../tmp/basil-esm-DGRSkR/core/canvas-element.js
   var canvasElement = queryOne("#cv");
   var canvasContext = canvasElement.getContext("2d");
   var loupeCanvas = document.createElement("canvas");
 
-  // ../../../tmp/basil-esm-4BOPnk/model/state.js
+  // ../../../tmp/basil-esm-DGRSkR/model/state.js
   var UNIT_MM = { mm: 1, cm: 10, m: 1e3, in: 25.4, ft: 304.8 };
   var add = (pointA, pointB) => [pointA[0] + pointB[0], pointA[1] + pointB[1]];
   var sub = (pointA, pointB) => [pointA[0] - pointB[0], pointA[1] - pointB[1]];
@@ -1124,7 +1124,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return (percent >= 100 ? Math.round(percent) : percent >= 10 ? +percent.toFixed(1) : +percent.toPrecision(2)) + "%";
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/canvas.js
+  // ../../../tmp/basil-esm-DGRSkR/view/canvas.js
   Bus.subscribe("status", (text) => {
     queryOne("#msg").textContent = text;
   });
@@ -1167,7 +1167,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     set();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/modal.js
+  // ../../../tmp/basil-esm-DGRSkR/view/modal.js
   var Modal = /* @__PURE__ */ (() => {
     const FOCUS = 'a[href],button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
     return {
@@ -1222,7 +1222,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/dialog-resize.js
+  // ../../../tmp/basil-esm-DGRSkR/view/dialog-resize.js
   var DialogResize = (() => {
     const KEY = "basilDialogSizes", MIN = [260, 140];
     let sizes = Store.json(KEY, {}) || {};
@@ -1290,7 +1290,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { attach, reset: () => (sizes = {}, Store.set(KEY, sizes)) };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/options.js
+  // ../../../tmp/basil-esm-DGRSkR/model/options.js
   var Opts = (() => {
     const MAP = {
       snapGrid: "snapGrid",
@@ -1355,7 +1355,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return api;
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/units.js
+  // ../../../tmp/basil-esm-DGRSkR/model/units.js
   var unit = () => Opts.unit;
   var unitScale = () => UNIT_MM[unit()];
   var thMM = () => Paint.annN ? (+Opts.textHeightPaper > 0 ? +Opts.textHeightPaper : 3) * Paint.annN : (+Opts.textHeight || 150 / unitScale()) * unitScale();
@@ -1367,7 +1367,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var optionInUnits = (optionId) => (+Opts.byId(optionId) || 0) * unitScale();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/classes.js
+  // ../../../tmp/basil-esm-DGRSkR/model/classes.js
   var classByName = (name) => {
     if (!name) return null;
     const all = State.doc.classes || [];
@@ -1456,7 +1456,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     within: (path, name) => name == path || name.startsWith(path + "-")
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/history.js
+  // ../../../tmp/basil-esm-DGRSkR/model/history.js
   var HistSt = { byId: null, bytes: 0 };
   var plain = (value) => {
     const proto = Object.getPrototypeOf(value);
@@ -1615,7 +1615,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/name-refs.js
+  // ../../../tmp/basil-esm-DGRSkR/model/name-refs.js
   var NameRefs = {
     // opts.objects === false skips objects and annotations (the file stores those as layerId / classId); opts.blocks === false skips block definitions.
     // A visit may call replace(null): the entry is then removed from its list (an unresolvable id).
@@ -1676,7 +1676,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/file-encode.js
+  // ../../../tmp/basil-esm-DGRSkR/model/file-encode.js
   var FileEnc = /* @__PURE__ */ (() => {
     const isObj = (value) => value && typeof value == "object" && !Array.isArray(value);
     const SESSION = ["currentLayer", "currentClass", "objectDefaults", "fillDefaults", "annotationViewport", "annotationSheet", "annotationReturnLayer", "annotatingPaper"];
@@ -1998,7 +1998,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { SESSION, HEADER, stringify, eachModelObject, stampDoc, prepare, recordJSON, recordJSONSliced, omitNeutral, imageBytes, eachObject, round, roundDeep, flattenPoints, unflattenPoints, ensureIds, useIds, useNames, sharedIds, orphanFills, canonical, hashText, checksum, contentHash, splitSession, joinSession, validate };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/file-format.js
+  // ../../../tmp/basil-esm-DGRSkR/model/file-format.js
   var FileFmt = /* @__PURE__ */ (() => {
     const FORMAT = "basil-drawing", VERSION = 9;
     const COMMON = { id: "id", l: "layer", k: "class", c: "colour", w: "weight", ls: "lineStyle", lsrc: "lineStyleFrom", fsrc: "fillFrom", cs: "startCap", ce: "endCap", cz: "capSize", f: "fill", fm: "fillMode", f2: "fill2", ha: "hatchAngle", ga: "gradientAngle", hs: "hatchSpacing", hp: "hatchPattern", fo: "fillOpacity", bg: "blockInstance", gr: "group", bn: "blockName", ia: "anchor" }, TYPE = {
@@ -2358,7 +2358,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { FORMAT, VERSION, KV: FORMAT_VERSION, versionKeys, keysV3, keysV4, keysV5, keysV6, keysV7, toFile, fromFile, upgradeCompact, lookKeys: () => COMMON, upgradeBlocks, upgradeObjects, upgradeDef, parseData, toData };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/doc-migrations.js
+  // ../../../tmp/basil-esm-DGRSkR/model/doc-migrations.js
   function capMigrate(drawing) {
     const textHeight = (+Opts.textHeight || 150 / unitScale()) * unitScale(), fix = (object, count) => {
       if (object && object.capSize > 0) object.capSize = +Math.max(0.05, object.capSize * (count ? 1 / count : 3 / textHeight)).toFixed(3);
@@ -2469,7 +2469,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return FileFmt.keysV7(FileFmt.keysV6(FileFmt.keysV5(FileFmt.keysV4(FileFmt.keysV3(drawing)))));
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/grid.js
+  // ../../../tmp/basil-esm-DGRSkR/model/grid.js
   var Grid = /* @__PURE__ */ (() => {
     const radians = (x) => x * Math.PI / 180, z = (value) => Math.abs(value) < 1e-12 ? 0 : value, unitVector = (degrees) => [z(Math.cos(radians(degrees))), z(Math.sin(radians(degrees)))], isNumber = (value) => typeof value == "number" && isFinite(value);
     const PRESETS = {
@@ -2554,13 +2554,13 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   })();
   var gridMM = () => Grid.get().firstSpacing;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/obj-geom-registry.js
+  // ../../../tmp/basil-esm-DGRSkR/model/obj-geom-registry.js
   var ObjGeom = {};
   var CalloutGeom = { has: () => false, box: () => null };
   var EXTRA_DIM_TYPES = /* @__PURE__ */ new Set(["cdim", "adim", "rdim"]);
   var isExtraDim = (type) => EXTRA_DIM_TYPES.has(type);
 
-  // ../../../tmp/basil-esm-4BOPnk/model/geometry.js
+  // ../../../tmp/basil-esm-DGRSkR/model/geometry.js
   var D2R = Math.PI / 180;
   var ptsPrint = (points) => {
     let sumX = 0, sumY = 0, mixed = 0;
@@ -2793,7 +2793,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return vector;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/cloud-shape.js
+  // ../../../tmp/basil-esm-DGRSkR/model/cloud-shape.js
   var CloudShape = /* @__PURE__ */ (() => {
     const MODES = ["convex", "concave"], STEPS = 6, MIN_BILLOW = 0.5;
     const area = (ring) => ring.reduce((total, point, i) => total + (point[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * point[1]), 0) / 2;
@@ -2847,7 +2847,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/region.js
+  // ../../../tmp/basil-esm-DGRSkR/model/region.js
   var Region = /* @__PURE__ */ (() => {
     const TOL = 0.01;
     const cross = (pointA, pointB) => pointA[0] * pointB[1] - pointA[1] * pointB[0];
@@ -3170,7 +3170,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { find, objSegs, TOL };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/viewport-vis.js
+  // ../../../tmp/basil-esm-DGRSkR/model/viewport-vis.js
   var VpVis = /* @__PURE__ */ (() => {
     const keys = { layer: ["hiddenLayers", "greyLayers"], class: ["hiddenClasses", "greyClasses"] }, has = (list, count) => (list || []).includes(count), get = (value, kind, count) => has(value[keys[kind][0]], count) ? 0 : has(value[keys[kind][1]], count) ? 2 : 1;
     return {
@@ -3199,7 +3199,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/sheets.js
+  // ../../../tmp/basil-esm-DGRSkR/model/sheets.js
   var PAPER_SIZES = {
     A4: [297, 210],
     A3: [420, 297],
@@ -3259,7 +3259,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     );
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/vp-bound.js
+  // ../../../tmp/basil-esm-DGRSkR/model/vp-bound.js
   var Viewports = {
     toPage: (viewport, point) => [viewport.x + viewport.width / 2 + (point[0] - viewport.centreX) / viewport.scale, viewport.y + viewport.height / 2 + (point[1] - viewport.centreY) / viewport.scale],
     toModel: (viewport, point) => [viewport.centreX + (point[0] - viewport.x - viewport.width / 2) * viewport.scale, viewport.centreY + (point[1] - viewport.y - viewport.height / 2) * viewport.scale],
@@ -3448,7 +3448,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/boolean.js
+  // ../../../tmp/basil-esm-DGRSkR/model/boolean.js
   var Bool = {
     KINDS: {
       union: ["Union", (flags) => flags.some(Boolean), "Merge the selected closed shapes into one outline."],
@@ -3489,7 +3489,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/compound.js
+  // ../../../tmp/basil-esm-DGRSkR/model/compound.js
   var Compound = (() => {
     const STYLE = ["class", "colour", "weight", "lineStyle", "lineStyleFrom", "fill", "fillMode", "fill2", "fillFrom", "fillOpacity", "gradientAngle", "fillMesh", "hatchAngle", "hatchSpacing", "hatchPattern"], OPS = Object.keys(Bool.KINDS);
     const rings = (parts, op) => {
@@ -3539,7 +3539,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/ann-kinds.js
+  // ../../../tmp/basil-esm-DGRSkR/model/ann-kinds.js
   var AnnKinds = {
     std: {
       id: "std",
@@ -3561,7 +3561,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     forViewport: (viewport) => viewport && viewport.boundaryOf ? AnnKinds.boundary : AnnKinds.std
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/annotations.js
+  // ../../../tmp/basil-esm-DGRSkR/model/annotations.js
   var AnnotationsSt = { annPrev: void 0, annSheet: void 0, attach: true };
   AnnotationsSt.annPrev = null, AnnotationsSt.annSheet = null;
   function annFind(drawing) {
@@ -3806,7 +3806,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   Bus.subscribe("doc:restored", annSync);
 
-  // ../../../tmp/basil-esm-4BOPnk/model/keynotes.js
+  // ../../../tmp/basil-esm-DGRSkR/model/keynotes.js
   var Keynotes = {
     list: () => State.doc.keynotes || [],
     find: (keynoteId) => Keynotes.list().find((item) => String(item.id) === String(keynoteId)),
@@ -3952,7 +3952,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("doc:changed", Keynotes.reset);
   Bus.subscribe("doc:restored", Keynotes.reset);
 
-  // ../../../tmp/basil-esm-4BOPnk/model/text-kinds.js
+  // ../../../tmp/basil-esm-DGRSkR/model/text-kinds.js
   var TextKinds = {
     kinds: {},
     // filled in by the files that own a kind (legend.js, block-report.js)
@@ -3966,7 +3966,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     layout: (object) => TextKinds.kinds[TextKinds.of(object)].layout(object)
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/text-width.js
+  // ../../../tmp/basil-esm-DGRSkR/model/text-width.js
   var FONTS = {
     sans: 'system-ui,"Segoe UI",Helvetica,Arial,sans-serif',
     serif: 'Georgia,"Times New Roman",serif',
@@ -3998,7 +3998,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/legend.js
+  // ../../../tmp/basil-esm-DGRSkR/model/legend.js
   var Legends = {
     make(point, height, width, inView) {
       return { type: "text", position: [...point], frame: [point[0], point[1], point[0] + width, point[1]], text: "NOTE LIST", height, font: "sans", legend: { key: "code", hideIds: 0, scope: inView ? "view" : "all" } };
@@ -4164,7 +4164,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   TextKinds.kinds.legend = { label: "Legend", layout: (object) => Legends.layout(object) };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/keynote-text.js
+  // ../../../tmp/basil-esm-DGRSkR/model/keynote-text.js
   var KeynoteText = {
     // what a callout displays
     text(object, callout) {
@@ -4192,7 +4192,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/parametric.js
+  // ../../../tmp/basil-esm-DGRSkR/model/parametric.js
   function generateParametric(shape) {
     if (shape.kind == "rr") {
       const { centre: centre2, width, height, cornerRadius, rotation: rot2 } = shape, vector2 = [Math.cos(rot2), Math.sin(rot2)], value2 = [-vector2[1], vector2[0]], toWorld = (x, y) => add(centre2, add(mul(vector2, x), mul(value2, y))), cornerRadius0 = Math.max(0, Math.min(cornerRadius, width / 2, height / 2)), count2 = cornerRadius0 > 0 ? 6 : 0;
@@ -4284,7 +4284,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var inFill = (object, point) => object.type == "circle" ? dist(point, object.centre) <= object.radius : object.type == "rect" ? pointInPolygon(point, rectCorners(object)) : object.type == "poly" && object.closed ? pointInFill(point, object.points) : false;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/rich.js
+  // ../../../tmp/basil-esm-DGRSkR/model/rich.js
   var Rich = /* @__PURE__ */ (() => {
     const COL = /^#[0-9a-f]{6}$/i, TAGS = { b: "bold", i: "italic", u: "underline", c: "colour", f: "font", s: "heightScale" };
     const sty = (run, base) => ({
@@ -4404,7 +4404,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { parse, toMarkup, plain: plain2, lines, sty, merge, COL };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/blocks-geometry.js
+  // ../../../tmp/basil-esm-DGRSkR/model/blocks-geometry.js
   var Blocks = {};
   Blocks.u = {
     clone: deepClone,
@@ -4548,7 +4548,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/text.js
+  // ../../../tmp/basil-esm-DGRSkR/model/text.js
   var Txt = {
     style: (object) => object.type == "text" ? object : object.callout || {},
     pad: (style) => style.height * 0.25,
@@ -4673,7 +4673,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/annot.js
+  // ../../../tmp/basil-esm-DGRSkR/model/annot.js
   var CAPS = [
     ["none", "None"],
     ["arrow", "Open arrow"],
@@ -4785,7 +4785,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/mesh-fill.js
+  // ../../../tmp/basil-esm-DGRSkR/model/mesh-fill.js
   var MeshFill = /* @__PURE__ */ (() => {
     const MIN = 1, MAX = 128, HEX = /^#[0-9a-f]{6}$/i, clamp2 = (value) => Math.max(MIN, Math.min(MAX, Math.round(+value) || MIN)), rgb = (hex2) => [1, 3, 5].map((i) => parseInt(HEX.test(hex2) ? hex2.slice(i, i + 2) : "ff", 16)), hex = (parts) => "#" + parts.slice(0, 3).map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0")).join(""), mix = (first, second, t) => first.map((value, i) => value + (second[i] - value) * t), alphaOf = (mesh, i) => mesh.alphas && mesh.alphas[i] !== void 0 ? mesh.alphas[i] : 1, rgbaOf = (mesh, i) => [...rgb(mesh.colours[i]), alphaOf(mesh, i) * 255], uvOf = (mesh, i) => mesh.points ? mesh.points[i] : [i % (mesh.cols + 1) / mesh.cols, Math.floor(i / (mesh.cols + 1)) / mesh.rows];
     const cr = (p0, p1, p2, p3, t) => p1.map((value, k) => 0.5 * (2 * value + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * value + 4 * p2[k] - p3[k]) * t * t + (3 * value - p0[k] - 3 * p2[k] + p3[k]) * t * t * t));
@@ -5005,7 +5005,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return MeshFill2;
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/object-props.js
+  // ../../../tmp/basil-esm-DGRSkR/model/object-props.js
   var ObjProps = {
     // line ends (caps) on a layer / class / object record
     capLook(record, look) {
@@ -5303,7 +5303,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/image.js
+  // ../../../tmp/basil-esm-DGRSkR/model/image.js
   var Img = {
     DATA_URL_PATTERN: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
     okSrc: (source) => typeof source == "string" && source.length < 4e7 && Img.DATA_URL_PATTERN.test(source),
@@ -5351,7 +5351,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/fill.js
+  // ../../../tmp/basil-esm-DGRSkR/model/fill.js
   var FILL_MODES = ["none", "solid", "hatch", "grad", "mesh", "image"];
   var FILL_NAMES = { none: "None", solid: "Solid", hatch: "Hatch", grad: "Gradient", mesh: "Gradient mesh", image: "Image" };
   var Fill = {
@@ -5442,7 +5442,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { ...State.doc.fillDefaults || {}, fill: State.doc.fillDefaults && State.doc.fillDefaults.fill || lay(State.doc.currentLayer).colour };
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/line-styles.js
+  // ../../../tmp/basil-esm-DGRSkR/model/line-styles.js
   var LineStyle = {
     NONE: 5,
     BUILTIN: [
@@ -5487,7 +5487,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/appearance-sets.js
+  // ../../../tmp/basil-esm-DGRSkR/model/appearance-sets.js
   var ApSet = {
     KEYS: ["colour", "weight", "lineStyle", "startCap", "endCap", "capSize", "fill", "fillMode", "fill2", "fillOpacity", "gradientAngle", "hatchAngle", "hatchSpacing", "hatchPattern", "hatchScale", "hatchOriginX", "hatchOriginY", "hatchLines", "fillImage", "fillImageTile", "fillMesh"],
     list: () => State.doc.appearanceSets || (State.doc.appearanceSets = []),
@@ -5635,7 +5635,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/doc-normalize.js
+  // ../../../tmp/basil-esm-DGRSkR/model/doc-normalize.js
   function normDoc(drawing, keepSession) {
     if (!drawing) return drawing;
     FileFmt.upgradeCompact(drawing);
@@ -5687,7 +5687,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return drawing;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/input-state.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/input-state.js
   var Input = {
     shift: false,
     // shift was held at the last pointer press (tools that add to the selection)
@@ -5738,7 +5738,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setLegendHover: (hover) => void (Input.lgHov = hover)
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/options-binding.js
+  // ../../../tmp/basil-esm-DGRSkR/view/options-binding.js
   var OptsView = (() => {
     const elements = {};
     function attach(key, element) {
@@ -5773,7 +5773,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   );
 
-  // ../../../tmp/basil-esm-4BOPnk/model/obj-defaults.js
+  // ../../../tmp/basil-esm-DGRSkR/model/obj-defaults.js
   var ObjDefaults = {
     // the pseudo object (created on first use); it follows the current layer and class so the controls show what a new object would get
     get() {
@@ -5810,7 +5810,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/object-create.js
+  // ../../../tmp/basil-esm-DGRSkR/model/object-create.js
   var newObj = (object) => {
     const result = { ...State.doc.currentClass ? { class: State.doc.currentClass } : {}, ...object, id: State.doc.nextId++, layer: State.doc.currentLayer };
     annAttachTo([result]);
@@ -5845,7 +5845,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/layers.js
+  // ../../../tmp/basil-esm-DGRSkR/model/layers.js
   var Layers = {
     // raise (+1) / lower (-1) the active layer in the stack
     move(direction) {
@@ -6006,7 +6006,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/layer-mode.js
+  // ../../../tmp/basil-esm-DGRSkR/model/layer-mode.js
   var LayerMode = (() => {
     const MODES = ["active", "show", "snap", "modify"], KEY = "basilLayerMode";
     let mode = "snap", gray = true;
@@ -6043,7 +6043,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/similar.js
+  // ../../../tmp/basil-esm-DGRSkR/model/similar.js
   var Similar = {
     KEYS: ["type", "layer", "class", "colour", "weight", "lineStyle", "fill"],
     // one comparable value per criterion
@@ -6079,7 +6079,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/stack-order.js
+  // ../../../tmp/basil-esm-DGRSkR/model/stack-order.js
   var StackOrder = {
     MODES: ["front", "forward", "backward", "back"],
     apply(objs, ids, mode) {
@@ -6106,7 +6106,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/cloud-state.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/cloud-state.js
   var CLOUD_TABLE = "basil_projects";
   var IDB_DOCS = "drafter";
   var IDB_PROJECTS = "drafter-projects";
@@ -6141,7 +6141,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   })();
   var currentRecord = () => BASIL_CLOUD.projects.find((project) => project.id === BASIL_CLOUD.currentId);
 
-  // ../../../tmp/basil-esm-4BOPnk/model/drawing-snapshot.js
+  // ../../../tmp/basil-esm-DGRSkR/model/drawing-snapshot.js
   var authorEmail = () => BASIL_CLOUD.user && BASIL_CLOUD.user.email || "";
   var recordSnapSliced = (stop) => FileEnc.recordJSONSliced(State.doc, authorEmail(), stop);
   var recordSnap = () => (FileEnc.prepare(State.doc, BASIL_CLOUD.user && BASIL_CLOUD.user.email || ""), FileEnc.recordJSON(State.doc));
@@ -6151,7 +6151,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var currentSheetId = () => DocView.curSh || State.doc.annotationViewport && State.doc.annotationSheet || null;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/persistence.js
+  // ../../../tmp/basil-esm-DGRSkR/model/persistence.js
   var UiPrefs = { interfaceScale: 100, toolGridScale: 100, toolGridColumns: 3, theme: "auto", touchControls: "auto", snapAperture: 10, acquireDelay: 450, dynamicInput: 1, autosave: 1, dockSensitivity: 44, syncSettings: 1, darkCanvas: 0, viewportFixedWeights: 0, weightSteps: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2] };
   var SETIDS = ["unit", "gridSpacing", "textHeight", "wallWidth", "cornerRadius", "filletRadius", "chamferDistance", "offsetDistance", "polygonSides", "spiralTurns", "cloudBillow", "cloudStyle", "gapAutoClose", "gapSize", "visibilityTarget", "visibilityInViewport", "similarType", "similarLayer", "similarClass", "similarColour", "similarWeight", "similarLineStyle", "similarFill", "snapStep", "textHeightPaper"];
   var PREF = Store.json("basilUI", {});
@@ -6334,7 +6334,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/doc-merge.js
+  // ../../../tmp/basil-esm-DGRSkR/model/doc-merge.js
   var DocMerge = /* @__PURE__ */ (() => {
     const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentClass"]);
     const LANE = 1e7;
@@ -6518,7 +6518,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { merge, same: same2, lane, laneBase, enterLane };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/drawing-store.js
+  // ../../../tmp/basil-esm-DGRSkR/model/drawing-store.js
   var REC_OLD = { s: "drawing", mv: "modelView", cs: "currentSheet", sel: "selection", t: "savedAt", ver: "version", base: "baseDrawing", nbase: "baseName", fbase: "baseFolder" };
   function recRead(record) {
     if (!record || typeof record != "object") return record;
@@ -6744,7 +6744,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setDrawingStatus("Drawing moved" + (destination ? " to " + destination : " to All Drawings") + ".");
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/model.js
+  // ../../../tmp/basil-esm-DGRSkR/model/model.js
   var Model = (() => {
     let selSig = "";
     const sig = () => [...DocView.sel].join(",");
@@ -6954,7 +6954,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/history-ops.js
+  // ../../../tmp/basil-esm-DGRSkR/model/history-ops.js
   var restore = (entry) => {
     State.doc = normDoc(histDoc(entry, Model.doc && Model.doc.objects), true);
     Model.doc.sheets = Model.doc.sheets || [];
@@ -6987,7 +6987,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     restore(State.redo.pop());
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/dim-geom.js
+  // ../../../tmp/basil-esm-DGRSkR/model/dim-geom.js
   function dimG(object) {
     const normal = nrm(sub(object.end, object.start)), count = [-normal[1], normal[0]], off = dot(sub(object.through, object.start), count);
     return { direction: normal, normal: count, off, offsetStart: add(object.start, mul(count, off)), offsetEnd: add(object.end, mul(count, off)) };
@@ -7048,7 +7048,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/model/text-geom.js
+  // ../../../tmp/basil-esm-DGRSkR/model/text-geom.js
   Object.assign(ObjGeom, {
     text: {
       info: (object) => "Text: " + esc(object.text),
@@ -7087,7 +7087,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   });
   Object.assign(CalloutGeom, { has: (object) => Txt.has(object), box: (object) => Txt.box(object) });
 
-  // ../../../tmp/basil-esm-4BOPnk/model/bezier.js
+  // ../../../tmp/basil-esm-DGRSkR/model/bezier.js
   var lerpPoint = (first, second, fraction) => [first[0] + (second[0] - first[0]) * fraction, first[1] + (second[1] - first[1]) * fraction];
   function bz2pts(nodes, closed) {
     const out = [], count = nodes.length, segments = closed ? count : count - 1;
@@ -7149,7 +7149,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     object.points = bz2pts(object.nodes, object.closed);
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/poly-geom.js
+  // ../../../tmp/basil-esm-DGRSkR/model/poly-geom.js
   ObjGeom.poly.transform = function(object, moved, callback, key) {
     if (CloudShape.valid(object)) CloudShape.moved(object, moved, callback, key);
     else if (Compound.valid(object)) {
@@ -7168,7 +7168,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/spatial-index.js
+  // ../../../tmp/basil-esm-DGRSkR/model/spatial-index.js
   var SpatialIndex = /* @__PURE__ */ (() => {
     let cache = null;
     const CELLS = 3e4;
@@ -7304,7 +7304,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/edit-ops.js
+  // ../../../tmp/basil-esm-DGRSkR/model/edit-ops.js
   var KEEP_LOOK = ["layer", "class", "lineStyleFrom", "fillFrom", "colour", "weight", "lineStyle", "fill", "fillMode", "fill2", "fillOpacity", "gradientAngle", "hatchAngle", "hatchSpacing", "hatchPattern", "hatchScale", "hatchOriginX", "hatchOriginY", "hatchLines", "fillImage", "fillImageTile", "fillMesh"];
   var lookOf = (object) => Object.fromEntries(KEEP_LOOK.filter((key) => object[key] !== void 0).map((key) => [key, deepClone(object[key])]));
   function repl(original, replacements) {
@@ -7569,7 +7569,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     Model.commit();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/snap-basic.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/snap-basic.js
   var snapAperturePx = () => UiState.touchUI ? Math.max(18, UiPrefs.snapAperture * 1.8) : UiPrefs.snapAperture;
   function legacySnap(worldPoint, shift) {
     let snapped = worldPoint, found = null;
@@ -7604,7 +7604,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return snapped;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/paper-snap.js
+  // ../../../tmp/basil-esm-DGRSkR/model/paper-snap.js
   var PaperSnap = /* @__PURE__ */ (() => {
     const MAX = 6e3;
     let key = "", ghosts = [], all = null, allK = null;
@@ -7688,7 +7688,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/snap-geometry.js
+  // ../../../tmp/basil-esm-DGRSkR/model/snap-geometry.js
   var SnapGeometrySt = { equationCache: void 0, equationDoc: void 0 };
   SnapGeometrySt.equationCache = { key: "", values: [] }, SnapGeometrySt.equationDoc = null;
   function segFoot(point, start, end) {
@@ -7928,7 +7928,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return low;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/snap-engine.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/snap-engine.js
   var DEFAULT_SNAP_MODES = {
     enabled: 1,
     drag: 1,
@@ -8369,7 +8369,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     drawing: () => SnapState.drawing
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/snap-drag.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/snap-drag.js
   var dragSnapOn = () => SnapEngineSt.snapModes.enabled && SnapEngineSt.snapModes.drag && Opts.snapObjects;
   var dsBase = (point) => Opts.snapGrid ? gridPt(point) : point;
   var BOXL = "Bounds";
@@ -8538,7 +8538,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { delta: moved, cue: { point: addPoints(point, moved), mark: null, labels: [+(snappedAngle % 360).toFixed(2) + "\xB0"], guides: [{ from: point, to: addPoints(point, moved), colour: "#e8870e" }], nearCount: 0 } };
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/snap-dispatch.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/snap-dispatch.js
   function doSnap(worldPoint, shift) {
     if (Input.drag && Input.drag.dynamicSnap) {
       SnapEngineSt.snapCache = null;
@@ -8562,7 +8562,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     redraw();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tool-hints.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tool-hints.js
   var HINT = {
     select: "Click or drag a box to select. Drag a selected object to move it. Delete removes.",
     line: ["First point", "Next point (Enter or right-click to finish)"],
@@ -8581,11 +8581,11 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     mirror: ["First axis point", "Second axis point"]
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tools-state.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tools-state.js
   var ToolsSt = { eyedropperAnchor: void 0, freehand: void 0, reshapeHandle: void 0, reshapePoints: [], reshapeGroup: void 0, zoomBox: void 0, bezierNodes: void 0, bezierDragging: void 0, meshNode: void 0, meshNodes: [], meshDrag: void 0 };
   ToolsSt.eyedropperAnchor = null, ToolsSt.freehand = null, ToolsSt.reshapeHandle = null, ToolsSt.zoomBox = null, ToolsSt.bezierNodes = [], ToolsSt.bezierDragging = false;
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tools-registry.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tools-registry.js
   var TOOLS = [
     ["select", "Selection", "X"],
     ["pan", "Pan", "H"],
@@ -8639,7 +8639,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   ];
   var MOD = ["move", "rotate", "scale", "mirror", "clip"];
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/hit-test.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/hit-test.js
   var GRIP_PX = 3;
   var hitAt = (point, any, skip) => {
     let best = (UiState.touchUI ? 16 : 8) / UiState.view.z, nearest = null;
@@ -8667,7 +8667,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return nearest;
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/refresh.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/refresh.js
   Bus.subscribe("ui:refresh", () => refreshPanels());
   function refreshPanels() {
     if (UiState.curSh && !activeSheet()) Place.openSheet(null);
@@ -8677,7 +8677,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     redraw();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tools-shapes.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tools-shapes.js
   var POINTS_NEEDED = { dline: 2, rrect: 2, rotrect: 3, oval: 2, arc: 3, qarc: 2, reg: 2, spiral: 2, callout: 2, clip: 2, alignco: 2, loc: 1, block: 1 };
   var POLYS = ["poly", "polygon", "dpoly", "fill", "cloud", "bezier", "cdim"];
   Object.assign(HINT, {
@@ -9013,7 +9013,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ];
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tools-control.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tools-control.js
   var ToolGuards = [];
   function setTool(toolName) {
     for (const ToolGuard of ToolGuards) toolName = ToolGuard(toolName) || toolName;
@@ -9056,7 +9056,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return Model.add(object);
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/text-edit.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/text-edit.js
   var TextEditSt = { textEditObj: void 0, textEditDone: void 0 };
   TextEditSt.textEditObj = null, TextEditSt.textEditDone = null;
   function textEditBox(object, isCo, frame, value) {
@@ -9204,12 +9204,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     requestAnimationFrame(placePanel);
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/pointer-state.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/pointer-state.js
   var PointerSt = { mouseScreen: void 0, sheetDrag: void 0, vpPan: void 0, touchPoints: void 0, pinchZoom: void 0 };
   PointerSt.mouseScreen = null, PointerSt.sheetDrag = null;
   PointerSt.vpPan = false, PointerSt.touchPoints = null, PointerSt.pinchZoom = null;
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/dynamic-input.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/dynamic-input.js
   var BOXT = ["rect", "rrect", "oval"];
   var wrapA = (angle) => {
     angle %= 2 * Math.PI;
@@ -9499,7 +9499,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return String(+(value / UNIT_MM[unitName]).toFixed(unitName == "mm" ? 1 : unitName == "cm" ? 2 : 3) || 0);
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/matrix.js
+  // ../../../tmp/basil-esm-DGRSkR/model/matrix.js
   var Matrix = /* @__PURE__ */ (() => {
     const MAX = 2500, MODES = ["grid", "path"], STRIP = ["id", "group", "matrix", "blockInstance", "anchor"];
     const specs = () => Model.doc.matrices = Model.doc.matrices || {};
@@ -9715,7 +9715,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/matrix-run.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/matrix-run.js
   var MatrixRun = (() => {
     const selected = () => Model.doc.objects.filter((object) => UiState.sel.has(object.id));
     const blocked = () => {
@@ -9835,7 +9835,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { make, click: click2, release, pickPath, set, select };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/move-by.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/move-by.js
   var MoveBy = {
     last: null,
     // [dx, dy] in drawing units (mm) of the previous move
@@ -9885,7 +9885,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/mesh-tool.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/mesh-tool.js
   var MeshTool = (() => {
     const meshObjects = () => Model.doc.objects.filter((object) => UiState.sel.has(object.id) && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh));
     const nodeAt = (point) => {
@@ -10039,7 +10039,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/ops.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/ops.js
   function endFree() {
     const points = ToolsSt.freehand;
     ToolsSt.freehand = null;
@@ -10084,7 +10084,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   HINT.bezier = "Click to place anchors; drag to pull out curve handles. Enter or Done finishes; click the first anchor to close.";
   HINT.region = "Click inside an area enclosed by lines, arcs or shapes to fill it.";
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tools.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tools.js
   var Tools = (() => {
     const map = /* @__PURE__ */ new Map(), MODN = { move: 2, rotate: 3, scale: 3, mirror: 2 }, GENN = { line: 2, rect: 2, circle: 2, dim: 3 };
     const api = {
@@ -10613,7 +10613,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("tool:reset", () => Tools.reset());
   Bus.subscribe("tool:click", (point) => Tools.click(point));
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tools-calls.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tools-calls.js
   function toolRubberBand() {
     return Tools.preview();
   }
@@ -10627,7 +10627,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return Tools.click(point);
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/cmd.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/cmd.js
   var Cmd = /* @__PURE__ */ (() => {
     const map = /* @__PURE__ */ new Map();
     const enabled = (command) => {
@@ -10677,7 +10677,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return api;
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tool-command-line.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tool-command-line.js
   var ckScore = (entry, query) => {
     const text = (entry[1] + " " + entry[0]).toLowerCase();
     if (!query) return 1;
@@ -10694,7 +10694,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     else setTool(entry[0]);
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tool-info.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tool-info.js
   var ToolInfo = {
     list: () => TOOLS,
     help: (toolId) => HINT[toolId],
@@ -10704,7 +10704,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     run: (entry) => ckRun(entry)
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/toolbar.js
+  // ../../../tmp/basil-esm-DGRSkR/view/toolbar.js
   var ACAD = {
     block: '<rect class="icon-stroke icon-dashed" x="4" y="4" width="16" height="16"/><path d="M4 4l16 16M20 4L4 20"/>',
     select: '<rect class="icon-stroke icon-dashed" x="3" y="3.5" width="13" height="11"/><path class="icon-white" d="M11 10l9 3.8-4 1.2 2.6 4.8-2.2 1.2-2.6-4.8-3.1 2.8z"/>',
@@ -10848,7 +10848,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   });
   UiServices.toolTips = toolTips;
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/command-line.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/command-line.js
   function parseCmd(text) {
     text = text.trim().replace(/\s+/g, "");
     const last = Input.pts.length ? Input.pts[Input.pts.length - 1] : [0, 0], unitFactor = unitScale();
@@ -10883,7 +10883,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   var focusCmd = () => Bus.emit("cmd:focus");
 
-  // ../../../tmp/basil-esm-4BOPnk/view/command-line-view.js
+  // ../../../tmp/basil-esm-DGRSkR/view/command-line-view.js
   queryOne("#cmd").addEventListener("keydown", (event) => {
     if (event.key == "Enter") {
       const value = queryOne("#cmd").value;
@@ -10903,7 +10903,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   });
   queryOne("#cmd").addEventListener("blur", () => queryOne("#cmd").classList.remove("show"));
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/selection.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/selection.js
   function blockRigid(object) {
     if (object.blockInstance == null) return false;
     const anchor = Model.doc.objects.find((item) => item.anchor && item.blockInstance === object.blockInstance);
@@ -10994,7 +10994,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/vp-snap.js
+  // ../../../tmp/basil-esm-DGRSkR/model/vp-snap.js
   var VpSnap = /* @__PURE__ */ (() => {
     const boxPts2 = (box) => {
       const [minX, minY, maxX, maxY] = box, middleX = (minX + maxX) / 2, middleY = (minY + maxY) / 2;
@@ -11067,7 +11067,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/snap-viewport.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/snap-viewport.js
   var vpSnapCue = (cue) => SnapEngineSt.snapCache = cue;
   var vpSnapOn = () => ({ endpoint: SnapEngineSt.snapModes.endpoint, midpoint: SnapEngineSt.snapModes.midpoint, centre: SnapEngineSt.snapModes.centre, align: SnapEngineSt.snapModes.align });
   function vpSnap(value, box) {
@@ -11096,7 +11096,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return out;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/cloud.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/cloud.js
   CloudSt.cloudSaveTimer = 0;
   var queueCloudSave = () => {
     clearTimeout(CloudSt.cloudSaveTimer);
@@ -11384,7 +11384,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/cloud-share.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/cloud-share.js
   var Share = {
     available: () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user && !BASIL_CLOUD.legacy),
     members: (projectId) => cloudRpc("basil_members", { p_id: projectId }),
@@ -11482,7 +11482,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { open, close, peers: () => peers, cursors, colorOf };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/icons.js
+  // ../../../tmp/basil-esm-DGRSkR/view/icons.js
   document.body.insertAdjacentHTML(
     "afterbegin",
     '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + [
@@ -11518,7 +11518,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (element) element.innerHTML = ActionIcon.add(16, kind);
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/prompt-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/prompt-dialog.js
   function wireModal(element, done, enterOnButton) {
     const mount = Modal.mount(element, {
       esc: () => done(0),
@@ -11607,7 +11607,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.askChoice = askChoice;
   UiServices.askText = askText;
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/doc-tabs.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/doc-tabs.js
   var Tabs = (() => {
     const live = !window.BASIL_SOLO, REG = "basilOpenDrawings", SEEN = "basilWinSeen", FOCUS = "basilFocus", STALE = 7e3, me = window.BASIL_WINKEY || "main";
     let title = "";
@@ -11890,7 +11890,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("drawing:before-save", (record) => Tabs.mergeBeforeSave(record));
   Bus.subscribe("drawing:saved", (record) => Tabs.saved(record));
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/access-gate.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/access-gate.js
   var AccessGate = (() => {
     const PW = { salt: "e9f8b60b94e431d586b8028af01db87c", hash: "958185e8d5dd225faa689f2a0a650e916be52dc638f66f021f1519ccd891ca16", rounds: 1e5 }, C_PASS = "basil_access", C_LIC = "basil_license", LS_LIC = "basilLicenseAgreed", LS_ID = "basilLicenseRowId", DAYS = 86400;
     const on = !window.BASIL_NOGATE || /[?&]gate=1\b/.test(location.search);
@@ -12215,7 +12215,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { start, account, compare, agreed: agreedHere, passwordOk, version: () => licence && licence.version };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/drawing-library.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/drawing-library.js
   var DrawLib = (() => {
     const LAST = "basilLastDrawing", cloudState = BASIL_CLOUD;
     const json = Store.json, write = Store.set;
@@ -12763,7 +12763,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setDrawingStatus("New drawing created.");
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/menubar.js
+  // ../../../tmp/basil-esm-DGRSkR/view/menubar.js
   var SEP = "-";
   var menuItem = (title, run, key, extra = {}) => ({ title, run, shortcut: key, ...extra });
   var small = () => matchMedia("(max-width:820px)").matches;
@@ -13113,7 +13113,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.SEP = SEP;
   UiServices.Menu = Menu;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-framework.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-framework.js
   var PalettesCoreSt = { palReady: void 0, palBusy: void 0, topZ: void 0, sequence: void 0, lastTap: void 0, palDrag: void 0, palToolSig: void 0, palRaf: void 0 };
   PalettesCoreSt.palReady = false, PalettesCoreSt.palBusy = 0;
   var PAL = {};
@@ -13229,7 +13229,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   var layoutPals = () => Bus.emit("palettes:layout");
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-auto.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-auto.js
   var palEyeOn = (palette) => palette.def.auto ? !!palette.state.autoHide : !!palette.state.clickAway;
   var palClickAway = (palette) => {
     const head = palette.head || palette;
@@ -13282,7 +13282,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     palSave();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/pop-menu.js
+  // ../../../tmp/basil-esm-DGRSkR/view/pop-menu.js
   var PopMenu = /* @__PURE__ */ (() => {
     const stack = [];
     const top = () => stack[stack.length - 1];
@@ -13432,7 +13432,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   UiServices.PopMenu = PopMenu;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/hatch-handles.js
+  // ../../../tmp/basil-esm-DGRSkR/view/hatch-handles.js
   var HatchHandles = {
     KINDS: ["angle", "spacing", "offset", "dash"],
     GRAB_PX: 14,
@@ -13516,7 +13516,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/hatch-editor.js
+  // ../../../tmp/basil-esm-DGRSkR/view/hatch-editor.js
   var HatchEd = {
     open(families, api) {
       const unit2 = api.unit() || 1, rows = (families && families.length ? families : [{ angle: 0, spacing: 250 }]).map((item) => ({ angle: item.angle || 0, spacing: (item.spacing || 250) / unit2, offset: (item.offset || 0) / unit2, dash: (item.dash || 0) / unit2 }));
@@ -13643,7 +13643,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/dims.js
+  // ../../../tmp/basil-esm-DGRSkR/model/dims.js
   var DimX = (() => {
     const TYPES = EXTRA_DIM_TYPES, TAU = Math.PI * 2, mod = (angle) => (angle % TAU + TAU) % TAU, upright = (angle) => Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) > Math.PI / 2 ? angle + Math.PI : angle, tick = (point) => {
       const thickness = thMM() * 0.3;
@@ -13734,7 +13734,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return api;
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/drawfile.js
+  // ../../../tmp/basil-esm-DGRSkR/model/drawfile.js
   var DrawFile = (() => {
     const NONE = 4294967295, DRAW_UNIT_MM = 25.4 / 46080, UNIT = 46080 / 25.4, WUNIT = 0.18, MAXD = 64;
     const hex = (word2) => "#" + [word2 >>> 8 & 255, word2 >>> 16 & 255, word2 >>> 24 & 255].map((item) => item.toString(16).padStart(2, "0")).join("");
@@ -14469,7 +14469,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { parse, toDoc, write, PAPER, hex, word, dec, enc, MM: DRAW_UNIT_MM, UNIT };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/image-io.js
+  // ../../../tmp/basil-esm-DGRSkR/view/image-io.js
   var ImageIO = {
     // File -> Promise<{src, pw, ph}>
     read(file, maxPx) {
@@ -14523,7 +14523,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   });
   UiServices.ImageIO = ImageIO;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/line-weights.js
+  // ../../../tmp/basil-esm-DGRSkR/model/line-weights.js
   var LineWeight = {
     MM_PER_WEIGHT: 0.18,
     DEFAULT: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2],
@@ -14546,7 +14546,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/panel-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/panel-actions.js
   var PanelData = {
     layerObjCount: (layer) => Model.doc.objects.filter((object) => object.layer == layer.name).length,
     classObjCount: (count) => Model.doc.objects.filter((object) => object.class == count).length,
@@ -14619,7 +14619,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     redraw();
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/view/look-icons.js
+  // ../../../tmp/basil-esm-DGRSkR/view/look-icons.js
   var LookIcon = (() => {
     const svg = (body) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
     const icons = {
@@ -14643,7 +14643,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/fill-widget.js
+  // ../../../tmp/basil-esm-DGRSkR/view/fill-widget.js
   var FillView = {
     ids: ["Mode", "Colour1", "Colour2", "Angle", "Spacing", "Pattern", "Opacity", "Scale", "StartX", "StartY", "Tile"],
     pattern: ["Angle", "Spacing", "Pattern", "Scale", "StartX", "StartY", "Tile"],
@@ -14798,7 +14798,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   UiServices.FillView = FillView;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/tool-options.js
+  // ../../../tmp/basil-esm-DGRSkR/view/tool-options.js
   var TOOLOPT = {
     dline: ["wallWidth"],
     dpoly: ["wallWidth"],
@@ -14844,7 +14844,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   UiServices.fabOpts = fabOpts;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palette-ext.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palette-ext.js
   var PalX = /* @__PURE__ */ (() => {
     let held = 0;
     const side = (zone, pointerY, targetRect) => zone === "center" ? pointerY < targetRect.top + targetRect.height / 2 ? "top" : "bottom" : zone;
@@ -14898,7 +14898,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-chain.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-chain.js
   function palLink(palettes) {
     const map = /* @__PURE__ */ new Map(), kid = /* @__PURE__ */ new Map(), eff = (palette) => {
       let parent = palette.state.joinedTo && PAL[palette.state.joinedTo], guard = 9;
@@ -14974,7 +14974,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-tabs.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-tabs.js
   var PalTabs = {
     label: (palette) => (palette.def.title || palette.id) + (palette.chain && palette.chain.length > 1 ? " +" + (palette.chain.length - 1) : ""),
     tabElement(palette) {
@@ -15110,7 +15110,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (event.key === "Escape") PalTabs.close();
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-dock.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-dock.js
   function palDock(draggedPalette, edge, idx) {
     const own = [draggedPalette.id], unit2 = palU(), horiz = edge === "t" || edge === "b";
     if (horiz) {
@@ -15262,7 +15262,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     palSave();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-tip.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-tip.js
   var PalTip = /* @__PURE__ */ (() => {
     let element = null, timer = 0, cur = null;
     const box = () => {
@@ -15329,7 +15329,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { attach, hide };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-pointer.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-pointer.js
   function palPress(palette, event, tab) {
     if (!palette || PalettesCoreSt.palDrag) return;
     PalTip.hide();
@@ -15359,6 +15359,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       }
       const draggedPalette2 = palDrag.pressedPalette;
       palDrag.draggedPalette = draggedPalette2;
+      let grab = null;
       if (draggedPalette2.state.mode === "tab") {
         const rect2 = draggedPalette2.element.getBoundingClientRect(), pop = !palDrag.tab && draggedPalette2.pop;
         palFrameSet(draggedPalette2, {
@@ -15368,14 +15369,15 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         });
         draggedPalette2.pop = false;
         layoutPals();
+        if (!pop) grab = { x: Math.min(40, draggedPalette2.element.offsetWidth / 2), y: 10 };
       } else if (draggedPalette2.head && draggedPalette2.head !== draggedPalette2) {
         const rect2 = draggedPalette2.element.getBoundingClientRect();
         palFrameSet(draggedPalette2, { joinedTo: null, mode: "float", left: Math.round(rect2.left - canvasRect.left), top: Math.round(rect2.top - canvasRect.top), width: Math.round(rect2.width) });
         layoutPals();
       }
       const rect = draggedPalette2.element.getBoundingClientRect();
-      palDrag.offsetX = palDrag.startX - rect.left;
-      palDrag.offsetY = palDrag.startY - rect.top;
+      palDrag.offsetX = grab ? grab.x : palDrag.startX - rect.left;
+      palDrag.offsetY = grab ? grab.y : palDrag.startY - rect.top;
       palRaise(draggedPalette2);
       draggedPalette2._pvKey = null;
       for (const item of draggedPalette2.chain) item.element.classList.add("palette-drag");
@@ -15497,7 +15499,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("palette:press", ({ palette, event, tab }) => palPress(palette, event, tab));
   Bus.subscribe("palette:release", palUp);
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-pin.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-pin.js
   var palRel = (element) => {
     const box = element.getBoundingClientRect(), base = canvasWrap.getBoundingClientRect();
     return { left: box.left - base.left, top: box.top - base.top, width: box.width, height: box.height };
@@ -15585,7 +15587,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   document.addEventListener("pointerdown", (event) => palOutside(event.target), true);
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-fit.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-fit.js
   function palFit(palette) {
     if (PalX.locked(palette)) return;
     const headPalette = palette.head || palette;
@@ -15632,7 +15634,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-build.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-build.js
   function palApplyRemote(snap2) {
     snap2 = palUpgrade(snap2);
     if (!snap2 || typeof snap2 !== "object" || snap2.v !== PAL_V || !snap2.p || typeof snap2.p !== "object") return false;
@@ -15795,7 +15797,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   PrefSync.add("palettes", palSnapshot, palApplyRemote);
 
-  // ../../../tmp/basil-esm-4BOPnk/view/snap-palette.js
+  // ../../../tmp/basil-esm-DGRSkR/view/snap-palette.js
   var SnapIcons = {
     endpoint: '<rect x="3" y="3" width="8" height="8"/>',
     drag: '<rect x="1.5" y="6" width="6" height="6"/><path d="M8.500 6.500l4-4M12.500 2.500h-3M12.500 2.500v3"/>',
@@ -15960,7 +15962,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.saveSN = saveSN;
   UiServices.togglePal = togglePal;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/row-select.js
+  // ../../../tmp/basil-esm-DGRSkR/view/row-select.js
   var RowSel = {
     apply(sel, anc, names, name, event, seed) {
       const cmd = event.ctrlKey || event.metaKey;
@@ -15984,7 +15986,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/look-set.js
+  // ../../../tmp/basil-esm-DGRSkR/view/look-set.js
   var LookSet = {
     row: (rowId, enabled, inner) => `<div class="row look-row" data-control="${rowId}" data-set="${enabled ? 1 : 0}">${inner}${LookSet.x}</div>`,
     x: '<button type="button" class="look-clear" title="Clear: use the inherited look" aria-label="Clear">\xD7</button>',
@@ -16023,7 +16025,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/visibility.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/visibility.js
   var visAnchor = {};
   var VisibilitySt = { soloMem: void 0, paint: void 0 };
   VisibilitySt.soloMem = null, VisibilitySt.paint = null;
@@ -16100,7 +16102,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     paintProp: () => VisibilitySt.paint && VisibilitySt.paint.prop
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/visibility-buttons.js
+  // ../../../tmp/basil-esm-DGRSkR/view/visibility-buttons.js
   var vLabel = (prop, val) => prop == "visible" ? val ? "\u25CF" : "\u25CB" : lockIcon(!!val);
   function wireVis(btn, kind, item, prop) {
     const tip = (prop == "visible" ? "Visible" : "Locked") + ". Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Ctrl+Shift: layers and classes \xB7 Alt: isolate (again to restore) \xB7 drag to paint";
@@ -16137,7 +16139,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   addEventListener("pointerup", () => LayerVisibility.end());
   addEventListener("pointercancel", () => LayerVisibility.cancel());
 
-  // ../../../tmp/basil-esm-4BOPnk/view/class-list.js
+  // ../../../tmp/basil-esm-DGRSkR/view/class-list.js
   var CLS_SORT_KEY = "basilClassSort";
   var clsSortSt = { column: "", direction: 1 };
   {
@@ -16214,7 +16216,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/layers-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/layers-panel.js
   var LayersPanelSt = { layerDragged: void 0, layerQ: void 0 };
   LayersPanelSt.layerDragged = 0, LayersPanelSt.layerQ = "";
   var layerSel = /* @__PURE__ */ new Set();
@@ -16323,7 +16325,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   queryOne("#addL").onclick = () => Cmd.run("layer.new");
   UiServices.layerDeleteAsk = layerDeleteAsk;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/layer-mode-ui.js
+  // ../../../tmp/basil-esm-DGRSkR/view/layer-mode-ui.js
   (function() {
     const element = queryOne("#lmode");
     if (!element) return;
@@ -16341,7 +16343,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     sync();
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/download.js
+  // ../../../tmp/basil-esm-DGRSkR/view/download.js
   var downloadFile = (name, data, type) => {
     const element = document.createElement("a");
     element.href = URL.createObjectURL(new Blob([data], { type }));
@@ -16353,7 +16355,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.downloadFile = downloadFile;
   UiServices.appBuild = appBuild;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/keynotes-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/keynotes-dialog.js
   var KnDialog = (() => {
     const COLS = "basilKnCols";
     const cols = { id: 110, code: 110, used: 52, del: 44, ...Store.json(COLS) || {} };
@@ -16452,7 +16454,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   })();
   UiServices.KnDialog = KnDialog;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/dash-editor.js
+  // ../../../tmp/basil-esm-DGRSkR/view/dash-editor.js
   var LineStyleUI = {
     options(sel) {
       const options = LineStyle.all().map((item) => `<option value="${item.id}"${sel != null && +sel === item.id ? " selected" : ""}>${esc(item.name)}</option>`);
@@ -16569,7 +16571,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   })();
   UiServices.DashEd = DashEd;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/weight-menu.js
+  // ../../../tmp/basil-esm-DGRSkR/view/weight-menu.js
   var WeightUI = {
     api: { save: () => 0 },
     // the controller supplies save(list) (see controller/settings.js)
@@ -16636,7 +16638,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   );
   UiServices.WeightUI = WeightUI;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/class-look-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/class-look-dialog.js
   var LookForm = {
     html(pre, enabled, appearance) {
       return '<div class="row look-heading"><span>Line</span></div>' + LookSet.row(pre + "ColourRow", enabled.colour, `<label>Color</label><input type="color" data-control="${pre}Colour" value="${esc(safeColor(appearance.colour || "#888888"))}">`) + LookSet.row(pre + "WeightRow", enabled.weight, `<label>Weight <select data-control="${pre}Weight" data-weight="${appearance.weight || 1.5}">${WeightUI.options(appearance.weight || 1.5)}</select></label>`) + LookSet.row(pre + "LineStyleRow", enabled.lineStyle, `<label>Style <select data-control="${pre}LineStyle">${LineStyleUI.options(appearance.lineStyle || 0)}</select></label>`) + capRows(appearance, pre);
@@ -16699,7 +16701,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     };
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/classes-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/classes-panel.js
   var clsSel = /* @__PURE__ */ new Set();
   var clsSt = { anchor: null };
   var ClassesPanelSt = { clsOrder: void 0, clsQ: void 0 };
@@ -16836,7 +16838,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     });
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/block-report.js
+  // ../../../tmp/basil-esm-DGRSkR/model/block-report.js
   var BlockReport = {
     COLS: { no: "No.", name: "Block", x: "X", y: "Y", rot: "Rotation", layer: "Layer", class: "Class" },
     make(point, height, width) {
@@ -16891,7 +16893,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   };
   TextKinds.kinds.report = { label: "Block report", layout: (object) => BlockReport.layout(object) };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/properties-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/properties-panel.js
   var PropertiesPanelSt = { propTab: void 0, propsSel: void 0, propsType: void 0 };
   PropertiesPanelSt.propTab = "shape";
   var PropsView = {
@@ -17257,7 +17259,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     }
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/look-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/look-panel.js
   var LookPanel = {
     // the appearance of the selection (line from, colour, weight, style, line ends, fill): shown in the tool palette (view/tool-look.js)
     html(objects, allObjects) {
@@ -17431,7 +17433,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
   var lookResize = new ResizeObserver(() => requestAnimationFrame(() => ToolLook.refit()));
   lookResize.observe(document.documentElement);
 
-  // ../../../tmp/basil-esm-4BOPnk/model/png-write.js
+  // ../../../tmp/basil-esm-DGRSkR/model/png-write.js
   var PngWrite = (() => {
     const CRC = (() => {
       const table = new Uint32Array(256);
@@ -17576,7 +17578,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     return PngWrite2;
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/svg-object.js
+  // ../../../tmp/basil-esm-DGRSkR/model/svg-object.js
   var SvgObj = {
     fmt: (value) => value.toFixed(2),
     // attribute strings for one filled shape: one entry, or one per line family of a custom hatch (each family is its own overlaid copy)
@@ -17662,7 +17664,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
   };
   SvgObj.types.rect = SvgObj.types.poly;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/file-io.js
+  // ../../../tmp/basil-esm-DGRSkR/model/file-io.js
   function drawingSVG() {
     const boxes = Model.doc.objects.map(bbox).filter(Boolean);
     if (!boxes.length) return null;
@@ -17678,7 +17680,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${formatX(minX - pad)} ${formatY(maxY + pad)} ${formatX(maxX - minX + 2 * pad)} ${formatX(maxY - minY + 2 * pad)}"><defs>${context.defs}</defs>${text}</svg>`;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/pdf.js
+  // ../../../tmp/basil-esm-DGRSkR/view/pdf.js
   var PdfOut = (() => {
     const POINTS_PER_MM = 72 / 25.4, enc = (text) => new TextEncoder().encode(text), format = (value) => Math.abs(value) < NEAR_ZERO ? "0" : (+value.toFixed(4)).toString(), mul2 = (first, second) => [first[0] * second[0] + first[1] * second[2], first[0] * second[1] + first[1] * second[3], first[2] * second[0] + first[3] * second[2], first[2] * second[1] + first[3] * second[3], first[4] * second[0] + first[5] * second[2] + second[4], first[4] * second[1] + first[5] * second[3] + second[5]], IDENTITY = [1, 0, 0, 1, 0, 0];
     const context = document.createElement("canvas").getContext("2d"), colCache = /* @__PURE__ */ new Map();
@@ -17979,7 +17981,7 @@ ${xref}
     return { fromSvg };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/dxf-entities.js
+  // ../../../tmp/basil-esm-DGRSkR/model/dxf-entities.js
   var ACI = { 1: "#d01010", 2: "#b89a00", 3: "#14962e", 4: "#0e9aa7", 5: "#1a3fd0", 6: "#b01fb0", 7: "#222222" };
   var aciHex = (index) => {
     index = Math.abs(index);
@@ -18464,7 +18466,7 @@ ${xref}
     else if (!DXF_IGNORED.has(type)) state.countSkipped(type);
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/dxf.js
+  // ../../../tmp/basil-esm-DGRSkR/model/dxf.js
   var hexAci = (colour) => {
     const toRgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), target = toRgb(colour);
     let best = 7, bestDistance = 1e9;
@@ -18811,7 +18813,7 @@ ${xref}
     return writer.output.join("\n") + "\n";
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/image-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/image-actions.js
   var ImageActions = {
     MAXPX: 2400,
     isImage: (file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type) || /\.(png|jpe?g|gif|webp)$/i.test(file.name),
@@ -18835,7 +18837,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/viewport.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/viewport.js
   function zoomTo(z) {
     const [width, height] = State.canvasSize(), worldPoint = s2w([width / 2, State.canvasTop() + height / 2]);
     Camera.anchor(worldPoint, [width / 2, State.canvasTop() + height / 2], zClamp(z));
@@ -18932,7 +18934,7 @@ ${xref}
     Camera.showNewModel({ x: rect.centreX - width / 2 / z, y: rect.centreY + (State.canvasTop() + height / 2) / z, z });
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/model/bundle-history.js
+  // ../../../tmp/basil-esm-DGRSkR/model/bundle-history.js
   var BundleHistory = (() => {
     const PATH = "history/history.json", KEEP = 500;
     const S = { carried: [] }, DEFAULTS = { keep: 40, thin: true }, DAY = 864e5;
@@ -19055,7 +19057,7 @@ ${xref}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/zip.js
+  // ../../../tmp/basil-esm-DGRSkR/model/zip.js
   var Zip = (() => {
     const table = new Uint32Array(256);
     for (let index = 0; index < 256; index++) {
@@ -19117,7 +19119,7 @@ ${xref}
     return { write, read, isZip, crc };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/file-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/file-actions.js
   var fileMeta = (extra) => ({ app: "Basil", build: UiServices.appBuild(), unit: Opts.unit, author: BASIL_CLOUD.user && BASIL_CLOUD.user.email || "", ...extra });
   var BIG_IMAGES = 128 * 1024;
   var saveInline = () => UiServices.downloadFile("drawing.json", FileEnc.stringify(FileFmt.toFile(Model.doc, fileMeta()).file), "application/json");
@@ -19347,7 +19349,7 @@ ${xref}
     }).catch(() => msg("Could not read that file."));
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/sheet-files.js
+  // ../../../tmp/basil-esm-DGRSkR/model/sheet-files.js
   var SheetFiles = {
     base(sheet, index) {
       const cleaned = String(sheet && sheet.name || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 120);
@@ -19367,7 +19369,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/rev-clouds.js
+  // ../../../tmp/basil-esm-DGRSkR/model/rev-clouds.js
   var RevClouds = /* @__PURE__ */ (() => {
     const VERSION = 2;
     const PAPER = { pad: 2, gap: 6, bump: 2.2, min: 8 };
@@ -19559,7 +19561,7 @@ ${xref}
     return { snapshot, baseline, diff, summary, sync, baseOf };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/revisions.js
+  // ../../../tmp/basil-esm-DGRSkR/model/revisions.js
   var SheetRevisions = {
     list: (sheet) => sheet.revisions || [],
     cur: (sheet) => (SheetRevisions.list(sheet).slice(-1)[0] || {}).name || "",
@@ -19627,7 +19629,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/model/title-block.js
+  // ../../../tmp/basil-esm-DGRSkR/model/title-block.js
   var TitleBlock = /* @__PURE__ */ (() => {
     const BUILT_IN = ["project", "title", "date", "name", "scale", "rev", "paper", "sheet", "sheets"], LIMITS = { w: [20, 400], h: [10, 300], items: 150, text: 200, fields: 12, size: [0.5, 40] };
     const standard = () => ({
@@ -19763,7 +19765,7 @@ ${xref}
     return [...block.list, ...SheetRevisions.tableItems(sheet, block.x, block.y + block.h, block.w)];
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/sheet-svg.js
+  // ../../../tmp/basil-esm-DGRSkR/model/sheet-svg.js
   function sheetSVG(sheet) {
     return Paint.scope({ annN: 0, capN: 0, annVp: null }, () => sheetSVG0(sheet));
   }
@@ -19825,7 +19827,7 @@ ${xref}
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#fff"/><defs>${context.defs}</defs>${body}</svg>`;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/grouping.js
+  // ../../../tmp/basil-esm-DGRSkR/model/grouping.js
   var Grouping = /* @__PURE__ */ (() => {
     const outer = (object) => object && object.group && object.group.length ? object.group[0] : null, nextId = () => Model.doc.nextGroupId = (Model.doc.nextGroupId || 0) + 1;
     return {
@@ -19869,7 +19871,7 @@ ${xref}
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/boundary-edit.js
+  // ../../../tmp/basil-esm-DGRSkR/model/boundary-edit.js
   function editViewportBoundary(viewport) {
     const sheet = activeSheet();
     if (!sheet || !viewport || Model.doc.annotationViewport) return;
@@ -19880,7 +19882,7 @@ ${xref}
     msg("Viewport boundary: draw closed shapes with any tool, select several and press Combine, then Done to crop the viewport to them.");
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/model/text-search.js
+  // ../../../tmp/basil-esm-DGRSkR/model/text-search.js
   var TextSearch = /* @__PURE__ */ (() => {
     const GROUPS = { text: "Text objects", callouts: "Callouts", dims: "Dimension text", blocks: "Block definitions", annotations: "Viewport and paper annotations", sheets: "Sheet names, fields and viewport titles" };
     const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -20032,7 +20034,7 @@ ${xref}
     return { find, replaceAll, GROUPS, pattern };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/sheet-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/sheet-actions.js
   function goModel() {
     if (Model.doc.annotationViewport) annExit();
     if (activeSheet()) {
@@ -20306,7 +20308,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/page-form.js
+  // ../../../tmp/basil-esm-DGRSkR/view/page-form.js
   var PageForm = /* @__PURE__ */ (() => {
     const same2 = (list, callback) => list.length && list.every((sheet) => callback(sheet) === callback(list[0])) ? callback(list[0]) : void 0;
     const option = (value, label, cur) => `<option value="${esc(value)}"${value === cur ? " selected" : ""}>${esc(label)}</option>`;
@@ -20328,7 +20330,7 @@ ${xref}
     return { html, bind };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/viewport-vis-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/viewport-vis-panel.js
   var VpPanel = /* @__PURE__ */ (() => {
     const sel = { layer: /* @__PURE__ */ new Set(), class: /* @__PURE__ */ new Set() }, anc = { layer: { anchor: null }, class: { anchor: null } }, filter = { layer: "", class: "" };
     const ico2 = (state) => [state == 0 ? "\u25CB" : "\u25CF", state == 2 ? "\u25D0" : "\u25CC"];
@@ -20413,7 +20415,7 @@ ${xref}
     } };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/vp-look-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/vp-look-panel.js
   var VpLook = /* @__PURE__ */ (() => {
     const sel = /* @__PURE__ */ new Set(), anc = { anchor: null };
     let text = "";
@@ -20494,7 +20496,7 @@ ${xref}
     return { tab };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/gradient-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/gradient-dialog.js
   var GradientEd = {
     css: (gradient) => `linear-gradient(${90 + (+gradient.angle || 0)}deg,${esc(gradient.colour1)},${esc(gradient.colour2)})`,
     open(name, gradient) {
@@ -20530,7 +20532,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/style-tabs.js
+  // ../../../tmp/basil-esm-DGRSkR/view/style-tabs.js
   var StyleTabs = {
     attach(element) {
       const blocksPane = document.createElement("div");
@@ -20640,7 +20642,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/sheets-ui.js
+  // ../../../tmp/basil-esm-DGRSkR/view/sheets-ui.js
   function tabs() {
     const element = queryOne("#tabs");
     if (element) element.innerHTML = "";
@@ -20735,7 +20737,7 @@ ${xref}
   }
   UiServices.printSheet = printSheet;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/batch-pdf.js
+  // ../../../tmp/basil-esm-DGRSkR/view/batch-pdf.js
   var BatchPdf = /* @__PURE__ */ (() => {
     const PAUSE = 350;
     const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -20800,7 +20802,7 @@ ${xref}
   })();
   UiServices.batchPdf = BatchPdf.open;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/menu-files.js
+  // ../../../tmp/basil-esm-DGRSkR/view/menu-files.js
   var MenuFiles = {
     save: (name, text) => downloadFile(name, text, "application/json"),
     // asks for a .json file and passes its text on
@@ -20817,7 +20819,7 @@ ${xref}
   };
   UiServices.menuFiles = MenuFiles;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/menu-editor.js
+  // ../../../tmp/basil-esm-DGRSkR/view/menu-editor.js
   var MenuEditor = /* @__PURE__ */ (() => {
     const h = (tag, props = {}, ...kids) => {
       const element = document.createElement(tag);
@@ -21120,7 +21122,7 @@ ${xref}
   })();
   UiServices.menuEditor = MenuEditor;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/sheet-manager.js
+  // ../../../tmp/basil-esm-DGRSkR/view/sheet-manager.js
   var SheetMgr = (() => {
     const managerState = { tab: "sheets", sheets: /* @__PURE__ */ new Set(), viewports: /* @__PURE__ */ new Set(), sheetAnchor: { anchor: null }, viewportAnchor: { anchor: null }, shut: /* @__PURE__ */ new Set(), query: "", revisionBy: "", rev: null };
     const body = () => queryOne("#smBody");
@@ -21319,7 +21321,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     return { render: render2, state: managerState };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/annotate-bar.js
+  // ../../../tmp/basil-esm-DGRSkR/view/annotate-bar.js
   (() => {
     const bar = document.createElement("div");
     bar.id = "annBar";
@@ -21342,7 +21344,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     });
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/find-replace.js
+  // ../../../tmp/basil-esm-DGRSkR/view/find-replace.js
   var FindReplace = (() => {
     const KEY = "basilFindOpts";
     const opts = { query: "", replacement: "", matchCase: false, wholeWord: false, regex: false, scope: "all", locked: false, groups: {}, ...Store.json(KEY) || {} };
@@ -21457,7 +21459,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   })();
   UiServices.FindReplace = FindReplace;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/keynote-pick.js
+  // ../../../tmp/basil-esm-DGRSkR/view/keynote-pick.js
   var KN_ID_KEY = "basilKnShowId";
   function askKeynote() {
     return new Promise((res) => {
@@ -21493,7 +21495,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   }
   UiServices.askKeynote = askKeynote;
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/sheet-input.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/sheet-input.js
   function shDown(point, shift) {
     const sheet = activeSheet(), found = sheet.viewports.find((viewport) => viewport.id == UiState.selVp);
     if (found) {
@@ -21536,7 +21538,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     }
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/rubber-band.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/rubber-band.js
   var Rubber = {
     box: void 0,
     frame: 0,
@@ -21603,7 +21605,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   };
   Camera.resist = (x, y, z) => Rubber.resist(x, y, z);
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/tool-gestures.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/tool-gestures.js
   var ToolGestures = /* @__PURE__ */ (() => {
     const gestures = [];
     return {
@@ -21703,7 +21705,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     changesDrawing: () => !!ToolsSt.reshapeGroup
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/pointer-touch.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/pointer-touch.js
   var mpos = (event) => {
     const rect = State.canvasRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
@@ -21869,7 +21871,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     return ToolGestures.down(event, screenPoint) ? 1 : 0;
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/fab-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/fab-actions.js
   var FabAct = {
     // flip a keyboard modifier button (shift / ctrl) held on screen; returns whether it is now on
     toggleModifier(key) {
@@ -21910,7 +21912,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/fab-bar.js
+  // ../../../tmp/basil-esm-DGRSkR/view/fab-bar.js
   queryOne("#fU").onclick = FabAct.undo;
   queryOne("#fR").onclick = FabAct.redo;
   queryOne("#fD").onclick = FabAct.done;
@@ -21959,7 +21961,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   FabFit.fit();
   new MutationObserver(() => FabFit.fit()).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
 
-  // ../../../tmp/basil-esm-4BOPnk/view/page-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/view/page-actions.js
   var PageActions = {
     openFile: () => queryOne("#file").click(),
     placeImage: () => queryOne("#imgFile").click(),
@@ -21978,7 +21980,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   };
   UiServices.PageActions = PageActions;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/zoom-controls.js
+  // ../../../tmp/basil-esm-DGRSkR/view/zoom-controls.js
   State.canvasRect = () => canvasElement.getBoundingClientRect();
   State.canvasPx = () => [canvasElement.clientWidth || 800, canvasElement.clientHeight || 600];
   State.canvasTop = () => canvasElement.clientHeight ? queryOne("#top").offsetHeight : 0;
@@ -22074,7 +22076,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     syncZoom();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/session.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/session.js
   async function restoreSession() {
     let rec = null, bak = null;
     try {
@@ -22113,7 +22115,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     saveNow();
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-visibility.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-visibility.js
   var PalVis = /* @__PURE__ */ (() => {
     const KEY = "basilPalHid", IDS = ["tools", "layers", "classes", "properties", "fab", "sheets", "revisions"], OPENED = "basilPalOpened";
     const get = () => [.../* @__PURE__ */ new Set([...Store.json(KEY) || [], ...["sheets", "revisions"].filter((x) => !(Store.json(OPENED) || []).includes(x))])].filter((x) => IDS.includes(x));
@@ -22165,7 +22167,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   }
   UiServices.PalVis = PalVis;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-layout.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-layout.js
   function palApplyStyles(palettes, width, height, topInset2) {
     const unit2 = palU();
     for (const palette of palettes) {
@@ -22343,7 +22345,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   UiServices.palReset = palReset;
   Bus.subscribe("palettes:layout", runPaletteLayout);
 
-  // ../../../tmp/basil-esm-4BOPnk/view/appearance.js
+  // ../../../tmp/basil-esm-DGRSkR/view/appearance.js
   function applyTouch() {
     const matches = matchMedia("(pointer:coarse)").matches, touch = UiPrefs.touchControls == "on" ? true : UiPrefs.touchControls == "off" ? false : matches || UiState.touchSeen;
     document.body.classList.toggle("touch", touch);
@@ -22378,7 +22380,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   UiServices.applyUI = applyUI;
   UiServices.applyTouch = applyTouch;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/text-edit-view.js
+  // ../../../tmp/basil-esm-DGRSkR/view/text-edit-view.js
   var TextEditView = (() => {
     const element = queryOne("#textEdit");
     const fit2 = () => {
@@ -22511,7 +22513,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   UiServices.TextEditView = TextEditView;
   UiServices.TextStyleView = TextStyleView;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-presets.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-presets.js
   var PalPresets = {
     userKey: "basilPalettesUser",
     save() {
@@ -22545,7 +22547,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   );
   UiServices.PalPresets = PalPresets;
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/revision-preview.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/revision-preview.js
   var RevPreview = (() => {
     const VIEW_TOOLS = ["pan", "zoom", "measure", "dist"];
     const ALLOWED = /^(view\.|app\.|tool\.(pan|zoom|measure|dist)$|layout\.(model|print|exportSvg)$|file\.(save|export)|keynote\.export$|drawing\.|edit\.cancel$|revisions\.)/;
@@ -22755,7 +22757,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/revisions-palette.js
+  // ../../../tmp/basil-esm-DGRSkR/view/revisions-palette.js
   var RevisionsUI = (() => {
     const element = document.createElement("div");
     element.id = "revPal";
@@ -22921,7 +22923,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     return { element };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-registry.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-registry.js
   registerPalette("tools", queryOne("#tools"), null, {
     title: "Tools",
     mode: "float",
@@ -22985,10 +22987,10 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     onMode: (mode) => fab.classList.toggle("fab-vertical", mode === "l" || mode === "right-aligned")
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/view/palettes-tip-boot.js
+  // ../../../tmp/basil-esm-DGRSkR/view/palettes-tip-boot.js
   PalTip.attach(PAL.tools.element);
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/act-layers.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/act-layers.js
   Object.assign(Act, {
     // layers
     layerSelect(layer) {
@@ -23024,7 +23026,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     }
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/act-look.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/act-look.js
   Object.assign(Act, {
     // gradient mesh: the look (colour, opacity) of the selected nodes, and setting it
     meshLook: () => MeshTool.look(),
@@ -23091,7 +23093,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   });
   UiServices.DashEd.api = { save: Act.dashSave, del: Act.dashDel };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/act-appearance-sets.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/act-appearance-sets.js
   Object.assign(Act, {
     // appearance sets of viewports (one undo step each)
     apCreate: (name, value) => Model.edit(() => ApSet.create(name, value)),
@@ -23105,7 +23107,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     apFill: (set, names, fill) => Model.edit(() => ApSet.setFill(set, names, fill))
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/settings.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/settings.js
   var Settings = {
     uiKeys: /* @__PURE__ */ new Set(["interfaceScale", "toolGridScale", "toolGridColumns", "theme", "touchControls", "darkCanvas"]),
     set(key, value) {
@@ -23149,7 +23151,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   };
   UiServices.WeightUI.api = { save: (list) => Settings.set("weightSteps", list) };
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/interface-sync.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/interface-sync.js
   var IfaceSync = (() => {
     const K_STAMP = "basilIfaceStamp", K_ID = "basilIfaceId", K_LAST = "basilIfaceLast";
     const get = (key) => Store.text(key, null), put = (key, value) => Store.setText(key, value);
@@ -23215,7 +23217,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     return { run, touch, status: () => status, enabled };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/shortcuts.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/shortcuts.js
   var Shortcuts = (() => {
     const text = "basilKeys", DEF = /* @__PURE__ */ new Map();
     let overrides = {}, custom = /* @__PURE__ */ new Map(), blocked = /* @__PURE__ */ new Set(), toolKeys = /* @__PURE__ */ new Map();
@@ -23411,7 +23413,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     (value) => Shortcuts.setOverrides(value)
   );
 
-  // ../../../tmp/basil-esm-4BOPnk/view/shortcuts-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/shortcuts-dialog.js
   var KsDlg = /* @__PURE__ */ (() => {
     let element, open = 0, cap = null, text = "", note = "";
     const GROUP_NAMES = {
@@ -23579,7 +23581,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   })();
   UiServices.KsDlg = KsDlg;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/settings-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/settings-dialog.js
   function dgStatus() {
     const element = byControl("autosaveStatus");
     if (!element) return;
@@ -23747,7 +23749,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   Bus.subscribe("save:done", () => dgStatus());
   UiServices.openDlg = openDlg;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/import-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/import-dialog.js
   function askDxfImport(name) {
     return new Promise((res) => {
       const last = Store.text("basilImpClasses", "1") || "1";
@@ -23787,7 +23789,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   UiServices.askDrawExport = askDrawExport;
   UiServices.askDxfImport = askDxfImport;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/move-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/move-dialog.js
   function askMove(options) {
     const round4 = (value) => String(+value.toFixed(4)), num = (text) => {
       const x = parseFloat(String(text).replace(",", "."));
@@ -23832,7 +23834,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   });
   UiServices.askMove = askMove;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/grid-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/grid-dialog.js
   function askGrid(grid, options) {
     const round4 = (value) => String(+(+value).toFixed(4)), toUnits = (value) => round4(value / options.unitFactor), opt = (value, label) => `<option value="${value}"${grid.type == value ? " selected" : ""}>${label}</option>`, same2 = Math.abs(grid.firstSpacing - grid.secondSpacing) < NEAR_ZERO;
     const col = (count, value, axis) => `<div class="grid-axis"><b>${count} axis</b>
@@ -23888,7 +23890,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   }
   UiServices.askGrid = askGrid;
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/preview.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/preview.js
   var Preview = {
     // the gradient mesh selection for the overlay: {id of the mesh object, [selected node indices], marquee box [[x,y],[x,y]] or null}
     meshView: () => ({ id: ToolsSt.meshNode ? ToolsSt.meshNode.id : null, nodes: ToolsSt.meshNodes || [], box: ToolsSt.meshDrag && ToolsSt.meshDrag.marquee ? [ToolsSt.meshDrag.a, ToolsSt.meshDrag.b] : null }),
@@ -23979,7 +23981,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     shapes: (points) => previewShapes(UiState.tool, points)
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/tool-search.js
+  // ../../../tmp/basil-esm-DGRSkR/view/tool-search.js
   var commandSearch = queryOne("#ck");
   var ckI = queryOne("#ckI");
   var ckL = queryOne("#ckL");
@@ -24042,7 +24044,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   }, 120);
   UiServices.openCk = openCk;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/claude-ops.js
+  // ../../../tmp/basil-esm-DGRSkR/model/claude-ops.js
   var ClaudeOps = /* @__PURE__ */ (() => {
     const LIMITS = { query: 200, add: 200, change: 100, remove: 100, select: 500 }, TYPES = ["line", "rect", "circle", "poly"], SET_KEYS = ["layer", "class", "colour", "weight", "lineStyle", "start", "end", "centre", "radius", "points", "closed"], SHOWN = ["id", "type", "layer", "class", "start", "end", "centre", "radius", "points", "closed", "position", "text", "height", "colour", "weight", "lineStyle", "fill", "blockName", "blockInstance"], ROUND = (value) => typeof value == "number" ? Math.round(value * 1e3) / 1e3 : Array.isArray(value) ? value.map(ROUND) : value;
     const fail = (message) => {
@@ -24267,7 +24269,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     return { run, ops, LIMITS, isWrite: (op) => !!(ops[op] && ops[op].write), names: () => Object.keys(ops) };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/refresh.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/refresh.js
   var Refresh = (() => {
     const KEY = "_r";
     async function flush() {
@@ -24405,7 +24407,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   })();
   Refresh.register();
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/claude-link.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/claude-link.js
   var ClaudeLink = (() => {
     const KEY = "basilClaude", SLOW = 1800;
     const saved = Store.json(KEY, {}) || {};
@@ -24562,13 +24564,13 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     });
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/infra/lifecycle.js
+  // ../../../tmp/basil-esm-DGRSkR/infra/lifecycle.js
   addEventListener("pagehide", () => saveNow(true));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState == "hidden") saveNow(true);
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/view/thumbnail.js
+  // ../../../tmp/basil-esm-DGRSkR/view/thumbnail.js
   DrawingThumb.make = makeDrawingThumb;
   function makeDrawingThumb() {
     try {
@@ -24588,7 +24590,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     }
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/share-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/share-dialog.js
   var sayIn = (element) => (text, bad) => {
     const messageElement = element.querySelector(".share-message");
     messageElement.textContent = text || "";
@@ -24804,7 +24806,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   UiServices.ShareDlg = ShareDlg;
   UiServices.HistoryDlg = HistoryDlg;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/drawings-panel.js
+  // ../../../tmp/basil-esm-DGRSkR/view/drawings-panel.js
   var cloudPanel = queryOne("#cloudPanel");
   var cloudStatus = queryOne("#cloudStatus");
   var cloudProjects = queryOne("#cloudProjects");
@@ -25341,7 +25343,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
   Bus.subscribe("drawings:render", paintDrawings);
   UiServices.showDrawings = showDrawings;
 
-  // ../../../tmp/basil-esm-4BOPnk/model/clipboard.js
+  // ../../../tmp/basil-esm-DGRSkR/model/clipboard.js
   var Clip = (() => {
     let data = null, viewportData = null;
     const SHARED = "basilClip";
@@ -25448,7 +25450,7 @@ ${field("Title", text("managerViewportTitle", common(viewports, (x) => x.viewpor
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/blocks-param.js
+  // ../../../tmp/basil-esm-DGRSkR/model/blocks-param.js
   Blocks.Par = (() => {
     const RAD = Math.PI / 180, DEG = 180 / Math.PI;
     const FUNCTIONS = {
@@ -25940,7 +25942,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { calc, parse, values, build, is: isParametric, objs, params, primary, apply, diff, fromSrc, toSrc, EXAMPLES };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/blocks-data.js
+  // ../../../tmp/basil-esm-DGRSkR/model/blocks-data.js
   Blocks.Store = (() => {
     const utils = Blocks.u, IDX = "blklib:index", TOMB = "blklib:tomb";
     let LIBS = [], tomb = [], loaded = null, syncT = 0, busy = false;
@@ -26527,7 +26529,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { readOnly, lib, label, list, find, editable, exists, add: add2, put, remove, places };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/blocks-number.js
+  // ../../../tmp/basil-esm-DGRSkR/model/blocks-number.js
   Blocks.Num = (() => {
     const seqOf = (def) => def.numbering && def.numbering.sequence ? def.numbering.sequence : def.name;
     const label = (nm, rank) => (nm.prefix || "") + String(Math.max(0, +nm.start || 0) + rank).padStart(Math.max(1, +nm.digits || 1), "0");
@@ -26579,7 +26581,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { apply, labels, textOf, freeze, list, label, sequences, seqOf };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/block-folders.js
+  // ../../../tmp/basil-esm-DGRSkR/model/block-folders.js
   Blocks.Folders = /* @__PURE__ */ (() => {
     const TITLE = "Title Blocks", clean = (path) => String(path || "").split("/").map((part) => part.trim()).filter(Boolean).join("/"), valid = (path) => !!path && path.split("/").every((part) => Blocks.u.name(part)), holder = (key) => key === "doc" ? Model.doc : Blocks.Store.get(key), extra = (key) => {
       const owner = holder(key);
@@ -26693,7 +26695,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { TITLE, clean, valid, list, children, blocksIn, parentOf, add: add2, rename, remove, setFolder, titleDef, builtinTitles, titles, saveTitle, pull, push: push2, counterparts };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/model/blocks-import.js
+  // ../../../tmp/basil-esm-DGRSkR/model/blocks-import.js
   Blocks.Imp = (() => {
     const Geom = Blocks.Geom;
     let lrw = null;
@@ -26852,7 +26854,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { read, parse, dxfBlocks, jsonBlocks, baseName, loadDwg };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/blocks-edit.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/blocks-edit.js
   Blocks.Grp = {
     pick(hit, event) {
       const grp = hit.blockInstance != null && !(event.ctrlKey || event.metaKey), ids = grp ? Model.doc.objects.filter((object) => object.blockInstance === hit.blockInstance).map((object) => object.id) : [hit.id];
@@ -27194,7 +27196,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/blocks-param.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/blocks-param.js
   Blocks.ParEdit = (() => {
     const utils = Blocks.u, Geom = Blocks.Geom;
     async function start(ref) {
@@ -27265,7 +27267,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { start, create, setValues };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/blocks-actions.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/blocks-actions.js
   Blocks.Act = {
     saveProps(ref, definition) {
       if (ref.library === "doc") Model.checkpoint();
@@ -27414,7 +27416,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/view/blocks-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/blocks-dialog.js
   Blocks.Dlg = /* @__PURE__ */ (() => {
     function open({ title, html, buttons, cls: cls2, noEnter }) {
       const element = document.createElement("div");
@@ -27505,7 +27507,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { open, ask };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/blocks-param-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/blocks-param-dialog.js
   Blocks.ParDlg = (() => {
     const dialogs = Blocks.Dlg, Geom = Blocks.Geom, parametric = Blocks.Par;
     const TEMPLATE = `param W = 1000, "Width", 100, 5000
@@ -27829,7 +27831,7 @@ line 0,D/2, W,D/2`;
     return { open, TEMPLATE };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/title-block-dialog.js
+  // ../../../tmp/basil-esm-DGRSkR/view/title-block-dialog.js
   var TbDlg = (() => {
     const KIND = { rect: "Rectangle", line: "Line", text: "Text" };
     const FIELDS = { rect: [["x", "X"], ["y", "Y"], ["w", "Width"], ["h", "Height"]], line: [["x1", "Start X"], ["y1", "Start Y"], ["x2", "End X"], ["y2", "End Y"]], text: [["x", "X"], ["y", "Y"], ["size", "Text height"]] };
@@ -28068,7 +28070,7 @@ line 0,D/2, W,D/2`;
   })();
   UiServices.TbDlg = TbDlg;
 
-  // ../../../tmp/basil-esm-4BOPnk/view/blocks-editbar.js
+  // ../../../tmp/basil-esm-DGRSkR/view/blocks-editbar.js
   Blocks.EditBar = /* @__PURE__ */ (() => {
     let bar = null;
     return {
@@ -28094,7 +28096,7 @@ line 0,D/2, W,D/2`;
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/blocks-wizard.js
+  // ../../../tmp/basil-esm-DGRSkR/view/blocks-wizard.js
   Blocks.Wiz = (() => {
     const utils = Blocks.u, Geom = Blocks.Geom, Dlg = Blocks.Dlg;
     const libOpts = (sel, options) => Blocks.Src.places().filter((item) => !item.readOnly || options && options.readOnly).map((item) => `<option value="${esc(item.library)}"${item.library === sel ? " selected" : ""}>${esc(item.name)}</option>`).join("");
@@ -28427,7 +28429,7 @@ line 0,D/2, W,D/2`;
     return { nameAndLib, pickLib, props, copyMove, fromSelection, importFile: importFile2, yes: UiServices.askYes };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/blocks-manager.js
+  // ../../../tmp/basil-esm-DGRSkR/view/blocks-manager.js
   Blocks.Mgr = (() => {
     const Dlg = Blocks.Dlg;
     const scope = (library) => library.local ? "This device only" : BASIL_CLOUD.user ? library.dirty ? "Account \xB7 pending sync" : "Account" : "This device \xB7 syncs after sign-in";
@@ -28529,7 +28531,7 @@ line 0,D/2, W,D/2`;
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/blocks-palette.js
+  // ../../../tmp/basil-esm-DGRSkR/view/blocks-palette.js
   Blocks.UI = (() => {
     const utils = Blocks.u, Geom = Blocks.Geom, panelState = { libraryKey: "doc", sel: null, query: "", view: "grid", hidden: false, folder: "" }, text = "basilBlocks";
     let element = null, body = null, best = null, lastSig = "", raf = 0, svgCache = /* @__PURE__ */ new WeakMap();
@@ -29138,7 +29140,7 @@ line 0,D/2, W,D/2`;
     };
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/blocks-boot.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/blocks-boot.js
   ToolGuards.push((toolName) => {
     const selection = Blocks.UI.state.sel, reference = Blocks.Tool.ref;
     if (toolName === "block" && selection && (!Blocks.Tool.def || !reference || reference.library !== selection.library || reference.id !== selection.id) && Blocks.Src.find(selection.library, selection.id)) {
@@ -29173,7 +29175,7 @@ line 0,D/2, W,D/2`;
   });
   Blocks.UI.init();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/menu-layout.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/menu-layout.js
   var MenuLayout = (() => {
     const KEY = "basilMenus", FILE = "menus.json", VERSION = 1, MAX_DEPTH = 3, NAMES = ["File", "Edit", "View", "Draw", "Modify", "Layout", "Settings", "Views"];
     const st = { imported: null, importedText: null, server: null, isKnown: () => true, isWidget: () => true, problems: [] };
@@ -29298,7 +29300,7 @@ line 0,D/2, W,D/2`;
     return api;
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/boolean-run.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/boolean-run.js
   var BoolRun = {
     run(kind) {
       const kindDef = Bool.KINDS[kind], drawing = Model.doc, annotation = annFind(drawing), holes = !!(annotation && AnnKinds.forViewport(annotation.viewport).holes);
@@ -29329,7 +29331,7 @@ line 0,D/2, W,D/2`;
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/compound-run.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/compound-run.js
   var CompoundRun = {
     // the selected closed shapes become one compound each outline of the result (the shapes are kept inside it)
     run(op) {
@@ -29376,14 +29378,14 @@ line 0,D/2, W,D/2`;
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/act-matrix.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/act-matrix.js
   Object.assign(Act, {
     matrixSet: (id, patch) => MatrixRun.set(id, patch),
     matrixPath: (id) => MatrixRun.pickPath(id),
     matrixRelease: () => MatrixRun.release()
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/commands.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/commands.js
   {
     const grp = () => Blocks.Grp.current(), inSheet = () => Model.inSheet, signedIn = () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user), hasSel = () => Model.selection.length > 0;
     const def = (commandId, title, run, extra = {}) => Cmd.def(commandId, { title, run, ...extra });
@@ -29991,7 +29993,7 @@ line 0,D/2, W,D/2`;
     MenuLayout.init({ isKnown: (id) => !!Cmd.get(id), isWidget: (name) => name in WIDGETS });
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/rev-clouds-sync.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/rev-clouds-sync.js
   (() => {
     let timer = 0;
     const run = () => {
@@ -30007,7 +30009,7 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("doc:adopted", soon);
   })();
 
-  // ../../../tmp/basil-esm-4BOPnk/view/render.js
+  // ../../../tmp/basil-esm-DGRSkR/view/render.js
   var activeView = () => Paint.VW || UiState.view;
   var w2v = (point) => {
     const view = activeView();
@@ -31389,7 +31391,7 @@ line 0,D/2, W,D/2`;
     hudEl.style.top = Math.max(4, y) + "px";
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/view/frame-and-panels.js
+  // ../../../tmp/basil-esm-DGRSkR/view/frame-and-panels.js
   {
     const frame = [
       ["canvas", () => render()],
@@ -31411,7 +31413,7 @@ line 0,D/2, W,D/2`;
     list.forEach(([, renderer]) => Bus.subscribe("ui:render", renderer));
   }
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/keys.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/keys.js
   var defCommand = (commandId, title, run, extra = {}) => Cmd.def(commandId, { title, run, ...extra });
   defCommand(
     "edit.cancel",
@@ -31543,7 +31545,7 @@ line 0,D/2, W,D/2`;
     }
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/context-menu.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/context-menu.js
   var CtxMenu = {
     item: (commandId) => {
       const element = Cmd.get(commandId);
@@ -31575,7 +31577,7 @@ line 0,D/2, W,D/2`;
     }
   };
 
-  // ../../../tmp/basil-esm-4BOPnk/controller/pointer.js
+  // ../../../tmp/basil-esm-DGRSkR/controller/pointer.js
   var Pointer = {};
   addEventListener("keydown", (event) => {
     if (event.key == "Escape" && Input.lgDrag) {
@@ -31912,7 +31914,7 @@ line 0,D/2, W,D/2`;
     redraw();
   });
 
-  // ../../../tmp/basil-esm-4BOPnk/shell/boot.js
+  // ../../../tmp/basil-esm-DGRSkR/shell/boot.js
   addEventListener("resize", () => {
     layoutPals();
     redraw();
@@ -31931,7 +31933,7 @@ line 0,D/2, W,D/2`;
   layoutPals();
   restoreSession().then(() => DrawLib.boot());
 
-  // ../../../tmp/basil-esm-4BOPnk/entry.js
+  // ../../../tmp/basil-esm-DGRSkR/entry.js
   globalThis.__basilModules = true;
   var __pub = (name, get) => Object.defineProperty(globalThis, name, { get, configurable: true });
   __pub("Blocks", () => Blocks);
