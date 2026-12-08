@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b370"><meta name="drafter-build" content="b370"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b371"><meta name="drafter-build" content="b371"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-E2b4HNEkMIGZO20k4mIOwYLfvjrK/V3NTqaC7HJzMF0=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-iBUnDxEiZJ95kFqIg4Oq3KPsq2dx+3qv9oOluDaPxt4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-E2b4HNEkMIGZO20k4mIOwYLfvjrK/V3NTqaC7HJzMF0=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-A+OzFVXwPis2Cw5K5tu6nTmNpuLlYamHtYKuN6hNxAk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -155,6 +155,8 @@ body.touch #fgrip .fgrip-dots{padding:0 calc(4*var(--u));background-position:cal
 #fbtn{display:flex;gap:calc(3*var(--u));flex-wrap:nowrap}#fab.fab-vertical #fbtn{display:grid;grid-template-columns:repeat(2,1fr)}
 #fopt{display:flex;flex-direction:column;gap:calc(6*var(--u))}
 #fopt label{gap:calc(6*var(--u));justify-content:space-between}
+.trace-buttons{display:flex;justify-content:flex-end}.trace-buttons button{min-width:calc(80*var(--u));height:calc(28*var(--u));background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.trace-buttons button:disabled{opacity:.45}
+#fopt input[type=range]{width:calc(110*var(--u));margin-left:auto}#fopt output.range-value{min-width:2.4em;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 .align-buttons{display:grid;grid-template-columns:repeat(6,calc(30*var(--u)));gap:calc(4*var(--u))}
 .align-buttons button{width:calc(30*var(--u));height:calc(30*var(--u));min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .align-buttons button:disabled{opacity:.4}
@@ -716,6 +718,16 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   <label>Visibility tool: act on <select id="visibilityTarget"><option value="layer">Layer</option><option value="class">Class</option></select></label>
   <label>In a viewport, set it to <select id="visibilityInViewport"><option value="off">Off</option><option value="gray">Grayed</option></select></label>
   <label title="What the Align tool lines objects up with: the box around them all, the first one picked, or the page (on a sheet or in paper space)">Align to <select id="alignTo"><option value="selection" selected>Selection</option><option value="first">First picked</option><option value="page">Page</option></select></label>
+  <label title="Filled shapes, or only their outlines">Trace as <select id="traceOutput"><option value="fill" selected>Filled shapes</option><option value="outline">Outlines</option></select></label>
+  <label title="Black and greys, or the picture's own colours (the mean colour of each tone)">Colours <select id="traceColour"><option value="black" selected>Black and greys</option><option value="picture">From the picture</option></select></label>
+  <label title="1 traces black and white; more tones trace nested steps of brightness, spread around the threshold">Tones <input type="number" id="traceTones" value="1" step="1" min="1" max="8"></label>
+  <label title="Pixels darker than this are traced (0 black to 255 white)">Threshold <input type="range" id="traceThreshold" value="128" min="1" max="255" step="1"><output class="range-value" data-for="traceThreshold">128</output></label>
+  <label title="Trace the light parts instead of the dark ones">Invert <input type="checkbox" id="traceInvert"></label>
+  <label title="Specks and pinholes smaller than this many pixels are ignored">Ignore specks (px) <input type="number" id="traceSpeckle" value="4" step="1" min="0"></label>
+  <label title="How far (in pixels) the outline may stray from the pixel edges: higher gives fewer points">Simplify <input type="range" id="traceSimplify" value="1" min="0" max="5" step="0.25"><output class="range-value" data-for="traceSimplify">1</output></label>
+  <label title="Fit smooth Bezier curves through the outline (sharp turns stay corners)">Smooth curves <input type="checkbox" id="traceCurves" checked></label>
+  <label title="Pixels along the longer side of the picture that are traced: more is finer but slower">Resolution <select id="traceResolution"><option value="250">250 px</option><option value="500">500 px</option><option value="1000" selected>1000 px</option><option value="2000">2000 px</option></select></label>
+  <label title="Delete the picture when the traced shapes are added">Remove the picture <input type="checkbox" id="traceRemove"></label>
   <label>Gap size (mm) <input type="number" id="gapSize" value="5" step="any" min="0" title="Fill region treats gaps up to this size as closed"></label>
   <div style="color:var(--mute);max-width:calc(230*var(--u));white-space:normal">Typed values, the grid and the readouts all use these units. Drawings are stored in millimetres.</div>
  </div>
@@ -728,13 +740,13 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
 <div id="cloudPanel" aria-hidden="true"><section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="cloud-head"><h2 id="cloudTitle">User Management</h2><button id="cloudClose" type="button">Close</button></div><div id="cloudAuth"></div><div id="cloudStatus" class="cloud-status" aria-live="polite">Local projects are available offline.</div><div class="cloud-row"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div><p class="cloud-muted">Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this iPad and queued for upload.</p></section></div><div id="drawingsPanel" aria-hidden="true"><section class="finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><header class="finder-head"><div><h2 id="drawingsTitle">Drawings</h2><div class="cloud-muted">Browse and organise your drawing library</div></div><button id="drawingsClose" type="button">Close</button></header><div class="finder-toolbar"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button">Refresh</button><input id="drawingSearch" type="search" placeholder="Filter drawings…" aria-label="Filter drawings"></div><div class="finder-body"><main class="finder-list"><div class="finder-list-head"><span>Name</span><span>Date Modified</span><span>Status</span><span></span></div><div id="drawingRows" role="tree" aria-label="Drawings"></div></main></div><div id="drawingStatus" class="cloud-status" aria-live="polite">Drawings are available offline.</div><p class="finder-foot">Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder.</p></section></div>
 <script>
 (() => {
-  // ../../../tmp/basil-esm-WkzEBC/core/math.js
+  // ../../../tmp/basil-esm-JAX02D/core/math.js
   var NEAR_ZERO = 1e-9;
   var COINCIDENT = 1e-6;
   var deepClone = (value) => JSON.parse(JSON.stringify(value));
   var clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
-  // ../../../tmp/basil-esm-WkzEBC/core/bus.js
+  // ../../../tmp/basil-esm-JAX02D/core/bus.js
   var Bus = /* @__PURE__ */ (() => {
     const byEvent = /* @__PURE__ */ Object.create(null);
     return {
@@ -765,10 +777,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/core/ui-services.js
+  // ../../../tmp/basil-esm-JAX02D/core/ui-services.js
   var UiServices = {};
 
-  // ../../../tmp/basil-esm-WkzEBC/core/ui-state.js
+  // ../../../tmp/basil-esm-JAX02D/core/ui-state.js
   var DocView = {
     view: { x: -500, y: 2500, z: 0.25 },
     mview: null,
@@ -828,7 +840,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setDialogOpen: (open) => void (UiState.dlgOpen = open)
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/core/canvas-area.js
+  // ../../../tmp/basil-esm-JAX02D/core/canvas-area.js
   var CanvasArea = /* @__PURE__ */ (() => {
     const defaults = {
       pageRect: () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }),
@@ -858,7 +870,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/core/key-router.js
+  // ../../../tmp/basil-esm-JAX02D/core/key-router.js
   var KeyRouter = (() => {
     const stack = [];
     addEventListener(
@@ -895,7 +907,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/core/platform.js
+  // ../../../tmp/basil-esm-JAX02D/core/platform.js
   var Platform = (() => {
     const nav = typeof navigator == "undefined" ? {} : navigator, detected = /Mac|iPhone|iPad|iPod/.test(nav.userAgentData && nav.userAgentData.platform || nav.platform || nav.userAgent || "");
     let forced = null;
@@ -928,7 +940,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/core/dom.js
+  // ../../../tmp/basil-esm-JAX02D/core/dom.js
   var queryOne = (selector) => document.querySelector(selector);
   var byControl = (control) => document.querySelector('[data-control="' + control + '"]');
   var COLOR_RE = /^(#[0-9a-f]{3,8}|[a-z]{3,24}|(?:rgb|hsl)a?\([0-9.,%\s\/-]+\))$/i;
@@ -962,7 +974,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/core/status.js
+  // ../../../tmp/basil-esm-JAX02D/core/status.js
   var msg = (text) => Bus.emit("status", text);
   var Diagnostics = /* @__PURE__ */ (() => {
     const log = [];
@@ -985,7 +997,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   var renderDrawings = () => Bus.emit("drawings:render");
   var setDrawingStatus = (text, bad = false) => Bus.emit("drawings:status", { t: text, bad });
 
-  // ../../../tmp/basil-esm-WkzEBC/core/paint.js
+  // ../../../tmp/basil-esm-JAX02D/core/paint.js
   var Paint = {
     capN: 0,
     annN: 0,
@@ -1007,7 +1019,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/core/store.js
+  // ../../../tmp/basil-esm-JAX02D/core/store.js
   (() => {
     try {
       const old = [];
@@ -1075,7 +1087,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/core/prefs-sync.js
+  // ../../../tmp/basil-esm-JAX02D/core/prefs-sync.js
   var PrefSync = {
     items: /* @__PURE__ */ new Map(),
     add(preferenceId, get, set) {
@@ -1094,12 +1106,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/core/canvas-element.js
+  // ../../../tmp/basil-esm-JAX02D/core/canvas-element.js
   var canvasElement = queryOne("#cv");
   var canvasContext = canvasElement.getContext("2d");
   var loupeCanvas = document.createElement("canvas");
 
-  // ../../../tmp/basil-esm-WkzEBC/model/state.js
+  // ../../../tmp/basil-esm-JAX02D/model/state.js
   var UNIT_MM = { mm: 1, cm: 10, m: 1e3, in: 25.4, ft: 304.8 };
   var add = (pointA, pointB) => [pointA[0] + pointB[0], pointA[1] + pointB[1]];
   var sub = (pointA, pointB) => [pointA[0] - pointB[0], pointA[1] - pointB[1]];
@@ -1204,7 +1216,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return (percent >= 100 ? Math.round(percent) : percent >= 10 ? +percent.toFixed(1) : +percent.toPrecision(2)) + "%";
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/canvas.js
+  // ../../../tmp/basil-esm-JAX02D/view/canvas.js
   Bus.subscribe("status", (text) => {
     queryOne("#msg").textContent = text;
   });
@@ -1248,7 +1260,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     set();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/modal.js
+  // ../../../tmp/basil-esm-JAX02D/view/modal.js
   var Modal = /* @__PURE__ */ (() => {
     const FOCUS = 'a[href],button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
     return {
@@ -1303,7 +1315,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/dialog-resize.js
+  // ../../../tmp/basil-esm-JAX02D/view/dialog-resize.js
   var DialogResize = (() => {
     const KEY = "basilDialogSizes", MIN = [260, 140], BODY = 160;
     let sizes = Store.json(KEY, {}) || {};
@@ -1379,7 +1391,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { attach, reset: () => (sizes = {}, Store.set(KEY, sizes)) };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/options.js
+  // ../../../tmp/basil-esm-JAX02D/model/options.js
   var Opts = (() => {
     const MAP = {
       snapGrid: "snapGrid",
@@ -1411,7 +1423,17 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       similarWeight: "similarWeight",
       similarLineStyle: "similarLineStyle",
       similarFill: "similarFill",
-      alignTo: "alignTo"
+      alignTo: "alignTo",
+      traceOutput: "traceOutput",
+      traceColour: "traceColour",
+      traceTones: "traceTones",
+      traceThreshold: "traceThreshold",
+      traceInvert: "traceInvert",
+      traceSpeckle: "traceSpeckle",
+      traceSimplify: "traceSimplify",
+      traceCurves: "traceCurves",
+      traceResolution: "traceResolution",
+      traceRemove: "traceRemove"
     };
     const BOOL = /* @__PURE__ */ new Set([
       "snapGrid",
@@ -1425,7 +1447,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       "similarColour",
       "similarWeight",
       "similarLineStyle",
-      "similarFill"
+      "similarFill",
+      "traceInvert",
+      "traceCurves",
+      "traceRemove"
     ]), UNITS = ["mm", "cm", "m", "in", "ft"], defaults = {}, keys = {};
     const api = {
       get: (key) => defaults[key],
@@ -1458,7 +1483,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return api;
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/units.js
+  // ../../../tmp/basil-esm-JAX02D/model/units.js
   var unit = () => Opts.unit;
   var unitScale = () => UNIT_MM[unit()];
   var textHeightModel = () => Paint.annN ? (+Opts.textHeightPaper > 0 ? +Opts.textHeightPaper : 3) * Paint.annN : (+Opts.textHeight || 150 / unitScale()) * unitScale();
@@ -1470,7 +1495,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var optionInUnits = (optionId) => (+Opts.byId(optionId) || 0) * unitScale();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/classes.js
+  // ../../../tmp/basil-esm-JAX02D/model/classes.js
   var classByName = (name) => {
     if (!name) return null;
     const all = State.doc.classes || [];
@@ -1574,7 +1599,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     within: (path, name) => name == path || name.startsWith(path + "-")
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/history.js
+  // ../../../tmp/basil-esm-JAX02D/model/history.js
   var HistSt = { byId: null, bytes: 0 };
   var isPlainData = (value) => {
     const proto = Object.getPrototypeOf(value);
@@ -1738,7 +1763,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/name-refs.js
+  // ../../../tmp/basil-esm-JAX02D/model/name-refs.js
   var NameRefs = {
     // opts.objects === false skips objects and annotations (the file stores those as layerId / classId); opts.blocks === false skips block definitions.
     // A visit may call replace(null): the entry is then removed from its list (an unresolvable id).
@@ -1799,7 +1824,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/file-encode.js
+  // ../../../tmp/basil-esm-JAX02D/model/file-encode.js
   var FileEnc = /* @__PURE__ */ (() => {
     const isObj = (value) => value && typeof value == "object" && !Array.isArray(value);
     const SESSION = [
@@ -2177,7 +2202,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/file-format.js
+  // ../../../tmp/basil-esm-JAX02D/model/file-format.js
   var FileFmt = /* @__PURE__ */ (() => {
     const FORMAT = "basil-drawing", VERSION = 9;
     const COMMON = {
@@ -2669,7 +2694,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/doc-migrations.js
+  // ../../../tmp/basil-esm-JAX02D/model/doc-migrations.js
   function capMigrate(drawing) {
     const textHeight = (+Opts.textHeight || 150 / unitScale()) * unitScale(), fix = (object, scale) => {
       if (object && object.capSize > 0) object.capSize = +Math.max(0.05, object.capSize * (scale ? 1 / scale : 3 / textHeight)).toFixed(3);
@@ -2850,7 +2875,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return FileFmt.keysV7(FileFmt.keysV6(FileFmt.keysV5(FileFmt.keysV4(FileFmt.keysV3(drawing)))));
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/grid.js
+  // ../../../tmp/basil-esm-JAX02D/model/grid.js
   var Grid = /* @__PURE__ */ (() => {
     const radians = (x) => x * Math.PI / 180, z = (value) => Math.abs(value) < 1e-12 ? 0 : value, unitVector = (degrees) => [z(Math.cos(radians(degrees))), z(Math.sin(radians(degrees)))], isNumber = (value) => typeof value == "number" && isFinite(value);
     const PRESETS = {
@@ -2952,7 +2977,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   })();
   var gridMM = () => Grid.get().firstSpacing;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/obj-geom-registry.js
+  // ../../../tmp/basil-esm-JAX02D/model/obj-geom-registry.js
   var ObjGeom = {};
   function registerGeometry(entries) {
     for (const [type, entry] of Object.entries(entries)) {
@@ -2984,7 +3009,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   var EXTRA_DIM_TYPES = /* @__PURE__ */ new Set(["cdim", "adim", "rdim"]);
   var isExtraDim = (type) => EXTRA_DIM_TYPES.has(type);
 
-  // ../../../tmp/basil-esm-WkzEBC/model/geometry.js
+  // ../../../tmp/basil-esm-JAX02D/model/geometry.js
   var D2R = Math.PI / 180;
   var ptsPrint = (points) => {
     let sumX = 0, sumY = 0, mixed = 0;
@@ -3237,7 +3262,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return vector;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/cloud-shape.js
+  // ../../../tmp/basil-esm-JAX02D/model/cloud-shape.js
   var CloudShape = /* @__PURE__ */ (() => {
     const MODES = ["convex", "concave"], STEPS = 6, MIN_BILLOW = 0.5;
     const area = (ring) => ring.reduce((total, point, i) => total + (point[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * point[1]), 0) / 2;
@@ -3299,7 +3324,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/region.js
+  // ../../../tmp/basil-esm-JAX02D/model/region.js
   var Region = /* @__PURE__ */ (() => {
     const TOL = 0.01;
     const cross = (pointA, pointB) => pointA[0] * pointB[1] - pointA[1] * pointB[0];
@@ -3634,7 +3659,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { find, objSegs, TOL };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/viewport-vis.js
+  // ../../../tmp/basil-esm-JAX02D/model/viewport-vis.js
   var VpVis = /* @__PURE__ */ (() => {
     const keys = { layer: ["hiddenLayers", "greyLayers"], class: ["hiddenClasses", "greyClasses"] }, has = (list, name) => (list || []).includes(name), get = (value, kind, name) => has(value[keys[kind][0]], name) ? 0 : has(value[keys[kind][1]], name) ? 2 : 1;
     return {
@@ -3663,7 +3688,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/sheets.js
+  // ../../../tmp/basil-esm-JAX02D/model/sheets.js
   var PAPER_SIZES = {
     A4: [297, 210],
     A3: [420, 297],
@@ -3738,7 +3763,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     );
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/vp-bound.js
+  // ../../../tmp/basil-esm-JAX02D/model/vp-bound.js
   var Viewports = {
     toPage: (viewport, point) => [
       viewport.x + viewport.width / 2 + (point[0] - viewport.centreX) / viewport.scale,
@@ -4010,7 +4035,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return rings;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/boolean.js
+  // ../../../tmp/basil-esm-JAX02D/model/boolean.js
   var Bool = {
     KINDS: {
       union: ["Union", (flags) => flags.some(Boolean), "Merge the selected closed shapes into one outline."],
@@ -4064,7 +4089,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/compound.js
+  // ../../../tmp/basil-esm-JAX02D/model/compound.js
   var Compound = (() => {
     const STYLE = [
       "class",
@@ -4136,7 +4161,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/ann-kinds.js
+  // ../../../tmp/basil-esm-JAX02D/model/ann-kinds.js
   var AnnKinds = {
     std: {
       id: "std",
@@ -4158,7 +4183,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     forViewport: (viewport) => viewport && viewport.boundaryOf ? AnnKinds.boundary : AnnKinds.std
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/annotations.js
+  // ../../../tmp/basil-esm-JAX02D/model/annotations.js
   var AnnotationsSt = { annPrev: void 0, annSheet: void 0, attach: true };
   AnnotationsSt.annPrev = null, AnnotationsSt.annSheet = null;
   function annFind(drawing) {
@@ -4442,7 +4467,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   Bus.subscribe("doc:restored", annSync);
 
-  // ../../../tmp/basil-esm-WkzEBC/model/keynotes.js
+  // ../../../tmp/basil-esm-JAX02D/model/keynotes.js
   var Keynotes = {
     list: () => State.doc.keynotes || [],
     find: (keynoteId) => Keynotes.list().find((item) => String(item.id) === String(keynoteId)),
@@ -4592,7 +4617,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("doc:changed", Keynotes.reset);
   Bus.subscribe("doc:restored", Keynotes.reset);
 
-  // ../../../tmp/basil-esm-WkzEBC/model/text-kinds.js
+  // ../../../tmp/basil-esm-JAX02D/model/text-kinds.js
   var TextKinds = {
     kinds: {},
     // read only: the files that own a kind (legend.js, block-report.js) add it with register
@@ -4611,7 +4636,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     layout: (object) => TextKinds.kinds[TextKinds.of(object)].layout(object)
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/text-width.js
+  // ../../../tmp/basil-esm-JAX02D/model/text-width.js
   var FONTS = {
     sans: 'system-ui,"Segoe UI",Helvetica,Arial,sans-serif',
     serif: 'Georgia,"Times New Roman",serif',
@@ -4643,7 +4668,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/legend.js
+  // ../../../tmp/basil-esm-JAX02D/model/legend.js
   var Legends = {
     make(point, height, width, inView) {
       return {
@@ -4823,7 +4848,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   TextKinds.register("legend", { label: "Legend", layout: (object) => Legends.layout(object) });
 
-  // ../../../tmp/basil-esm-WkzEBC/model/keynote-text.js
+  // ../../../tmp/basil-esm-JAX02D/model/keynote-text.js
   var KeynoteText = {
     // what a callout displays
     text(object, callout) {
@@ -4854,7 +4879,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/parametric.js
+  // ../../../tmp/basil-esm-JAX02D/model/parametric.js
   function generateParametric(shape) {
     if (shape.kind == "rr") {
       const { centre: centre2, width, height, cornerRadius, rotation: rot2 } = shape, vector2 = [Math.cos(rot2), Math.sin(rot2)], value2 = [-vector2[1], vector2[0]], toWorld = (x, y) => add(centre2, add(mul(vector2, x), mul(value2, y))), cornerRadius0 = Math.max(0, Math.min(cornerRadius, width / 2, height / 2)), count2 = cornerRadius0 > 0 ? 6 : 0;
@@ -4962,7 +4987,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var inFill = (object, point) => object.type == "circle" ? dist(point, object.centre) <= object.radius : object.type == "rect" ? pointInPolygon(point, rectCorners(object)) : object.type == "poly" && object.closed ? pointInFill(point, object.points) : false;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/rich.js
+  // ../../../tmp/basil-esm-JAX02D/model/rich.js
   var Rich = /* @__PURE__ */ (() => {
     const COL = /^#[0-9a-f]{6}$/i, TAGS = { b: "bold", i: "italic", u: "underline", c: "colour", f: "font", s: "heightScale" };
     const sty = (run, base) => ({
@@ -5082,7 +5107,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { parse, toMarkup, plain, lines, sty, merge, COL };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/blocks-geometry.js
+  // ../../../tmp/basil-esm-JAX02D/model/blocks-geometry.js
   var Blocks = {};
   Blocks.u = {
     clone: deepClone,
@@ -5233,7 +5258,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/text.js
+  // ../../../tmp/basil-esm-JAX02D/model/text.js
   var Txt = {
     style: (object) => object.type == "text" ? object : object.callout || {},
     pad: (style) => style.height * 0.25,
@@ -5451,7 +5476,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/annot.js
+  // ../../../tmp/basil-esm-JAX02D/model/annot.js
   var CAPS = [
     ["none", "None"],
     ["arrow", "Open arrow"],
@@ -5611,7 +5636,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/mesh-fill.js
+  // ../../../tmp/basil-esm-JAX02D/model/mesh-fill.js
   var MeshFill = /* @__PURE__ */ (() => {
     const MIN = 1, MAX = 128, HEX = /^#[0-9a-f]{6}$/i, clamp2 = (value) => Math.max(MIN, Math.min(MAX, Math.round(+value) || MIN)), rgb = (hex2) => [1, 3, 5].map((i) => parseInt(HEX.test(hex2) ? hex2.slice(i, i + 2) : "ff", 16)), hex = (parts) => "#" + parts.slice(0, 3).map(
       (value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0")
@@ -5860,7 +5885,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return MeshFill2;
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/object-props.js
+  // ../../../tmp/basil-esm-JAX02D/model/object-props.js
   var ObjProps = {
     // line ends (caps) on a layer / class / object record
     capLook(record, look) {
@@ -6166,7 +6191,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/image.js
+  // ../../../tmp/basil-esm-JAX02D/model/image.js
   var Img = {
     DATA_URL_PATTERN: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
     okSrc: (source) => typeof source == "string" && source.length < 4e7 && Img.DATA_URL_PATTERN.test(source),
@@ -6217,7 +6242,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/model/fill.js
+  // ../../../tmp/basil-esm-JAX02D/model/fill.js
   var FILL_MODES = ["none", "solid", "hatch", "grad", "mesh", "image"];
   var FILL_NAMES = { none: "None", solid: "Solid", hatch: "Hatch", grad: "Gradient", mesh: "Gradient mesh", image: "Image" };
   var Fill = {
@@ -6322,7 +6347,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/line-styles.js
+  // ../../../tmp/basil-esm-JAX02D/model/line-styles.js
   var LineStyle = {
     NONE: 5,
     BUILTIN: [
@@ -6367,7 +6392,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/appearance-sets.js
+  // ../../../tmp/basil-esm-JAX02D/model/appearance-sets.js
   var ApSet = {
     KEYS: [
       "colour",
@@ -6544,7 +6569,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/doc-normalize.js
+  // ../../../tmp/basil-esm-JAX02D/model/doc-normalize.js
   function normDoc(drawing, keepSession) {
     if (!drawing) return drawing;
     FileFmt.upgradeCompact(drawing);
@@ -6602,7 +6627,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return drawing;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/input-state.js
+  // ../../../tmp/basil-esm-JAX02D/controller/input-state.js
   var Input = {
     shift: false,
     // shift was held at the last pointer press (tools that add to the selection)
@@ -6653,7 +6678,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setLegendHover: (hover) => void (Input.lgHov = hover)
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/layer-mode.js
+  // ../../../tmp/basil-esm-JAX02D/model/layer-mode.js
   var LayerMode = (() => {
     const MODES = ["active", "show", "snap", "modify"], KEY = "basilLayerMode";
     let mode = "snap", gray = true;
@@ -6690,7 +6715,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/cloud-state.js
+  // ../../../tmp/basil-esm-JAX02D/infra/cloud-state.js
   var CLOUD_TABLE = "basil_projects";
   var IDB_DOCS = "drafter";
   var IDB_PROJECTS = "drafter-projects";
@@ -6740,7 +6765,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   })();
   var currentRecord = () => BASIL_CLOUD.projects.find((project) => project.id === BASIL_CLOUD.currentId);
 
-  // ../../../tmp/basil-esm-WkzEBC/model/drawing-snapshot.js
+  // ../../../tmp/basil-esm-JAX02D/model/drawing-snapshot.js
   var authorEmail = () => BASIL_CLOUD.user && BASIL_CLOUD.user.email || "";
   var recordSnapSliced = (stop) => FileEnc.recordJSONSliced(State.doc, authorEmail(), stop);
   var recordSnap = () => (FileEnc.prepare(State.doc, BASIL_CLOUD.user && BASIL_CLOUD.user.email || ""), FileEnc.recordJSON(State.doc));
@@ -6750,7 +6775,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var currentSheetId = () => DocView.curSh || State.doc.annotationViewport && State.doc.annotationSheet || null;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/persistence.js
+  // ../../../tmp/basil-esm-JAX02D/model/persistence.js
   var UiPrefs = {
     interfaceScale: 100,
     toolGridScale: 100,
@@ -6792,6 +6817,16 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "similarLineStyle",
     "similarFill",
     "alignTo",
+    "traceOutput",
+    "traceColour",
+    "traceTones",
+    "traceThreshold",
+    "traceInvert",
+    "traceSpeckle",
+    "traceSimplify",
+    "traceCurves",
+    "traceResolution",
+    "traceRemove",
     "snapStep",
     "textHeightPaper"
   ];
@@ -7013,7 +7048,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/obj-defaults.js
+  // ../../../tmp/basil-esm-JAX02D/model/obj-defaults.js
   var ObjDefaults = {
     // the pseudo object (created on first use); it follows the current layer and class so the controls show what a new object would get
     get() {
@@ -7052,7 +7087,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/object-create.js
+  // ../../../tmp/basil-esm-JAX02D/model/object-create.js
   var newObj = (object) => {
     const result = {
       ...State.doc.currentClass ? { class: State.doc.currentClass } : {},
@@ -7092,7 +7127,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/layers.js
+  // ../../../tmp/basil-esm-JAX02D/model/layers.js
   var Layers = {
     // raise (+1) / lower (-1) the active layer in the stack
     move(direction) {
@@ -7230,7 +7265,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/similar.js
+  // ../../../tmp/basil-esm-JAX02D/model/similar.js
   var Similar = {
     KEYS: ["type", "layer", "class", "colour", "weight", "lineStyle", "fill"],
     // one comparable value per criterion
@@ -7266,7 +7301,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/stack-order.js
+  // ../../../tmp/basil-esm-JAX02D/model/stack-order.js
   var StackOrder = {
     MODES: ["front", "forward", "backward", "back"],
     apply(objs, ids, mode) {
@@ -7294,7 +7329,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/doc-merge.js
+  // ../../../tmp/basil-esm-JAX02D/model/doc-merge.js
   var DocMerge = /* @__PURE__ */ (() => {
     const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentClass"]);
     const LANE = 1e7;
@@ -7506,7 +7541,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { merge, same, lane, laneBase, enterLane };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/drawing-store.js
+  // ../../../tmp/basil-esm-JAX02D/model/drawing-store.js
   var REC_OLD = {
     s: "drawing",
     mv: "modelView",
@@ -7720,7 +7755,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     );
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/model.js
+  // ../../../tmp/basil-esm-JAX02D/model/model.js
   var Model = (() => {
     let selSig = "";
     const sig = () => [...DocView.sel].join(",");
@@ -7937,7 +7972,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/snap-basic.js
+  // ../../../tmp/basil-esm-JAX02D/controller/snap-basic.js
   var snapAperturePx = () => UiState.touchUI ? Math.max(18, UiPrefs.snapAperture * 1.8) : UiPrefs.snapAperture;
   function legacySnap(worldPoint, shift) {
     let snapped = worldPoint, found = null;
@@ -7972,7 +8007,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return snapped;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/paper-snap.js
+  // ../../../tmp/basil-esm-JAX02D/model/paper-snap.js
   var PaperSnap = /* @__PURE__ */ (() => {
     const MAX = 6e3;
     let key = "", ghosts = [], all = null, allK = null;
@@ -8090,7 +8125,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/snap-geometry.js
+  // ../../../tmp/basil-esm-JAX02D/model/snap-geometry.js
   var SnapGeometrySt = { equationCache: void 0, equationDoc: void 0 };
   SnapGeometrySt.equationCache = { key: "", values: [] }, SnapGeometrySt.equationDoc = null;
   function segFoot(point, start, end) {
@@ -8335,7 +8370,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return low;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/snap-engine.js
+  // ../../../tmp/basil-esm-JAX02D/controller/snap-engine.js
   var DEFAULT_SNAP_MODES = {
     enabled: 1,
     drag: 1,
@@ -8832,7 +8867,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/options-binding.js
+  // ../../../tmp/basil-esm-JAX02D/view/options-binding.js
   var OptsView = (() => {
     const elements = {};
     function attach(key, element) {
@@ -8867,7 +8902,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   );
 
-  // ../../../tmp/basil-esm-WkzEBC/model/history-ops.js
+  // ../../../tmp/basil-esm-JAX02D/model/history-ops.js
   var restore = (entry) => showRestored(histDoc(entry, Model.doc && Model.doc.objects));
   var restoreFromJson = (json) => showRestored(JSON.parse(json));
   var showRestored = (drawing) => {
@@ -8902,7 +8937,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     restore(State.redo.pop());
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/dim-geom.js
+  // ../../../tmp/basil-esm-JAX02D/model/dim-geom.js
   function dimGeometry(object) {
     const normal = nrm(sub(object.end, object.start)), count = [-normal[1], normal[0]], off = dot(sub(object.through, object.start), count);
     return {
@@ -8983,7 +9018,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/model/text-geom.js
+  // ../../../tmp/basil-esm-JAX02D/model/text-geom.js
   registerGeometry({
     text: {
       info: (object) => "Text: " + esc(object.text),
@@ -9028,7 +9063,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   });
   CalloutGeom.provide({ has: (object) => Txt.has(object), box: (object) => Txt.box(object) });
 
-  // ../../../tmp/basil-esm-WkzEBC/model/bezier.js
+  // ../../../tmp/basil-esm-JAX02D/model/bezier.js
   var lerpPoint = (first, second, fraction) => [first[0] + (second[0] - first[0]) * fraction, first[1] + (second[1] - first[1]) * fraction];
   function bz2pts(nodes, closed) {
     const out = [], count = nodes.length, segments = closed ? count : count - 1;
@@ -9090,7 +9125,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     object.points = bz2pts(object.nodes, object.closed);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/poly-geom.js
+  // ../../../tmp/basil-esm-JAX02D/model/poly-geom.js
   extendGeometry("poly", {
     transform(object, moved, callback, key) {
       if (CloudShape.valid(object)) CloudShape.moved(object, moved, callback, key);
@@ -9115,7 +9150,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/model/spatial-index.js
+  // ../../../tmp/basil-esm-JAX02D/model/spatial-index.js
   var SpatialIndex = /* @__PURE__ */ (() => {
     let cache = null;
     const CELLS = 3e4;
@@ -9320,7 +9355,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/edit-ops.js
+  // ../../../tmp/basil-esm-JAX02D/model/edit-ops.js
   var KEEP_LOOK = [
     "layer",
     "class",
@@ -9626,7 +9661,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     Model.changed();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/snap-drag.js
+  // ../../../tmp/basil-esm-JAX02D/controller/snap-drag.js
   var dragSnapOn = () => SnapEngineSt.snapModes.enabled && SnapEngineSt.snapModes.drag && Opts.snapObjects;
   var dsBase = (point) => Opts.snapGrid ? gridPt(point) : point;
   var BOUNDS_LABEL = "Bounds";
@@ -9853,7 +9888,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/snap-dispatch.js
+  // ../../../tmp/basil-esm-JAX02D/controller/snap-dispatch.js
   function doSnap(worldPoint, shift) {
     if (Input.drag && Input.drag.dynamicSnap) {
       SnapEngineSt.snapCache = null;
@@ -9878,7 +9913,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     redraw();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tool-hints.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tool-hints.js
   var HINT = {
     select: "Click or drag a box to select. Drag a selected object to move it. Delete removes.",
     line: ["First point", "Next point (Enter or right-click to finish)"],
@@ -9903,7 +9938,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tools-state.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tools-state.js
   var ToolsSt = {
     eyedropperAnchor: void 0,
     freehand: void 0,
@@ -9919,7 +9954,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   ToolsSt.eyedropperAnchor = null, ToolsSt.freehand = null, ToolsSt.reshapeHandle = null, ToolsSt.zoomBox = null, ToolsSt.bezierNodes = [], ToolsSt.bezierDragging = false;
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tools-registry.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tools-registry.js
   var TOOLS = [
     ["select", "Selection", "X"],
     ["pan", "Pan", "H"],
@@ -9970,11 +10005,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ["offset", "Offset", "Shift+-"],
     ["matrix", "Parametric matrix", ""],
     ["align", "Align / distribute", ""],
+    ["trace", "Trace bitmap", ""],
     ["clip", "Clip", "Shift+N"]
   ];
   var MODIFY_TOOLS = ["move", "rotate", "scale", "mirror", "clip"];
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/hit-test.js
+  // ../../../tmp/basil-esm-JAX02D/controller/hit-test.js
   var GRIP_PX = 3;
   var objectAtPoint = (point, any, skip) => {
     let best = (UiState.touchUI ? 16 : 8) / DocView.view.z, nearest = null;
@@ -10006,7 +10042,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return nearest;
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/refresh.js
+  // ../../../tmp/basil-esm-JAX02D/controller/refresh.js
   Bus.subscribe("ui:refresh", () => refreshPanels());
   function refreshPanels() {
     if (DocView.curSh && !activeSheet()) Place.openSheet(null);
@@ -10016,7 +10052,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     redraw();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tools-shapes.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tools-shapes.js
   var POINTS_NEEDED = {
     dline: 2,
     rrect: 2,
@@ -10411,7 +10447,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ];
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tools-control.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tools-control.js
   var ToolGuards = [];
   function setTool(toolName) {
     for (const ToolGuard of ToolGuards) toolName = ToolGuard(toolName) || toolName;
@@ -10454,7 +10490,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return Model.add(object);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/text-edit.js
+  // ../../../tmp/basil-esm-JAX02D/controller/text-edit.js
   var TextEditSt = { textEditObj: void 0, textEditDone: void 0 };
   TextEditSt.textEditObj = null, TextEditSt.textEditDone = null;
   function textEditBox(object, isCo, frame, value) {
@@ -10612,12 +10648,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     requestAnimationFrame(placePanel);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/pointer-state.js
+  // ../../../tmp/basil-esm-JAX02D/controller/pointer-state.js
   var PointerSt = { mouseScreen: void 0, sheetDrag: void 0, vpPan: void 0, touchPoints: void 0, pinchZoom: void 0 };
   PointerSt.mouseScreen = null, PointerSt.sheetDrag = null;
   PointerSt.vpPan = false, PointerSt.touchPoints = null, PointerSt.pinchZoom = null;
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/dynamic-input.js
+  // ../../../tmp/basil-esm-JAX02D/controller/dynamic-input.js
   var BOX_TOOLS = ["rect", "rrect", "oval"];
   var wrapAngle = (angle) => {
     angle %= 2 * Math.PI;
@@ -10927,7 +10963,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return String(+(value / UNIT_MM[unitName]).toFixed(unitName == "mm" ? 1 : unitName == "cm" ? 2 : 3) || 0);
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/matrix.js
+  // ../../../tmp/basil-esm-JAX02D/model/matrix.js
   var Matrix = /* @__PURE__ */ (() => {
     const MAX = 2500, MODES = ["grid", "path"], STRIP = ["id", "group", "matrix", "blockInstance", "anchor"];
     const specs = () => Model.doc.matrices = Model.doc.matrices || {};
@@ -11155,7 +11191,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/matrix-run.js
+  // ../../../tmp/basil-esm-JAX02D/controller/matrix-run.js
   var MatrixRun = (() => {
     const selected = () => Model.doc.objects.filter((object) => DocView.sel.has(object.id));
     const blocked = () => {
@@ -11278,7 +11314,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { make, click, release, pickPath, set, select };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/grouping.js
+  // ../../../tmp/basil-esm-JAX02D/model/grouping.js
   var Grouping = /* @__PURE__ */ (() => {
     const outer = (object) => object && object.group && object.group.length ? object.group[0] : null, nextId = () => Model.doc.nextGroupId = (Model.doc.nextGroupId || 0) + 1;
     return {
@@ -11322,7 +11358,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/align.js
+  // ../../../tmp/basil-esm-JAX02D/model/align.js
   var Align = /* @__PURE__ */ (() => {
     const ALIGN = ["left", "centre", "right", "top", "middle", "bottom"], DISTRIBUTE = ["distributeH", "distributeV", "spaceH", "spaceV"];
     const union = (boxes) => [
@@ -11374,7 +11410,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/align-run.js
+  // ../../../tmp/basil-esm-JAX02D/controller/align-run.js
   var AlignRun = (() => {
     const NAMES = {
       left: "Align left",
@@ -11497,7 +11533,513 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { NAMES, OPS, apply, can, click, sheetClick, count };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/move-by.js
+  // ../../../tmp/basil-esm-JAX02D/model/trace.js
+  var Trace = /* @__PURE__ */ (() => {
+    const CORNER = 1.1, MAX_SHAPES = 2e4;
+    const options = (given) => ({
+      threshold: clamp(+given.threshold || 0, 0, 255),
+      tones: Math.round(clamp(+given.tones || 1, 1, 8)),
+      invert: !!given.invert,
+      speckle: Math.max(0, +given.speckle || 0),
+      simplify: clamp(+given.simplify || 0, 0, 20),
+      curves: !!given.curves,
+      colour: given.colour == "picture" ? "picture" : "black",
+      output: given.output == "outline" ? "outline" : "fill"
+    });
+    const lumCache = /* @__PURE__ */ new WeakMap();
+    function brightness(raster) {
+      if (lumCache.has(raster)) return lumCache.get(raster);
+      const { w, h, rgba } = raster, out = new Float32Array(w * h);
+      for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+        const alpha = rgba[j + 3] / 255;
+        out[i] = (0.299 * rgba[j] + 0.587 * rgba[j + 1] + 0.114 * rgba[j + 2]) * alpha + 255 * (1 - alpha);
+      }
+      lumCache.set(raster, out);
+      return out;
+    }
+    const thresholds = (o) => {
+      const list = [];
+      for (let k = 1; k <= o.tones; k++) list.push(Math.min(256, o.threshold * 2 * k / (o.tones + 1)));
+      return list;
+    };
+    const hex = (r, g, b) => "#" + [r, g, b].map(
+      (v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")
+    ).join("");
+    function label(mask, w, h, value, eight) {
+      const n = w * h, labels = new Int32Array(n), stack = new Int32Array(n), sizes = [0], border = [false];
+      let next = 0;
+      for (let start = 0; start < n; start++) {
+        if (mask[start] != value || labels[start]) continue;
+        const id = ++next;
+        let top = 0, size = 0, edge = false;
+        stack[top++] = start;
+        labels[start] = id;
+        while (top) {
+          const i = stack[--top], x = i % w, y = (i - x) / w;
+          size++;
+          if (x == 0 || y == 0 || x == w - 1 || y == h - 1) edge = true;
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              if (!dx && !dy || !eight && dx && dy) continue;
+              const nx = x + dx, ny = y + dy;
+              if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+              const j = ny * w + nx;
+              if (mask[j] == value && !labels[j]) {
+                labels[j] = id;
+                stack[top++] = j;
+              }
+            }
+        }
+        sizes.push(size);
+        border.push(edge);
+      }
+      return { labels, sizes, border };
+    }
+    function despeckle(mask, w, h, speckle) {
+      if (speckle < 1) return;
+      const parts = label(mask, w, h, 1, false);
+      for (let i = 0; i < mask.length; i++) if (mask[i] && parts.sizes[parts.labels[i]] < speckle) mask[i] = 0;
+      const holes = label(mask, w, h, 0, true);
+      for (let i = 0; i < mask.length; i++)
+        if (!mask[i] && holes.sizes[holes.labels[i]] < speckle && !holes.border[holes.labels[i]]) mask[i] = 1;
+    }
+    const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+    function rings(mask, labels, w, h) {
+      const W = w + 1, bits = new Uint8Array(W * (h + 1)), inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x];
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          if (!mask[y * w + x]) continue;
+          if (!inside(x, y - 1)) bits[y * W + x] |= 1;
+          if (!inside(x + 1, y)) bits[y * W + x + 1] |= 2;
+          if (!inside(x, y + 1)) bits[(y + 1) * W + x + 1] |= 4;
+          if (!inside(x - 1, y)) bits[(y + 1) * W + x] |= 8;
+        }
+      const out = [];
+      for (let v0 = 0; v0 < bits.length && out.length < MAX_SHAPES * 4; v0++) {
+        while (bits[v0]) {
+          const d0 = bits[v0] & 1 ? 0 : bits[v0] & 2 ? 1 : bits[v0] & 4 ? 2 : 3, x0 = v0 % W, y0 = (v0 - x0) / W, px = d0 == 0 ? x0 : d0 == 1 ? x0 - 1 : d0 == 2 ? x0 - 1 : x0, py = d0 == 0 ? y0 : d0 == 1 ? y0 : d0 == 2 ? y0 - 1 : y0 - 1, points = [];
+          let v = v0, d = d0, x = x0, y = y0, area = 0;
+          for (let guard = 0; guard < bits.length * 4; guard++) {
+            points.push([x, y]);
+            bits[v] &= ~(1 << d);
+            const nx = x + DX[d], ny = y + DY[d];
+            area += x * ny - nx * y;
+            x = nx;
+            y = ny;
+            v = y * W + x;
+            const avail = bits[v] | (v == v0 ? 1 << d0 : 0), right = (d + 1) % 4, left = (d + 3) % 4;
+            const nd = avail & 1 << right ? right : avail & 1 << d ? d : left;
+            if (v == v0 && nd == d0) break;
+            if (!(avail & 1 << nd)) break;
+            d = nd;
+          }
+          out.push({ points, part: labels[py * w + px], hole: area < 0 });
+        }
+      }
+      return out;
+    }
+    function midpoints(points) {
+      const n = points.length, mids = [];
+      for (let i = 0; i < n; i++) {
+        const a = points[i], b = points[(i + 1) % n];
+        mids.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      }
+      return mids;
+    }
+    const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    function dropStraight(points) {
+      const out = [];
+      for (let i = 0; i < points.length; i++) {
+        const prev = out.length ? out[out.length - 1] : points[points.length - 1], next = points[(i + 1) % points.length];
+        if (Math.abs(cross(prev, points[i], next)) > 1e-9) out.push(points[i]);
+      }
+      return out;
+    }
+    function simplifyRing(points, tolerance) {
+      const n = points.length;
+      if (n < 4 || tolerance <= 0) return points;
+      let far = 0, best = -1;
+      for (let i = 1; i < n; i++) {
+        const d = (points[i][0] - points[0][0]) ** 2 + (points[i][1] - points[0][1]) ** 2;
+        if (d > best) {
+          best = d;
+          far = i;
+        }
+      }
+      const keep = new Uint8Array(n + 1);
+      keep[0] = keep[far] = keep[n] = 1;
+      const at = (i) => points[i % n], stack = [
+        [0, far],
+        [far, n]
+      ], tol2 = tolerance * tolerance;
+      while (stack.length) {
+        const [first, last] = stack.pop(), a = at(first), b = at(last), dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy;
+        let index = -1, max = tol2;
+        for (let i = first + 1; i < last; i++) {
+          const p = at(i);
+          let d;
+          if (len2 < 1e-12) d = (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2;
+          else {
+            const c = (dx * (p[1] - a[1]) - dy * (p[0] - a[0])) ** 2 / len2;
+            d = c;
+          }
+          if (d > max) {
+            max = d;
+            index = i;
+          }
+        }
+        if (index >= 0) {
+          keep[index] = 1;
+          stack.push([first, index], [index, last]);
+        }
+      }
+      const out = [];
+      for (let i = 0; i < n; i++) if (keep[i]) out.push(points[i]);
+      return out;
+    }
+    function fitNodes(points) {
+      const n = points.length;
+      return points.map((p, i) => {
+        const prev = points[(i + n - 1) % n], next = points[(i + 1) % n], a = [p[0] - prev[0], p[1] - prev[1]], b = [next[0] - p[0], next[1] - p[1]], la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, turn = Math.acos(clamp((a[0] * b[0] + a[1] * b[1]) / (la * lb), -1, 1));
+        if (turn > CORNER)
+          return {
+            point: [...p],
+            handleIn: [p[0] - a[0] / 3, p[1] - a[1] / 3],
+            handleOut: [p[0] + b[0] / 3, p[1] + b[1] / 3]
+          };
+        const tx = next[0] - prev[0], ty = next[1] - prev[1], lt = Math.hypot(tx, ty) || 1;
+        return {
+          point: [...p],
+          handleIn: [p[0] - tx / lt * (la / 3), p[1] - ty / lt * (la / 3)],
+          handleOut: [p[0] + tx / lt * (lb / 3), p[1] + ty / lt * (lb / 3)]
+        };
+      });
+    }
+    function sampleNodes(nodes) {
+      const out = [], n = nodes.length;
+      for (let i = 0; i < n; i++) {
+        const a = nodes[i], b = nodes[(i + 1) % n], steps = Math.round(clamp(Math.hypot(b.point[0] - a.point[0], b.point[1] - a.point[1]) / 1.5, 1, 12));
+        for (let s = 0; s < steps; s++) {
+          const t = s / steps, u = 1 - t;
+          out.push(
+            [0, 1].map((k) => u * u * u * a.point[k] + 3 * u * u * t * a.handleOut[k] + 3 * u * t * t * b.handleIn[k] + t * t * t * b.point[k])
+          );
+        }
+      }
+      return out;
+    }
+    const ringArea = (points) => {
+      let area = 0;
+      for (let i = 0; i < points.length; i++) {
+        const a = points[i], b = points[(i + 1) % points.length];
+        area += a[0] * b[1] - b[0] * a[1];
+      }
+      return area / 2;
+    };
+    function bridge(outer, holes) {
+      let poly = outer.map((p) => [p[0], p[1]]);
+      const ordered = holes.map((hole) => {
+        let m = 0;
+        hole.forEach((p, i) => p[0] > hole[m][0] && (m = i));
+        return { hole, m };
+      }).sort((a, b) => b.hole[b.m][0] - a.hole[a.m][0]);
+      for (const { hole, m } of ordered) {
+        const M = hole[m];
+        let bestX = Infinity, bestI = -1;
+        for (let i = 0; i < poly.length; i++) {
+          const p = poly[i], q = poly[(i + 1) % poly.length];
+          if (p[1] == q[1] || M[1] < Math.min(p[1], q[1]) || M[1] >= Math.max(p[1], q[1])) continue;
+          const x = p[0] + (M[1] - p[1]) * (q[0] - p[0]) / (q[1] - p[1]);
+          if (x >= M[0] && x < bestX) {
+            bestX = x;
+            bestI = i;
+          }
+        }
+        if (bestI < 0) continue;
+        const I = [bestX, M[1]], loop = [...hole.slice(m), ...hole.slice(0, m), [M[0], M[1]]];
+        poly = [...poly.slice(0, bestI + 1), I, ...loop, [I[0], I[1]], ...poly.slice(bestI + 1)];
+      }
+      return poly;
+    }
+    function run(raster, given) {
+      const o = options(given), { w, h, rgba } = raster, lum = brightness(raster), levels = thresholds(o), n = w * h, shapes = [];
+      let points = 0;
+      for (let k = levels.length - 1; k >= 0; k--) {
+        const limit = levels[k], below = k ? levels[k - 1] : -1, mask = new Uint8Array(n);
+        const sum = [0, 0, 0, 0], all = [0, 0, 0, 0];
+        for (let i = 0; i < n; i++) {
+          const value = o.invert ? 255 - lum[i] : lum[i];
+          if (value < limit) {
+            mask[i] = 1;
+            const j = i * 4;
+            all[0] += rgba[j];
+            all[1] += rgba[j + 1];
+            all[2] += rgba[j + 2];
+            all[3]++;
+            if (value >= below) {
+              sum[0] += rgba[j];
+              sum[1] += rgba[j + 1];
+              sum[2] += rgba[j + 2];
+              sum[3]++;
+            }
+          }
+        }
+        const mean = sum[3] ? sum : all, grey = Math.round(255 * k / levels.length), colour = o.colour == "picture" && mean[3] ? hex(mean[0] / mean[3], mean[1] / mean[3], mean[2] / mean[3]) : hex(grey, grey, grey);
+        despeckle(mask, w, h, o.speckle);
+        const { labels } = label(mask, w, h, 1, false), parts = /* @__PURE__ */ new Map();
+        for (const ring of rings(mask, labels, w, h)) {
+          let pts = dropStraight(midpoints(ring.points));
+          const simple = simplifyRing(pts, o.simplify);
+          if (simple.length >= 3) pts = simple;
+          if (pts.length < 3) continue;
+          let nodes = null;
+          if (o.curves) {
+            nodes = fitNodes(pts);
+            pts = sampleNodes(nodes);
+          }
+          if (Math.abs(ringArea(pts)) < 0.25) continue;
+          if (!parts.has(ring.part)) parts.set(ring.part, { outer: null, holes: [] });
+          const part = parts.get(ring.part);
+          if (ring.hole) part.holes.push({ pts, nodes });
+          else part.outer = { pts, nodes };
+        }
+        for (const part of parts.values()) {
+          if (!part.outer || shapes.length >= MAX_SHAPES) continue;
+          const list = [part.outer, ...part.holes];
+          points += list.reduce((total, ring) => total + (ring.nodes ? ring.nodes.length : ring.pts.length), 0);
+          shapes.push({ colour, tone: k, rings: list.map((ring) => ring.pts), nodes: list.map((ring) => ring.nodes) });
+        }
+      }
+      return { shapes, w, h, points, options: o };
+    }
+    function frameOf(object) {
+      if (!object) return null;
+      if (object.type == "img") {
+        if (!Img.okSrc(object.source)) return null;
+        const [bottomLeft, , topRight, topLeft] = Img.corners(object);
+        return {
+          source: object.source,
+          origin: topLeft,
+          across: [topRight[0] - topLeft[0], topRight[1] - topLeft[1]],
+          down: [bottomLeft[0] - topLeft[0], bottomLeft[1] - topLeft[1]]
+        };
+      }
+      const look = effectiveObject(object);
+      if (look.fillMode != "image" || !look.fillImage) return null;
+      if (look.fillImageTile) return { tiled: true };
+      const box = bbox(object);
+      if (!box) return null;
+      const width = box[2] - box[0], height = box[3] - box[1], angle = (look.hatchAngle || 0) * Math.PI / 180, turn = ([x, y]) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)], corner2 = turn([-width / 2, height / 2]);
+      return {
+        source: look.fillImage,
+        origin: [(box[0] + box[2]) / 2 + corner2[0], (box[1] + box[3]) / 2 + corner2[1]],
+        across: turn([width, 0]),
+        down: turn([0, -height])
+      };
+    }
+    const mapper = (result, frame) => {
+      const ax = frame.across[0] / result.w, ay = frame.across[1] / result.w, bx = frame.down[0] / result.h, by = frame.down[1] / result.h;
+      return {
+        point: (p) => [frame.origin[0] + p[0] * ax + p[1] * bx, frame.origin[1] + p[0] * ay + p[1] * by],
+        flips: ax * by - ay * bx < 0
+        // the usual case: pixel rows run down, so rings turn the other way in the drawing
+      };
+    };
+    function worldShapes(result, frame) {
+      const map = mapper(result, frame);
+      return result.shapes.map((shape) => ({ colour: shape.colour, rings: shape.rings.map((ring) => ring.map(map.point)) }));
+    }
+    function objects(result, frame) {
+      const map = mapper(result, frame), o = result.options, out = [], ring = (points) => {
+        const list = points.map(map.point);
+        return map.flips ? list.reverse() : list;
+      }, curve = (nodes) => {
+        const list = nodes.map((node) => ({
+          point: map.point(node.point),
+          handleIn: map.point(node.handleIn),
+          handleOut: map.point(node.handleOut)
+        }));
+        return map.flips ? list.reverse().map((node) => ({ point: node.point, handleIn: node.handleOut, handleOut: node.handleIn })) : list;
+      }, look = o.output == "fill" ? (colour) => ({
+        colour,
+        fill: colour,
+        fillMode: "solid",
+        fillOpacity: 1,
+        fillFrom: "object",
+        lineStyle: LineStyle.NONE,
+        lineStyleFrom: "object"
+      }) : (colour) => ({ colour, fill: "", fillFrom: "object", lineStyle: 0, lineStyleFrom: "object" });
+      for (const shape of result.shapes) {
+        const rings2 = o.output == "fill" ? [0] : shape.rings.map((item, i) => i);
+        for (const i of rings2) {
+          const nodes = shape.nodes[i], single = o.output == "outline" || shape.rings.length == 1;
+          if (single && nodes) {
+            const list = curve(nodes);
+            out.push({ type: "poly", closed: 1, bezier: 1, nodes: list, points: bz2pts(list, 1), ...look(shape.colour) });
+          } else {
+            const points = single ? shape.rings[i] : bridge(shape.rings[0], shape.rings.slice(1));
+            out.push({ type: "poly", closed: 1, points: ring(points), ...look(shape.colour) });
+          }
+        }
+      }
+      return out;
+    }
+    return { run, frameOf, worldShapes, objects, bridge, simplifyRing, options };
+  })();
+
+  // ../../../tmp/basil-esm-JAX02D/controller/trace-run.js
+  var TraceRun = (() => {
+    let target = null, result = null, world = null, timer = 0, loading = 0;
+    const current = () => ({
+      threshold: Opts.traceThreshold,
+      tones: Opts.traceTones,
+      invert: Opts.traceInvert,
+      speckle: Opts.traceSpeckle,
+      simplify: Opts.traceSimplify,
+      curves: Opts.traceCurves,
+      colour: Opts.traceColour,
+      output: Opts.traceOutput
+    });
+    const resolution = () => Math.round(clamp(+Opts.traceResolution || 1e3, 100, 4e3));
+    const find = (id) => Model.doc.objects.find((object) => object.id === id);
+    function clear() {
+      loading++;
+      clearTimeout(timer);
+      timer = 0;
+      target = result = world = null;
+    }
+    function start(object) {
+      const frame = Trace.frameOf(object);
+      if (!frame) {
+        msg("That is not a picture. Click a placed picture to trace it.");
+        return false;
+      }
+      if (frame.tiled) {
+        msg("A tiled picture fill cannot be traced: set the fill to stretch (one picture) in Properties \u203A Fill.");
+        return false;
+      }
+      const token = ++loading, wanted = resolution();
+      msg("Reading the picture\u2026");
+      UiServices.ImageIO.pixels(frame.source, wanted).then((raster) => {
+        if (token !== loading || UiState.tool !== "trace") return;
+        if (!raster) {
+          msg("The picture could not be read.");
+          return;
+        }
+        target = { id: object.id, frame, raster, resolution: wanted };
+        update();
+      });
+      return true;
+    }
+    function update() {
+      timer = 0;
+      if (!target) return;
+      const begun = performance.now();
+      result = Trace.run(target.raster, current());
+      world = Trace.worldShapes(result, target.frame);
+      const count = result.shapes.length, took = Math.round(performance.now() - begun);
+      msg(
+        count ? "Trace preview: " + count + " shape" + (count == 1 ? "" : "s") + ", " + result.points + " points (" + target.raster.w + " \xD7 " + target.raster.h + " px, " + took + " ms). Change the options to adjust it; Trace or Enter adds it." : "Nothing to trace at these settings: try another threshold, or Invert."
+      );
+      Bus.emit("trace:changed");
+      redraw();
+    }
+    function schedule() {
+      if (target && !timer) timer = setTimeout(update, 16);
+    }
+    function click(point) {
+      const object = objectAtPoint(point);
+      if (!object) {
+        msg("Click a picture to trace it.");
+        return;
+      }
+      if (target && target.id === object.id) {
+        msg("Already tracing this picture: change the options, then Trace or Enter.");
+        return;
+      }
+      clear();
+      redraw();
+      start(object);
+    }
+    const can = () => !!(target && result && result.shapes.length);
+    function commit() {
+      if (!can()) {
+        msg(target ? "Nothing to trace at these settings." : "Click a picture to trace first.");
+        return;
+      }
+      const picture = find(target.id);
+      if (!picture) {
+        clear();
+        return;
+      }
+      const templates = Trace.objects(result, target.frame), remove = !!Opts.traceRemove;
+      let made = [];
+      Model.edit((drawing) => {
+        made = templates.map((template) => newObj(template));
+        if (made.length > 1) Grouping.group(made);
+        const at = drawing.objects.indexOf(picture);
+        drawing.objects.splice(at + 1, 0, ...made);
+        if (remove) drawing.objects = drawing.objects.filter((object) => object !== picture);
+        Select.set(made.map((object) => object.id));
+      });
+      clear();
+      msg(
+        "Traced: " + made.length + " shape" + (made.length == 1 ? "" : "s") + (remove ? "; the picture was removed." : " over the picture.")
+      );
+      setTool("select");
+    }
+    Bus.subscribe("opts:changed", ({ key }) => {
+      if (!/^trace/.test(key) || !target) return;
+      if (key == "traceResolution") {
+        if (resolution() === target.resolution) return;
+        const object = find(target.id);
+        clear();
+        if (object) start(object);
+      } else if (key != "traceRemove") schedule();
+    });
+    Bus.subscribe("tool:changed", (tool) => {
+      if (tool !== "trace") {
+        if (target || world) {
+          clear();
+          Bus.emit("trace:changed");
+        }
+        return;
+      }
+      const picked = Model.selection.map(find).filter((object) => object && Trace.frameOf(object));
+      if (picked.length == 1 && !target) start(picked[0]);
+    });
+    const follow = () => {
+      if (!target) return;
+      const object = find(target.id), frame = object && Trace.frameOf(object);
+      if (!frame || frame.tiled) {
+        clear();
+        Bus.emit("trace:changed");
+        redraw();
+      } else if (frame.source !== target.frame.source) {
+        clear();
+        start(object);
+      } else {
+        target.frame = frame;
+        world = Trace.worldShapes(result, frame);
+      }
+    };
+    Bus.subscribe("doc:changed", follow);
+    Bus.subscribe("doc:restored", follow);
+    addToolHints({
+      get trace() {
+        return target ? "Change the options in Tool options to adjust the trace; Trace or Enter adds it, Esc cancels. Click another picture to trace that one." : "Click a picture to trace it (or select one picture, then choose the tool).";
+      }
+    });
+    return {
+      click,
+      commit,
+      can,
+      // the live preview for the canvas: {shapes: [{colour, rings}] in drawing mm, frame, outline} or null
+      view: () => target && world ? { shapes: world, frame: target.frame, outline: Opts.traceOutput == "outline" } : null
+    };
+  })();
+
+  // ../../../tmp/basil-esm-JAX02D/controller/move-by.js
   var MoveBy = {
     last: null,
     // [dx, dy] in drawing units (mm) of the previous move
@@ -11550,7 +12092,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/mesh-tool.js
+  // ../../../tmp/basil-esm-JAX02D/controller/mesh-tool.js
   var MeshTool = (() => {
     const meshObjects = () => Model.doc.objects.filter((object) => DocView.sel.has(object.id) && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh));
     const nodeAt = (point) => {
@@ -11718,7 +12260,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/ops.js
+  // ../../../tmp/basil-esm-JAX02D/controller/ops.js
   function endFree() {
     const points = ToolsSt.freehand;
     ToolsSt.freehand = null;
@@ -11766,7 +12308,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     region: "Click inside an area enclosed by lines, arcs or shapes to fill it."
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tools.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tools.js
   var Tools = (() => {
     const map = /* @__PURE__ */ new Map(), MODN = { move: 2, rotate: 3, scale: 3, mirror: 2 }, GENN = { line: 2, rect: 2, circle: 2, dim: 3 };
     const api = {
@@ -12259,6 +12801,14 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         AlignRun.click(Input.raw);
       }
     });
+    api.def("trace", {
+      click() {
+        TraceRun.click(Input.raw);
+      },
+      finish() {
+        TraceRun.commit();
+      }
+    });
     api.def("matrix", {
       click() {
         MatrixRun.click();
@@ -12369,7 +12919,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("tool:reset", () => Tools.reset());
   Bus.subscribe("tool:click", (point) => Tools.click(point));
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tools-calls.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tools-calls.js
   function toolRubberBand() {
     return Tools.preview();
   }
@@ -12383,7 +12933,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return Tools.click(point);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/cmd.js
+  // ../../../tmp/basil-esm-JAX02D/controller/cmd.js
   var Cmd = /* @__PURE__ */ (() => {
     const map = /* @__PURE__ */ new Map();
     const enabled = (command) => {
@@ -12436,7 +12986,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return api;
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tool-command-line.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tool-command-line.js
   var ckScore = (entry, query) => {
     const text = (entry[1] + " " + entry[0]).toLowerCase();
     if (!query) return 1;
@@ -12453,7 +13003,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     else setTool(entry[0]);
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tool-info.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tool-info.js
   var ToolInfo = {
     list: () => TOOLS,
     help: (toolId) => HINT[toolId],
@@ -12463,7 +13013,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     run: (entry) => runToolOrCommand(entry)
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/icons.js
+  // ../../../tmp/basil-esm-JAX02D/view/icons.js
   document.body.insertAdjacentHTML(
     "afterbegin",
     '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + [
@@ -12538,7 +13088,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/toolbar.js
+  // ../../../tmp/basil-esm-JAX02D/view/toolbar.js
   var ACAD = {
     // insert block: an arrow down into a block, its insertion point marked
     block: '<rect class="icon-white" x="3.500" y="11" width="17" height="10" rx="1"/><path class="icon-stroke" d="M12 2v10.500M8.800 9.300 12 12.500l3.200-3.200"/><rect class="icon-dot" x="10.300" y="15.800" width="3.4" height="3.4"/>',
@@ -12598,6 +13148,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     offset: '<path d="M4 20A16 16 0 0 1 20 4"/><path class="icon-stroke" d="M10 20A10 10 0 0 1 20 10"/>',
     // align / distribute: shapes lined up on a line, the line in the accent
     align: '<path class="icon-stroke" d="M4 2.500v19"/><rect class="icon-white" x="4" y="5" width="15" height="5"/><rect class="icon-white" x="4" y="14" width="9" height="5"/>',
+    // trace bitmap: a picture (sun and hill) with the traced outline of the hill in the accent
+    trace: '<rect class="icon-white" x="3" y="4" width="18" height="16" rx="1"/><circle class="icon-dot" cx="8" cy="9" r="1.700"/><path class="icon-stroke" d="M3.500 19.500 9.500 13l3.500 3.500 3-3 5 5.500"/>',
     clip: '<path d="M7 3v14h14"/><path d="M3 7h14v14"/><rect class="icon-stroke icon-dashed" x="9.500" y="9.500" width="4" height="4" transform="translate(0 0)"/>'
   };
   var iconSvg = (toolId) => ACAD[toolId] ? `<svg class="acad-icon" viewBox="0 0 24 24" aria-hidden="true">${ACAD[toolId]}</svg>` : `<span class="emoji">\u2022</span>`;
@@ -12605,7 +13157,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ["select", "similar", "pan", "zoom", "vis"],
     ["line", "dline", "poly", "free", "bezier", "arc", "qarc", "spiral"],
     ["rect", "rrect", "rotrect", "circle", "oval", "polygon", "dpoly", "reg"],
-    ["fill", "cloud", "mesh", "region", "fillxf", "eye"],
+    ["fill", "cloud", "mesh", "region", "fillxf", "eye", "trace"],
     ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block"],
     ["reshape", "move", "rotate", "scale", "mirror", "offset", "matrix", "align"],
     ["split", "connect", "trim", "fillet", "chamfer", "clip"]
@@ -12716,8 +13268,27 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     for (const button of document.querySelectorAll("#falign [data-align]")) button.disabled = !Cmd.can("align." + button.dataset.align);
   }
   Bus.subscribe("ui:render", () => UiState.tool == "align" && alignButtonsState());
+  function traceButtons(show) {
+    let element = queryOne("#ftrace");
+    if (!element && show) {
+      element = document.createElement("div");
+      element.id = "ftrace";
+      element.className = "trace-buttons";
+      element.innerHTML = `<button type="button" class="primary" data-trace="create" title="${Cmd.get("trace.create").title} (Enter)">Trace</button>`;
+      element.addEventListener("click", (event) => event.target.closest("[data-trace]") && Cmd.run("trace.create"));
+      queryOne("#fopt").append(element);
+    }
+    if (element) element.style.display = show ? "" : "none";
+    if (show) traceButtonsState();
+  }
+  function traceButtonsState() {
+    const button = document.querySelector("#ftrace [data-trace]");
+    if (button) button.disabled = !Cmd.can("trace.create");
+  }
+  Bus.subscribe("trace:changed", traceButtonsState);
+  Bus.subscribe("ui:render", () => UiState.tool == "trace" && traceButtonsState());
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/command-line.js
+  // ../../../tmp/basil-esm-JAX02D/controller/command-line.js
   function parseCmd(text) {
     text = text.trim().replace(/\s+/g, "");
     const last = Input.pts.length ? Input.pts[Input.pts.length - 1] : [0, 0], unitFactor = unitScale();
@@ -12752,7 +13323,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   var focusCmd = () => Bus.emit("cmd:focus");
 
-  // ../../../tmp/basil-esm-WkzEBC/view/command-line-view.js
+  // ../../../tmp/basil-esm-JAX02D/view/command-line-view.js
   queryOne("#cmd").addEventListener("keydown", (event) => {
     if (event.key == "Enter") {
       const value = queryOne("#cmd").value;
@@ -12772,7 +13343,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   });
   queryOne("#cmd").addEventListener("blur", () => queryOne("#cmd").classList.remove("show"));
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/selection.js
+  // ../../../tmp/basil-esm-JAX02D/controller/selection.js
   function blockRigid(object) {
     if (object.blockInstance == null) return false;
     const anchor = Model.doc.objects.find((item) => item.anchor && item.blockInstance === object.blockInstance);
@@ -12867,7 +13438,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/vp-snap.js
+  // ../../../tmp/basil-esm-JAX02D/model/vp-snap.js
   var VpSnap = /* @__PURE__ */ (() => {
     const boxPts2 = (box) => {
       const [minX, minY, maxX, maxY] = box, middleX = (minX + maxX) / 2, middleY = (minY + maxY) / 2;
@@ -12954,7 +13525,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/snap-viewport.js
+  // ../../../tmp/basil-esm-JAX02D/controller/snap-viewport.js
   var vpSnapCue = (cue) => SnapEngineSt.snapCache = cue;
   var vpSnapOn = () => ({
     endpoint: SnapEngineSt.snapModes.endpoint,
@@ -12994,7 +13565,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return out;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/cloud.js
+  // ../../../tmp/basil-esm-JAX02D/infra/cloud.js
   var queueCloudSave = () => {
     clearTimeout(CloudSt.cloudSaveTimer);
     CloudSt.cloudSaveTimer = setTimeout(() => {
@@ -13312,7 +13883,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/cloud-share.js
+  // ../../../tmp/basil-esm-JAX02D/infra/cloud-share.js
   var Share = {
     available: () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user && !BASIL_CLOUD.legacy),
     members: (projectId) => cloudRpc("basil_members", { p_id: projectId }),
@@ -13423,7 +13994,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { open, close, peers: () => peers, cursors, colorOf };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/prompt-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/prompt-dialog.js
   function wireModal(element, done, enterOnButton) {
     const mount = Modal.mount(element, {
       esc: () => done(0),
@@ -13516,7 +14087,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.askChoice = askChoice;
   UiServices.askText = askText;
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/doc-tabs.js
+  // ../../../tmp/basil-esm-JAX02D/infra/doc-tabs.js
   var Tabs = (() => {
     const live = !window.BASIL_SOLO, REG = "basilOpenDrawings", SEEN = "basilWinSeen", FOCUS = "basilFocus", STALE = 7e3, me = window.BASIL_WINKEY || "main";
     let title = "";
@@ -13827,7 +14398,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("drawing:before-save", (record) => Tabs.mergeBeforeSave(record));
   Bus.subscribe("drawing:saved", (record) => Tabs.saved(record));
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/access-gate.js
+  // ../../../tmp/basil-esm-JAX02D/infra/access-gate.js
   var AccessGate = (() => {
     const PW = {
       salt: "e9f8b60b94e431d586b8028af01db87c",
@@ -14172,7 +14743,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { start, account, compare, agreed: agreedHere, passwordOk, version: () => licence && licence.version };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/drawing-library.js
+  // ../../../tmp/basil-esm-JAX02D/controller/drawing-library.js
   var DrawLib = (() => {
     const LAST = "basilLastDrawing", cloudState = BASIL_CLOUD;
     const json = Store.json, write = Store.set;
@@ -14776,7 +15347,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     setDrawingStatus("New drawing created.");
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/menubar.js
+  // ../../../tmp/basil-esm-JAX02D/view/menubar.js
   var SEP = "-";
   var menuItem = (title, run, key, extra = {}) => ({ title, run, shortcut: key, ...extra });
   var isNarrowScreen = () => matchMedia("(max-width:820px)").matches;
@@ -15131,7 +15702,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.menuItem = menuItem;
   UiServices.Menu = Menu;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-framework.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-framework.js
   var PalettesCoreSt = {
     palReady: void 0,
     palBusy: void 0,
@@ -15292,7 +15863,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   var layoutPals = () => Bus.emit("palettes:layout");
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-auto.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-auto.js
   var palEyeOn = (palette) => palette.def.auto ? !!palette.state.autoHide : !!palette.state.clickAway;
   var palClickAway = (palette) => {
     const head = palette.head || palette;
@@ -15337,7 +15908,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     layoutPals();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/pop-menu.js
+  // ../../../tmp/basil-esm-JAX02D/view/pop-menu.js
   var PopMenu = /* @__PURE__ */ (() => {
     const stack = [];
     const top = () => stack[stack.length - 1];
@@ -15500,7 +16071,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   UiServices.PopMenu = PopMenu;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/hatch-handles.js
+  // ../../../tmp/basil-esm-JAX02D/view/hatch-handles.js
   var HatchHandles = {
     KINDS: ["angle", "spacing", "offset", "dash"],
     GRAB_PX: 14,
@@ -15592,7 +16163,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/hatch-editor.js
+  // ../../../tmp/basil-esm-JAX02D/view/hatch-editor.js
   var HatchEd = /* @__PURE__ */ (() => {
     const html = () => `<div class="dialog-header"><b>Hatch editor</b><button data-action="no" aria-label="Cancel">\u2715</button></div>
 <div class="dialog-body"><canvas class="he-pv" width="360" height="160" style="position:static;width:100%;height:160px;touch-action:none;background:#fff;border:1px solid var(--line,#ccc);border-radius:6px"></canvas>
@@ -15742,7 +16313,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { open };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/image-io.js
+  // ../../../tmp/basil-esm-JAX02D/view/image-io.js
   var ImageIO = {
     // File -> Promise<{src, pw, ph}>
     read(file, maxPx) {
@@ -15771,24 +16342,25 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       });
     }
   };
-  ImageIO.pixels = (src) => new Promise((callback) => {
+  ImageIO.pixels = (src, maxPx) => new Promise((callback) => {
     const image = new Image();
     image.onerror = () => callback(null);
     image.onload = () => {
       const naturalWidth = image.naturalWidth, naturalHeight = image.naturalHeight;
       if (!naturalWidth || !naturalHeight || naturalWidth * naturalHeight > 16e6) return callback(null);
-      const element = document.createElement("canvas");
-      element.width = naturalWidth;
-      element.height = naturalHeight;
+      const ratio = maxPx ? Math.min(1, maxPx / Math.max(naturalWidth, naturalHeight)) : 1, width = Math.max(1, Math.round(naturalWidth * ratio)), height = Math.max(1, Math.round(naturalHeight * ratio)), element = document.createElement("canvas");
+      element.width = width;
+      element.height = height;
       const context = element.getContext("2d");
-      context.drawImage(image, 0, 0);
-      callback({ w: naturalWidth, h: naturalHeight, rgba: context.getImageData(0, 0, naturalWidth, naturalHeight).data });
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0, width, height);
+      callback({ w: width, h: height, rgba: context.getImageData(0, 0, width, height).data });
     };
     image.src = src;
   });
   UiServices.ImageIO = ImageIO;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/line-weights.js
+  // ../../../tmp/basil-esm-JAX02D/model/line-weights.js
   var LineWeight = {
     MM_PER_WEIGHT: 0.18,
     DEFAULT: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2],
@@ -15817,7 +16389,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/panel-actions.js
+  // ../../../tmp/basil-esm-JAX02D/controller/panel-actions.js
   var PanelData = {
     layerObjCount: (layer) => Model.doc.objects.filter((object) => object.layer == layer.name).length,
     classObjCount: (className) => Model.doc.objects.filter((object) => object.class == className).length,
@@ -15902,7 +16474,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     redraw();
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/view/look-icons.js
+  // ../../../tmp/basil-esm-JAX02D/view/look-icons.js
   var LookIcon = (() => {
     const svg = (body) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
     const icons = {
@@ -15949,7 +16521,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/fill-widget.js
+  // ../../../tmp/basil-esm-JAX02D/view/fill-widget.js
   var FillView = {
     ids: ["Mode", "Colour1", "Colour2", "Angle", "Spacing", "Pattern", "Opacity", "Scale", "StartX", "StartY", "Tile"],
     pattern: ["Angle", "Spacing", "Pattern", "Scale", "StartX", "StartY", "Tile"],
@@ -16121,7 +16693,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   UiServices.FillView = FillView;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/tool-options.js
+  // ../../../tmp/basil-esm-JAX02D/view/tool-options.js
   var TOOLOPT = {
     dline: ["wallWidth"],
     dpoly: ["wallWidth"],
@@ -16135,7 +16707,19 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     region: ["gapAutoClose", "gapSize"],
     vis: ["visibilityTarget", "visibilityInViewport"],
     similar: ["similarType", "similarLayer", "similarClass", "similarColour", "similarWeight", "similarLineStyle", "similarFill"],
-    align: ["alignTo"]
+    align: ["alignTo"],
+    trace: [
+      "traceOutput",
+      "traceColour",
+      "traceTones",
+      "traceThreshold",
+      "traceInvert",
+      "traceSpeckle",
+      "traceSimplify",
+      "traceCurves",
+      "traceResolution",
+      "traceRemove"
+    ]
   };
   var fab = queryOne("#fab");
   var canvasWrap = queryOne("#cvw");
@@ -16161,7 +16745,17 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "similarWeight",
     "similarLineStyle",
     "similarFill",
-    "alignTo"
+    "alignTo",
+    "traceOutput",
+    "traceColour",
+    "traceTones",
+    "traceThreshold",
+    "traceInvert",
+    "traceSpeckle",
+    "traceSimplify",
+    "traceCurves",
+    "traceResolution",
+    "traceRemove"
   ].forEach((controlId) => queryOne("#fopt").append(queryOne("#" + controlId).closest("label")));
   function showToolOptions() {
     const ids = TOOLOPT[UiState.tool] || [];
@@ -16174,6 +16768,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       }
     }
     alignButtons(UiState.tool == "align");
+    traceButtons(UiState.tool == "trace");
     const isFill = UiState.tool == "fill" || UiState.tool == "region";
     queryOne("#ffill").style.display = isFill ? "" : "none";
     if (isFill) renderDefaultFill();
@@ -16184,12 +16779,18 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     placeFab();
     if (was && (ids.length || isFill) && PAL.topt) palRaise(PAL.topt);
   }
+  var showRangeValue = (key) => {
+    const output = document.querySelector(`output.range-value[data-for="${key}"]`);
+    if (output) output.textContent = Opts.get(key);
+  };
+  for (const output of document.querySelectorAll("output.range-value")) showRangeValue(output.dataset.for);
+  Bus.subscribe("opts:changed", ({ key }) => showRangeValue(key));
   function placeFab() {
     layoutPals();
   }
   UiServices.showToolOptions = showToolOptions;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palette-ext.js
+  // ../../../tmp/basil-esm-JAX02D/view/palette-ext.js
   var PaletteExt = /* @__PURE__ */ (() => {
     let held = 0;
     const side = (zone, pointerY, targetRect) => zone === "center" ? pointerY < targetRect.top + targetRect.height / 2 ? "top" : "bottom" : zone;
@@ -16250,7 +16851,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-chain.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-chain.js
   function palLink(palettes) {
     const map = /* @__PURE__ */ new Map(), kid = /* @__PURE__ */ new Map(), eff = (palette) => {
       let parent = palette.state.joinedTo && PAL[palette.state.joinedTo], guard = 9;
@@ -16326,7 +16927,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-tabs.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-tabs.js
   var PalTabs = {
     label: (palette) => (palette.def.title || palette.id) + (palette.chain && palette.chain.length > 1 ? " +" + (palette.chain.length - 1) : ""),
     tabElement(palette) {
@@ -16480,7 +17081,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (event.key === "Escape") PalTabs.close();
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-dock.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-dock.js
   function palDock(draggedPalette, edge, idx) {
     const own = [draggedPalette.id], unit2 = palScale(), horiz = edge === "t" || edge === "b";
     if (horiz) {
@@ -16679,7 +17280,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     palSave();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-tip.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-tip.js
   var PalTip = /* @__PURE__ */ (() => {
     let element = null, timer = 0, cur = null;
     const box = () => {
@@ -16746,7 +17347,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return { attach, hide };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-pointer.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-pointer.js
   function palPress(palette, event, tab) {
     if (!palette || PalettesCoreSt.palDrag) return;
     PalTip.hide();
@@ -16919,7 +17520,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   Bus.subscribe("palette:press", ({ palette, event, tab }) => palPress(palette, event, tab));
   Bus.subscribe("palette:release", palPointerUp);
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-pin.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-pin.js
   var palRectInCanvas = (element) => {
     const box = element.getBoundingClientRect(), base = canvasWrap.getBoundingClientRect();
     return { left: box.left - base.left, top: box.top - base.top, width: box.width, height: box.height };
@@ -17026,7 +17627,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   document.addEventListener("pointerdown", (event) => palOutside(event.target), true);
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-fit.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-fit.js
   function palFit(palette) {
     if (PaletteExt.locked(palette)) return;
     const headPalette = palette.head || palette;
@@ -17076,7 +17677,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-build.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-build.js
   function palApplyRemote(snap) {
     snap = palUpgrade(snap);
     if (!snap || typeof snap !== "object" || snap.v !== PAL_V || !snap.p || typeof snap.p !== "object") return false;
@@ -17236,7 +17837,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   PrefSync.add("palettes", palSnapshot, palApplyRemote);
 
-  // ../../../tmp/basil-esm-WkzEBC/view/snap-palette.js
+  // ../../../tmp/basil-esm-JAX02D/view/snap-palette.js
   var SnapIcons = {
     endpoint: '<rect x="3" y="3" width="8" height="8"/>',
     drag: '<rect x="1.500" y="7.500" width="5" height="5" stroke-dasharray="1.600 1.300"/><rect x="7.500" y="1.500" width="5" height="5"/><circle cx="7.500" cy="6.500" r="1.300" fill="currentColor" stroke="none"/>',
@@ -17421,7 +18022,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   UiServices.togglePal = togglePal;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/row-select.js
+  // ../../../tmp/basil-esm-JAX02D/view/row-select.js
   var RowSel = {
     apply(sel, anc, names, name, event, seed) {
       const cmd = Platform.cmd(event);
@@ -17445,7 +18046,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/look-set.js
+  // ../../../tmp/basil-esm-JAX02D/view/look-set.js
   var LookSet = {
     row: (rowId, enabled, inner) => `<div class="row look-row" data-control="${rowId}" data-set="${enabled ? 1 : 0}">${inner}${LookSet.x}</div>`,
     x: '<button type="button" class="look-clear" title="Clear: use the inherited look" aria-label="Clear">\xD7</button>',
@@ -17484,7 +18085,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/visibility.js
+  // ../../../tmp/basil-esm-JAX02D/controller/visibility.js
   var visAnchor = {};
   var VisibilitySt = { soloMem: void 0, paint: void 0 };
   VisibilitySt.soloMem = null, VisibilitySt.paint = null;
@@ -17561,7 +18162,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     paintProp: () => VisibilitySt.paint && VisibilitySt.paint.prop
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/visibility-buttons.js
+  // ../../../tmp/basil-esm-JAX02D/view/visibility-buttons.js
   var vLabel = (prop, val) => prop == "visible" ? eyeIcon(!!val) : lockIcon(!!val);
   function wireVis(btn, kind, item, prop) {
     const tip = (prop == "visible" ? "Visible" : "Locked") + ". Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Ctrl+Shift: layers and classes \xB7 Alt: isolate (again to restore) \xB7 drag to paint";
@@ -17598,7 +18199,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   addEventListener("pointerup", () => LayerVisibility.end());
   addEventListener("pointercancel", () => LayerVisibility.cancel());
 
-  // ../../../tmp/basil-esm-WkzEBC/view/class-list.js
+  // ../../../tmp/basil-esm-JAX02D/view/class-list.js
   var CLS_SORT_KEY = "basilClassSort";
   var clsSortSt = { column: "", direction: 1 };
   {
@@ -17676,7 +18277,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/layers-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/layers-panel.js
   var LayersPanelSt = { layerDragged: void 0, layerQ: void 0 };
   LayersPanelSt.layerDragged = 0, LayersPanelSt.layerQ = "";
   var layerSel = /* @__PURE__ */ new Set();
@@ -17801,7 +18402,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   queryOne("#addL").onclick = () => Cmd.run("layer.new");
   UiServices.layerDeleteAsk = layerDeleteAsk;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/layer-mode-ui.js
+  // ../../../tmp/basil-esm-JAX02D/view/layer-mode-ui.js
   (function() {
     const element = queryOne("#lmode");
     if (!element) return;
@@ -17819,7 +18420,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     sync();
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/download.js
+  // ../../../tmp/basil-esm-JAX02D/view/download.js
   var downloadFile = (name, data, type) => {
     const element = document.createElement("a");
     element.href = URL.createObjectURL(new Blob([data], { type }));
@@ -17831,7 +18432,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   UiServices.downloadFile = downloadFile;
   UiServices.appBuild = appBuild;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/keynotes-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/keynotes-dialog.js
   var KeynotesDialog = (() => {
     const COLS = "basilKnCols";
     const cols = { id: 110, code: 110, used: 52, del: 44, ...Store.json(COLS) || {} };
@@ -17932,7 +18533,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   })();
   UiServices.KeynotesDialog = KeynotesDialog;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/dash-editor.js
+  // ../../../tmp/basil-esm-JAX02D/view/dash-editor.js
   var LineStyleUI = {
     options(sel) {
       const options = LineStyle.all().map(
@@ -18050,7 +18651,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     return { open };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/weight-menu.js
+  // ../../../tmp/basil-esm-JAX02D/view/weight-menu.js
   var WeightUI = {
     api: { save: () => 0 },
     // the controller supplies save(list) (see controller/settings.js)
@@ -18122,7 +18723,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   );
   UiServices.WeightUI = WeightUI;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/class-look-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/class-look-dialog.js
   var LookForm = {
     html(pre, enabled, appearance) {
       return '<div class="row look-heading"><span>Line</span></div>' + LookSet.row(
@@ -18216,7 +18817,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     };
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/classes-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/classes-panel.js
   var classSelection = /* @__PURE__ */ new Set();
   var classRowAnchor = { anchor: null };
   var ClassesPanelSt = { clsOrder: void 0, clsQ: void 0 };
@@ -18376,7 +18977,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     });
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/block-report.js
+  // ../../../tmp/basil-esm-JAX02D/model/block-report.js
   var BlockReport = {
     COLS: { no: "No.", name: "Block", x: "X", y: "Y", rot: "Rotation", layer: "Layer", class: "Class" },
     make(point, height, width) {
@@ -18447,7 +19048,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   };
   TextKinds.register("report", { label: "Block report", layout: (object) => BlockReport.layout(object) });
 
-  // ../../../tmp/basil-esm-WkzEBC/view/properties-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/properties-panel.js
   var PropertiesPanelSt = { propTab: void 0, propsSel: void 0, propsType: void 0 };
   PropertiesPanelSt.propTab = "shape";
   var PropsView = {
@@ -18915,7 +19516,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     }
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/look-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/look-panel.js
   var LookPanel = {
     // the appearance of the selection (line from, colour, weight, style, line ends, fill): shown in the tool palette (view/tool-look.js)
     html(objects, allObjects) {
@@ -19113,7 +19714,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
   var lookResize = new ResizeObserver(() => requestAnimationFrame(() => ToolLook.refit()));
   lookResize.observe(document.documentElement);
 
-  // ../../../tmp/basil-esm-WkzEBC/model/dims.js
+  // ../../../tmp/basil-esm-JAX02D/model/dims.js
   var DimX = (() => {
     const TYPES = EXTRA_DIM_TYPES, TAU = Math.PI * 2, mod = (angle) => (angle % TAU + TAU) % TAU, upright = (angle) => Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) > Math.PI / 2 ? angle + Math.PI : angle, tick = (point) => {
       const thickness = textHeightModel() * 0.3;
@@ -19234,7 +19835,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     return api;
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/png-write.js
+  // ../../../tmp/basil-esm-JAX02D/model/png-write.js
   var PngWrite = (() => {
     const CRC = (() => {
       const table = new Uint32Array(256);
@@ -19415,7 +20016,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     return PngWrite2;
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/svg-object.js
+  // ../../../tmp/basil-esm-JAX02D/model/svg-object.js
   var SvgObj = {
     fmt: (value) => value.toFixed(2),
     // attribute strings for one filled shape: one entry, or one per line family of a custom hatch (each family is its own overlaid copy)
@@ -19508,7 +20109,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
   };
   SvgObj.types.rect = SvgObj.types.poly;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/file-io.js
+  // ../../../tmp/basil-esm-JAX02D/model/file-io.js
   function drawingSVG() {
     const boxes = Model.doc.objects.map(bbox).filter(Boolean);
     if (!boxes.length) return null;
@@ -19535,7 +20136,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${formatX(minX - pad)} ${formatY(maxY + pad)} ${formatX(maxX - minX + 2 * pad)} ${formatX(maxY - minY + 2 * pad)}"><defs>${context.defs}</defs>${text}</svg>`;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/pdf.js
+  // ../../../tmp/basil-esm-JAX02D/view/pdf.js
   var PdfOut = (() => {
     const POINTS_PER_MM = 72 / 25.4, enc = (text) => new TextEncoder().encode(text), format = (value) => Math.abs(value) < NEAR_ZERO ? "0" : (+value.toFixed(4)).toString(), mul2 = (first, second) => [
       first[0] * second[0] + first[1] * second[2],
@@ -19893,7 +20494,7 @@ ${xref}
     return { fromSvg };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/dxf-entities.js
+  // ../../../tmp/basil-esm-JAX02D/model/dxf-entities.js
   var ACI = { 1: "#d01010", 2: "#b89a00", 3: "#14962e", 4: "#0e9aa7", 5: "#1a3fd0", 6: "#b01fb0", 7: "#222222" };
   var aciHex = (index) => {
     index = Math.abs(index);
@@ -20441,7 +21042,7 @@ ${xref}
     else if (!DXF_IGNORED.has(type)) state.countSkipped(type);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/dxf.js
+  // ../../../tmp/basil-esm-JAX02D/model/dxf.js
   var hexAci = (colour) => {
     const toRgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), target = toRgb(colour);
     let best = 7, bestDistance = 1e9;
@@ -20820,7 +21421,7 @@ ${xref}
     return writer.output.join("\n") + "\n";
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/drawfile.js
+  // ../../../tmp/basil-esm-JAX02D/model/drawfile.js
   var DrawFile = (() => {
     const NONE = 4294967295, DRAW_UNIT_MM = 25.4 / 46080, UNIT = 46080 / 25.4, WUNIT = 0.18, MAXD = 64;
     const hex = (word2) => "#" + [word2 >>> 8 & 255, word2 >>> 16 & 255, word2 >>> 24 & 255].map((item) => item.toString(16).padStart(2, "0")).join("");
@@ -21792,7 +22393,7 @@ ${xref}
     return { parse, toDoc, write, PAPER, hex, word, dec, enc, MM: DRAW_UNIT_MM, UNIT };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/image-actions.js
+  // ../../../tmp/basil-esm-JAX02D/controller/image-actions.js
   var ImageActions = {
     MAXPX: 2400,
     isImage: (file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type) || /\.(png|jpe?g|gif|webp)$/i.test(file.name),
@@ -21828,7 +22429,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/viewport.js
+  // ../../../tmp/basil-esm-JAX02D/controller/viewport.js
   function zoomTo(z) {
     const [width, height] = CanvasArea.visibleSize(), worldPoint = s2w([width / 2, CanvasArea.visibleTop() + height / 2]);
     Camera.anchor(worldPoint, [width / 2, CanvasArea.visibleTop() + height / 2], zClamp(z));
@@ -21934,7 +22535,7 @@ ${xref}
     Camera.showNewModel({ x: rect.centreX - width / 2 / z, y: rect.centreY + (CanvasArea.visibleTop() + height / 2) / z, z });
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/model/bundle-history.js
+  // ../../../tmp/basil-esm-JAX02D/model/bundle-history.js
   var BundleHistory = (() => {
     const PATH = "history/history.json", KEEP = 500;
     const S = { carried: [] }, DEFAULTS = { keep: 40, thin: true }, DAY = 864e5;
@@ -22057,7 +22658,7 @@ ${xref}
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/zip.js
+  // ../../../tmp/basil-esm-JAX02D/model/zip.js
   var Zip = (() => {
     const table = new Uint32Array(256);
     for (let index = 0; index < 256; index++) {
@@ -22180,7 +22781,7 @@ ${xref}
     return { write, read, isZip, crc };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/file-actions.js
+  // ../../../tmp/basil-esm-JAX02D/controller/file-actions.js
   var fileMeta = (extra) => ({
     app: "Basil",
     build: UiServices.appBuild(),
@@ -22437,7 +23038,7 @@ ${xref}
     }).catch(() => msg("Could not read that file."));
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/sheet-files.js
+  // ../../../tmp/basil-esm-JAX02D/model/sheet-files.js
   var SheetFiles = {
     base(sheet, index) {
       const cleaned = String(sheet && sheet.name || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 120);
@@ -22457,7 +23058,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/rev-clouds.js
+  // ../../../tmp/basil-esm-JAX02D/model/rev-clouds.js
   var RevClouds = /* @__PURE__ */ (() => {
     const VERSION = 3;
     const PAPER = { pad: 2, gap: 6, bump: 2.2, min: 8 };
@@ -22700,7 +23301,7 @@ ${xref}
     return { snapshot, baseline, diff, summary, sync, baseOf };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/revisions.js
+  // ../../../tmp/basil-esm-JAX02D/model/revisions.js
   var SheetRevisions = {
     list: (sheet) => sheet.revisions || [],
     cur: (sheet) => (SheetRevisions.list(sheet).slice(-1)[0] || {}).name || "",
@@ -22798,7 +23399,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/model/title-block.js
+  // ../../../tmp/basil-esm-JAX02D/model/title-block.js
   var TitleBlock = /* @__PURE__ */ (() => {
     const BUILT_IN = ["project", "title", "date", "name", "scale", "rev", "paper", "sheet", "sheets"], LIMITS = { w: [20, 400], h: [10, 300], items: 150, text: 200, fields: 12, size: [0.5, 40] };
     const standard = () => ({
@@ -22955,7 +23556,7 @@ ${xref}
     return [...block.list, ...SheetRevisions.tableItems(sheet, block.x, block.y + block.h, block.w)];
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/sheet-svg.js
+  // ../../../tmp/basil-esm-JAX02D/model/sheet-svg.js
   function sheetSVG(sheet) {
     return Paint.scope({ annN: 0, capN: 0, annVp: null }, () => sheetSVG0(sheet));
   }
@@ -23030,7 +23631,7 @@ ${xref}
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#fff"/><defs>${context.defs}</defs>${body}</svg>`;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/boundary-edit.js
+  // ../../../tmp/basil-esm-JAX02D/model/boundary-edit.js
   function editViewportBoundary(viewport) {
     const sheet = activeSheet();
     if (!sheet || !viewport || Model.doc.annotationViewport) return;
@@ -23048,7 +23649,7 @@ ${xref}
     msg("Viewport boundary: draw closed shapes with any tool, select several and press Combine, then Done to crop the viewport to them.");
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/model/text-search.js
+  // ../../../tmp/basil-esm-JAX02D/model/text-search.js
   var TextSearch = /* @__PURE__ */ (() => {
     const GROUPS = {
       text: "Text objects",
@@ -23236,7 +23837,7 @@ ${xref}
     return { find, replaceAll, GROUPS, pattern };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/sheet-actions.js
+  // ../../../tmp/basil-esm-JAX02D/controller/sheet-actions.js
   function goModel() {
     if (Model.doc.annotationViewport) annExit();
     if (activeSheet()) {
@@ -23518,7 +24119,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/page-form.js
+  // ../../../tmp/basil-esm-JAX02D/view/page-form.js
   var PageForm = /* @__PURE__ */ (() => {
     const same = (list, callback) => list.length && list.every((sheet) => callback(sheet) === callback(list[0])) ? callback(list[0]) : void 0;
     const option = (value, label, cur) => `<option value="${esc(value)}"${value === cur ? " selected" : ""}>${esc(label)}</option>`;
@@ -23540,7 +24141,7 @@ ${xref}
     return { html, bind };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/viewport-vis-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/viewport-vis-panel.js
   var VpPanel = /* @__PURE__ */ (() => {
     const sel = { layer: /* @__PURE__ */ new Set(), class: /* @__PURE__ */ new Set() }, anc = { layer: { anchor: null }, class: { anchor: null } }, filter = { layer: "", class: "" };
     const ico2 = (state) => [state == 0 ? "\u25CB" : "\u25CF", state == 2 ? "\u25D0" : "\u25CC"];
@@ -23640,7 +24241,7 @@ ${xref}
     return { tab };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/vp-look-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/vp-look-panel.js
   var VpLook = /* @__PURE__ */ (() => {
     const sel = /* @__PURE__ */ new Set(), anc = { anchor: null };
     let text = "";
@@ -23736,7 +24337,7 @@ ${xref}
     return { tab };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/sheets-ui.js
+  // ../../../tmp/basil-esm-JAX02D/view/sheets-ui.js
   function renderSheetTabs() {
     const element = queryOne("#tabs");
     if (element) element.innerHTML = "";
@@ -23812,7 +24413,7 @@ ${xref}
   }
   UiServices.printSheet = printSheet;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/batch-pdf.js
+  // ../../../tmp/basil-esm-JAX02D/view/batch-pdf.js
   var BatchPdf = /* @__PURE__ */ (() => {
     const PAUSE = 350;
     const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -23877,7 +24478,7 @@ ${xref}
   })();
   UiServices.batchPdf = BatchPdf.open;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/menu-files.js
+  // ../../../tmp/basil-esm-JAX02D/view/menu-files.js
   var MenuFiles = {
     save: (name, text) => downloadFile(name, text, "application/json"),
     // asks for a .json file and passes its text on
@@ -23894,7 +24495,7 @@ ${xref}
   };
   UiServices.menuFiles = MenuFiles;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/menu-editor.js
+  // ../../../tmp/basil-esm-JAX02D/view/menu-editor.js
   var MenuEditor = /* @__PURE__ */ (() => {
     const h = (tag, props = {}, ...kids) => {
       const element = document.createElement(tag);
@@ -24264,7 +24865,7 @@ ${xref}
   })();
   UiServices.menuEditor = MenuEditor;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/gradient-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/gradient-dialog.js
   var GradientEd = {
     css: (gradient) => `linear-gradient(${90 + (+gradient.angle || 0)}deg,${esc(gradient.colour1)},${esc(gradient.colour2)})`,
     open(name, gradient) {
@@ -24304,7 +24905,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/style-tabs.js
+  // ../../../tmp/basil-esm-JAX02D/view/style-tabs.js
   var StyleTabs = {
     attach(element) {
       const blocksPane = document.createElement("div");
@@ -24436,7 +25037,7 @@ ${xref}
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/sheet-manager.js
+  // ../../../tmp/basil-esm-JAX02D/view/sheet-manager.js
   var SheetMgr = (() => {
     const managerState = {
       tab: "sheets",
@@ -24745,7 +25346,7 @@ ${field(
     return { render: render2, state: managerState };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/annotate-bar.js
+  // ../../../tmp/basil-esm-JAX02D/view/annotate-bar.js
   (() => {
     const bar = document.createElement("div");
     bar.id = "annBar";
@@ -24777,7 +25378,7 @@ ${field(
     });
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/find-replace.js
+  // ../../../tmp/basil-esm-JAX02D/view/find-replace.js
   var FindReplace = (() => {
     const KEY = "basilFindOpts";
     const opts = {
@@ -24911,7 +25512,7 @@ ${field(
   })();
   UiServices.FindReplace = FindReplace;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/keynote-pick.js
+  // ../../../tmp/basil-esm-JAX02D/view/keynote-pick.js
   var KN_ID_KEY = "basilKnShowId";
   function askKeynote() {
     return new Promise((res) => {
@@ -24953,7 +25554,7 @@ ${field(
   }
   UiServices.askKeynote = askKeynote;
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/sheet-input.js
+  // ../../../tmp/basil-esm-JAX02D/controller/sheet-input.js
   function sheetPointerDown(point, keys) {
     const sheet = activeSheet(), found = sheet.viewports.find((viewport) => viewport.id == DocView.selVp);
     if (found && !keys.add) {
@@ -25049,7 +25650,7 @@ ${field(
     refreshPanels();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/rubber-band.js
+  // ../../../tmp/basil-esm-JAX02D/controller/rubber-band.js
   var Rubber = {
     box: void 0,
     frame: 0,
@@ -25115,7 +25716,7 @@ ${field(
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/tool-gestures.js
+  // ../../../tmp/basil-esm-JAX02D/controller/tool-gestures.js
   var ToolGestures = /* @__PURE__ */ (() => {
     const gestures = [];
     return {
@@ -25215,7 +25816,7 @@ ${field(
     changesDrawing: () => !!ToolsSt.reshapeGroup
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/pointer-touch.js
+  // ../../../tmp/basil-esm-JAX02D/controller/pointer-touch.js
   var pointerScreenPoint = (event) => {
     const rect = CanvasArea.pageRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
@@ -25409,7 +26010,7 @@ ${field(
     return ToolGestures.down(event, screenPoint) ? 1 : 0;
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/fab-actions.js
+  // ../../../tmp/basil-esm-JAX02D/controller/fab-actions.js
   var FabAct = {
     // flip a keyboard modifier button (shift / ctrl) held on screen; returns whether it is now on
     toggleModifier(key) {
@@ -25433,7 +26034,7 @@ ${field(
     del: () => Cmd.run("edit.delete")
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/fab-bar.js
+  // ../../../tmp/basil-esm-JAX02D/view/fab-bar.js
   queryOne("#fU").onclick = FabAct.undo;
   queryOne("#fR").onclick = FabAct.redo;
   queryOne("#fD").onclick = FabAct.done;
@@ -25494,7 +26095,7 @@ ${field(
   FabFit.fit();
   new MutationObserver(() => FabFit.fit()).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
 
-  // ../../../tmp/basil-esm-WkzEBC/view/page-actions.js
+  // ../../../tmp/basil-esm-JAX02D/view/page-actions.js
   var PageActions = {
     openFile: () => queryOne("#file").click(),
     placeImage: () => queryOne("#imgFile").click(),
@@ -25544,7 +26145,7 @@ ${field(
   }
   UiServices.PageActions = PageActions;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/canvas-measure.js
+  // ../../../tmp/basil-esm-JAX02D/view/canvas-measure.js
   (() => {
     const pageRect = () => canvasElement.getBoundingClientRect();
     const wholeSize = () => [canvasElement.clientWidth || 800, canvasElement.clientHeight || 600];
@@ -25607,7 +26208,7 @@ ${field(
     CanvasArea.provide({ pageRect, wholeSize, visibleTop, visibleSize, freeBox, thumbnail });
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/zoom-controls.js
+  // ../../../tmp/basil-esm-JAX02D/view/zoom-controls.js
   var ZoomControlsSt = { signature: void 0 };
   ZoomControlsSt.signature = "";
   function syncZoom() {
@@ -25666,7 +26267,7 @@ ${field(
     syncZoom();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/session.js
+  // ../../../tmp/basil-esm-JAX02D/controller/session.js
   async function restoreSession() {
     let rec = null, bak = null;
     try {
@@ -25705,7 +26306,7 @@ ${field(
     saveNow();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-visibility.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-visibility.js
   var PalVis = /* @__PURE__ */ (() => {
     const KEY = "basilPalHid", IDS = ["tools", "layers", "classes", "properties", "fab", "sheets", "revisions"], OPENED = "basilPalOpened";
     const get = () => [.../* @__PURE__ */ new Set([...Store.json(KEY) || [], ...["sheets", "revisions"].filter((x) => !(Store.json(OPENED) || []).includes(x))])].filter(
@@ -25763,7 +26364,7 @@ ${field(
   }
   UiServices.PalVis = PalVis;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-layout.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-layout.js
   function palApplyStyles(palettes, width, height, topInset2) {
     const unit2 = palScale();
     for (const palette of palettes) {
@@ -25963,7 +26564,7 @@ ${field(
   UiServices.palReset = palReset;
   Bus.subscribe("palettes:layout", runPaletteLayout);
 
-  // ../../../tmp/basil-esm-WkzEBC/view/appearance.js
+  // ../../../tmp/basil-esm-JAX02D/view/appearance.js
   function applyTouch() {
     const matches = matchMedia("(pointer:coarse)").matches, touch = UiPrefs.touchControls == "on" ? true : UiPrefs.touchControls == "off" ? false : matches || UiState.touchSeen;
     document.body.classList.toggle("touch", touch);
@@ -26021,7 +26622,7 @@ ${field(
   UiServices.applyInterfacePrefs = applyInterfacePrefs;
   UiServices.applyTouch = applyTouch;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/text-edit-view.js
+  // ../../../tmp/basil-esm-JAX02D/view/text-edit-view.js
   var TextEditView = (() => {
     const element = queryOne("#textEdit");
     const fit2 = () => {
@@ -26156,7 +26757,7 @@ ${field(
   UiServices.TextEditView = TextEditView;
   UiServices.TextStyleView = TextStyleView;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-presets.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-presets.js
   var PalPresets = {
     userKey: "basilPalettesUser",
     save() {
@@ -26190,7 +26791,7 @@ ${field(
   );
   UiServices.PalPresets = PalPresets;
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/revision-preview.js
+  // ../../../tmp/basil-esm-JAX02D/controller/revision-preview.js
   var RevPreview = (() => {
     const VIEW_TOOLS = ["pan", "zoom", "measure", "dist"];
     const ALLOWED = /^(view\.|app\.|tool\.(pan|zoom|measure|dist)$|layout\.(model|print|exportSvg)$|file\.(save|export)|keynote\.export$|drawing\.|edit\.cancel$|revisions\.)/;
@@ -26446,7 +27047,7 @@ ${field(
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/revisions-palette.js
+  // ../../../tmp/basil-esm-JAX02D/view/revisions-palette.js
   var RevisionsUI = (() => {
     const element = document.createElement("div");
     element.id = "revPal";
@@ -26613,7 +27214,7 @@ ${field(
     return { element };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-registry.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-registry.js
   registerPalette("tools", queryOne("#tools"), null, {
     title: "Tools",
     mode: "float",
@@ -26690,10 +27291,10 @@ ${field(
     onMode: (mode) => fab.classList.toggle("fab-vertical", mode === "l" || mode === "right-aligned")
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/view/palettes-tip-boot.js
+  // ../../../tmp/basil-esm-JAX02D/view/palettes-tip-boot.js
   PalTip.attach(PAL.tools.element);
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/act-layers.js
+  // ../../../tmp/basil-esm-JAX02D/controller/act-layers.js
   Object.assign(Act, {
     // layers
     layerSelect(layer) {
@@ -26729,7 +27330,7 @@ ${field(
     }
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/act-look.js
+  // ../../../tmp/basil-esm-JAX02D/controller/act-look.js
   Object.assign(Act, {
     // gradient mesh: the look (colour, opacity) of the selected nodes, and setting it
     meshLook: () => MeshTool.look(),
@@ -26797,7 +27398,7 @@ ${field(
     }
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/act-appearance-sets.js
+  // ../../../tmp/basil-esm-JAX02D/controller/act-appearance-sets.js
   Object.assign(Act, {
     // appearance sets of viewports (one undo step each)
     apCreate: (name, value) => Model.edit(() => ApSet.create(name, value)),
@@ -26811,7 +27412,7 @@ ${field(
     apFill: (set, names, fill) => Model.edit(() => ApSet.setFill(set, names, fill))
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/settings.js
+  // ../../../tmp/basil-esm-JAX02D/controller/settings.js
   var Settings = {
     uiKeys: /* @__PURE__ */ new Set(["interfaceScale", "toolGridScale", "toolGridColumns", "theme", "touchControls", "darkCanvas"]),
     set(key, value) {
@@ -26855,7 +27456,7 @@ ${field(
   };
   UiServices.WeightUI.api = { save: (list) => Settings.set("weightSteps", list) };
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/interface-sync.js
+  // ../../../tmp/basil-esm-JAX02D/infra/interface-sync.js
   var IfaceSync = (() => {
     const K_STAMP = "basilIfaceStamp", K_ID = "basilIfaceId", K_LAST = "basilIfaceLast";
     const get = (key) => Store.text(key, null), put = (key, value) => Store.setText(key, value);
@@ -26926,7 +27527,7 @@ ${field(
     return { run, touch, status: () => status, enabled };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/shortcuts.js
+  // ../../../tmp/basil-esm-JAX02D/controller/shortcuts.js
   var Shortcuts = (() => {
     const text = "basilKeys", DEF = /* @__PURE__ */ new Map();
     let overrides = {}, custom = /* @__PURE__ */ new Map(), blocked = /* @__PURE__ */ new Set(), toolKeys = /* @__PURE__ */ new Map();
@@ -27133,7 +27734,7 @@ ${field(
     (value) => Shortcuts.setOverrides(value)
   );
 
-  // ../../../tmp/basil-esm-WkzEBC/view/shortcuts-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/shortcuts-dialog.js
   var ShortcutsDialog = /* @__PURE__ */ (() => {
     let element, open = 0, cap = null, text = "", note = "";
     const GROUP_NAMES = {
@@ -27304,7 +27905,7 @@ ${field(
   })();
   UiServices.ShortcutsDialog = ShortcutsDialog;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/settings-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/settings-dialog.js
   function dgStatus() {
     const element = byControl("autosaveStatus");
     if (!element) return;
@@ -27477,7 +28078,7 @@ ${field(
   Bus.subscribe("save:done", () => dgStatus());
   UiServices.openSettingsDialog = openSettingsDialog;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/import-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/import-dialog.js
   function askDxfImport(name) {
     return new Promise((res) => {
       const last = Store.text("basilImpClasses", "1") || "1";
@@ -27525,7 +28126,7 @@ ${field(
   UiServices.askDrawExport = askDrawExport;
   UiServices.askDxfImport = askDxfImport;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/move-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/move-dialog.js
   function askMove(options) {
     const round4 = (value) => String(+value.toFixed(4)), num = (text) => {
       const x = parseFloat(String(text).replace(",", "."));
@@ -27570,7 +28171,7 @@ ${field(
   });
   UiServices.askMove = askMove;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/grid-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/grid-dialog.js
   function askGrid(grid, options) {
     const round4 = (value) => String(+(+value).toFixed(4)), toUnits = (value) => round4(value / options.unitFactor), opt = (value, label) => `<option value="${value}"${grid.type == value ? " selected" : ""}>${label}</option>`, same = Math.abs(grid.firstSpacing - grid.secondSpacing) < NEAR_ZERO;
     const col = (letter, value, axis) => `<div class="grid-axis"><b>${letter} axis</b>
@@ -27638,7 +28239,7 @@ ${field(
   }
   UiServices.askGrid = askGrid;
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/preview.js
+  // ../../../tmp/basil-esm-JAX02D/controller/preview.js
   var Preview = {
     // the gradient mesh selection for the overlay: {id of the mesh object, [selected node indices], marquee box [[x,y],[x,y]] or null}
     meshView: () => ({
@@ -27646,6 +28247,8 @@ ${field(
       nodes: ToolsSt.meshNodes || [],
       box: ToolsSt.meshDrag && ToolsSt.meshDrag.marquee ? [ToolsSt.meshDrag.a, ToolsSt.meshDrag.b] : null
     }),
+    // the Trace tool's live preview: {shapes: [{colour, rings}] in drawing mm, frame (where the picture lies), outline} or null
+    trace: () => TraceRun.view(),
     // pointer / interaction state
     get pts() {
       return Input.pts;
@@ -27733,7 +28336,7 @@ ${field(
     shapes: (points) => previewShapes(UiState.tool, points)
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/tool-search.js
+  // ../../../tmp/basil-esm-JAX02D/view/tool-search.js
   var commandSearch = queryOne("#ck");
   var toolSearchInput = queryOne("#ckI");
   var toolSearchList = queryOne("#ckL");
@@ -27796,7 +28399,7 @@ ${field(
   }, 120);
   UiServices.openCommandLine = openCommandLine;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/claude-ops.js
+  // ../../../tmp/basil-esm-JAX02D/model/claude-ops.js
   var ClaudeOps = /* @__PURE__ */ (() => {
     const LIMITS = { query: 200, add: 200, change: 100, remove: 100, select: 500 }, TYPES = ["line", "rect", "circle", "poly"], SET_KEYS = ["layer", "class", "colour", "weight", "lineStyle", "start", "end", "centre", "radius", "points", "closed"], SHOWN = [
       "id",
@@ -28059,7 +28662,7 @@ ${field(
     return { run, ops, LIMITS, isWrite: (op) => !!(ops[op] && ops[op].write), names: () => Object.keys(ops) };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/refresh.js
+  // ../../../tmp/basil-esm-JAX02D/infra/refresh.js
   var Refresh = (() => {
     const KEY = "_r";
     async function flush() {
@@ -28197,7 +28800,7 @@ ${field(
   })();
   Refresh.register();
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/claude-link.js
+  // ../../../tmp/basil-esm-JAX02D/infra/claude-link.js
   var ClaudeLink = (() => {
     const KEY = "basilClaude", SLOW = 1800;
     const saved = Store.json(KEY, {}) || {};
@@ -28357,13 +28960,13 @@ ${field(
     });
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/infra/lifecycle.js
+  // ../../../tmp/basil-esm-JAX02D/infra/lifecycle.js
   addEventListener("pagehide", () => saveNow(true));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState == "hidden") saveNow(true);
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/view/share-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/share-dialog.js
   var statusWriter = (element) => (text, bad) => {
     const messageElement = element.querySelector(".share-message");
     messageElement.textContent = text || "";
@@ -28598,7 +29201,7 @@ ${field(
   UiServices.ShareDlg = ShareDlg;
   UiServices.VersionHistoryDialog = VersionHistoryDialog;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/drawings-panel.js
+  // ../../../tmp/basil-esm-JAX02D/view/drawings-panel.js
   var cloudPanel = queryOne("#cloudPanel");
   var cloudStatus = queryOne("#cloudStatus");
   var cloudProjects = queryOne("#cloudProjects");
@@ -29176,7 +29779,7 @@ ${field(
   Bus.subscribe("drawings:render", paintDrawings);
   UiServices.showDrawings = showDrawings;
 
-  // ../../../tmp/basil-esm-WkzEBC/model/clipboard.js
+  // ../../../tmp/basil-esm-JAX02D/model/clipboard.js
   var Clip = (() => {
     let data = null, viewportData = null;
     const SHARED = "basilClip";
@@ -29287,7 +29890,7 @@ ${field(
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/blocks-param.js
+  // ../../../tmp/basil-esm-JAX02D/model/blocks-param.js
   Blocks.Par = (() => {
     const RAD = Math.PI / 180, DEG = 180 / Math.PI;
     const FUNCTIONS = {
@@ -29800,7 +30403,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { calc, parse, values, build, is: isParametric, objs, params, primary, apply, diff, fromSrc, toSrc, EXAMPLES };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/blocks-data.js
+  // ../../../tmp/basil-esm-JAX02D/model/blocks-data.js
   Blocks.Store = (() => {
     const utils = Blocks.u, IDX = "blklib:index", TOMB = "blklib:tomb";
     let LIBS = [], tomb = [], loaded = null, syncT = 0, busy = false;
@@ -30469,7 +31072,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { readOnly, lib, label, list, find, editable, exists, add: add2, put, remove, places };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/blocks-number.js
+  // ../../../tmp/basil-esm-JAX02D/model/blocks-number.js
   Blocks.Num = (() => {
     const seqOf = (def) => def.numbering && def.numbering.sequence ? def.numbering.sequence : def.name;
     const label = (nm, rank) => (nm.prefix || "") + String(Math.max(0, +nm.start || 0) + rank).padStart(Math.max(1, +nm.digits || 1), "0");
@@ -30538,7 +31141,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { apply, labels, textOf, freeze, list, label, sequences, seqOf };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/block-folders.js
+  // ../../../tmp/basil-esm-JAX02D/model/block-folders.js
   Blocks.Folders = /* @__PURE__ */ (() => {
     const TITLE = "Title Blocks", clean = (path) => String(path || "").split("/").map((part) => part.trim()).filter(Boolean).join("/"), valid = (path) => !!path && path.split("/").every((part) => Blocks.u.name(part)), holder = (key) => key === "doc" ? Model.doc : Blocks.Store.get(key), extra = (key) => {
       const owner = holder(key);
@@ -30687,7 +31290,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/model/blocks-import.js
+  // ../../../tmp/basil-esm-JAX02D/model/blocks-import.js
   Blocks.Imp = (() => {
     const Geom = Blocks.Geom;
     let lrw = null;
@@ -30849,7 +31452,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { read, parse, dxfBlocks, jsonBlocks, baseName, loadDwg };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/blocks-edit.js
+  // ../../../tmp/basil-esm-JAX02D/controller/blocks-edit.js
   Blocks.Grp = {
     pick(hit, event) {
       const grp = hit.blockInstance != null && !Platform.cmd(event), ids = grp ? Model.doc.objects.filter((object) => object.blockInstance === hit.blockInstance).map((object) => object.id) : [hit.id];
@@ -31217,7 +31820,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/blocks-param.js
+  // ../../../tmp/basil-esm-JAX02D/controller/blocks-param.js
   Blocks.ParEdit = (() => {
     const utils = Blocks.u, Geom = Blocks.Geom;
     async function start(ref) {
@@ -31300,7 +31903,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { start, create, setValues };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/blocks-actions.js
+  // ../../../tmp/basil-esm-JAX02D/controller/blocks-actions.js
   Blocks.Act = {
     saveProps(ref, definition) {
       if (ref.library === "doc") Model.undoStep();
@@ -31550,7 +32153,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/view/blocks-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/blocks-dialog.js
   Blocks.Dlg = /* @__PURE__ */ (() => {
     function open({ title, html, buttons, cls, noEnter }) {
       const element = document.createElement("div");
@@ -31641,7 +32244,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     return { open, ask };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/blocks-param-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/blocks-param-dialog.js
   Blocks.ParDlg = (() => {
     const dialogs = Blocks.Dlg, Geom = Blocks.Geom, parametric = Blocks.Par;
     const TEMPLATE = `param W = 1000, "Width", 100, 5000
@@ -31989,7 +32592,7 @@ line 0,D/2, W,D/2`;
     return { open, TEMPLATE };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/title-block-dialog.js
+  // ../../../tmp/basil-esm-JAX02D/view/title-block-dialog.js
   var TitleBlockDialog = (() => {
     const KIND = { rect: "Rectangle", line: "Line", text: "Text" };
     const FIELDS = {
@@ -32278,7 +32881,7 @@ line 0,D/2, W,D/2`;
   })();
   UiServices.TitleBlockDialog = TitleBlockDialog;
 
-  // ../../../tmp/basil-esm-WkzEBC/view/blocks-editbar.js
+  // ../../../tmp/basil-esm-JAX02D/view/blocks-editbar.js
   Blocks.EditBar = /* @__PURE__ */ (() => {
     let bar = null;
     return {
@@ -32304,7 +32907,7 @@ line 0,D/2, W,D/2`;
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/blocks-wizard.js
+  // ../../../tmp/basil-esm-JAX02D/view/blocks-wizard.js
   Blocks.Wiz = (() => {
     const utils = Blocks.u, Geom = Blocks.Geom, Dlg = Blocks.Dlg;
     const libOpts = (sel, options) => Blocks.Src.places().filter((item) => !item.readOnly || options && options.readOnly).map((item) => `<option value="${esc(item.library)}"${item.library === sel ? " selected" : ""}>${esc(item.name)}</option>`).join("");
@@ -32685,7 +33288,7 @@ line 0,D/2, W,D/2`;
     return { nameAndLib, pickLib, props, copyMove, fromSelection, importFile: importFile2, yes: UiServices.askYes };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/blocks-manager.js
+  // ../../../tmp/basil-esm-JAX02D/view/blocks-manager.js
   Blocks.Mgr = (() => {
     const Dlg = Blocks.Dlg;
     const scope = (library) => library.local ? "This device only" : BASIL_CLOUD.user ? library.dirty ? "Account \xB7 pending sync" : "Account" : "This device \xB7 syncs after sign-in";
@@ -32795,7 +33398,7 @@ line 0,D/2, W,D/2`;
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/blocks-palette.js
+  // ../../../tmp/basil-esm-JAX02D/view/blocks-palette.js
   Blocks.UI = (() => {
     const utils = Blocks.u, Geom = Blocks.Geom, panelState = { libraryKey: "doc", sel: null, query: "", view: "grid", hidden: false, folder: "" }, text = "basilBlocks";
     let element = null, body = null, best = null, lastSig = "", raf = 0, svgCache = /* @__PURE__ */ new WeakMap();
@@ -33363,7 +33966,7 @@ line 0,D/2, W,D/2`;
     };
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/blocks-boot.js
+  // ../../../tmp/basil-esm-JAX02D/controller/blocks-boot.js
   ToolGuards.push((toolName) => {
     const selection = Blocks.UI.state.sel, reference = Blocks.Tool.ref;
     if (toolName === "block" && selection && (!Blocks.Tool.def || !reference || reference.library !== selection.library || reference.id !== selection.id) && Blocks.Src.find(selection.library, selection.id)) {
@@ -33404,7 +34007,7 @@ line 0,D/2, W,D/2`;
   });
   Blocks.UI.init();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/menu-layout.js
+  // ../../../tmp/basil-esm-JAX02D/controller/menu-layout.js
   var MenuLayout = (() => {
     const KEY = "basilMenus", FILE = "menus.json", VERSION = 1, MAX_DEPTH = 3, NAMES = ["File", "Edit", "View", "Draw", "Modify", "Layout", "Settings", "Views"];
     const st = { imported: null, importedText: null, server: null, isKnown: () => true, isWidget: () => true, problems: [] };
@@ -33536,7 +34139,7 @@ line 0,D/2, W,D/2`;
     return api;
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/boolean-run.js
+  // ../../../tmp/basil-esm-JAX02D/controller/boolean-run.js
   var BoolRun = {
     run(kind) {
       const kindDef = Bool.KINDS[kind], drawing = Model.doc, annotation = annFind(drawing), holes = !!(annotation && AnnKinds.forViewport(annotation.viewport).holes);
@@ -33578,7 +34181,7 @@ line 0,D/2, W,D/2`;
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/compound-run.js
+  // ../../../tmp/basil-esm-JAX02D/controller/compound-run.js
   var CompoundRun = {
     // the selected closed shapes become one compound each outline of the result (the shapes are kept inside it)
     run(op) {
@@ -33630,14 +34233,14 @@ line 0,D/2, W,D/2`;
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/act-matrix.js
+  // ../../../tmp/basil-esm-JAX02D/controller/act-matrix.js
   Object.assign(Act, {
     matrixSet: (id, patch) => MatrixRun.set(id, patch),
     matrixPath: (id) => MatrixRun.pickPath(id),
     matrixRelease: () => MatrixRun.release()
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/commands.js
+  // ../../../tmp/basil-esm-JAX02D/controller/commands.js
   {
     const grp = () => Blocks.Grp.current(), inSheet = () => Model.inSheet, signedIn = () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user), hasSel = () => Model.selection.length > 0;
     const def = (commandId, title, run, extra = {}) => Cmd.def(commandId, { title, run, ...extra });
@@ -33807,6 +34410,7 @@ line 0,D/2, W,D/2`;
       def("compound." + key, "Live " + Bool.KINDS[key][0].toLowerCase(), () => CompoundRun.run(key), { isDisabled: () => inSheet() });
     for (const op of AlignRun.OPS)
       def("align." + op, AlignRun.NAMES[op], () => void AlignRun.apply(op), { isDisabled: () => !AlignRun.can(op) });
+    def("trace.create", "Create traced shapes", () => TraceRun.commit(), { isDisabled: () => !TraceRun.can() });
     def("matrix.make", "Arrange selection as a matrix", () => MatrixRun.make(), { isDisabled: () => inSheet() || !hasSel() });
     def("matrix.release", "Release matrix (keep the objects)", () => MatrixRun.release(), { isDisabled: () => inSheet() || !hasSel() });
     def("compound.expand", "Expand compound to its shapes", () => CompoundRun.expand(), { isDisabled: () => inSheet() || !hasSel() });
@@ -34285,6 +34889,7 @@ line 0,D/2, W,D/2`;
           "compound.release"
         ),
         submenu("Matrix", toolId("matrix"), "matrix.make", "matrix.release"),
+        submenu("Trace bitmap", toolId("trace"), "trace.create"),
         submenu("Convert", "modify.combine", "modify.toBezier", "modify.toPlain"),
         "edit.duplicate",
         "edit.group",
@@ -34510,7 +35115,7 @@ line 0,D/2, W,D/2`;
     MenuLayout.init({ isKnown: (id) => !!Cmd.get(id), isWidget: (name) => name in WIDGETS });
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/rev-clouds-sync.js
+  // ../../../tmp/basil-esm-JAX02D/controller/rev-clouds-sync.js
   (() => {
     let timer = 0;
     const run = () => {
@@ -34526,7 +35131,7 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("doc:adopted", soon);
   })();
 
-  // ../../../tmp/basil-esm-WkzEBC/view/render-view.js
+  // ../../../tmp/basil-esm-JAX02D/view/render-view.js
   var activeView = () => Paint.VW || DocView.view;
   var w2v = (point) => {
     const view = activeView();
@@ -34541,7 +35146,7 @@ line 0,D/2, W,D/2`;
     return [devicePixelRatio || 1, canvasElement.clientWidth, canvasElement.clientHeight];
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/render-object.js
+  // ../../../tmp/basil-esm-JAX02D/view/render-object.js
   var polyBoxes = /* @__PURE__ */ new WeakMap();
   function worthDrawing(object, viewBounds, minHeight) {
     let minX, minY, maxX, maxY;
@@ -35095,7 +35700,7 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/render-overlay.js
+  // ../../../tmp/basil-esm-JAX02D/view/render-overlay.js
   function overlay() {
     if (!Preview.touchPoints || !Preview.touchPoints.prec) return;
     const dpr = devicePixelRatio || 1, clientWidth = canvasElement.clientWidth, clientHeight = canvasElement.clientHeight, radius = 64, zoom = 2.6, point = Preview.touchPoints.point, center = activeSheet() ? point : w2v(Preview.snapped);
@@ -35205,6 +35810,49 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
   }
   var ToolOverlay = {
+    // the trace over its picture (veiled): the shapes as they will be added (outlines in the accent colour), and the picture's frame dashed
+    trace() {
+      const view = Preview.trace();
+      if (!view) return;
+      const { origin, across, down } = view.frame, corners = [origin, add(origin, across), add(add(origin, across), down), add(origin, down)].map(w2v);
+      canvasContext.save();
+      canvasContext.beginPath();
+      corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+      canvasContext.closePath();
+      canvasContext.fillStyle = "rgba(255,255,255,0.78)";
+      canvasContext.fill();
+      for (const shape of view.shapes) {
+        const path = new Path2D();
+        for (const ring of shape.rings) {
+          ring.forEach((point, i) => {
+            const at = w2v(point);
+            i ? path.lineTo(at[0], at[1]) : path.moveTo(at[0], at[1]);
+          });
+          path.closePath();
+        }
+        if (view.outline) {
+          canvasContext.strokeStyle = "#2f6fed";
+          canvasContext.lineWidth = 1.25;
+          canvasContext.stroke(path);
+        } else {
+          canvasContext.fillStyle = shape.colour;
+          canvasContext.globalAlpha = 0.9;
+          canvasContext.fill(path, "evenodd");
+          canvasContext.globalAlpha = 1;
+          canvasContext.strokeStyle = "#2f6fed";
+          canvasContext.lineWidth = 0.75;
+          canvasContext.stroke(path);
+        }
+      }
+      canvasContext.setLineDash([6, 4]);
+      canvasContext.strokeStyle = "#2f6fed";
+      canvasContext.lineWidth = 1;
+      canvasContext.beginPath();
+      corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+      canvasContext.closePath();
+      canvasContext.stroke();
+      canvasContext.restore();
+    },
     bezier(preview) {
       if (Preview.bezier.length) {
         const nodes = [...ToolsSt.bezierNodes, { point: Preview.snapped, handleIn: Preview.snapped, handleOut: Preview.snapped }];
@@ -35607,7 +36255,7 @@ line 0,D/2, W,D/2`;
     hudEl.style.top = Math.max(4, y) + "px";
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/render-sheet.js
+  // ../../../tmp/basil-esm-JAX02D/view/render-sheet.js
   function renderSheet() {
     const sheet = activeSheet(), [dpr, width, height] = fitCanvas();
     canvasContext.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -35806,7 +36454,7 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/render-scene.js
+  // ../../../tmp/basil-esm-JAX02D/view/render-scene.js
   function drawGrid(width, height) {
     const grid = Grid.get();
     if (!grid.show) return;
@@ -35959,7 +36607,7 @@ line 0,D/2, W,D/2`;
     canvasContext.fillText(fmt(bar), 14, height - 26);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/render.js
+  // ../../../tmp/basil-esm-JAX02D/view/render.js
   var RenderCache = { snap: null, renderedView: null, lastView: null, ref: null, doc: null, key: "", frameMs: 0, timer: 0, force: 0 };
   var canvasStateKey = () => [
     canvasElement.clientWidth,
@@ -36084,7 +36732,7 @@ line 0,D/2, W,D/2`;
     drawScaleBar(height);
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/view/frame-and-panels.js
+  // ../../../tmp/basil-esm-JAX02D/view/frame-and-panels.js
   {
     const frame = [
       ["canvas", () => render()],
@@ -36106,7 +36754,7 @@ line 0,D/2, W,D/2`;
     list.forEach(([, renderer]) => Bus.subscribe("ui:render", renderer));
   }
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/keys.js
+  // ../../../tmp/basil-esm-JAX02D/controller/keys.js
   var defCommand = (commandId, title, run, extra = {}) => Cmd.def(commandId, { title, run, ...extra });
   defCommand(
     "edit.cancel",
@@ -36129,6 +36777,7 @@ line 0,D/2, W,D/2`;
     "Finish shape",
     () => {
       if (POLYS.includes(UiState.tool)) finishPoly();
+      else if (UiState.tool == "trace") TraceRun.commit();
     },
     { key: "Enter", palette: false }
   );
@@ -36251,7 +36900,7 @@ line 0,D/2, W,D/2`;
     }
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/context-menu.js
+  // ../../../tmp/basil-esm-JAX02D/controller/context-menu.js
   var CtxMenu = {
     item: (commandId) => {
       const element = Cmd.get(commandId);
@@ -36304,7 +36953,7 @@ line 0,D/2, W,D/2`;
     }
   };
 
-  // ../../../tmp/basil-esm-WkzEBC/controller/pointer.js
+  // ../../../tmp/basil-esm-JAX02D/controller/pointer.js
   var Pointer = {};
   addEventListener("keydown", (event) => {
     if (event.key == "Escape" && Input.lgDrag) {
@@ -36687,7 +37336,7 @@ line 0,D/2, W,D/2`;
     redraw();
   });
 
-  // ../../../tmp/basil-esm-WkzEBC/shell/boot.js
+  // ../../../tmp/basil-esm-JAX02D/shell/boot.js
   addEventListener("resize", () => {
     layoutPals();
     redraw();
@@ -36706,7 +37355,7 @@ line 0,D/2, W,D/2`;
   layoutPals();
   restoreSession().then(() => DrawLib.boot());
 
-  // ../../../tmp/basil-esm-WkzEBC/entry.js
+  // ../../../tmp/basil-esm-JAX02D/entry.js
   globalThis.__basilModules = true;
   var __pub = (name, get) => Object.defineProperty(globalThis, name, { get, configurable: true });
   __pub("Align", () => Align);
@@ -36720,6 +37369,7 @@ line 0,D/2, W,D/2`;
   __pub("Refresh", () => Refresh);
   __pub("TabScope", () => TabScope);
   __pub("Tools", () => Tools);
+  __pub("Trace", () => Trace);
   __pub("Undo", () => Undo);
   __pub("add", () => add);
   __pub("chip", () => chip);
