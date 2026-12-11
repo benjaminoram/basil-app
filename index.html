@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b404"><meta name="drafter-build" content="b404"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b405"><meta name="drafter-build" content="b405"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-JK6pciiqFtp8ToHpqVkeZnbpLh4gTE/4rVhdJPTZ3jE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-yXkoFAclllVXWTVktymPrhjKM5BIyD9Ll5GaUROZhrE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -19499,6 +19499,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         palette.state.height = Math.round(palClamp(headHeight, palMinH(), clientHeight - insetTop - 4));
       }
       layoutPals();
+      Bus.emit("palette:resized", palette.id);
     };
     palCapture(element, event, onMove);
   }
@@ -21948,6 +21949,16 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
   var ToolLook = {
     compact: false,
     // the palette is too short to show the tools and this section together: the section becomes one ⋯ button that opens it as a pop-up
+    slack: 6,
+    // px: the section counts as fitting when the room falls this short of its full height (a palette at its natural fit)
+    easeMs: 220,
+    // a change of room that is not a drag on the handle (the window, Fit, the selection) eases in this long
+    shownRoom: null,
+    // the room the section is drawn for now (px); null until first drawn
+    ease: null,
+    // the running ease {from, to, start, frame}
+    compactHeight: 37,
+    // the folded section's height (measured each time it is)
     fullHeight: 330,
     // the section's height when shown in full (measured each time it is)
     shown: null,
@@ -21997,6 +22008,11 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         textMenu: LookPanel.textMenu
       });
     },
+    // the folded section: the two ⋯ buttons
+    foldedHTML(shown) {
+      const textOff = LookPanel.textObjs(shown.objects).length || shown.objects[0] === Model.doc.objectDefaults ? "" : " disabled";
+      return `<div class="row"><button type="button" class="tool-look-text-button" data-control="lookMore" title="${ToolLook.title(shown)}: line and fill" aria-haspopup="true">${LookIcon.label("line")}<span aria-hidden="true">\u22EF</span></button><button type="button" class="tool-look-text-button" data-control="textButton"${textOff} title="Text attributes">${LookIcon.label("text")}<span aria-hidden="true">\u22EF</span></button></div>`;
+    },
     title: (shown) => shown.defs ? "New objects" : "Appearance",
     render() {
       const element = ToolLook.element(), was = !!element.dataset.active, shown = ToolLook.shown;
@@ -22006,10 +22022,10 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         element.innerHTML = "";
         delete element.dataset.active;
       } else if (ToolLook.compact) {
-        const textOff = LookPanel.textObjs(shown.objects).length || shown.objects[0] === Model.doc.objectDefaults ? "" : " disabled";
-        element.innerHTML = `<div class="row"><button type="button" class="tool-look-text-button" data-control="lookMore" title="${ToolLook.title(shown)}: line and fill" aria-haspopup="true">${LookIcon.label("line")}<span aria-hidden="true">\u22EF</span></button><button type="button" class="tool-look-text-button" data-control="textButton"${textOff} title="Text attributes">${LookIcon.label("text")}<span aria-hidden="true">\u22EF</span></button></div>`;
+        element.innerHTML = ToolLook.foldedHTML(shown);
         element.dataset.active = 1;
         element.classList.add("compact");
+        ToolLook.scrub(element, 1, 0);
         element.querySelector("[data-control=lookMore]").onclick = (event) => (event.stopPropagation(), ToolLook.openPopup(event.currentTarget));
         element.querySelector("[data-control=textButton]").onclick = (event) => (event.stopPropagation(), LookPanel.textMenu(event.currentTarget, ToolLook.shown.objects));
         if (ToolLook.popup && ToolLook.popup.isConnected) {
@@ -22021,9 +22037,10 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         ToolLook.popup = null;
         element.classList.remove("compact");
         element.innerHTML = "";
+        ToolLook.scrub(element, 1, 0);
         ToolLook.fill(element, shown);
         element.dataset.active = 1;
-        ToolLook.fullHeight = element.offsetHeight + 14;
+        ToolLook.fullHeight = element.getBoundingClientRect().height;
       }
       if (was != !!element.dataset.active) ToolLook.refitPalette();
     },
@@ -22045,20 +22062,83 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
       if (PAL.tools) PAL.tools.state.width = PAL.tools.state.height = null;
       layoutPals();
     },
-    // too short for the tools and the section together (the tools would have to scroll): show the section as a ⋯ pop-up instead
-    refit() {
+    // The section follows the room the palette has, continuously: with room to spare it is shown in full; with none it is the two ⋯ buttons; in between its height is
+    // the spare room and its content rides up from the bottom edge, so dragging the palette's handle scrubs the section in and out at the speed of the hand.
+    // `exact` (a drag on the handle) applies the room as it is; any other change of room (the window, Fit, the selection) eases to it.
+    refit(exact) {
       const frame = queryOne("#tools"), body = queryOne("#tools .palette-tools");
       if (!frame || !body || !ToolLook.shown) return;
-      const titlebar = frame.querySelector(".palette-titlebar"), handle = frame.querySelector(".palette-resize-handle"), sized = PAL.tools && PAL.tools.state.height, available = (sized ? frame.clientHeight : innerHeight - frame.getBoundingClientRect().top - 8) - (titlebar ? titlebar.offsetHeight : 0) - (handle ? handle.offsetHeight : 0), bodyTop = body.getBoundingClientRect().top, natural = Math.max(0, ...[...body.children].map((child) => child.getBoundingClientRect().bottom - bodyTop)) + (parseFloat(getComputedStyle(body).paddingBottom) || 0) + body.scrollTop, needed = natural + ToolLook.fullHeight, compact = available < needed;
-      if (compact == ToolLook.compact) return;
-      ToolLook.compact = compact;
-      ToolLook.render();
-      ToolLook.refitPalette();
+      if (ToolLook.compact && !ToolLook.ease)
+        ToolLook.compactHeight = ToolLook.element().getBoundingClientRect().height || ToolLook.compactHeight;
+      const titlebar = frame.querySelector(".palette-titlebar"), handle = frame.querySelector(".palette-resize-handle"), sized = PAL.tools && PAL.tools.state.height, available = (sized ? frame.clientHeight : innerHeight - frame.getBoundingClientRect().top - 8) - (titlebar ? titlebar.offsetHeight : 0) - (handle ? handle.offsetHeight : 0), bodyTop = body.getBoundingClientRect().top, natural = Math.max(0, ...[...body.children].map((child) => child.getBoundingClientRect().bottom - bodyTop)) + (parseFloat(getComputedStyle(body).paddingBottom) || 0) + body.scrollTop, fits = ToolLook.fullHeight - ToolLook.slack, target = Math.min(fits, Math.max(ToolLook.compactHeight, available - natural)), ease = ToolLook.ease;
+      if (exact || ToolLook.shownRoom == null || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (ease) cancelAnimationFrame(ease.frame);
+        ToolLook.ease = null;
+        return ToolLook.apply(target);
+      }
+      if (ease) {
+        if (Math.abs(ease.to - target) < 1) return;
+        ease.from = ToolLook.shownRoom;
+        ease.to = target;
+        ease.start = performance.now();
+        return;
+      }
+      if (Math.abs(target - ToolLook.shownRoom) < 1) return ToolLook.apply(ToolLook.shownRoom);
+      const state = ToolLook.ease = { from: ToolLook.shownRoom, to: target, start: performance.now(), frame: 0 }, tick = (now) => {
+        if (ToolLook.ease !== state) return;
+        const t = Math.min(1, (now - state.start) / ToolLook.easeMs), value = state.from + (state.to - state.from) * (1 - (1 - t) ** 3);
+        if (t >= 1) ToolLook.ease = null;
+        ToolLook.apply(t >= 1 ? state.to : value);
+        if (t < 1) state.frame = requestAnimationFrame(tick);
+      };
+      state.frame = requestAnimationFrame(tick);
+    },
+    // put the section at `room` px (compactHeight .. full): folds or unfolds it when it crosses the end, else scrubs it
+    apply(room) {
+      const folded = room <= ToolLook.compactHeight, fits = ToolLook.fullHeight - ToolLook.slack;
+      ToolLook.shownRoom = room;
+      if (folded != ToolLook.compact) {
+        ToolLook.compact = folded;
+        ToolLook.render();
+        if (PAL.tools && PAL.tools.state.height) layoutPals();
+        else ToolLook.refitPalette();
+      }
+      if (!ToolLook.compact)
+        ToolLook.scrub(ToolLook.element(), room >= fits ? 1 : (room - ToolLook.compactHeight) / (fits - ToolLook.compactHeight), room);
+    },
+    // show `progress` (0..1) of the full section: its box is `room` tall and the content is pushed down by what does not fit, so it rises as the box grows;
+    // the folded buttons fade out beneath it (an inert copy), so the section never pops between the two
+    scrub(section, progress, room) {
+      const part = progress < 1, ghost = section.querySelector(":scope > .tl-ghost");
+      section.style.height = part ? Math.max(0, Math.round(room)) + "px" : "";
+      section.style.overflow = part ? "hidden" : "";
+      section.style.boxSizing = part ? "border-box" : "";
+      section.style.position = part ? "relative" : "";
+      section.style.flex = part ? "none" : "";
+      const shift = part ? Math.max(0, ToolLook.fullHeight - room) : 0, alpha = part ? String(+Math.max(0, Math.min(1, progress * 1.6 - 0.1)).toFixed(3)) : "";
+      for (const child of section.children) {
+        if (child === ghost) continue;
+        child.style.transform = shift ? `translateY(${Math.round(shift)}px)` : "";
+        child.style.opacity = alpha;
+      }
+      if (!part || !ToolLook.shown) return ghost && ghost.remove();
+      const copy = ghost || section.insertAdjacentElement(
+        "afterbegin",
+        Object.assign(document.createElement("div"), { className: "tl-ghost", innerHTML: ToolLook.foldedHTML(ToolLook.shown) })
+      );
+      copy.setAttribute("aria-hidden", "true");
+      copy.style.cssText = "position:absolute;left:0;right:0;top:calc(7*var(--u));pointer-events:none;opacity:" + Math.max(0, 1 - progress * 2).toFixed(3);
+      copy.firstElementChild.style.cssText = "display:flex;gap:calc(4*var(--u))";
+      for (const button of copy.querySelectorAll("button")) {
+        button.tabIndex = -1;
+        button.style.cssText = "flex:1 1 0;min-width:0";
+      }
     }
   };
   Bus.subscribe("ui:props", (detail) => ToolLook.update(detail.sheet ? null : detail.objects, detail.all));
   var lookResize = new ResizeObserver(() => requestAnimationFrame(() => ToolLook.refit()));
   lookResize.observe(document.documentElement);
+  Bus.subscribe("palette:resized", () => ToolLook.refit(true));
 
   // model/dims.js
   var DimX = (() => {
