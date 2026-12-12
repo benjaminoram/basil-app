@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b408"><meta name="drafter-build" content="b408"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b409"><meta name="drafter-build" content="b409"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-oXG/xWgnGhUp0s4WOAs6rs2z8TKedpl0eGC68ZbCJkY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-b/7zF6Yz4wJAza+4Athvh8ERLmHya4hfhw3ISucNLe8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -31970,7 +31970,19 @@ ${field(
       }
       return out;
     }
-    return { KEYS, fit: fit2, attach, release, sync };
+    function drop(doc, anchor, tol = 0) {
+      if (!anchor || !anchor.anchor || anchor.wall != null || !anchor.xAxis) return null;
+      const host = fit2(anchor.position, doc.objects, tol);
+      if (!host) return null;
+      const turned = Math.atan2(anchor.xAxis[1] - anchor.position[1], anchor.xAxis[0] - anchor.position[0]) * 180 / Math.PI, wrap = (degrees) => ((degrees + 180) % 360 + 360) % 360 - 180, forward = wrap(host.rotation - turned), back = wrap(host.rotation + 180 - turned), by = (Math.abs(forward) <= Math.abs(back) ? forward : back) * Math.PI / 180, cos = Math.cos(by), sin = Math.sin(by), from = anchor.position, map = (point) => {
+        const x = point[0] - from[0], y = point[1] - from[1];
+        return [host.point[0] + x * cos - y * sin, host.point[1] + x * sin + y * cos];
+      };
+      const done = moveInstance(doc, anchor, map, 0);
+      attach(done.anchor, host.wall);
+      return host.wall;
+    }
+    return { KEYS, fit: fit2, attach, release, sync, drop };
   })();
   Walls.provide("Host", WallHost);
 
@@ -41845,6 +41857,15 @@ line 0,D/2, W,D/2`;
     if (!Input.drag.deferred) moveDragged(difference);
   }
   var DRAG_DEFER_MIN = 300;
+  function dropOnWalls() {
+    const tol = 10 / DocView.view.z;
+    let count = 0;
+    for (const id of [...DocView.sel]) {
+      const anchor = Model.doc.objects.find((object) => object.id === id && object.anchor && object.wall == null);
+      if (anchor && Walls.Host.drop(Model.doc, anchor, tol)) count++;
+    }
+    return count;
+  }
   function moveDragged(difference) {
     const originals = originalsById(Input.drag.original);
     Model.mapObjs((object) => {
@@ -42021,8 +42042,10 @@ line 0,D/2, W,D/2`;
       if (Input.drag.tapClears && !changed) Select.clear();
       if (changed && Input.drag.deferred) moveDragged(Input.drag.delta || [0, 0]);
       if (changed) MoveBy.record(Input.drag.delta);
+      const droppedOnWall = changed && !activeSheet() && !Model.doc.annotationViewport ? dropOnWalls() : 0;
       Gesture.end("drag");
       SnapEngineSt.snapCache = null;
+      if (droppedOnWall) msg("Placed in the wall: it cuts the wall and moves with it.");
       if (changed) Model.changed();
       else selectionChanged();
     }
