@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b407"><meta name="drafter-build" content="b407"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b408"><meta name="drafter-build" content="b408"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-UMxg06ZSd902p1amqUqywEEdsgOfLjoU4PCv4NJAPvA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-oXG/xWgnGhUp0s4WOAs6rs2z8TKedpl0eGC68ZbCJkY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -31878,10 +31878,22 @@ ${field(
       const { t, e } = Walls.local(f, point);
       return { t, e: e - middle(f) };
     };
-    function fit2(point, objects) {
-      const wall = Walls.Geo.near(point, objects);
+    function nearest(point, objects, tol) {
+      let found = null, best = Infinity;
+      for (const object of objects || []) {
+        if (!Walls.is(object) || Walls.hit(object, point) > tol + 1e-9) continue;
+        const f = Walls.frame(object), { t, e } = Walls.local(f, point), along = t < 0 ? -t : t > f.len ? t - f.len : 0, distance = Math.hypot(along, e - middle(f));
+        if (distance <= best + 1e-9) {
+          best = distance;
+          found = object;
+        }
+      }
+      return found;
+    }
+    function fit2(point, objects, tol = 0) {
+      const wall = nearest(point, objects, tol);
       if (!wall) return null;
-      const f = Walls.frame(wall), { t, e } = Walls.local(f, point);
+      const f = Walls.frame(wall), { t: rawT, e } = Walls.local(f, point), t = Math.max(0, Math.min(f.len, rawT));
       return {
         wall,
         point: Walls.at(f, t, middle(f)),
@@ -35490,7 +35502,12 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     };
     let def = null, ref = null;
     const matrix = () => Geom.mat(context.rotation, context.scale, context.scale, context.mirror);
-    const hostAt = (point) => context.explode || !point ? null : Walls.Host.fit(point, Model.doc.objects);
+    const HOST_PX = 10;
+    const hostAt = (point) => {
+      if (context.explode || !point) return null;
+      const tol = HOST_PX / DocView.view.z, objects = Model.doc.objects;
+      return Walls.Host.fit(point, objects) || Walls.Host.fit(point, objects, tol) || Input.raw && Walls.Host.fit(Input.raw, objects, tol);
+    };
     const placing = (point, host) => host ? { point: host.point, context: { ...context, rotation: context.rotation + host.rotation + (host.side < 0 ? 180 : 0) } } : { point, context };
     function begin(reference) {
       const found = Blocks.Src.find(reference.library, reference.id);
