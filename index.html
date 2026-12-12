@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b410"><meta name="drafter-build" content="b410"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b411"><meta name="drafter-build" content="b411"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-dUkdYxPGgEydZEHHGD4W8Tn76kBCVbRNHnuU+yg41oo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-K2DfyYOEGeOfK7deDZBZ90he497qoJu2SUrlwwm2igY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -781,8 +781,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   <label title="Fit smooth Bezier curves through the outline (sharp turns stay corners)">Smooth curves <input type="checkbox" id="traceCurves" checked></label>
   <label title="Pixels along the longer side of the picture that are traced: more is finer but slower">Resolution <select id="traceResolution"><option value="250">250 px</option><option value="500">500 px</option><option value="1000" selected>1000 px</option><option value="2000">2000 px</option></select></label>
   <label title="Delete the picture when the traced shapes are added">Remove the picture <input type="checkbox" id="traceRemove"></label>
-  <label title="Which model answers AI markup. Automatic: Chrome's built-in one when ready, else a downloaded one, else the cloud model (signed in; it sends the marked objects to the server)">AI engine <select id="aiEngine"><option value="auto" selected>Automatic</option><option value="chrome">Chrome built-in</option><option value="webllm">Downloaded model (WebGPU)</option><option value="cloud">Cloud (Claude, signed in)</option></select></label>
-  <label title="The model downloaded on first use (kept by the browser afterwards)">AI model <select id="aiModel"><option value="Qwen2.5-3B-Instruct-q4f16_1-MLC" selected>Qwen 2.5 3B (about 2 GB)</option><option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 1.5B (about 1 GB, faster, weaker)</option><option value="Qwen2.5-7B-Instruct-q4f16_1-MLC">Qwen 2.5 7B (about 5 GB, best, needs a strong GPU)</option><option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B (about 2 GB)</option><option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi 3.5 mini (about 2.5 GB)</option></select></label>
   <label>Gap size (mm) <input type="number" id="gapSize" value="5" step="any" min="0" title="Fill region treats gaps up to this size as closed"></label>
   <div style="color:var(--mute);max-width:calc(230*var(--u));white-space:normal">Typed values, the grid and the readouts all use these units. Drawings are stored in millimetres.</div>
  </div>
@@ -1610,9 +1608,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       traceCurves: "traceCurves",
       traceResolution: "traceResolution",
       traceRemove: "traceRemove",
-      traceWeights: "traceWeights",
-      aiEngine: "aiEngine",
-      aiModel: "aiModel"
+      traceWeights: "traceWeights"
     };
     const BOOL = /* @__PURE__ */ new Set([
       "snapGrid",
@@ -7138,8 +7134,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "traceResolution",
     "traceRemove",
     "traceWeights",
-    "aiEngine",
-    "aiModel",
     "snapStep",
     "textHeightPaper"
   ];
@@ -10951,7 +10945,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ["matrix", "Parametric matrix", ""],
     ["align", "Align / distribute", ""],
     ["trace", "Trace bitmap", ""],
-    ["aimark", "AI markup (ring an area, say what to change)", ""],
     ["clip", "Clip", "Shift+N"]
   ];
   var MODIFY_TOOLS = ["move", "rotate", "scale", "mirror", "clip"];
@@ -15020,8 +15013,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     align: '<path class="icon-stroke" d="M4 2.500v19"/><rect class="icon-white" x="4" y="5" width="15" height="5"/><rect class="icon-white" x="4" y="14" width="9" height="5"/>',
     // trace bitmap: a picture (sun and hill) with the traced outline of the hill in the accent
     trace: '<rect class="icon-white" x="3" y="4" width="18" height="16" rx="1"/><circle class="icon-dot" cx="8" cy="9" r="1.700"/><path class="icon-stroke" d="M3.500 19.500 9.500 13l3.500 3.500 3-3 5 5.500"/>',
-    // AI markup: a dashed ring round a shape, with a spark
-    aimark: '<path class="icon-stroke icon-dashed" d="M4 13c-1-5 3-9 8-9s8 3 7.500 7.500c-.5 5-4.500 8.500-9 8.500S5 17 4 13z"/><rect class="icon-white" x="8" y="10" width="6" height="5"/><path d="M18 2.500v4M16 4.500h4"/>',
     clip: '<path d="M7 3v14h14"/><path d="M3 7h14v14"/><rect class="icon-stroke icon-dashed" x="9.500" y="9.500" width="4" height="4" transform="translate(0 0)"/>'
   };
   var iconSvg = (toolId) => ACAD[toolId] ? `<svg class="acad-icon" viewBox="0 0 24 24" aria-hidden="true">${ACAD[toolId]}</svg>` : `<span class="emoji">\u2022</span>`;
@@ -15031,7 +15022,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ["rect", "rrect", "rotrect", "circle", "oval", "polygon", "dpoly", "reg"],
     ["fill", "cloud", "mesh", "region", "fillxf", "eye", "trace"],
     ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block"],
-    ["reshape", "move", "rotate", "scale", "mirror", "offset", "matrix", "align", "aimark"],
+    ["reshape", "move", "rotate", "scale", "mirror", "offset", "matrix", "align"],
     ["split", "connect", "trim", "fillet", "chamfer", "clip"]
   ];
   queryOne("#tools").innerHTML = (() => {
@@ -18783,8 +18774,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       "traceResolution",
       "traceRemove",
       "traceWeights"
-    ],
-    aimark: ["aiEngine", "aiModel"]
+    ]
   };
   var fab = queryOne("#fab");
   var canvasWrap = queryOne("#cvw");
@@ -18823,9 +18813,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "traceCurves",
     "traceResolution",
     "traceRemove",
-    "traceWeights",
-    "aiEngine",
-    "aiModel"
+    "traceWeights"
   ].forEach((controlId) => queryOne("#fopt").append(queryOne("#" + controlId).closest("label")));
   function showToolOptions() {
     const ids = TOOLOPT[UiState.tool] || [];
@@ -28416,583 +28404,6 @@ ${field(
     }
   };
 
-  // model/ai-edit.js
-  var AiEditPlan = /* @__PURE__ */ (() => {
-    const OPS = ["set", "move", "rotate", "scale", "mirror", "copy", "delete", "add", "text"], SHAPES = ["line", "rect", "circle", "poly"], MAX_COPIES = 50;
-    function parse(reply) {
-      if (reply && typeof reply == "object") return reply;
-      const text = String(reply || ""), start = text.indexOf("{"), end = text.lastIndexOf("}");
-      if (start < 0 || end <= start) throw new Error("The model did not answer with JSON.");
-      try {
-        return JSON.parse(text.slice(start, end + 1));
-      } catch {
-        throw new Error("The model's answer was not valid JSON.");
-      }
-    }
-    const fail = (message) => {
-      throw new Error(message);
-    };
-    const isNum = (value) => typeof value == "number" && isFinite(value);
-    const centreOf = (objects) => {
-      const box = unionBox(objects) || [0, 0, 0, 0];
-      return [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-    };
-    const pivot = (op, objects, origin) => isNum(op.cx) && isNum(op.cy) ? [op.cx + origin[0], op.cy + origin[1]] : centreOf(objects);
-    const transforms = {
-      move: (op) => {
-        const delta = [isNum(op.dx) ? op.dx : 0, isNum(op.dy) ? op.dy : 0];
-        if (!delta[0] && !delta[1]) fail("move needs dx or dy.");
-        return () => ({ transform: (point) => add(point, delta), scale: 1, keep: 1 });
-      },
-      rotate: (op) => {
-        if (!isNum(op.angle) || !op.angle) fail("rotate needs an angle in degrees.");
-        const cosine = Math.cos(op.angle * Math.PI / 180), sine = Math.sin(op.angle * Math.PI / 180);
-        return (centre) => ({
-          transform: (point) => {
-            const d = sub(point, centre);
-            return [centre[0] + d[0] * cosine - d[1] * sine, centre[1] + d[0] * sine + d[1] * cosine];
-          },
-          scale: 1
-        });
-      },
-      scale: (op) => {
-        if (!isNum(op.factor) || !(op.factor > 0) || op.factor > 1e3) fail("scale needs a factor greater than 0.");
-        return (centre) => ({ transform: (point) => add(centre, mul(sub(point, centre), op.factor)), scale: op.factor, keep: 1 });
-      },
-      mirror: (op) => {
-        const flipX = op.axis != "horizontal";
-        return (centre) => ({
-          transform: (point) => flipX ? [2 * centre[0] - point[0], point[1]] : [point[0], 2 * centre[1] - point[1]],
-          scale: 1
-        });
-      }
-    };
-    const named = (op, scene, work, removed) => {
-      if (!Array.isArray(op.ids) || !op.ids.length) fail(op.op + ' needs "ids".');
-      return op.ids.map((n) => {
-        const id = scene.ids[n - 1];
-        if (id === void 0) fail("there is no object " + n + ".");
-        if (removed.has(id)) fail("object " + n + " was deleted earlier.");
-        return work.get(id);
-      });
-    };
-    const NAMED = {
-      black: "#000000",
-      white: "#ffffff",
-      red: "#ff0000",
-      green: "#008000",
-      blue: "#0000ff",
-      yellow: "#ffff00",
-      orange: "#ffa500",
-      purple: "#800080",
-      grey: "#808080",
-      gray: "#808080",
-      brown: "#a52a2a",
-      pink: "#ffc0cb",
-      cyan: "#00ffff",
-      magenta: "#ff00ff"
-    };
-    const colourOf = (value) => {
-      const text = String(value).trim().toLowerCase();
-      if (NAMED[text]) return NAMED[text];
-      if (/^#?[0-9a-f]{3}$/.test(text)) return "#" + [...text.replace("#", "")].map((digit) => digit + digit).join("");
-      if (/^#?[0-9a-f]{6}$/.test(text)) return "#" + text.replace("#", "");
-      return null;
-    };
-    const checkLook = (op) => {
-      if (op.colour !== void 0) op.colour = colourOf(op.colour) || fail("colour must look like #rrggbb.");
-      if (op.weight !== void 0 && !(isNum(op.weight) && op.weight >= 0 && op.weight < 50)) fail("weight must be a pen width in mm.");
-      if (op.layer !== void 0 && !Model.doc.layers.some((layer) => layer.name === op.layer)) fail('there is no layer "' + op.layer + '".');
-      if (op.class !== void 0 && op.class !== "" && !(Model.doc.classes || []).some((item) => item.name === op.class))
-        fail('there is no class "' + op.class + '".');
-    };
-    function shape(op, origin) {
-      if (!SHAPES.includes(op.shape)) fail("add needs a shape: " + SHAPES.join(", ") + ".");
-      const points = Array.isArray(op.points) ? op.points : [];
-      if (!points.every((point) => Array.isArray(point) && point.length == 2 && point.every(isNum))) fail("points must be [x, y] pairs.");
-      const at = points.map((point) => [point[0] + origin[0], point[1] + origin[1]]);
-      if (op.shape == "circle") {
-        if (at.length < 1 || !(isNum(op.radius) && op.radius > 0)) fail("a circle needs a centre point and a radius.");
-        return { type: "circle", centre: at[0], radius: op.radius };
-      }
-      if (op.shape == "line" || op.shape == "rect") {
-        if (at.length < 2) fail("a " + op.shape + " needs two points.");
-        if (op.shape == "rect" && (at[0][0] == at[1][0] || at[0][1] == at[1][1])) fail("a rect needs a width and a height.");
-        if (op.shape == "line" && dist(at[0], at[1]) < COINCIDENT) fail("a line needs two different points.");
-        return { type: op.shape, start: at[0], end: at[1] };
-      }
-      if (at.length < 2 || at.length > 500) fail("a poly needs 2 to 500 points.");
-      return { type: "poly", points: at, closed: op.closed ? 1 : 0 };
-    }
-    const look = (target, op) => {
-      for (const key of ["colour", "weight", "layer"]) if (op[key] !== void 0) target[key] = op[key];
-      if (op.class === "") delete target.class;
-      else if (op.class !== void 0) target.class = op.class;
-    };
-    function step(op, scene, state) {
-      if (!op || !OPS.includes(op.op)) fail('unknown op "' + (op && op.op) + '".');
-      if (op.op == "add") {
-        checkLook(op);
-        const made = shape(op, scene.origin);
-        look(made, op);
-        state.added.push(made);
-        return;
-      }
-      const objects = named(op, scene, state.work, state.removed);
-      if (op.op == "delete") return objects.forEach((object) => state.removed.add(object.id));
-      if (op.op == "set") {
-        checkLook(op);
-        if (["colour", "weight", "layer", "class"].every((key) => op[key] === void 0)) fail("set needs colour, weight, layer or class.");
-        return objects.forEach((object) => (look(object, op), state.changed.add(object.id)));
-      }
-      if (op.op == "text") {
-        if (typeof op.text != "string" || !op.text.trim()) fail("text needs the new words.");
-        for (const object of objects) {
-          if (object.type != "text" || typeof object.text != "string" || object.runs) fail("object is not plain text.");
-          object.text = op.text;
-          state.changed.add(object.id);
-        }
-        return;
-      }
-      if (op.op == "copy") {
-        const count = Math.round(isNum(op.count) ? op.count : 1);
-        if (count < 1 || count > MAX_COPIES) fail("count must be 1 to " + MAX_COPIES + ".");
-        transforms.move(op);
-        for (let i = 1; i <= count; i++) {
-          const delta = [(op.dx || 0) * i, (op.dy || 0) * i];
-          objects.forEach((object) => state.copies.push(transformObject(object, (point) => add(point, delta), 1, 1)));
-        }
-        return;
-      }
-      const xf = transforms[op.op](op)(pivot(op, objects, scene.origin));
-      for (const object of objects) {
-        state.work.set(object.id, transformObject(object, xf.transform, xf.scale, xf.keep));
-        state.changed.add(object.id);
-      }
-    }
-    function plan(reply, scene) {
-      const data = parse(reply), list = Array.isArray(data.ops) ? data.ops : fail("The answer has no list of operations.");
-      const state = {
-        work: new Map(scene.ids.map((id) => [id, deepClone(Model.doc.objects.find((object) => object.id === id))])),
-        changed: /* @__PURE__ */ new Set(),
-        removed: /* @__PURE__ */ new Set(),
-        added: [],
-        copies: [],
-        skipped: []
-      };
-      list.slice(0, 100).forEach((op, i) => {
-        try {
-          step(op, scene, state);
-        } catch (error) {
-          state.skipped.push("op " + (i + 1) + " (" + (op && op.op || "?") + "): " + error.message);
-        }
-      });
-      return {
-        summary: typeof data.summary == "string" ? data.summary.slice(0, 300) : "",
-        changed: [...state.changed].filter((id) => !state.removed.has(id)).map((id) => state.work.get(id)),
-        removed: [...state.removed],
-        added: state.added,
-        copies: state.copies,
-        skipped: state.skipped
-      };
-    }
-    const empty = (result) => !result.changed.length && !result.removed.length && !result.added.length && !result.copies.length;
-    function apply(result) {
-      if (empty(result)) return [];
-      let selected = [];
-      Model.edit((drawing) => {
-        const byId = new Map(result.changed.map((object) => [object.id, object])), gone = new Set(result.removed);
-        drawing.objects = drawing.objects.filter((object) => !gone.has(object.id)).map((object) => byId.get(object.id) || object);
-        const copies = result.copies.map((object) => ({ ...deepClone(object), id: drawing.nextId++ }));
-        Blocks.Grp.regroup(copies);
-        const made = result.added.map((item) => {
-          const created = newObj(ObjDefaults.apply({ ...item }));
-          if (item.layer !== void 0) created.layer = item.layer;
-          return created;
-        });
-        pushAll(drawing.objects, copies);
-        pushAll(drawing.objects, made);
-        selected = [...byId.keys(), ...copies.map((object) => object.id), ...made.map((object) => object.id)];
-        Select.set(selected);
-      });
-      return selected;
-    }
-    function counts(result) {
-      const parts = [];
-      if (result.changed.length) parts.push(result.changed.length + " changed");
-      if (result.added.length + result.copies.length) parts.push(result.added.length + result.copies.length + " added");
-      if (result.removed.length) parts.push(result.removed.length + " deleted");
-      return parts.join(", ") || "nothing to change";
-    }
-    return { OPS, SHAPES, parse, plan, apply, empty, counts };
-  })();
-  var AiEdit = (() => {
-    const MAX_OBJECTS = 80, MAX_POINTS = 40, { OPS, SHAPES } = AiEditPlan, R = (value) => Math.round(value * 10) / 10;
-    const SCHEMA2 = {
-      type: "object",
-      properties: {
-        summary: { type: "string" },
-        ops: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              op: { type: "string", enum: OPS },
-              ids: { type: "array", items: { type: "integer" } },
-              dx: { type: "number" },
-              dy: { type: "number" },
-              angle: { type: "number" },
-              factor: { type: "number" },
-              cx: { type: "number" },
-              cy: { type: "number" },
-              axis: { type: "string", enum: ["vertical", "horizontal"] },
-              count: { type: "integer" },
-              colour: { type: "string" },
-              weight: { type: "number" },
-              layer: { type: "string" },
-              class: { type: "string" },
-              text: { type: "string" },
-              shape: { type: "string", enum: SHAPES },
-              points: { type: "array", items: { type: "array", items: { type: "number" } } },
-              radius: { type: "number" },
-              closed: { type: "boolean" }
-            },
-            required: ["op"]
-          }
-        }
-      },
-      required: ["summary", "ops"]
-    };
-    const SYSTEM = [
-      "You edit a 2D CAD drawing. Units are millimetres, x to the right, y up.",
-      'You are shown the objects inside an area the user marked, numbered by "n", with coordinates relative to the lower-left corner of',
-      `that area, and the user's request. Reply with JSON only: {"summary": "one short sentence", "ops": [...]}.`,
-      'Each op names objects by their "n" in "ids". Operations:',
-      '{"op":"set","ids":[..],"colour":"#rrggbb","weight":0.35,"layer":"name","class":"name"}  change any of these properties',
-      '{"op":"move","ids":[..],"dx":100,"dy":0}',
-      '{"op":"rotate","ids":[..],"angle":90}  degrees anticlockwise; about their centre unless "cx","cy" are given',
-      '{"op":"scale","ids":[..],"factor":2}  about their centre unless "cx","cy" are given',
-      '{"op":"mirror","ids":[..],"axis":"vertical"}  flip left-right ("vertical") or upside down ("horizontal") about their centre',
-      '{"op":"copy","ids":[..],"dx":500,"dy":0,"count":3}  copies, each one dx,dy further on',
-      '{"op":"delete","ids":[..]}',
-      '{"op":"text","ids":[n],"text":"new words"}  replace the words of a text object',
-      '{"op":"add","shape":"line","points":[[x1,y1],[x2,y2]]}  also "rect" (two opposite corners), "circle" (points [[cx,cy]] and',
-      `"radius"), "poly" (points, "closed": true for a closed shape). New shapes use the area's coordinates.`,
-      "Use only layers and classes from the lists given. Use the fewest operations that do what was asked.",
-      'If the request cannot be done with these operations, reply with "ops": [] and say why in the summary.'
-    ].join("\n");
-    const usable = (object) => {
-      const layer = layerOf(object.layer);
-      return layer && layer.visible && !layer.locked && !clsHid(object) && !clsLock(object) && LayerMode.editable(object) && LayerMode.shown(object) && !object.anchor && object.blockInstance == null;
-    };
-    const ringBox = (ring) => [
-      Math.min(...ring.map((point) => point[0])),
-      Math.min(...ring.map((point) => point[1])),
-      Math.max(...ring.map((point) => point[0])),
-      Math.max(...ring.map((point) => point[1]))
-    ];
-    const inside = (object, ring, box) => {
-      const found = bbox(object);
-      if (!found || found[2] < box[0] || found[0] > box[2] || found[3] < box[1] || found[1] > box[3]) return false;
-      if (pointInPolygon([(found[0] + found[2]) / 2, (found[1] + found[3]) / 2], ring)) return true;
-      try {
-        return snapPts(object).some((point) => pointInPolygon(point, ring));
-      } catch {
-        return false;
-      }
-    };
-    function gather(ring) {
-      if (!Array.isArray(ring) || ring.length < 3) return { objects: [], more: 0 };
-      const box = ringBox(ring), found = Model.doc.objects.filter((object) => usable(object) && inside(object, ring, box));
-      return { objects: found.slice(0, MAX_OBJECTS), more: Math.max(0, found.length - MAX_OBJECTS) };
-    }
-    function shownAs(object, n, origin) {
-      const at = (point) => [R(point[0] - origin[0]), R(point[1] - origin[1])], out = { n, type: object.type };
-      for (const key of ["layer", "class", "colour", "weight"]) if (object[key] !== void 0 && object[key] !== "") out[key] = object[key];
-      if (object.type == "text" && typeof object.text == "string") out.text = object.text.slice(0, 200);
-      if (object.start) out.start = at(object.start);
-      if (object.end) out.end = at(object.end);
-      if (object.centre) out.centre = at(object.centre);
-      if (object.radius !== void 0) out.radius = R(object.radius);
-      if (object.position) out.position = at(object.position);
-      if (Array.isArray(object.points)) {
-        if (object.points.length <= MAX_POINTS) out.points = object.points.map(at);
-        else {
-          const box = bbox(object);
-          out.pointCount = object.points.length;
-          out.box = [...at([box[0], box[1]]), ...at([box[2], box[3]])];
-        }
-        if (object.closed) out.closed = true;
-      }
-      if (object.fill) out.fill = object.fill;
-      return out;
-    }
-    function describe(found, ring) {
-      const box = ringBox(ring), origin = [Math.floor(box[0]), Math.floor(box[1])], ids = found.objects.map((object) => object.id);
-      return {
-        origin,
-        ids,
-        json: {
-          area: { width: R(box[2] - origin[0]), height: R(box[3] - origin[1]) },
-          layers: Model.doc.layers.map((layer) => layer.name),
-          classes: (Model.doc.classes || []).map((item) => item.name).slice(0, 80),
-          currentLayer: Model.doc.currentLayer,
-          objects: found.objects.map((object, i) => shownAs(object, i + 1, origin)),
-          ...found.more ? { notShown: found.more } : {}
-        }
-      };
-    }
-    const messages = (text, scene) => ({
-      system: SYSTEM,
-      user: "Marked area:\n" + JSON.stringify(scene.json) + "\n\nRequest: " + String(text).trim()
-    });
-    return { SCHEMA: SCHEMA2, SYSTEM, MAX_OBJECTS, gather, describe, messages, usable, ringBox, ...AiEditPlan };
-  })();
-
-  // infra/ai-engine.js
-  var AiEngine = /* @__PURE__ */ (() => {
-    const MODELS = [
-      ["Qwen2.5-3B-Instruct-q4f16_1-MLC", "Qwen 2.5 3B (about 2 GB)"],
-      ["Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Qwen 2.5 1.5B (about 1 GB, faster, weaker)"],
-      ["Qwen2.5-7B-Instruct-q4f16_1-MLC", "Qwen 2.5 7B (about 5 GB, best, needs a strong GPU)"],
-      ["Llama-3.2-3B-Instruct-q4f16_1-MLC", "Llama 3.2 3B (about 2 GB)"],
-      ["Phi-3.5-mini-instruct-q4f16_1-MLC", "Phi 3.5 mini (about 2.5 GB)"]
-    ];
-    let fake = null, worker = null, nextId = 1, chromeSession = null, capsFake = null, cloudAgreed = false;
-    const pending = /* @__PURE__ */ new Map();
-    const base = () => String(window.BASIL_WEBLLM_BASE || new URL("webllm", location.href).href).replace(/\/$/, "");
-    const chromeApi = () => globalThis.LanguageModel || null;
-    async function chromeState() {
-      const api = chromeApi();
-      if (!api) return "unavailable";
-      try {
-        return await api.availability();
-      } catch (error) {
-        dbg("ai chrome availability", error);
-        return "unavailable";
-      }
-    }
-    async function chromeGenerate(request, onProgress) {
-      const api = chromeApi();
-      if (!chromeSession)
-        chromeSession = await api.create({
-          initialPrompts: [{ role: "system", content: request.system }],
-          monitor: (monitor) => monitor.addEventListener("downloadprogress", (event) => onProgress && onProgress(event.loaded, "Downloading Chrome's model")),
-          expectedInputs: [{ type: "text", languages: ["en"] }],
-          expectedOutputs: [{ type: "text", languages: ["en"] }]
-        });
-      const session = await chromeSession.clone();
-      try {
-        return await session.prompt(request.user, { responseConstraint: request.schema });
-      } finally {
-        session.destroy();
-      }
-    }
-    function webllmWorker() {
-      if (worker) return worker;
-      worker = new Worker(base() + "/ai-worker.js", { type: "module" });
-      worker.onmessage = ({ data }) => {
-        const job = pending.get(data.id);
-        if (!job) return;
-        if (data.progress !== void 0) return job.onProgress && job.onProgress(data.progress, data.text);
-        pending.delete(data.id);
-        if (data.error) job.reject(new Error(data.error));
-        else job.resolve(data);
-      };
-      worker.onerror = (event) => {
-        const error = new Error(
-          "The model worker could not start (" + (event.message || "is the webllm folder deployed next to index.html?") + ")"
-        );
-        for (const job of pending.values()) job.reject(error);
-        pending.clear();
-        worker = null;
-      };
-      return worker;
-    }
-    const ask = (message, onProgress) => new Promise((resolve, reject) => {
-      const id = nextId++;
-      pending.set(id, { resolve, reject, onProgress });
-      webllmWorker().postMessage({ ...message, id });
-    });
-    async function webllmGenerate(request, onProgress) {
-      if (!navigator.gpu) throw new Error("This browser has no WebGPU, which the downloaded model needs. Try Chrome or Edge on a desktop.");
-      const model = MODELS.some((item) => item[0] == Opts.get("aiModel")) ? Opts.get("aiModel") : MODELS[0][0];
-      const answer = await ask(
-        { kind: "generate", model, system: request.system, user: request.user, schema: request.schema, maxTokens: 1024 },
-        onProgress
-      );
-      return answer.reply;
-    }
-    const signedIn = () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user);
-    async function cloudError(error) {
-      try {
-        const body = await error.context.json();
-        if (body && body.error) return body.error;
-      } catch (inner) {
-        dbg("ai cloud error body", inner);
-      }
-      return error.message || "the request failed";
-    }
-    async function cloudGenerate(request) {
-      if (!signedIn()) throw new Error("Sign in (the account button) to use the cloud model.");
-      if (!cloudAgreed) {
-        cloudAgreed = await UiServices.askYes(
-          "The cloud model sends the objects inside your ring, their layer and class names and your request to the Basil server, which passes them to Claude (Anthropic) to work out the change. Nothing else in the drawing is sent.\n\nSend this request?",
-          { confirmLabel: "Send" }
-        );
-        if (!cloudAgreed) throw new Error("Cancelled: nothing was sent.");
-      }
-      const { data, error } = await BASIL_CLOUD.client.functions.invoke("basil-ai", {
-        body: { system: request.system, user: request.user, schema: request.schema }
-      });
-      if (error) throw new Error("Cloud model: " + await cloudError(error));
-      if (!data || typeof data.reply != "string") throw new Error("Cloud model: no answer came back.");
-      return data.reply;
-    }
-    const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform == "MacIntel" && navigator.maxTouchPoints > 1;
-    async function caps() {
-      if (capsFake) return capsFake();
-      return { chrome: await chromeState(), gpu: !!navigator.gpu, apple: isApple(), signedIn: signedIn() };
-    }
-    async function pick() {
-      const wanted = Opts.get("aiEngine") || "auto", have = await caps();
-      if (wanted == "webllm") return { engine: "webllm" };
-      if (wanted == "cloud") return { engine: "cloud" };
-      if (have.chrome == "available" || wanted == "chrome" && have.chrome != "unavailable") return { engine: "chrome" };
-      if (wanted == "chrome") return { engine: null, why: "Chrome's built-in model is not available in this browser." };
-      if (have.gpu && !have.apple) return { engine: "webllm" };
-      if (have.signedIn) return { engine: "cloud" };
-      return {
-        engine: null,
-        why: "No model can run on this device. Sign in (the account button) to use the cloud model" + (have.apple ? "." : ", or use a desktop browser with WebGPU.")
-      };
-    }
-    const engines = { chrome: chromeGenerate, webllm: webllmGenerate, cloud: cloudGenerate };
-    return {
-      MODELS,
-      useFake: (fn) => void (fake = fn),
-      useCaps: (fn) => void (capsFake = fn),
-      pick,
-      async generate(request, onProgress) {
-        if (fake) return fake(request);
-        const choice = await pick();
-        if (!choice.engine) throw new Error(choice.why);
-        return engines[choice.engine](request, onProgress);
-      }
-    };
-  })();
-
-  // controller/ai-markup.js
-  var AiMarkup = /* @__PURE__ */ (() => {
-    const st = { stroke: null, ring: null, busy: false, last: null };
-    const reset = () => {
-      st.stroke = null;
-      if (!st.busy) st.ring = null;
-    };
-    function ringOf(stroke) {
-      if (!stroke || stroke.length < 3) return null;
-      const ring = simplifyPolyline(stroke, 2 / DocView.view.z), box = AiEdit.ringBox(ring), minimum = 12 / DocView.view.z;
-      return ring.length >= 3 && box[2] - box[0] > minimum && box[3] - box[1] > minimum ? ring : null;
-    }
-    const progressText = (fraction, text) => "AI markup: " + (text || "loading the model") + (typeof fraction == "number" ? " (" + Math.round(fraction * 100) + "%)" : "");
-    const report = (result, text) => [
-      "\u201C" + text + "\u201D",
-      result.summary,
-      AiEdit.counts(result) + ".",
-      result.skipped.length ? "Skipped:\n" + result.skipped.slice(0, 6).join("\n") : ""
-    ].filter(Boolean).join("\n\n");
-    async function ask(ring) {
-      const found = AiEdit.gather(ring);
-      redraw();
-      const text = await UiServices.askText(
-        "Change this area (" + found.objects.length + " object" + (found.objects.length == 1 ? "" : "s") + ")",
-        "",
-        { label: "e.g. make these red, move them 500 right, delete the text", confirmLabel: "Ask" }
-      );
-      if (!text || !text.trim()) return finish();
-      await run(ring, found, text.trim());
-    }
-    async function run(ring, found, text) {
-      st.busy = true;
-      redraw();
-      msg("AI markup: thinking\u2026");
-      const scene = AiEdit.describe(found, ring), request = { ...AiEdit.messages(text, scene), schema: AiEdit.SCHEMA };
-      st.last = { text, scene, request, reply: null, result: null, error: null };
-      try {
-        st.last.reply = await AiEngine.generate(request, (fraction, note) => msg(progressText(fraction, note)));
-        st.last.result = AiEdit.plan(st.last.reply, scene);
-      } catch (error) {
-        st.last.error = error.message;
-        dbg("ai markup", error);
-        msg("AI markup: " + error.message);
-        return finish();
-      }
-      const result = st.last.result;
-      if (AiEdit.empty(result)) {
-        msg("AI markup: no change. " + (result.summary || ""));
-        await UiServices.askChoice(report(result, text), [{ label: "OK", value: "ok" }], { title: "AI markup: nothing changed" });
-        return finish();
-      }
-      AiEdit.apply(result);
-      msg("AI markup: " + AiEdit.counts(result) + ".");
-      const answer = await UiServices.askChoice(
-        report(result, text),
-        [
-          { label: "Undo", value: "undo", danger: 1 },
-          { label: "Keep", value: "keep" }
-        ],
-        { title: "AI markup" }
-      );
-      if (answer != "keep") {
-        undo();
-        msg("AI markup: change undone.");
-      }
-      finish();
-    }
-    function finish() {
-      st.busy = false;
-      st.ring = null;
-      redraw();
-    }
-    return {
-      // the tool's gesture (registered in tool-gestures.js)
-      down() {
-        if (st.busy) return msg("AI markup: still working on the last request.");
-        st.ring = null;
-        st.stroke = [Input.raw];
-      },
-      active: () => !!st.stroke,
-      move() {
-        if (dist(Input.raw, st.stroke[st.stroke.length - 1]) > 3 / DocView.view.z) st.stroke.push(Input.raw);
-        redrawOverlay();
-      },
-      up() {
-        const ring = ringOf(st.stroke);
-        st.stroke = null;
-        if (!ring) {
-          msg("AI markup: drag round the part of the drawing you want changed.");
-          return redraw();
-        }
-        st.ring = ring;
-        void ask(ring);
-      },
-      reset,
-      // what the overlay draws: the stroke being made or the ring of the request in hand
-      view: () => st.stroke ? { points: st.stroke, closed: false, busy: false } : st.ring ? { points: st.ring, closed: true, busy: st.busy } : null,
-      get busy() {
-        return st.busy;
-      },
-      // the last request, for testing and for a look at what the model answered: {text, scene, request, reply, result, error}
-      get last() {
-        return st.last;
-      },
-      run
-      // (ring, found, text) for tests: the same path without the stroke and the text dialog
-    };
-  })();
-  Bus.subscribe("tool:reset", () => AiMarkup.reset());
-  addToolHints({ aimark: "Drag round the part of the drawing to change, then say what to do. A model on this device makes the change." });
-
   // controller/tool-gestures.js
   var ToolGestures = /* @__PURE__ */ (() => {
     const gestures = [];
@@ -29060,13 +28471,6 @@ ${field(
       if (dist(Input.raw, ToolsSt.freehand[ToolsSt.freehand.length - 1]) > 3 / DocView.view.z) ToolsSt.freehand.push(Input.raw);
     },
     up: () => endFree()
-  });
-  ToolGestures.register({
-    tool: "aimark",
-    down: () => AiMarkup.down(),
-    active: () => AiMarkup.active(),
-    move: () => AiMarkup.move(),
-    up: () => AiMarkup.up()
   });
   ToolGestures.register({
     tool: "mesh",
@@ -29139,7 +28543,7 @@ ${field(
         (viewport) => viewport.id == DocView.selVp && ViewportBounds.HANDLES.some((item) => dist(w2s(worldPoint), w2s(ViewportBounds.handlePt(viewport, item))) < 22) || DocView.vpSel.includes(viewport.id) && ViewportBounds.hit(viewport, worldPoint)
       );
     }
-    if (UiState.tool == "free" || UiState.tool == "aimark" || UiState.tool == "bezier" || UiState.tool == "reshape") return true;
+    if (UiState.tool == "free" || UiState.tool == "bezier" || UiState.tool == "reshape") return true;
     if (UiState.tool != "select") return false;
     if (gripAt(worldPoint) !== -1) return true;
     const object = objectAtPoint(worldPoint);
@@ -29199,7 +28603,7 @@ ${field(
       return;
     }
     if (UiState.tool != "mesh" && hitSomething(s2w(screenPoint))) {
-      if (UiState.tool == "free" || UiState.tool == "aimark" || UiState.tool == "bezier" || UiState.tool == "reshape" || !activeSheet() && UiState.tool == "select" && gripAt(s2w(screenPoint)) !== -1)
+      if (UiState.tool == "free" || UiState.tool == "bezier" || UiState.tool == "reshape" || !activeSheet() && UiState.tool == "select" && gripAt(s2w(screenPoint)) !== -1)
         startFwd(PointerSt.touchPoints);
       else {
         PointerSt.touchPoints.mode = "pend";
@@ -32067,10 +31471,6 @@ ${field(
     // the live move / rotate / scale transform, or null
     get freehand() {
       return ToolsSt.freehand;
-    },
-    // the AI markup ring: {points, closed, busy} or null
-    get aiMark() {
-      return AiMarkup.view();
     },
     get bezier() {
       return ToolsSt.bezierNodes;
@@ -39207,7 +38607,6 @@ line 0,D/2, W,D/2`;
           "align.spaceV"
         ),
         submenu("Arrange", "modify.front", "modify.forward", "modify.backward", "modify.back"),
-        toolId("aimark"),
         "-",
         submenu("Layers", "layer.up", "layer.down", "layer.new", "layer.rename", "layer.duplicate", "layer.delete"),
         submenu("Classes", "class.new", "class.rename", "class.duplicate", "class.delete"),
@@ -40193,28 +39592,6 @@ line 0,D/2, W,D/2`;
       canvasContext.beginPath();
       corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
       canvasContext.closePath();
-      canvasContext.stroke();
-      canvasContext.restore();
-    },
-    // AI markup: the ring being drawn, then the closed ring of the request in hand (shaded while the model works)
-    aimark() {
-      const mark = Preview.aiMark;
-      if (!mark || mark.points.length < 2) return;
-      canvasContext.save();
-      canvasContext.beginPath();
-      mark.points.forEach((point, i) => {
-        const at = w2v(point);
-        if (i) canvasContext.lineTo(at[0], at[1]);
-        else canvasContext.moveTo(at[0], at[1]);
-      });
-      if (mark.closed) {
-        canvasContext.closePath();
-        canvasContext.fillStyle = mark.busy ? "rgba(124,58,237,.16)" : "rgba(124,58,237,.08)";
-        canvasContext.fill();
-      }
-      canvasContext.strokeStyle = "#7c3aed";
-      canvasContext.lineWidth = 2;
-      canvasContext.setLineDash([6, 4]);
       canvasContext.stroke();
       canvasContext.restore();
     },
