@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b415"><meta name="drafter-build" content="b415"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b416"><meta name="drafter-build" content="b416"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-EXeiDVU2VnYcfQZYUNDQHyHPn0Dn8JUophBiriJDpsQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-otf4cjhRk/KVUiRiQ55iNF1rdJp5sQOQ0hSJepzjSIc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -9393,6 +9393,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       else if (object.type == "stamp") {
         const box = bbox(object);
         if (box) ext2([box[0], box[1]]), ext2([box[2], box[3]]);
+      } else if (wallFaceSegs(object)) {
+        for (const [start, end] of wallFaceSegs(object)) ext2(start), ext2(end);
       } else if (object.type == "poly" && !object.callout && Array.isArray(object.points) && object.points.length > 1) {
         for (const point of object.points) ext2(point);
         if (object.parametric && object.parametric.centre) ext2(object.parametric.centre);
@@ -9482,6 +9484,14 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     for (const piece of Walls.Geo.prims(object))
       if (piece.type == "poly" && !piece.closed) for (const segment of polyObject(piece.points, 0)) segments.push(segment);
     return segments.length ? segments : null;
+  }
+  function snapSegs(object, point, reach, all) {
+    const faces = wallFaceSegs(object);
+    if (!faces) return all ? segmentsOf(object) : segsNear(object, point, reach);
+    if (all) return faces;
+    return faces.filter(
+      ([a, b]) => !(Math.max(a[0], b[0]) < point[0] - reach || Math.min(a[0], b[0]) > point[0] + reach || Math.max(a[1], b[1]) < point[1] - reach || Math.min(a[1], b[1]) > point[1] + reach)
+    );
   }
   function snapFeatures(object, z) {
     const result = { points: [], segments: [], circle: null }, seen = /* @__PURE__ */ new Set(), addPoint = (point, kind) => {
@@ -9760,7 +9770,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
           if (objOn) addPoint(object.position, "pt");
           addAlign(object.position);
         } else {
-          for (const [start, end] of SnapEngineSt.snapModes.auto && allow ? segmentsOf(object) : segsNear(object, world, tol * 2.4)) {
+          for (const [start, end] of snapSegs(object, world, tol * 2.4, SnapEngineSt.snapModes.auto && allow)) {
             if (objOn) {
               addPoint(start, "endpoint");
               addPoint(end, "endpoint");
