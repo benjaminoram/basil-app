@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b413"><meta name="drafter-build" content="b413"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b414"><meta name="drafter-build" content="b414"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-lXos994JQKbbDk0n891I2EOk5Z6oIVjC5YHlUifEeh4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mREM3AeBgiATvx7KAFRV/ZmLQoJNfAhQIHmBimwdfek='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -31116,7 +31116,7 @@ ${field(
         }
       for (const anchor of anchors) {
         const data = byId.get(anchor.wall);
-        if (!data) continue;
+        if (!data || anchor.layer !== data.wall.layer) continue;
         const span = Walls.Geo.spanOf(members.get(anchor.blockInstance) || [], data.f);
         if (span && span[1] > 0 && span[0] < data.f.len) data.openings.push([Math.max(0, span[0]), Math.min(data.f.len, span[1])]);
       }
@@ -31125,7 +31125,7 @@ ${field(
       const objects = doc.objects, walls = objects.filter(Walls.is), info = /* @__PURE__ */ new Map(), data = /* @__PURE__ */ new Map(), ends = [];
       for (const wall of walls) {
         const type = Walls.typeOf(wall, doc), f = Walls.frame(wall, type);
-        info.set(wall, { type, f, gaps: [], openings: [], caps: null });
+        info.set(wall, { wall, type, f, gaps: [], openings: [], caps: null });
         ends.push(endOf(wall, 0, f), endOf(wall, 1, f));
       }
       const lone = [];
@@ -31315,15 +31315,16 @@ ${field(
   // model/walls-host.js
   var WallHost = /* @__PURE__ */ (() => {
     const KEYS = ["wall", "wallAt", "wallRef", "wallCut"];
+    const sameLayer = (anchor, wall) => anchor.layer === wall.layer;
     const lineOf = (wall) => [wall.start[0], wall.start[1], wall.end[0], wall.end[1]];
     const middle = (f) => (f.lo + f.hi) / 2, place = (f, point) => {
       const { t, e } = Walls.local(f, point);
       return { t, e: e - middle(f) };
     };
-    function nearest(point, objects, tol) {
+    function nearest(point, objects, tol, layer) {
       let found = null, best = Infinity;
       for (const object of objects || []) {
-        if (!Walls.is(object) || Walls.hit(object, point) > tol + 1e-9) continue;
+        if (!Walls.is(object) || layer !== void 0 && object.layer !== layer || Walls.hit(object, point) > tol + 1e-9) continue;
         const f = Walls.frame(object), { t, e } = Walls.local(f, point), along = t < 0 ? -t : t > f.len ? t - f.len : 0, distance = Math.hypot(along, e - middle(f));
         if (distance <= best + 1e-9) {
           best = distance;
@@ -31332,8 +31333,8 @@ ${field(
       }
       return found;
     }
-    function fit2(point, objects, tol = 0) {
-      const wall = nearest(point, objects, tol);
+    function fit2(point, objects, tol = 0, layer) {
+      const wall = nearest(point, objects, tol, layer);
       if (!wall) return null;
       const f = Walls.frame(wall), { t: rawT, e } = Walls.local(f, point), t = Math.max(0, Math.min(f.len, rawT));
       return {
@@ -31363,8 +31364,11 @@ ${field(
     }
     function syncOne(doc, anchor, walls) {
       const wall = walls.get(anchor.wall);
-      if (!wall) {
-        const other = Walls.Geo.near(anchor.position, doc.objects);
+      if (!wall || !sameLayer(anchor, wall)) {
+        const other = Walls.Geo.near(
+          anchor.position,
+          doc.objects.filter((object) => sameLayer(anchor, object))
+        );
         if (other) attach(anchor, other);
         else release(anchor);
         return [anchor];
@@ -31387,7 +31391,7 @@ ${field(
       if (now.t < 0 || now.t > f.len || across < f.lo - Walls.TOL || across > f.hi + Walls.TOL) {
         const other = Walls.Geo.near(
           anchor.position,
-          doc.objects.filter((object) => object !== wall)
+          doc.objects.filter((object) => object !== wall && sameLayer(anchor, object))
         );
         other ? attach(anchor, other) : release(anchor);
         return [anchor];
@@ -31414,7 +31418,7 @@ ${field(
     }
     function drop(doc, anchor, tol = 0) {
       if (!anchor || !anchor.anchor || anchor.wall != null || !anchor.xAxis) return null;
-      const host = fit2(anchor.position, doc.objects, tol);
+      const host = fit2(anchor.position, doc.objects, tol, anchor.layer);
       if (!host) return null;
       const turned = Math.atan2(anchor.xAxis[1] - anchor.position[1], anchor.xAxis[0] - anchor.position[0]) * 180 / Math.PI, wrap = (degrees) => ((degrees + 180) % 360 + 360) % 360 - 180, forward = wrap(host.rotation - turned), back = wrap(host.rotation + 180 - turned), by = (Math.abs(forward) <= Math.abs(back) ? forward : back) * Math.PI / 180, cos = Math.cos(by), sin = Math.sin(by), from = anchor.position, map = (point) => {
         const x = point[0] - from[0], y = point[1] - from[1];
@@ -31422,13 +31426,24 @@ ${field(
       };
       const done = moveInstance(doc, anchor, map, 0);
       attach(done.anchor, host.wall);
+      hold(doc, done.anchor.blockInstance);
       return host.wall;
+    }
+    const memberSpan = (doc, anchor, f) => Walls.Geo.spanOf(
+      doc.objects.filter((object) => object.blockInstance === anchor.blockInstance && !object.anchor),
+      f
+    );
+    function overhang(doc, anchor, f, moved = 0) {
+      const span = memberSpan(doc, anchor, f);
+      if (!span || span[1] - span[0] > f.len + 1e-6) return 0;
+      const lo = span[0] + moved, hi = span[1] + moved;
+      return Math.max(-lo, Math.min(0, f.len - hi));
     }
     function hold(doc, instance) {
       const anchor = doc.objects.find((object) => object.anchor && object.blockInstance === instance && object.wall != null);
       const wall = anchor && doc.objects.find((object) => object.id === anchor.wall && Walls.is(object));
       if (!wall) return;
-      const f = Walls.frame(wall), now = place(f, anchor.position), at = anchor.wallAt || [now.t, now.e], t = Math.max(0, Math.min(f.len, now.t)), shift = sub(Walls.at(f, t, at[1] + middle(f)), anchor.position);
+      const f = Walls.frame(wall), now = place(f, anchor.position), at = anchor.wallAt || [now.t, now.e], base = Math.max(0, Math.min(f.len, now.t)), t = base + overhang(doc, anchor, f, base - now.t), shift = sub(Walls.at(f, t, at[1] + middle(f)), anchor.position);
       if (Math.hypot(shift[0], shift[1]) > 1e-6) {
         const done = moveInstance(doc, anchor, (point) => add(point, shift), 1);
         done.anchor.wallAt = [t, at[1]];
@@ -31439,7 +31454,53 @@ ${field(
       }
     }
     const carry = (from, to) => KEYS.forEach((key) => from[key] !== void 0 && (to[key] = from[key]));
-    return { KEYS, fit: fit2, attach, release, sync, drop, hold, carry };
+    function hosts(doc, wall) {
+      const f = Walls.frame(wall), out = [];
+      for (const anchor of doc.objects)
+        if (anchor.anchor && anchor.wall === wall.id && anchor.wallCut !== 0 && sameLayer(anchor, wall)) {
+          const span = memberSpan(doc, anchor, f);
+          if (span) out.push({ anchor, span: [Math.max(0, span[0]), Math.min(f.len, span[1])] });
+        }
+      return out;
+    }
+    function check(doc) {
+      const walls = new Map(doc.objects.filter(Walls.is).map((wall) => [wall.id, wall])), issues = [];
+      for (const anchor of doc.objects) {
+        if (!anchor.anchor || anchor.wall == null) continue;
+        const name = (anchor.blockName || "Block") + " #" + anchor.id, wall = walls.get(anchor.wall);
+        if (!wall) issues.push({ id: anchor.id, kind: "missing", text: name + " is hosted by a wall that no longer exists." });
+        else if (!sameLayer(anchor, wall))
+          issues.push({
+            id: anchor.id,
+            kind: "layer",
+            text: name + " is on layer \u201C" + anchor.layer + "\u201D but its wall is on \u201C" + wall.layer + "\u201D."
+          });
+        else {
+          const f = Walls.frame(wall), span = memberSpan(doc, anchor, f);
+          if (span && span[1] - span[0] > f.len + 1e-6) issues.push({ id: anchor.id, kind: "wide", text: name + " is wider than its wall." });
+          else if (span && (span[0] < -1e-6 || span[1] > f.len + 1e-6))
+            issues.push({ id: anchor.id, kind: "overhang", text: name + " runs past the end of its wall." });
+        }
+      }
+      return issues;
+    }
+    function repair(doc, issues) {
+      const out = [], walls = new Map(doc.objects.filter(Walls.is).map((wall) => [wall.id, wall]));
+      for (const issue of issues) {
+        const anchor = doc.objects.find((object) => object.id === issue.id && object.anchor);
+        if (!anchor) continue;
+        if (issue.kind == "overhang") {
+          const wall = walls.get(anchor.wall);
+          if (!wall) continue;
+          const f = Walls.frame(wall), by = overhang(doc, anchor, f), done = moveInstance(doc, anchor, (point) => add(point, mul(f.d, by)), 1);
+          done.anchor.wallAt = [(anchor.wallAt ? anchor.wallAt[0] : 0) + by, anchor.wallAt ? anchor.wallAt[1] : 0];
+          done.anchor.wallRef = lineOf(wall);
+          pushAll(out, done.news);
+        } else if (issue.kind != "wide") pushAll(out, syncOne(doc, anchor, walls));
+      }
+      return out;
+    }
+    return { KEYS, fit: fit2, attach, release, sync, drop, hold, carry, sameLayer, hosts, check, repair };
   })();
   Walls.provide("Host", WallHost);
 
@@ -34975,7 +35036,8 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     const hostAt = (point) => {
       if (context.explode || !point) return null;
       const tol = HOST_PX / DocView.view.z, objects = Model.doc.objects;
-      return Walls.Host.fit(point, objects) || Walls.Host.fit(point, objects, tol) || Input.raw && Walls.Host.fit(Input.raw, objects, tol);
+      const layer = Model.doc.currentLayer;
+      return Walls.Host.fit(point, objects, 0, layer) || Walls.Host.fit(point, objects, tol, layer) || Input.raw && Walls.Host.fit(Input.raw, objects, tol, layer);
     };
     const placing = (point, host) => host ? { point: host.point, context: { ...context, rotation: context.rotation + host.rotation + (host.side < 0 ? 180 : 0) } } : { point, context };
     function begin(reference) {
@@ -35039,6 +35101,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const ensure = Blocks.Doc.ensure(def, ref.library), out = Blocks.Doc.insert(ensure, point, used), anchor = out.find((object) => object.anchor);
       if (host && anchor) {
         Walls.Host.attach(anchor, host.wall);
+        Walls.Host.hold(Model.doc, anchor.blockInstance);
         msg("Placed in the wall: it cuts the wall and moves with it.");
       }
       Select.set(out.map((x) => x.id));
@@ -36795,10 +36858,24 @@ line 0,D/2, W,D/2`;
       bind("wallAlign", "align");
       bind("wallJoinStart", "joinStart");
       bind("wallJoinEnd", "joinEnd");
+      const hosts = walls.length == 1 ? Walls.Host.hosts(Model.doc, walls[0]) : [];
+      if (hosts.length) {
+        const list = document.createElement("div");
+        list.className = "block-info wall-hosts";
+        list.innerHTML = "<b>Cut by</b>" + hosts.map(
+          ({ anchor, span }) => `<div><button type="button" data-wall-command="host" data-id="${esc(anchor.id)}" data-tip="Select|Select this block">${esc(anchor.blockName || "Block")}</button> ${WallsUI.fmtMM(span[0])} to ${WallsUI.fmtMM(span[1])} \xB7 layer ${esc(anchor.layer)}</div>`
+        ).join("");
+        card.appendChild(list);
+      }
       card.onclick = (event) => {
         const button = event.target.closest("[data-wall-command]");
         if (!button) return;
         const command = button.dataset.wallCommand;
+        if (command == "host") {
+          const anchor = Model.doc.objects.find((object) => String(object.id) === button.dataset.id);
+          if (anchor) Select.set(Model.doc.objects.filter((object) => object.blockInstance === anchor.blockInstance).map((object) => object.id));
+          return;
+        }
         if (command == "flip") Walls.Act.flip(ids);
         else if (command == "edit" && type) WallsUI.editor(type.id);
         else if (command == "types") WallsUI.showTab();
@@ -38136,6 +38213,7 @@ line 0,D/2, W,D/2`;
     def("trace.cancel", "Stop tracing", () => TraceRun.cancel(), { isDisabled: () => !TraceRun.busy() });
     def("wall.flip", "Flip wall (mirror its layers)", () => Walls.Act.flip(), { isDisabled: () => inSheet() || !Walls.Act.selected().length });
     def("wall.types", "Wall types\u2026", () => UiServices.showWallTypes(), { isDisabled: () => inSheet() });
+    def("wall.check", "Check wall hosting", () => Walls.Act.check(), { isDisabled: () => inSheet() });
     def("matrix.make", "Arrange selection as a matrix", () => MatrixRun.make(), { isDisabled: () => inSheet() || !hasSel() });
     def("matrix.release", "Release matrix (keep the objects)", () => MatrixRun.release(), { isDisabled: () => inSheet() || !hasSel() });
     def("compound.expand", "Expand compound to its shapes", () => CompoundRun.expand(), { isDisabled: () => inSheet() || !hasSel() });
@@ -38565,7 +38643,7 @@ line 0,D/2, W,D/2`;
         toolId("zoom"),
         "-",
         submenu("Lines", toolId("line"), toolId("dline"), toolId("poly"), toolId("free"), toolId("bezier")),
-        submenu("Walls", toolId("wall"), "wall.types", "wall.flip"),
+        submenu("Walls", toolId("wall"), "wall.types", "wall.flip", "wall.check"),
         submenu("Rectangles", toolId("rect"), toolId("rrect"), toolId("rotrect")),
         submenu("Circles & arcs", toolId("circle"), toolId("oval"), toolId("arc"), toolId("qarc"), toolId("spiral")),
         submenu(
@@ -41034,7 +41112,20 @@ line 0,D/2, W,D/2`;
       });
       msg("The block is no longer part of the wall.");
     }
-    return { currentType, record, use, set, flip, saveType, addType, deleteType, setCut, release, selected: selectedWalls };
+    function check() {
+      const issues = Walls.Host.check(Model.doc);
+      if (!issues.length) {
+        msg("Wall hosting is in order: every hosted block is in a wall on its own layer, within its length.");
+        return issues;
+      }
+      Model.edit((doc) => Changes.touch(Walls.Host.repair(doc, issues)));
+      const shown = issues.slice(0, 3).map((issue) => issue.text);
+      msg(
+        "Repaired " + issues.length + " hosting problem" + (issues.length > 1 ? "s" : "") + ": " + shown.join(" ") + (issues.length > 3 ? " \u2026" : "")
+      );
+      return issues;
+    }
+    return { currentType, record, use, set, flip, saveType, addType, deleteType, setCut, release, check, selected: selectedWalls };
   })();
   Walls.provide("Act", WallAct);
   {
@@ -41086,10 +41177,13 @@ line 0,D/2, W,D/2`;
     const run = () => {
       timer = 0;
       if (!Model.doc || activeSheet()) return;
-      const changed = Walls.Host.sync(Model.doc);
+      const walls = new Map(Model.doc.objects.filter(Walls.is).map((wall) => [wall.id, wall])), wrongLayer = Model.doc.objects.filter(
+        (object) => object.anchor && walls.has(object.wall) && !Walls.Host.sameLayer(object, walls.get(object.wall))
+      ).length, changed = Walls.Host.sync(Model.doc);
       if (!changed.length) return;
       Changes.touch(changed);
       drawingChanged();
+      if (wrongLayer) msg(wrongLayer + " hosted block" + (wrongLayer > 1 ? "s were" : " was") + " taken out of a wall on another layer.");
     };
     const soon = () => {
       if (!timer) timer = setTimeout(run, 0);
