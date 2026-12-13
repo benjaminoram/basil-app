@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b414"><meta name="drafter-build" content="b414"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b415"><meta name="drafter-build" content="b415"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mREM3AeBgiATvx7KAFRV/ZmLQoJNfAhQIHmBimwdfek='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-EXeiDVU2VnYcfQZYUNDQHyHPn0Dn8JUophBiriJDpsQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -9176,6 +9176,139 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
   });
 
+  // model/walls.js
+  var Walls = (() => {
+    const TOL = 0.5, JOINS = ["auto", "mitre", "butt", "none"], ALIGNS = ["centre", "left", "right"];
+    const layerRec = (name, thickness2, look) => ({
+      name,
+      thickness: thickness2,
+      class: "",
+      lineFrom: "object",
+      colour: "#222222",
+      weight: 1.944,
+      // 0.35 mm
+      lineStyle: 0,
+      fillFrom: "object",
+      fill: "",
+      fillMode: "solid",
+      hatchPattern: "lines",
+      hatchAngle: 45,
+      hatchSpacing: 60,
+      ...look
+    });
+    const BUILTIN = [
+      { id: "wt-generic", name: "Generic 200", layers: [layerRec("Core", 200, { fill: "#d9d9d9" })] },
+      {
+        id: "wt-stud",
+        name: "Stud partition 100",
+        layers: [
+          layerRec("Plasterboard", 12.5, { fill: "#f2f2f2", weight: 1 }),
+          layerRec("Studs", 75, { fill: "#e8dcc4", fillMode: "hatch", hatchPattern: "cross", hatchSpacing: 40, weight: 1 }),
+          layerRec("Plasterboard", 12.5, { fill: "#f2f2f2", weight: 1 })
+        ]
+      },
+      {
+        id: "wt-cavity",
+        name: "Cavity wall 300",
+        layers: [
+          layerRec("Brick", 102.5, { fill: "#b5532f", fillMode: "hatch", hatchSpacing: 40 }),
+          layerRec("Cavity", 75, { fill: "", weight: 1 }),
+          layerRec("Block", 100, { fill: "#9a9a9a", fillMode: "hatch", hatchPattern: "cross", hatchSpacing: 60 }),
+          layerRec("Plaster", 22.5, { fill: "#efefef", weight: 1 })
+        ]
+      }
+    ];
+    const is = (object) => !!(object && object.type == "line" && object.wall && object.start && object.end);
+    const docOf = (doc) => doc || State.doc;
+    const types = (doc) => {
+      const list = docOf(doc).wallTypes;
+      return list && list.length ? list : BUILTIN;
+    };
+    const typeById = (id, doc) => types(doc).find((type) => type.id === id) || null;
+    const typeOf = (object, doc) => typeById(object.wall && object.wall.type, doc) || types(doc)[0];
+    function ensure(doc) {
+      doc = docOf(doc);
+      if (!doc.wallTypes || !doc.wallTypes.length) doc.wallTypes = deepClone(BUILTIN);
+      return doc.wallTypes;
+    }
+    const thickness = (type) => type.layers.reduce((total, layer) => total + Math.max(0, +layer.thickness || 0), 0);
+    function edges(object, type) {
+      type = type || typeOf(object);
+      const total = thickness(type), align = object.wall.align || "centre";
+      let top = align == "left" ? 0 : align == "right" ? total : total / 2;
+      const out = [top];
+      for (const layer of type.layers) out.push(top -= Math.max(0, +layer.thickness || 0));
+      return object.wall.flip ? out.map((value) => -value) : out;
+    }
+    function frame(object, type) {
+      const list = edges(object, type), vector = sub(object.end, object.start), length = Math.hypot(vector[0], vector[1]) || 1e-9, d = [vector[0] / length, vector[1] / length];
+      return { S: object.start, d, n: [-d[1], d[0]], len: length, edges: list, lo: Math.min(...list), hi: Math.max(...list) };
+    }
+    const at = (f, t, e) => [f.S[0] + f.d[0] * t + f.n[0] * e, f.S[1] + f.d[1] * t + f.n[1] * e];
+    const local = (f, point) => {
+      const v = sub(point, f.S);
+      return { t: dot(v, f.d), e: dot(v, f.n) };
+    };
+    function hit(object, point) {
+      const f = frame(object), { t, e } = local(f, point), dt = t < 0 ? -t : t > f.len ? t - f.len : 0, de = e < f.lo ? f.lo - e : e > f.hi ? e - f.hi : 0;
+      return Math.hypot(dt, de);
+    }
+    const corners = (object) => {
+      const f = frame(object);
+      return [at(f, 0, f.lo), at(f, 0, f.hi), at(f, f.len, f.lo), at(f, f.len, f.hi)];
+    };
+    const joinOf = (object, which) => {
+      const value = object.wall[which ? "joinEnd" : "joinStart"];
+      return JOINS.includes(value) ? value : "auto";
+    };
+    function nodeEnds(objects, point, layer) {
+      const out = [];
+      for (const object of objects)
+        if (is(object) && object.layer === layer)
+          [object.start, object.end].forEach((end, i) => dist(end, point) <= TOL && out.push({ object, i }));
+      return out;
+    }
+    function splitAt(doc, wall, point) {
+      const second = { ...deepClone(wall), id: doc.nextId++, start: [point[0], point[1]], end: [...wall.end] };
+      second.wall = { ...second.wall };
+      delete second.wall.joinStart;
+      wall.wall = { ...wall.wall };
+      delete wall.wall.joinEnd;
+      wall.end = [point[0], point[1]];
+      doc.objects.splice(doc.objects.indexOf(wall) + 1, 0, second);
+      return second;
+    }
+    const PARTS = ["Geo", "Host", "Act"];
+    function provide(name, part) {
+      if (!PARTS.includes(name) || api[name]) throw new Error("Walls.provide: " + name);
+      api[name] = part;
+    }
+    const api = {
+      TOL,
+      JOINS,
+      ALIGNS,
+      BUILTIN,
+      layerRec,
+      is,
+      types,
+      typeById,
+      typeOf,
+      ensure,
+      thickness,
+      edges,
+      frame,
+      at,
+      local,
+      hit,
+      corners,
+      joinOf,
+      nodeEnds,
+      splitAt,
+      provide
+    };
+    return api;
+  })();
+
   // model/snap-geometry.js
   var SnapGeometrySt = { equationCache: void 0, equationDoc: void 0 };
   SnapGeometrySt.equationCache = { key: "", values: [] }, SnapGeometrySt.equationDoc = null;
@@ -9343,6 +9476,13 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
     return polyObject(kept, object.closed);
   }
+  function wallFaceSegs(object) {
+    if (!object.wall || !Walls.is(object)) return null;
+    const segments = [];
+    for (const piece of Walls.Geo.prims(object))
+      if (piece.type == "poly" && !piece.closed) for (const segment of polyObject(piece.points, 0)) segments.push(segment);
+    return segments.length ? segments : null;
+  }
   function snapFeatures(object, z) {
     const result = { points: [], segments: [], circle: null }, seen = /* @__PURE__ */ new Set(), addPoint = (point, kind) => {
       const x = point && +point[0], y = point && +point[1];
@@ -9367,7 +9507,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         if (isFinite(x) && isFinite(y)) result.points.push({ point: [x, y], kind, x, y });
       };
       let previousEnd = null;
-      for (const [start, end] of featSegs(object, z)) {
+      for (const [start, end] of wallFaceSegs(object) || featSegs(object, z)) {
         result.segments.push([start, end]);
         if (long) {
           if (start !== previousEnd) addFast(start, "endpoint");
@@ -10993,139 +11133,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   function refreshPanels() {
     renderPanels(redraw);
   }
-
-  // model/walls.js
-  var Walls = (() => {
-    const TOL = 0.5, JOINS = ["auto", "mitre", "butt", "none"], ALIGNS = ["centre", "left", "right"];
-    const layerRec = (name, thickness2, look) => ({
-      name,
-      thickness: thickness2,
-      class: "",
-      lineFrom: "object",
-      colour: "#222222",
-      weight: 1.944,
-      // 0.35 mm
-      lineStyle: 0,
-      fillFrom: "object",
-      fill: "",
-      fillMode: "solid",
-      hatchPattern: "lines",
-      hatchAngle: 45,
-      hatchSpacing: 60,
-      ...look
-    });
-    const BUILTIN = [
-      { id: "wt-generic", name: "Generic 200", layers: [layerRec("Core", 200, { fill: "#d9d9d9" })] },
-      {
-        id: "wt-stud",
-        name: "Stud partition 100",
-        layers: [
-          layerRec("Plasterboard", 12.5, { fill: "#f2f2f2", weight: 1 }),
-          layerRec("Studs", 75, { fill: "#e8dcc4", fillMode: "hatch", hatchPattern: "cross", hatchSpacing: 40, weight: 1 }),
-          layerRec("Plasterboard", 12.5, { fill: "#f2f2f2", weight: 1 })
-        ]
-      },
-      {
-        id: "wt-cavity",
-        name: "Cavity wall 300",
-        layers: [
-          layerRec("Brick", 102.5, { fill: "#b5532f", fillMode: "hatch", hatchSpacing: 40 }),
-          layerRec("Cavity", 75, { fill: "", weight: 1 }),
-          layerRec("Block", 100, { fill: "#9a9a9a", fillMode: "hatch", hatchPattern: "cross", hatchSpacing: 60 }),
-          layerRec("Plaster", 22.5, { fill: "#efefef", weight: 1 })
-        ]
-      }
-    ];
-    const is = (object) => !!(object && object.type == "line" && object.wall && object.start && object.end);
-    const docOf = (doc) => doc || State.doc;
-    const types = (doc) => {
-      const list = docOf(doc).wallTypes;
-      return list && list.length ? list : BUILTIN;
-    };
-    const typeById = (id, doc) => types(doc).find((type) => type.id === id) || null;
-    const typeOf = (object, doc) => typeById(object.wall && object.wall.type, doc) || types(doc)[0];
-    function ensure(doc) {
-      doc = docOf(doc);
-      if (!doc.wallTypes || !doc.wallTypes.length) doc.wallTypes = deepClone(BUILTIN);
-      return doc.wallTypes;
-    }
-    const thickness = (type) => type.layers.reduce((total, layer) => total + Math.max(0, +layer.thickness || 0), 0);
-    function edges(object, type) {
-      type = type || typeOf(object);
-      const total = thickness(type), align = object.wall.align || "centre";
-      let top = align == "left" ? 0 : align == "right" ? total : total / 2;
-      const out = [top];
-      for (const layer of type.layers) out.push(top -= Math.max(0, +layer.thickness || 0));
-      return object.wall.flip ? out.map((value) => -value) : out;
-    }
-    function frame(object, type) {
-      const list = edges(object, type), vector = sub(object.end, object.start), length = Math.hypot(vector[0], vector[1]) || 1e-9, d = [vector[0] / length, vector[1] / length];
-      return { S: object.start, d, n: [-d[1], d[0]], len: length, edges: list, lo: Math.min(...list), hi: Math.max(...list) };
-    }
-    const at = (f, t, e) => [f.S[0] + f.d[0] * t + f.n[0] * e, f.S[1] + f.d[1] * t + f.n[1] * e];
-    const local = (f, point) => {
-      const v = sub(point, f.S);
-      return { t: dot(v, f.d), e: dot(v, f.n) };
-    };
-    function hit(object, point) {
-      const f = frame(object), { t, e } = local(f, point), dt = t < 0 ? -t : t > f.len ? t - f.len : 0, de = e < f.lo ? f.lo - e : e > f.hi ? e - f.hi : 0;
-      return Math.hypot(dt, de);
-    }
-    const corners = (object) => {
-      const f = frame(object);
-      return [at(f, 0, f.lo), at(f, 0, f.hi), at(f, f.len, f.lo), at(f, f.len, f.hi)];
-    };
-    const joinOf = (object, which) => {
-      const value = object.wall[which ? "joinEnd" : "joinStart"];
-      return JOINS.includes(value) ? value : "auto";
-    };
-    function nodeEnds(objects, point, layer) {
-      const out = [];
-      for (const object of objects)
-        if (is(object) && object.layer === layer)
-          [object.start, object.end].forEach((end, i) => dist(end, point) <= TOL && out.push({ object, i }));
-      return out;
-    }
-    function splitAt(doc, wall, point) {
-      const second = { ...deepClone(wall), id: doc.nextId++, start: [point[0], point[1]], end: [...wall.end] };
-      second.wall = { ...second.wall };
-      delete second.wall.joinStart;
-      wall.wall = { ...wall.wall };
-      delete wall.wall.joinEnd;
-      wall.end = [point[0], point[1]];
-      doc.objects.splice(doc.objects.indexOf(wall) + 1, 0, second);
-      return second;
-    }
-    const PARTS = ["Geo", "Host", "Act"];
-    function provide(name, part) {
-      if (!PARTS.includes(name) || api[name]) throw new Error("Walls.provide: " + name);
-      api[name] = part;
-    }
-    const api = {
-      TOL,
-      JOINS,
-      ALIGNS,
-      BUILTIN,
-      layerRec,
-      is,
-      types,
-      typeById,
-      typeOf,
-      ensure,
-      thickness,
-      edges,
-      frame,
-      at,
-      local,
-      hit,
-      corners,
-      joinOf,
-      nodeEnds,
-      splitAt,
-      provide
-    };
-    return api;
-  })();
 
   // controller/tools-shapes.js
   var POINTS_NEEDED = {
