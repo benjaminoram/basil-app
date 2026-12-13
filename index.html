@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b420"><meta name="drafter-build" content="b420"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b421"><meta name="drafter-build" content="b421"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-jS/Bk11e6mPA1lMkjki51+AGZihwfXn3vo9s5Q6/dZ8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-QaYZ7HIXsF8cHlbp8TGWHvT9zcdrgRV/5k46+uyjw4o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -15761,6 +15761,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     for (const record of local) if (record.version && !record.dirty) known[record.id] = record.version;
     return cloudRpc("basil_list", { p_known: known });
   }
+  function patchMeta(id, fields) {
+    return libLock(async () => {
+      const latest = (await localAll()).find((x) => x.id === id);
+      if (latest) await localPut(Object.assign(latest, fields));
+    });
+  }
   async function applyRemoteRow(row, old, userId) {
     const ver = row.ver || 0, fresh = !old || (BASIL_CLOUD.legacy ? !old.dirty && (row.updated_at || "") > (old.updated_at || "") : ver > (old.version || 0));
     const meta = {
@@ -15770,10 +15776,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       updatedBy: row.updated_by_email || ""
     };
     if (!fresh) {
-      if (old && ["role", "owner_email", "members"].some((key) => old[key] !== meta[key]) && row.owner_id) {
-        Object.assign(old, meta, { for: row.owner_id !== userId ? userId : old.for });
-        await localPut(old);
-      }
+      if (old && ["role", "owner_email", "members"].some((key) => old[key] !== meta[key]) && row.owner_id)
+        await patchMeta(old.id, { ...meta, for: row.owner_id !== userId ? userId : old.for });
       return;
     }
     const drawing = recRead(row.document);
@@ -15781,6 +15785,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (old && (old.dirty || old.id === BASIL_CLOUD.currentId) && !BASIL_CLOUD.legacy) {
       Object.assign(old, meta);
       const merged = await mergeRemote(old, row, meta.updatedBy);
+      Object.assign(merged.rec, meta);
+      await patchMeta(old.id, meta);
       if (merged.dirty && canEdit(merged.rec) && merged.rec.role !== "viewer") await pushOne(merged.rec);
       return;
     }
@@ -15817,6 +15823,36 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     const when = new Date(at), clock = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     return "Last synced at " + (when.toDateString() == (/* @__PURE__ */ new Date()).toDateString() ? clock : when.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + clock);
   }
+  async function keepRevoked(record) {
+    const own = await libLock(async () => {
+      const latest = (await localAll()).find((x) => x.id === record.id) || record;
+      const copy = {
+        ...latest,
+        id: crypto.randomUUID(),
+        owner_id: BASIL_CLOUD.user.id,
+        for: void 0,
+        role: "owner",
+        owner_email: "",
+        members: 0,
+        version: 0,
+        baseDrawing: void 0,
+        baseName: void 0,
+        baseFolder: void 0,
+        dirty: true,
+        updated_at: cloudNow()
+      };
+      await localPut(copy);
+      await localDel(record.id);
+      if (BASIL_CLOUD.currentId === record.id) BASIL_CLOUD.currentId = copy.id;
+      return copy;
+    });
+    cloudMsg("Access to \u201C" + record.name + "\u201D was withdrawn; your changes are kept as your own drawing.");
+    if (BASIL_CLOUD.currentId === own.id) {
+      BASIL_CLOUD.readOnly = false;
+      Bus.emit("drawing:applied", own);
+    }
+    await pushOne(own);
+  }
   async function syncOnce() {
     BASIL_CLOUD.syncing = true;
     syncProgress(0);
@@ -15834,7 +15870,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       const pending = local.filter((x) => x.dirty && canEdit(x) && !Tombstones.isDeleted(x.id) && x.role !== "viewer");
       let step = 0;
       for (const record of pending) {
-        await pushOne(record);
+        try {
+          await pushOne(record);
+        } catch (error) {
+          if (!(error && error.code === "42501" && record.owner_id && record.owner_id !== userId)) throw error;
+          await keepRevoked(record);
+        }
         syncProgress(5 + 45 * ++step / pending.length);
       }
       local = await localAll();
@@ -32844,7 +32885,7 @@ ${field(
     drawingsPanel.setAttribute("aria-hidden", "true");
     drawingsKeys.close();
   }
-  function paintDrawingStatus({ title: text, bad }) {
+  function paintDrawingStatus({ t: text, bad }) {
     drawingStatus.textContent = text;
     drawingStatus.classList.toggle("finder-status-error", !!bad);
   }
