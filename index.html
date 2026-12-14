@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b425"><meta name="drafter-build" content="b425"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b426"><meta name="drafter-build" content="b426"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mGzs3l69v15Ht2T70YdP0CBWhyd6yA0FduyM3OBuBr0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-2Qx+B0USAKLgImaPdUrIdpuAh2AoC/sD6SIbUvcFXJs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -787,6 +787,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   <label>Visibility tool: act on <select id="visibilityTarget"><option value="layer">Layer</option><option value="class">Class</option></select></label>
   <label>In a viewport, set it to <select id="visibilityInViewport"><option value="off">Off</option><option value="gray">Grayed</option></select></label>
   <label title="What the Align tool lines objects up with: the box around them all, the first one picked, or the page (on a sheet or in paper space)">Align to <select id="alignTo"><option value="selection" selected>Selection</option><option value="first">First picked</option><option value="page">Page</option></select></label>
+  <label title="The layer the model viewport shows (any layer but the one it is drawn on)">Shows layer <select id="mvpSource"></select></label>
+  <label title="How many times larger the shown layer is drawn than its own size (1 = same size, 0.5 = half)">Viewport scale × <input type="number" id="mvpScale" value="1" step="any" min="0.0001"></label>
   <label title="Filled shapes, their outlines, or (for line art) centre lines with their thickness and end caps">Trace as <select id="traceOutput"><option value="fill" selected>Filled shapes</option><option value="outline">Outlines</option><option value="lines">Lines (line art)</option></select></label>
   <label title="Black and greys, or the picture's own colours (the mean colour of each tone)">Colours <select id="traceColour"><option value="black" selected>Black and greys</option><option value="picture">From the picture</option></select></label>
   <label title="1 traces black and white; more tones trace nested steps of brightness, spread around the threshold">Tones <input type="number" id="traceTones" value="1" step="1" min="1" max="8"></label>
@@ -1704,6 +1706,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       similarLineStyle: "similarLineStyle",
       similarFill: "similarFill",
       alignTo: "alignTo",
+      mvpSource: "mvpSource",
+      mvpScale: "mvpScale",
       traceOutput: "traceOutput",
       traceColour: "traceColour",
       traceTones: "traceTones",
@@ -2097,6 +2101,9 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         if (!layer) field(object, "blockClass");
       };
       if (opts.objects !== false) (doc.objects || []).forEach(objectRefs);
+      if (layer) {
+        for (const object of doc.objects || []) if (object && object.type == "mvp") field(object, "sourceLayer");
+      }
       for (const sheet of doc.sheets || []) {
         const viewports = [...sheet.viewports || [], ...sheet.paperViewport ? [sheet.paperViewport] : []];
         for (const viewport of viewports) {
@@ -6288,7 +6295,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       if (object.type == "line") {
         const difference = vecSub(object.end, object.start), originalLength = vecDistance(object.start, object.end) || 1, angle = Math.atan2(difference[1], difference[0]), newLength = key == "length" ? Math.max(COINCIDENT, value) : originalLength, newAngle = key == "angle" ? value * Math.PI / 180 : angle;
         object.end = [object.start[0] + Math.cos(newAngle) * newLength, object.start[1] + Math.sin(newAngle) * newLength];
-      } else if (object.type == "rect") {
+      } else if (object.type == "rect" || object.type == "mvp") {
         const midpoint = vecMid(object.start, object.end), signX = object.end[0] >= object.start[0] ? 1 : -1, signY = object.end[1] >= object.start[1] ? 1 : -1, newWidth = key == "width" ? Math.max(COINCIDENT, value) : Math.abs(object.end[0] - object.start[0]), newHeight = key == "height" ? Math.max(COINCIDENT, value) : Math.abs(object.end[1] - object.start[1]);
         object.start = [midpoint[0] - signX * newWidth / 2, midpoint[1] - signY * newHeight / 2];
         object.end = [midpoint[0] + signX * newWidth / 2, midpoint[1] + signY * newHeight / 2];
@@ -7265,6 +7272,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "similarLineStyle",
     "similarFill",
     "alignTo",
+    "mvpSource",
+    "mvpScale",
     "traceOutput",
     "traceColour",
     "traceTones",
@@ -9266,7 +9275,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "mirror",
     "alignco"
   ]);
-  var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "qarc", "clip"]);
+  var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "qarc", "clip", "mvp"]);
   var LOCI_T = /* @__PURE__ */ new Set([...RAY_TOOLS, ...BOX_TOOLS_SNAP, "text", "loc", "block"]);
   var SNAP_LABELS = {
     endpoint: "Endpoint",
@@ -10695,6 +10704,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     { id: "callout", title: "Callout", key: "Alt+1" },
     { id: "loc", title: "2D locus", key: "0" },
     { id: "block", title: "Insert block (from Blocks palette)", key: "Alt+0" },
+    { id: "mvp", title: "Model viewport (shows another layer)", key: "" },
     { id: "dim", title: "Dimension", key: "N" },
     { id: "cdim", title: "Chain dimension", key: "" },
     { id: "adim", title: "Angular dimension", key: "" },
@@ -10721,6 +10731,78 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     { id: "clip", title: "Clip", key: "Shift+N" }
   ];
   var MODIFY_TOOLS = ["move", "rotate", "scale", "mirror", "clip"];
+
+  // model/model-vp.js
+  var ModelVp = {
+    is: (object) => !!object && object.type == "mvp",
+    box: (object) => [
+      Math.min(object.start[0], object.end[0]),
+      Math.min(object.start[1], object.end[1]),
+      Math.max(object.start[0], object.end[0]),
+      Math.max(object.start[1], object.end[1])
+    ],
+    mid: (object) => vecMid(object.start, object.end),
+    factor: (object) => +object.scale > 0 && isFinite(+object.scale) ? +object.scale : 1,
+    centreOf: (object) => Array.isArray(object.centre) && object.centre.length == 2 ? object.centre : ModelVp.mid(object),
+    // a point of the source layer -> where it shows on the host layer, and back
+    toHost(object, point) {
+      const factor = ModelVp.factor(object), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object);
+      return [mid[0] + (point[0] - centre[0]) * factor, mid[1] + (point[1] - centre[1]) * factor];
+    },
+    toSource(object, point) {
+      const factor = ModelVp.factor(object), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object);
+      return [centre[0] + (point[0] - mid[0]) / factor, centre[1] + (point[1] - mid[1]) / factor];
+    },
+    inside(object, point) {
+      const box = ModelVp.box(object);
+      return point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3];
+    },
+    // the source layer exists and is not the viewport's own layer
+    sourceOk: (doc, object) => !!object.sourceLayer && object.sourceLayer !== object.layer && (doc.layers || []).some((layer) => layer.name === object.sourceLayer),
+    // what the window shows: the objects of the source layer, without model viewports
+    content(doc, object) {
+      if (!ModelVp.sourceOk(doc, object)) return [];
+      return (doc.objects || []).filter((item) => item.layer === object.sourceLayer && !ModelVp.is(item));
+    },
+    // the layers a viewport on `hostLayer` can show
+    choices: (doc, hostLayer) => (doc.layers || []).filter((layer) => layer.name !== hostLayer).map((layer) => layer.name),
+    // the centre and scale that fit the whole source layer into the window (null when the layer is empty)
+    fitted(doc, object) {
+      const box = unionBox(ModelVp.content(doc, object));
+      if (!box) return null;
+      const frame = ModelVp.box(object), width = box[2] - box[0], height = box[3] - box[1], fit = Math.min(width > 0 ? (frame[2] - frame[0]) / width : Infinity, height > 0 ? (frame[3] - frame[1]) / height : Infinity);
+      return { centre: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], scale: isFinite(fit) && fit > 0 ? +(fit * 0.95).toPrecision(4) : 1 };
+    },
+    // a new viewport from two corners; it shows `sourceLayer` at `scale`, centred on the layer's objects (on the window's own middle when the layer is empty)
+    make(doc, start, end, sourceLayer, scale) {
+      const object = {
+        type: "mvp",
+        start: [start[0], start[1]],
+        end: [end[0], end[1]],
+        sourceLayer: sourceLayer || "",
+        scale: +scale > 0 ? +scale : 1
+      };
+      const box = unionBox((doc.objects || []).filter((item) => item.layer === object.sourceLayer && !ModelVp.is(item)));
+      object.centre = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : ModelVp.mid(object);
+      return object;
+    }
+  };
+  registerGeometry({
+    mvp: {
+      info: (object) => "Model viewport of " + (object.sourceLayer || "(no layer)") + ", " + fmt(Math.abs(object.end[0] - object.start[0])) + " \xD7 " + fmt(Math.abs(object.end[1] - object.start[1])),
+      segs: (object) => polyObject(rectCorners(object), 1),
+      snap: (object) => [ModelVp.mid(object)],
+      // the window moves, resizes and scales; what it shows keeps its centre, so it travels with the window. A scale (k) enlarges what it shows too.
+      // Turning or mirroring keeps the window upright: it takes the box of the turned corners.
+      transform(object, copy, callback, scaleFactor) {
+        const corners = rectCorners(object).map(callback), xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
+        copy.start = [Math.min(...xs), Math.min(...ys)];
+        copy.end = [Math.max(...xs), Math.max(...ys)];
+        const factor = +scaleFactor;
+        if (factor > 0 && isFinite(factor) && Math.abs(factor - 1) > NEAR_ZERO) copy.scale = ModelVp.factor(object) * factor;
+      }
+    }
+  });
 
   // controller/hit-test.js
   var GRIP_PX = 3;
@@ -10757,6 +10839,11 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
           break;
         }
       }
+    }
+    if (!nearest) {
+      const near3 = Array.from(index.query(point[0], point[1], point[0], point[1]), (at) => list[at]);
+      for (let i = near3.length - 1; i >= 0; i--)
+        if (ModelVp.is(near3[i]) && pickable(near3[i]) && ModelVp.inside(near3[i], point)) return near3[i];
     }
     return nearest;
   };
@@ -10803,6 +10890,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     spiral: 2,
     callout: 2,
     clip: 2,
+    mvp: 2,
     alignco: 2,
     loc: 1,
     block: 1
@@ -10828,6 +10916,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     spiral: ["Center", "Outer radius point"],
     callout: ["Tip: where the leader points", "Shoulder: where the leader turns horizontal (then type the text)"],
     loc: "Click to place a locus.",
+    mvp: ["First corner of the viewport window", "Opposite corner: it shows the layer chosen in Tool options"],
     similar: "Click an object to select everything similar to it (the checked options decide what counts as similar). Shift adds to the selection.",
     eye: "Click an object to pick its attributes, then click objects to apply them.",
     vis: "Click an object to hide its layer or class (choose in Tool options; in a sheet viewport also gray it). Click empty space to show everything again.",
@@ -10852,6 +10941,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (!end) return [];
     if (kind == "callout") return [CalloutShape.make(start, end, "", textHeightModel())];
     if (kind == "clip") return [{ type: "rect", start, end }];
+    if (kind == "mvp") return [ModelVp.make(Model.doc, start, end, mvpSourceLayer(), +Opts.mvpScale || 1)];
     if (kind == "alignco") return [{ type: "line", start, end, lineStyle: 1 }];
     if (kind == "rotrect") return mkRotRect(start, end, points[2]);
     if (kind == "dline") return mkDline(start, end, optionInUnits("wallWidth") || 200);
@@ -10860,6 +10950,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (kind == "spiral") return mkSpiral(start, end);
     if (kind == "arc") return arcThroughThree(start, end, points[2]);
     return [];
+  }
+  function mvpSourceLayer() {
+    const choices = ModelVp.choices(Model.doc, Model.doc.currentLayer);
+    return choices.includes(Opts.mvpSource) ? Opts.mvpSource : choices[0] || "";
   }
   var parametricPoly = (parametric) => ({ type: "poly", parametric, ...generateParametric(parametric) });
   function mkRotRect(first, second, third) {
@@ -14223,6 +14317,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         const points = Input.points;
         ToolInput.resetPoints();
         if (UiState.tool == "clip") api.clip(points);
+        else if (UiState.tool == "mvp" && !mvpSourceLayer()) msg("A model viewport shows another layer: add a layer first.");
         else if (UiState.tool == "alignco") api.alignCallouts(points[0], points[1]);
         else {
           const created = previewShapes(UiState.tool, points);
@@ -14697,6 +14792,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     align: '<path class="icon-stroke" d="M4 2.500v19"/><rect class="icon-white" x="4" y="5" width="15" height="5"/><rect class="icon-white" x="4" y="14" width="9" height="5"/>',
     // trace bitmap: a picture (sun and hill) with the traced outline of the hill in the accent
     trace: '<rect class="icon-white" x="3" y="4" width="18" height="16" rx="1"/><circle class="icon-dot" cx="8" cy="9" r="1.700"/><path class="icon-stroke" d="M3.500 19.500 9.500 13l3.500 3.500 3-3 5 5.500"/>',
+    // model viewport: a window frame showing a smaller plan (another layer) inside it
+    mvp: '<rect class="icon-white" x="3" y="4" width="18" height="16"/><path class="icon-stroke" d="M7 16V9h6v3h4v4z"/><path class="icon-stroke icon-dashed" d="M3 20 7 16M21 4l-4 5"/><rect class="icon-dot" x="1.300" y="2.300" width="3.4" height="3.4"/><rect class="icon-dot" x="19.300" y="18.300" width="3.4" height="3.4"/>',
     clip: '<path d="M7 3v14h14"/><path d="M3 7h14v14"/><rect class="icon-stroke icon-dashed" x="9.500" y="9.500" width="4" height="4" transform="translate(0 0)"/>'
   };
   var iconSvg = (toolId) => ACAD[toolId] ? `<svg class="acad-icon" viewBox="0 0 24 24" aria-hidden="true">${ACAD[toolId]}</svg>` : `<span class="emoji">\u2022</span>`;
@@ -14705,7 +14802,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     ["line", "dline", "wall", "poly", "free", "bezier", "arc", "qarc", "spiral"],
     ["rect", "rrect", "rotrect", "circle", "oval", "polygon", "dpoly", "reg"],
     ["fill", "cloud", "mesh", "region", "fillxf", "eye", "trace"],
-    ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block"],
+    ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block", "mvp"],
     ["reshape", "move", "rotate", "scale", "mirror", "offset", "matrix", "align"],
     ["split", "connect", "trim", "fillet", "chamfer", "clip"]
   ];
@@ -18998,6 +19095,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     vis: ["visibilityTarget", "visibilityInViewport"],
     similar: ["similarType", "similarLayer", "similarClass", "similarColour", "similarWeight", "similarLineStyle", "similarFill"],
     align: ["alignTo"],
+    mvp: ["mvpSource", "mvpScale"],
     trace: [
       "traceOutput",
       "traceColour",
@@ -19039,6 +19137,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "similarLineStyle",
     "similarFill",
     "alignTo",
+    "mvpSource",
+    "mvpScale",
     "traceOutput",
     "traceColour",
     "traceTones",
@@ -21592,7 +21692,7 @@ ${Legends.viewportOf(object) ? `<div class="row"><label>Lists ${sel(
           "Angle \xB0",
           +(Math.atan2(object.end[1] - object.start[1], object.end[0] - object.start[0]) * 180 / Math.PI).toFixed(3)
         );
-      if (object.type == "rect")
+      if (object.type == "rect" || object.type == "mvp")
         return numberRow("propWidth", "Width", toUnits(Math.abs(object.end[0] - object.start[0])), ' min="0"') + numberRow("propHeight", "Height", toUnits(Math.abs(object.end[1] - object.start[1])), ' min="0"');
       if (object.type == "img")
         return numberRow("propWidth", "Width", toUnits(object.width), ' min="0"') + numberRow("propHeight", "Height", toUnits(object.height), ' min="0"') + numberRow("propAngle", "Angle \xB0", +(object.rotation || 0).toFixed(3));
@@ -22964,6 +23064,20 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         const position = x.context.transform(object.position);
         return `<image transform="translate(${x.format(position[0])},${x.format(position[1])})${object.rotation ? ` rotate(${x.format(-object.rotation)})` : ""}" x="0" y="${x.format(-object.height * x.context.scale)}" width="${x.format(object.width * x.context.scale)}" height="${x.format(object.height * x.context.scale)}" preserveAspectRatio="none" href="${object.source}"${object.opacity != null ? ` opacity="${Math.max(0, Math.min(1, +object.opacity))}"` : ""}/>`;
       },
+      // a model viewport: what it shows (the source layer through its centre and scale, clipped to the window), then its frame
+      mvp(object, x) {
+        const context = x.context, clipId = "m" + context.gradientCounter++, corners = rectCorners(object).map(x.xy).join(" "), inner = {
+          ...context,
+          scale: context.scale * ModelVp.factor(object),
+          transform: (point) => context.transform(ModelVp.toHost(object, point))
+        };
+        let shown = "";
+        for (const item of Walls.Geo.flat(Matrix.flat(ModelVp.content(State.doc, object))))
+          if (!clsHid(item)) shown += SvgObj.emit(item, layerOf(item.layer), inner);
+        context.defs = inner.defs;
+        context.gradientCounter = inner.gradientCounter;
+        return `<clipPath id="${clipId}"><polygon points="${corners}"/></clipPath><g clip-path="url(#${clipId})">${shown}</g>` + (object.frame === 0 ? "" : `<polygon points="${corners}" ${x.attributes}/>`);
+      },
       line: (object, x) => x.segmentSvg([object.start, object.end]) + x.ann(),
       poly(object, x) {
         const points = object.type == "rect" ? rectCorners(object) : strokePoints(object), tag = object.closed || object.type == "rect" ? "polygon" : "polyline";
@@ -24240,12 +24354,12 @@ ${xref}
       header("CIRCLE", object);
       writePoint(object.centre);
       write(40, object.radius);
-    } else if (object.type == "rect" || object.type == "poly") {
-      const points = object.type == "rect" ? rectCorners(object) : strokePoints(object);
+    } else if (object.type == "rect" || object.type == "poly" || object.type == "mvp" && object.frame !== 0) {
+      const boxed = object.type == "rect" || object.type == "mvp", points = boxed ? rectCorners(object) : strokePoints(object);
       if (!(object.callout && object.callout.noLeader)) {
         header("POLYLINE", object);
         write(66, 1);
-        write(70, object.closed || object.type == "rect" ? 1 : 0);
+        write(70, object.closed || boxed ? 1 : 0);
         points.forEach((item) => {
           header("VERTEX", object);
           writePoint(item);
@@ -25134,7 +25248,9 @@ ${xref}
       }
       if (object.type == "line") add(pathObj([{ pts: [object.start, object.end] }], { ...context, fill: null }));
       else if (object.type == "rect") add(pathObj([{ pts: rectCorners(object), cl: 1 }], context));
-      else if (circ) {
+      else if (object.type == "mvp") {
+        if (object.frame !== 0) add(pathObj([{ pts: rectCorners(object), cl: 1 }], { ...context, fill: null }));
+      } else if (circ) {
         add(pathObj([{ nodes: circleNodes(object), cl: 1 }], context));
       } else if (object.type == "poly" && (object.points || object.nodes)) {
         add(
@@ -38741,6 +38857,44 @@ line 0,D/2, W,D/2`;
     UiServices.showWallTypes = () => WallsUI.showTab();
   }
 
+  // view/model-vp-ui.js
+  {
+    let mvpCard = function(viewports) {
+      const ids = viewports.map((object) => object.id), hosts = new Set(viewports.map((object) => object.layer)), layers = Model.doc.layers.map((layer) => layer.name).filter((name) => !hosts.has(name)), source = same(viewports, (object) => object.sourceLayer || ""), scale = same(viewports, (object) => ModelVp.factor(object)), centreX = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[0])), centreY = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[1])), framed = viewports.every((object) => object.frame !== 0), missing = source && !layers.includes(source), card = document.createElement("div");
+      card.className = "block-popup-card mvp-card";
+      card.innerHTML = `<b>Model viewport${viewports.length > 1 ? "s (" + viewports.length + ")" : ""}</b><div class="block-info">A window on this layer showing another layer${missing ? " \xB7 <b>the layer it showed is gone: choose one</b>" : ""}</div><div class="row"><label data-tip="Shows layer|The layer drawn inside the window (shown even while the layer itself is hidden)">Shows layer <select data-control="mvpSourceLayer">` + (source === "" || missing ? option("", "\u2014", "") : "") + layers.map((name) => option(name, name, source)).join("") + `</select></label></div><div class="row"><label data-tip="Scale|How many times larger the layer is drawn than its own size (1 = same size, 0.5 = half)">Scale \xD7 <input type="number" step="any" min="0" data-control="mvpScale" value="${scale === "" ? "" : scale}" placeholder="\u2014"></label></div><div class="row"><label data-tip="Centre|The point of the shown layer that sits at the middle of the window">Centre X <input type="number" step="any" data-control="mvpCentreX" value="${centreX}" placeholder="\u2014"></label><label>Y <input type="number" step="any" data-control="mvpCentreY" value="${centreY}" placeholder="\u2014"></label></div><div class="row"><label class="check-label"><input type="checkbox" data-control="mvpFrame"${framed ? " checked" : ""}> Frame</label></div><div class="block-buttons"><button type="button" data-control="mvpFit" data-tip="Fit|Centre and scale so the whole layer fills the window">Fit layer</button></div>`;
+      const control = (name) => card.querySelector(`[data-control="${name}"]`), number = (event) => event.target.value === "" ? null : +event.target.value;
+      control("mvpSourceLayer").onchange = (event) => event.target.value && Act.mvpSet(ids, { sourceLayer: event.target.value });
+      control("mvpScale").onchange = (event) => number(event) > 0 && Act.mvpSet(ids, { scale: number(event) });
+      control("mvpCentreX").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { centreX: number(event) * unitScale() });
+      control("mvpCentreY").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { centreY: number(event) * unitScale() });
+      control("mvpFrame").onchange = (event) => Act.mvpSet(ids, { frame: event.target.checked ? 1 : 0 });
+      control("mvpFit").onclick = () => Act.mvpFit(ids);
+      return card;
+    };
+    const option = (value, label, chosen) => `<option value="${esc(value)}"${value === chosen ? " selected" : ""}>${esc(label)}</option>`;
+    const same = (list, read) => {
+      const first = read(list[0]);
+      return list.every((item) => read(item) === first) ? first : "";
+    };
+    const inUnits = (value) => +(value / unitScale()).toFixed(4);
+    Bus.subscribe("ui:props", (detail) => {
+      if (detail.sheet || !detail.panel) return;
+      const viewports = (detail.objects || []).filter(ModelVp.is);
+      if (viewports.length) detail.panel.appendChild(mvpCard(viewports));
+    });
+    const fillSources = () => {
+      const element = queryOne("#mvpSource");
+      if (!element || !Model.doc) return;
+      const choices = ModelVp.choices(Model.doc, Model.doc.currentLayer), chosen = choices.includes(Opts.mvpSource) ? Opts.mvpSource : choices[0] || "", html = choices.length ? choices.map((name) => option(name, name, chosen)).join("") : option("", "(add another layer)", "");
+      if (element.innerHTML !== html) element.innerHTML = html;
+      element.value = chosen;
+    };
+    Bus.subscribe("ui:render", fillSources);
+    Bus.subscribe("tool:changed", fillSources);
+    Bus.subscribe("opts:changed", ({ key }) => key == "mvpSource" && fillSources());
+  }
+
   // view/blocks-palette.js
   Blocks.UI = (() => {
     const utils = Blocks.util, Geom = Blocks.Geom, panelState = { libraryKey: "doc", sel: null, query: "", view: "grid", hidden: false, folder: "" }, text = "basilBlocks";
@@ -39839,6 +39993,43 @@ line 0,D/2, W,D/2`;
     matrixRelease: () => MatrixRun.release()
   });
 
+  // controller/act-model-vp.js
+  Object.assign(Act, {
+    mvpSet(ids, patch) {
+      const wanted = new Set(ids), viewports = Model.doc.objects.filter((object) => wanted.has(object.id) && ModelVp.is(object));
+      if (!viewports.length) return;
+      if (patch.sourceLayer !== void 0 && !Model.doc.layers.some((layer) => layer.name === patch.sourceLayer)) return;
+      if (patch.scale !== void 0 && !(+patch.scale > 0 && isFinite(+patch.scale))) return;
+      Model.edit(() => {
+        for (const object of viewports) {
+          if (patch.sourceLayer !== void 0 && patch.sourceLayer !== object.layer) object.sourceLayer = patch.sourceLayer;
+          if (patch.scale !== void 0) object.scale = +patch.scale;
+          for (const [key, axis] of [
+            ["centreX", 0],
+            ["centreY", 1]
+          ])
+            if (patch[key] !== void 0 && isFinite(+patch[key])) {
+              const centre = [...ModelVp.centreOf(object)];
+              centre[axis] = +patch[key];
+              object.centre = centre;
+            }
+          if (patch.frame !== void 0) {
+            if (patch.frame) delete object.frame;
+            else object.frame = 0;
+          }
+        }
+      });
+    },
+    mvpFit(ids) {
+      const wanted = new Set(ids), fits = Model.doc.objects.filter((object) => wanted.has(object.id) && ModelVp.is(object)).map((object) => [object, ModelVp.fitted(Model.doc, object)]).filter(([, fit]) => fit);
+      if (!fits.length) {
+        msg("The layer shown is empty: nothing to fit.");
+        return;
+      }
+      Model.edit(() => fits.forEach(([object, fit]) => Object.assign(object, fit)));
+    }
+  });
+
   // controller/commands.js
   {
     const grp = () => Blocks.Grp.current(), inSheet = () => Model.inSheet, signedIn = () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user), hasSel = () => Model.selection.length > 0;
@@ -40512,7 +40703,8 @@ line 0,D/2, W,D/2`;
         toolId("rdim"),
         toolId("ddim"),
         toolId("loc"),
-        toolId("block")
+        toolId("block"),
+        toolId("mvp")
       ],
       Modify: [
         toolId("eye"),
@@ -41052,6 +41244,7 @@ line 0,D/2, W,D/2`;
     },
     loc: (object) => drawLoc(object),
     img: (object, original, effective, highlight) => drawImg(object, highlight),
+    mvp: (object, original, effective, highlight) => drawMvpFrame(object, highlight),
     dim: (object) => (drawDim(object), "done"),
     cdim: (object) => (drawDimX(object), "done"),
     adim: (object) => (drawDimX(object), "done"),
@@ -41087,6 +41280,20 @@ line 0,D/2, W,D/2`;
     }
     if (highlight || !image.loaded) canvasContext.strokeRect(0, -object.height * z, object.width * z, object.height * z);
     canvasContext.restore();
+  }
+  function drawMvpFrame(object, highlight) {
+    if (object.frame === 0) {
+      if (!highlight && !DocView.sel.has(object.id)) return;
+      canvasContext.setLineDash([4, 3]);
+      canvasContext.lineWidth = 1;
+    }
+    canvasContext.beginPath();
+    rectCorners(object).forEach((point, i) => {
+      const screen = w2v(point);
+      i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
+    });
+    canvasContext.closePath();
+    canvasContext.stroke();
   }
   function drawCircle(object) {
     const centre = w2v(object.centre);
@@ -42172,6 +42379,39 @@ line 0,D/2, W,D/2`;
     }
   }
 
+  // view/render-mvp.js
+  function drawModelViewport(object, highlight, tiny) {
+    flushStroke();
+    if (!tiny && ModelVp.sourceOk(Model.doc, object)) drawModelViewportContent(object);
+    drawObject(object, highlight, tiny);
+  }
+  function drawModelViewportContent(object) {
+    const view = activeView(), factor = ModelVp.factor(object), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), box = ModelVp.box(object), topLeft = w2v([box[0], box[3]]), bottomRight = w2v([box[2], box[1]]);
+    if (bottomRight[0] - topLeft[0] < 1 || bottomRight[1] - topLeft[1] < 1) return;
+    const inner = { x: centre[0] - (mid[0] - view.x) / factor, y: centre[1] + (view.y - mid[1]) / factor, z: view.z * factor }, low = ModelVp.toSource(object, [box[0], box[1]]), high = ModelVp.toSource(object, [box[2], box[3]]), sourceBox = [low[0], low[1], high[0], high[1]], eps = 0.8 / inner.z, list = Model.doc.objects, found = [...SpatialIndex.get().query(sourceBox[0], sourceBox[1], sourceBox[2], sourceBox[3])].sort((a, b) => a - b);
+    canvasContext.save();
+    canvasContext.beginPath();
+    canvasContext.rect(topLeft[0], topLeft[1], bottomRight[0] - topLeft[0], bottomRight[1] - topLeft[1]);
+    canvasContext.clip();
+    Paint.scope({ VW: inner, batchOn: 1 }, () => {
+      try {
+        for (const at of found) {
+          const item = list[at];
+          if (!item || item.layer !== object.sourceLayer || ModelVp.is(item)) continue;
+          if (Matrix.isStamp(item)) {
+            drawStamp(item, null, sourceBox, eps, (member) => member.layer === object.sourceLayer);
+            continue;
+          }
+          if (worthDrawing(item, sourceBox, eps)) drawObject(item, null);
+        }
+      } finally {
+        flushStroke();
+      }
+    });
+    canvasContext.restore();
+    canvasContext.setLineDash([]);
+  }
+
   // view/render-sheet.js
   function renderSheet() {
     const sheet = activeSheet(), [dpr, width, height] = fitCanvas();
@@ -42273,7 +42513,8 @@ line 0,D/2, W,D/2`;
               if (!VpVis.hides(viewport, model) && worthDrawing(object, clipBox, ceps)) {
                 Paint.dimA = VpVis.grey(viewport, object) ? 0.3 : 1;
                 canvasContext.globalAlpha = Paint.dimA;
-                drawObject(object, null);
+                if (ModelVp.is(object)) drawModelViewport(object, null);
+                else drawObject(object, null);
               }
             }
           }
@@ -42478,7 +42719,9 @@ line 0,D/2, W,D/2`;
             if (worthDrawing(object, visibleBox, offset || selected ? 0 : eps)) {
               Paint.dimA = (LayerMode.dimmed(object) || VpVis.grey(annotationViewport, object)) && !selected ? 0.3 : 1;
               canvasContext.globalAlpha = Paint.dimA;
-              drawObject(object, selected ? "#e0148c" : null, tiny);
+              if (ModelVp.is(object))
+                drawModelViewport(object, selected ? "#e0148c" : null, tiny);
+              else drawObject(object, selected ? "#e0148c" : null, tiny);
             }
           }
       }
