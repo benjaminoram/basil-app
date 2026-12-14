@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b429"><meta name="drafter-build" content="b429"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b430"><meta name="drafter-build" content="b430"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ez2/uciFdP7SfHuwOfXo2MEo6YPMwNhdHtYFZPhFVhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-d1uQUP4G+kDDyUz9h1JCukR+YfzfVns2kv7kBjlotTk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -365,6 +365,7 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .st-sec{margin-bottom:calc(4*var(--u))}
 .wall-type-row{padding:calc(3*var(--u));border:1px solid transparent;border-radius:calc(6*var(--u));cursor:pointer;flex-wrap:wrap}.wall-type-row.on{border-color:var(--acc)}.wall-type-row button{padding:calc(2*var(--u)) calc(5*var(--u))}
 .dialog-box.wall-types-dialog{width:min(980px,96vw)}.wt-preview{display:flex;align-items:center;gap:calc(10*var(--u));margin:calc(6*var(--u)) 0}.wt-table-wrap{overflow-x:auto;max-height:52vh;overflow-y:auto}.wt-table{border-collapse:collapse;width:100%}
+.dialog-box.saved-views-dialog{width:min(760px,96vw)}.saved-views-table input[type=text]{width:calc(160*var(--u))}.saved-view-what{color:var(--mute);font-size:calc(11*var(--u))}.saved-views-empty{color:var(--mute);margin:calc(4*var(--u)) 0 calc(10*var(--u))}
 .wt-table th{text-align:left;font-weight:600;font-size:calc(11*var(--u));padding:calc(3*var(--u));white-space:nowrap}.wt-table td{padding:calc(3*var(--u));vertical-align:middle}.wt-table input[type=text]{width:calc(120*var(--u))}
 .wt-table input[type=number]{width:calc(70*var(--u))}.wt-look{white-space:nowrap}.wt-look>*{margin-right:calc(4*var(--u))}.wt-table input[type=color]{width:calc(30*var(--u));height:calc(24*var(--u));padding:0;vertical-align:middle}.wt-row-buttons{white-space:nowrap}
 .st-sec-h{display:flex;align-items:center;gap:calc(5*var(--u));width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:calc(4*var(--u)) 0;min-height:0}
@@ -789,6 +790,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   <label title="What the Align tool lines objects up with: the box around them all, the first one picked, or the page (on a sheet or in paper space)">Align to <select id="alignTo"><option value="selection" selected>Selection</option><option value="first">First picked</option><option value="page">Page</option></select></label>
   <label title="What a dimension measures: straight between its two points, only across (horizontal) or only up (vertical), or either one chosen by where you place the line (above or below the points measures across, beside them measures up)">Direction <select id="dimDirection"><option value="aligned" selected>Aligned</option><option value="auto">Horizontal or vertical</option><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
   <label title="The layer the model viewport shows at 1:1 (any layer but the one it is drawn on, or one that shows it); add more in Properties">Shows layer <select id="mvpSource"></select></label>
+  <label title="The angle of the world direction that shows horizontal (degrees, counter-clockwise; 0 = the view upright)">View angle (°) <input type="number" id="viewAngle" value="0" step="any"></label>
   <label title="Filled shapes, their outlines, or (for line art) centre lines with their thickness and end caps">Trace as <select id="traceOutput"><option value="fill" selected>Filled shapes</option><option value="outline">Outlines</option><option value="lines">Lines (line art)</option></select></label>
   <label title="Black and greys, or the picture's own colours (the mean colour of each tone)">Colours <select id="traceColour"><option value="black" selected>Black and greys</option><option value="picture">From the picture</option></select></label>
   <label title="1 traces black and white; more tones trace nested steps of brightness, spread around the threshold">Tones <input type="number" id="traceTones" value="1" step="1" min="1" max="8"></label>
@@ -936,14 +938,32 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     version: () => SelectSt.version
   };
   var Camera = {
+    turn(view) {
+      const r = view && +view.r || 0;
+      if (!r) return null;
+      const a = r * Math.PI / 180;
+      return [Math.cos(a), Math.sin(a)];
+    },
+    unturn(view, screen) {
+      const t = Camera.turn(view);
+      return t ? [t[0] * screen[0] + t[1] * screen[1], t[0] * screen[1] - t[1] * screen[0]] : screen;
+    },
     anchor(world, screen, z) {
-      const current = DocView.view;
+      const current = DocView.view, local = Camera.unturn(current, screen);
       current.z = z;
-      current.x = world[0] - screen[0] / z;
-      current.y = world[1] + screen[1] / z;
+      current.x = world[0] - local[0] / z;
+      current.y = world[1] + local[1] / z;
+    },
+    rotate(r, screen) {
+      const current = DocView.view, local = Camera.unturn(current, screen), world = [local[0] / current.z + current.x, current.y - local[1] / current.z];
+      r = ((+r || 0) % 360 + 540) % 360 - 180;
+      if (Math.abs(r) < 1e-9) delete current.r;
+      else current.r = r;
+      Camera.anchor(world, screen, current.z);
     },
     panFrom(start, dx, dy, limit) {
       const current = DocView.view;
+      [dx, dy] = Camera.unturn(current, [dx, dy]);
       let x = start.x - dx / current.z, y = start.y + dy / current.z;
       if (limit) [x, y] = limit(x, y, current.z);
       current.x = x;
@@ -1137,6 +1157,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     VW: null,
     dimA: 1,
     batchOn: 0,
+    turned: 0,
     scope(values, callback) {
       const keep = {};
       for (const key in values) keep[key] = Paint[key];
@@ -1396,8 +1417,14 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     sceneStale: 1
   };
   var layerOf = (name) => name === ANN_LAYER_NAME ? ANN_LAYER : State.doc.layers.find((layer) => layer.name == name) || State.doc.layers[0];
-  var w2s = (point) => [(point[0] - DocView.view.x) * DocView.view.z, (DocView.view.y - point[1]) * DocView.view.z];
-  var s2w = (point) => [point[0] / DocView.view.z + DocView.view.x, DocView.view.y - point[1] / DocView.view.z];
+  var w2s = (point) => {
+    const view = DocView.view, x = (point[0] - view.x) * view.z, y = (view.y - point[1]) * view.z, t = view.r ? Camera.turn(view) : null;
+    return t ? [t[0] * x - t[1] * y, t[1] * x + t[0] * y] : [x, y];
+  };
+  var s2w = (point) => {
+    const view = DocView.view, local = view.r ? Camera.unturn(view, point) : point;
+    return [local[0] / view.z + view.x, view.y - local[1] / view.z];
+  };
   var refreshUI = () => {
     StateSt.geometryEpoch++;
     Bus.emit("ui:refresh");
@@ -2558,6 +2585,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
           for (const name of viewportLists) list(viewport[name]);
         }
       }
+      for (const view of Array.isArray(doc.savedViews) ? doc.savedViews : []) if (view) list(view[layer ? "hiddenLayers" : "hiddenClasses"]);
       field(doc, layer ? "currentLayer" : "currentClass");
       field(doc.objectDefaults, key);
       for (const def of opts.blocks === false ? [] : Object.values(doc.blocks || {})) {
@@ -7393,7 +7421,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var modelCamera = () => {
     const cam = State.doc.annotationViewport && annPreviousCamera() || (activeSheet() || State.doc.annotationViewport ? DocView.mview : DocView.view);
-    return { x: cam.x, y: cam.y, z: cam.z };
+    return cam.r ? { x: cam.x, y: cam.y, z: cam.z, r: cam.r } : { x: cam.x, y: cam.y, z: cam.z };
   };
   var currentSheetId = () => DocView.curSh || State.doc.annotationViewport && State.doc.annotationSheet || null;
 
@@ -7582,7 +7610,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (json.length > KeepText.max && PersistenceSt.json === json) PersistenceSt.json = null;
     const rec = {
       drawing: json,
-      modelView: { x: currentView.x, y: currentView.y, z: currentView.z },
+      modelView: currentView,
       currentSheet: currentSheetId(),
       selection: [...DocView.sel],
       savedAt: Date.now(),
@@ -9446,6 +9474,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "rotate",
     "scale",
     "mirror",
+    "vrot",
     "alignco"
   ]);
   var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "qarc", "clip", "mvp"]);
@@ -10874,6 +10903,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     { id: "select", title: "Selection", key: "X" },
     { id: "pan", title: "Pan", key: "H" },
     { id: "zoom", title: "Zoom", key: "C" },
+    { id: "vrot", title: "Rotate view", key: "" },
     { id: "line", title: "Line", key: "2" },
     { id: "dline", title: "Double line", key: "Alt+2" },
     { id: "wall", title: "Wall", key: "W" },
@@ -11435,7 +11465,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     rsReset();
     Bus.emit("tool:changed", UiState.tool);
   }
-  var SHEET_OK = ["select", "pan", "zoom", "vis", "align"];
+  var SHEET_OK = ["select", "pan", "zoom", "vrot", "vis", "align"];
   function setToolRaw(toolName) {
     if (toolName == "vis" && Model.doc.annotatingPaper) annExit();
     if (activeSheet()) {
@@ -11476,16 +11506,22 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     textEditDone: null
   };
   function textEditBox(object, isCo, frame, value) {
+    const view = DocView.view, levelScreen = (point) => [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z], turned = (box) => {
+      const t = Camera.turn(view);
+      if (!t) return box;
+      const corner2 = [box.x, box.y];
+      return { ...box, x: t[0] * corner2[0] - t[1] * corner2[1], y: t[1] * corner2[0] + t[0] * corner2[1] };
+    };
     const targetPalette = TextLayout.layout({
       ...object,
       runs: void 0,
       columns: 0,
       rotation: 0,
       ...isCo ? { callout: { ...object.callout, text: value || " " } } : { text: value || " " }
-    }), style = targetPalette.style, z = DocView.view.z, firstLine = targetPalette.lines[0], top = w2s([0, firstLine.y + style.height * 0.965])[1];
+    }), style = targetPalette.style, z = DocView.view.z, firstLine = targetPalette.lines[0], top = levelScreen([0, firstLine.y + style.height * 0.965])[1];
     let x, width, rightAligned = false;
     if (frame) {
-      const screenPoint = w2s([object.frame[0], object.frame[3]]), corner2 = w2s([object.frame[2], object.frame[1]]);
+      const screenPoint = levelScreen([object.frame[0], object.frame[3]]), corner2 = levelScreen([object.frame[2], object.frame[1]]);
       x = screenPoint[0];
       width = corner2[0] - screenPoint[0];
     } else {
@@ -11493,10 +11529,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       width = boxWidth * z;
       if (targetPalette.align == "r") {
         rightAligned = true;
-        x = w2s([firstLine.x + pad, 0])[0];
-      } else x = w2s([firstLine.x - pad, 0])[0];
+        x = levelScreen([firstLine.x + pad, 0])[0];
+      } else x = levelScreen([firstLine.x - pad, 0])[0];
     }
-    return {
+    return turned({
       x,
       y: top,
       width,
@@ -11508,7 +11544,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       italic: !!style.italic,
       underline: !!style.underline,
       color: effectiveObject(object).colour || layerOf(object.layer).colour
-    };
+    });
   }
   function textEditSettle(edit, save, value) {
     const { o: object, isCo, isNew, orig } = edit, drop = () => {
@@ -11696,6 +11732,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       case "dline":
       case "callout":
       case "mirror":
+      case "vrot":
         return count == 1 ? pointSpec(first, [length, angle]) : null;
       case "rotrect":
         return count == 1 ? pointSpec(first, [length, angle]) : count == 2 ? { kind: "acrossLine", origin: first, fields: [{ label: "Width", type: "value" }] } : null;
@@ -14873,6 +14910,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     block: '<rect class="icon-white" x="3.500" y="11" width="17" height="10" rx="1"/><path class="icon-stroke" d="M12 2v10.500M8.800 9.300 12 12.500l3.200-3.200"/><rect class="icon-dot" x="10.300" y="15.800" width="3.4" height="3.4"/>',
     select: '<rect class="icon-stroke icon-dashed" x="3" y="3.5" width="13" height="11"/><path class="icon-white" d="M11 10l9 3.8-4 1.2 2.6 4.8-2.2 1.2-2.6-4.8-3.1 2.8z"/>',
     pan: '<path class="icon-white" d="M9.2 21c-2.5 0-3.9-1.4-5-3.6L3 14.6c-.4-.9.3-1.7 1.1-1.5.5.1.9.5 1.2 1L6.6 16V6a1.3 1.3 0 0 1 2.6 0v5.2h.3V4.3a1.3 1.3 0 0 1 2.6 0v6.9h.3V5.2a1.3 1.3 0 0 1 2.6 0v6h.3V8.2a1.3 1.3 0 0 1 2.6 0v6.4c0 4.100-2.5 6.400-6.200 6.400z"/>',
+    // rotate view: a tilted sheet of paper with a turning arrow and the line picked to show level
+    vrot: '<rect class="icon-white" x="5" y="6" width="12" height="12" transform="rotate(-20 11 12)"/><path class="icon-stroke" d="M3 20.500h11"/><rect class="icon-dot" x="1.300" y="18.800" width="3.4" height="3.4"/><path class="icon-stroke" d="M15 3a8 8 0 0 1 6.500 6.500M21.500 9.500l-2.400-1.400M21.500 9.500l.9-2.600"/>',
     zoom: '<circle class="icon-white" cx="10" cy="10" r="6.5"/><path d="M14.800 14.800L21 21" stroke-width="2.4"/><path class="icon-stroke" d="M7.300 10h5.400M10 7.300v5.400"/>',
     line: '<path d="M5 19L19 5"/><rect class="icon-dot" x="3.30" y="17.30" width="3.4" height="3.4"/><rect class="icon-dot" x="17.30" y="3.30" width="3.4" height="3.4"/>',
     dline: '<path d="M3.500 14.500L14.500 3.500"/><path class="icon-stroke" d="M9.500 20.500L20.500 9.500"/><rect class="icon-dot" x="1.80" y="12.80" width="3.4" height="3.4"/><rect class="icon-dot" x="18.80" y="7.80" width="3.4" height="3.4"/>',
@@ -14937,7 +14976,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   };
   var iconSvg = (toolId) => ACAD[toolId] ? `<svg class="acad-icon" viewBox="0 0 24 24" aria-hidden="true">${ACAD[toolId]}</svg>` : `<span class="emoji">\u2022</span>`;
   var TOOL_GROUPS = [
-    ["select", "similar", "pan", "zoom", "vis"],
+    ["select", "similar", "pan", "zoom", "vrot", "vis"],
     ["line", "dline", "wall", "poly", "free", "bezier", "arc", "qarc", "spiral"],
     ["rect", "rrect", "rotrect", "circle", "oval", "polygon", "dpoly", "reg"],
     ["fill", "cloud", "mesh", "region", "fillxf", "eye", "trace"],
@@ -17738,7 +17777,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     });
     Bus.subscribe("drawing:leave", (record) => remove(record));
     Bus.subscribe("drawing:restore", (snapshot) => restoreSnapshot(snapshot));
-    const VIEW_TOOLS = ["select", "pan", "zoom", "vis", "measure", "dist"];
+    const VIEW_TOOLS = ["select", "pan", "zoom", "vrot", "vis", "measure", "dist"];
     ToolGuards.push((tool) => {
       if (!cloudState.readOnly || VIEW_TOOLS.includes(tool)) return tool;
       msg("This drawing is view-only.");
@@ -19236,6 +19275,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     align: ["alignTo"],
     dim: ["dimDirection"],
     mvp: ["mvpSource"],
+    vrot: ["viewAngle"],
     trace: [
       "traceOutput",
       "traceColour",
@@ -19279,6 +19319,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "alignTo",
     "dimDirection",
     "mvpSource",
+    "viewAngle",
     "traceOutput",
     "traceColour",
     "traceTones",
@@ -19301,6 +19342,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         else element.value = value;
       }
     }
+    if (UiState.tool == "vrot") showViewAngle();
     alignButtons(UiState.tool == "align");
     traceButtons(UiState.tool == "trace");
     if (UiState.tool == "trace") {
@@ -19327,6 +19369,17 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     showRangeValue(key);
     if (key == "traceOutput" && UiState.tool == "trace") showToolOptions();
   });
+  var viewAngleInput = queryOne("#viewAngle");
+  function showViewAngle() {
+    if (document.activeElement !== viewAngleInput)
+      viewAngleInput.value = String(Math.round((activeSheet() ? 0 : +DocView.view.r || 0) * 1e3) / 1e3);
+  }
+  viewAngleInput.addEventListener("change", () => {
+    const angle = parseFloat(String(viewAngleInput.value).replace(",", "."));
+    if (isFinite(angle)) Bus.emit("view:turnTo", { angle });
+    showViewAngle();
+  });
+  Bus.subscribe("view:turned", () => showViewAngle());
   function placeFab() {
     layoutPals();
   }
@@ -25556,7 +25609,7 @@ ${xref}
     isImage: (file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type) || /\.(png|jpe?g|gif|webp)$/i.test(file.name),
     // a size and bottom-left corner that put a picture of pw × ph pixels in the middle of the view
     fitInView(pixelWidth, pixelHeight) {
-      const [width, height] = CanvasArea.visibleSize(), view = DocView.view, cxw = view.x + width / 2 / view.z, cyw = view.y - (CanvasArea.visibleTop() + height / 2) / view.z, boxWidth = Math.max(1e-3, width / view.z * 0.4), boxHeight = boxWidth * pixelHeight / pixelWidth;
+      const [width, height] = CanvasArea.visibleSize(), view = DocView.view, [cxw, cyw] = s2w([width / 2, CanvasArea.visibleTop() + height / 2]), boxWidth = Math.max(1e-3, width / view.z * 0.4), boxHeight = boxWidth * pixelHeight / pixelWidth;
       return { position: [cxw - boxWidth / 2, cyw - boxHeight / 2], width: boxWidth, height: boxHeight };
     },
     place(file) {
@@ -25592,6 +25645,26 @@ ${xref}
     Camera.anchor(worldPoint, [width / 2, CanvasArea.visibleTop() + height / 2], zClamp(z));
     redrawView();
   }
+  function viewAxes(box) {
+    const t = Camera.turn(DocView.view);
+    if (!t) return box;
+    const corners = [
+      [box[0], box[1]],
+      [box[2], box[1]],
+      [box[0], box[3]],
+      [box[2], box[3]]
+    ].map((point) => [point[0] * t[0] + point[1] * t[1], point[1] * t[0] - point[0] * t[1]]);
+    return [
+      Math.min(...corners.map((point) => point[0])),
+      Math.min(...corners.map((point) => point[1])),
+      Math.max(...corners.map((point) => point[0])),
+      Math.max(...corners.map((point) => point[1]))
+    ];
+  }
+  function fromViewAxes(point) {
+    const t = Camera.turn(DocView.view);
+    return t ? [point[0] * t[0] - point[1] * t[1], point[0] * t[1] + point[1] * t[0]] : point;
+  }
   function zoomSelection() {
     if (activeSheet()) {
       zoomToFit();
@@ -25606,7 +25679,7 @@ ${xref}
         } catch {
           bounds = null;
         }
-        if (bounds && bounds.every(isFinite)) boxes.push(bounds);
+        if (bounds && bounds.every(isFinite)) boxes.push(viewAxes(bounds));
       }
     if (!boxes.length) {
       msg("Nothing selected to zoom to.");
@@ -25621,7 +25694,7 @@ ${xref}
     }
     const free = CanvasArea.freeBox();
     Camera.anchor(
-      [(minX + maxX) / 2, (minY + maxY) / 2],
+      fromViewAxes([(minX + maxX) / 2, (minY + maxY) / 2]),
       [free.x + free.width / 2, free.y + free.height / 2],
       zClamp(Math.min(free.width / (maxX - minX || 1), free.height / (maxY - minY || 1)) * 0.8)
     );
@@ -25642,7 +25715,7 @@ ${xref}
       } catch {
         box = null;
       }
-      if (box && isFinite(box[0]) && isFinite(box[1]) && isFinite(box[2]) && isFinite(box[3])) boxes.push(box);
+      if (box && isFinite(box[0]) && isFinite(box[1]) && isFinite(box[2]) && isFinite(box[3])) boxes.push(viewAxes(box));
     }
     if (!boxes.length) return 0;
     const ext = (boxList) => {
@@ -25673,7 +25746,7 @@ ${xref}
     const [minX, minY, maxX, maxY] = extent;
     let fitZ = Math.min(free.width / (maxX - minX || 1), free.height / (maxY - minY || 1)) * 0.85;
     if (!isFinite(fitZ) || fitZ <= 0) fitZ = 0.25;
-    Camera.anchor([(minX + maxX) / 2, (minY + maxY) / 2], [free.x + free.width / 2, free.y + free.height / 2], fitZ);
+    Camera.anchor(fromViewAxes([(minX + maxX) / 2, (minY + maxY) / 2]), [free.x + free.width / 2, free.y + free.height / 2], fitZ);
     redraw();
     return out;
   }
@@ -27263,13 +27336,21 @@ ${xref}
     },
     vpModelView(value) {
       SheetAct.edit(() => {
-        const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), z = DocView.mview.z;
+        const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), camera = DocView.mview, z = camera.z, corners = [
+          [0, canvasTop],
+          [width, canvasTop],
+          [0, canvasTop + height],
+          [width, canvasTop + height]
+        ].map((point) => {
+          const local = Camera.unturn(camera, point);
+          return [camera.x + local[0] / z, camera.y - local[1] / z];
+        });
         fitBox(
           value,
-          DocView.mview.x,
-          DocView.mview.y - (canvasTop + height) / z,
-          DocView.mview.x + width / z,
-          DocView.mview.y - canvasTop / z
+          Math.min(...corners.map((point) => point[0])),
+          Math.min(...corners.map((point) => point[1])),
+          Math.max(...corners.map((point) => point[0])),
+          Math.max(...corners.map((point) => point[1]))
         );
       });
     },
@@ -29614,8 +29695,8 @@ Scripts cannot reach the network or your files.</p></details></div>
     limit(x, y, z) {
       const box = this.bounds(), [width, height] = CanvasArea.visibleSize(), screenX = width / 2, screenY = CanvasArea.visibleTop() + height / 2;
       if (!box) return { x, y, over: [0, 0], screenX, screenY, width, height };
-      const centreX = x + screenX / z, centreY = y - screenY / z, padX = width / z / 2, padY = height / z / 2, fitX = Math.max(box[0] - padX, Math.min(box[2] + padX, centreX)), fitY = Math.max(box[1] - padY, Math.min(box[3] + padY, centreY));
-      return { x: fitX - screenX / z, y: fitY + screenY / z, over: [centreX - fitX, centreY - fitY], screenX, screenY, width, height };
+      const local = Camera.unturn(DocView.view, [screenX, screenY]), centreX = x + local[0] / z, centreY = y - local[1] / z, padX = width / z / 2, padY = height / z / 2, fitX = Math.max(box[0] - padX, Math.min(box[2] + padX, centreX)), fitY = Math.max(box[1] - padY, Math.min(box[3] + padY, centreY));
+      return { x: fitX - local[0] / z, y: fitY + local[1] / z, over: [centreX - fitX, centreY - fitY], screenX, screenY, width, height };
     },
     resist(x, y, z) {
       Rubber.stop();
@@ -29691,7 +29772,12 @@ Scripts cannot reach the network or your files.</p></details></div>
     const z = ToolsSt.zoomBox;
     ToolsSt.zoomBox = null;
     Gesture.end("box");
-    const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), magnitude = Math.abs(z.end[0] - z.start[0]), deltaY = Math.abs(z.end[1] - z.start[1]), clamp2 = (key) => Math.max(5e-4, Math.min(200, key));
+    const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), shown = viewAxes([
+      Math.min(z.start[0], z.end[0]),
+      Math.min(z.start[1], z.end[1]),
+      Math.max(z.start[0], z.end[0]),
+      Math.max(z.start[1], z.end[1])
+    ]), magnitude = shown[2] - shown[0], deltaY = shown[3] - shown[1], clamp2 = (key) => Math.max(5e-4, Math.min(200, key));
     if (magnitude * DocView.view.z < 6 && deltaY * DocView.view.z < 6) {
       Camera.anchor(z.start, z.screen, clamp2(DocView.view.z * (z.out ? 0.5 : 2)));
     } else {
@@ -29880,9 +29966,9 @@ Scripts cannot reach the network or your files.</p></details></div>
     const screenPoint = pointerScreenPoint(event);
     activePointers.set(event.pointerId, screenPoint);
     if (PointerSt.pinchZoom && activePointers.size == 2) {
-      const [pointA, pointB] = [...activePointers.values()], distance = vecDistance(pointA, pointB), midpoint = vecMid(pointA, pointB), z = Math.max(5e-4, Math.min(200, PointerSt.pinchZoom.startView.z * distance / PointerSt.pinchZoom.startDistance)), anchorWorld = [
-        PointerSt.pinchZoom.startView.x + PointerSt.pinchZoom.centre[0] / PointerSt.pinchZoom.startView.z,
-        PointerSt.pinchZoom.startView.y - PointerSt.pinchZoom.centre[1] / PointerSt.pinchZoom.startView.z
+      const [pointA, pointB] = [...activePointers.values()], distance = vecDistance(pointA, pointB), midpoint = vecMid(pointA, pointB), z = Math.max(5e-4, Math.min(200, PointerSt.pinchZoom.startView.z * distance / PointerSt.pinchZoom.startDistance)), startLocal = Camera.unturn(PointerSt.pinchZoom.startView, PointerSt.pinchZoom.centre), anchorWorld = [
+        PointerSt.pinchZoom.startView.x + startLocal[0] / PointerSt.pinchZoom.startView.z,
+        PointerSt.pinchZoom.startView.y - startLocal[1] / PointerSt.pinchZoom.startView.z
       ];
       Camera.anchor(anchorWorld, midpoint, z);
       redrawView();
@@ -30736,8 +30822,8 @@ Scripts cannot reach the network or your files.</p></details></div>
 
   // controller/revision-preview.js
   var RevPreview = (() => {
-    const VIEW_TOOLS = ["pan", "zoom", "measure", "dist"];
-    const ALLOWED = /^(view\.|app\.|tool\.(pan|zoom|measure|dist)$|layout\.(model|print|exportSvg)$|file\.(save|export)|keynote\.export$|drawing\.|edit\.cancel$|revisions\.)/;
+    const VIEW_TOOLS = ["pan", "zoom", "vrot", "measure", "dist"];
+    const ALLOWED = /^(view\.|app\.|tool\.(pan|zoom|vrot|measure|dist)$|layout\.(model|print|exportSvg)$|file\.(save|export)|keynote\.export$|drawing\.|edit\.cancel$|revisions\.)/;
     const S = { live: null, shown: null, token: 0, cache: /* @__PURE__ */ new Map(), entries: [], source: "", loading: null };
     const idNow = () => String(BASIL_CLOUD.currentId || "");
     const cloud = () => Share.available() && !!DrawLib.current();
@@ -32164,6 +32250,54 @@ Scripts cannot reach the network or your files.</p></details></div>
     });
   }
   UiServices.askGrid = askGrid;
+
+  // model/saved-views.js
+  var SavedViews = {
+    all: (doc) => Array.isArray(doc.savedViews) ? doc.savedViews : [],
+    find: (doc, id) => SavedViews.all(doc).find((view) => view && view.id == id) || null,
+    hiddenNow: (doc) => ({
+      hiddenLayers: (doc.layers || []).filter((layer) => !layer.visible).map((layer) => layer.name),
+      hiddenClasses: (doc.classes || []).filter((item) => !item.visible).map((item) => item.name)
+    }),
+    cameraFields(camera) {
+      const out = { centre: [+camera.centre[0], +camera.centre[1]], zoom: +camera.zoom };
+      if (+camera.rotation) out.rotation = +camera.rotation;
+      return out;
+    },
+    capture: (doc, camera, name) => ({ name: String(name), ...SavedViews.cameraFields(camera), ...SavedViews.hiddenNow(doc) }),
+    add(doc, record) {
+      const view = { id: doc.nextId++, ...record };
+      doc.savedViews = [...SavedViews.all(doc), view];
+      return view;
+    },
+    refresh(doc, view, camera) {
+      delete view.rotation;
+      Object.assign(view, SavedViews.cameraFields(camera), SavedViews.hiddenNow(doc));
+    },
+    showsWhat(doc, view, dry) {
+      let changed = false;
+      const apply = (list, hidden) => {
+        const names = new Set(Array.isArray(hidden) ? hidden : []);
+        for (const item of list) {
+          const visible = names.has(item.name) ? 0 : 1;
+          if (!item.visible != !visible) {
+            if (!dry) item.visible = visible;
+            changed = true;
+          }
+        }
+      };
+      if (view.restoreLayers !== 0) apply(doc.layers || [], view.hiddenLayers);
+      if (view.restoreClasses !== 0) apply(doc.classes || [], view.hiddenClasses);
+      return changed;
+    },
+    uniqueName(doc, base) {
+      const taken = new Set(SavedViews.all(doc).map((view) => view.name));
+      if (!taken.has(base)) return base;
+      let n = 2;
+      while (taken.has(base + " " + n)) n++;
+      return base + " " + n;
+    }
+  };
 
   // model/walls-geom.js
   var WallGeo = /* @__PURE__ */ (() => {
@@ -38934,6 +39068,75 @@ line 0,D/2, W,D/2`;
     mount = Modal.mount(element, { esc: close });
   });
 
+  // view/saved-views-dialog.js
+  UiServices.editSavedViews = (rows) => new Promise((resolve) => {
+    const draft = rows.map((row) => ({ ...row })), element = document.createElement("div");
+    let mount = null, answered = false;
+    const finish = (answer) => {
+      if (answered) return;
+      answered = true;
+      if (mount) mount.close();
+      resolve(answer);
+    };
+    const check = (row, i, key, title) => `<label class="check-label" title="${esc(title)}"><input type="checkbox" data-field="${key}" data-row="${i}"${row[key] ? " checked" : ""}></label>`;
+    const what = (row) => row.isNew ? "new: what shows now" : row.update ? "will take what shows now" : [
+      row.rotation ? "rotated " + Math.round(row.rotation * 100) / 100 + "\xB0" : "upright",
+      row.hiddenLayers ? row.hiddenLayers + " layer" + (row.hiddenLayers == 1 ? "" : "s") + " hidden" : "",
+      row.hiddenClasses ? row.hiddenClasses + " class" + (row.hiddenClasses == 1 ? "" : "es") + " hidden" : ""
+    ].filter(Boolean).join(", ");
+    function rowHtml(row, i) {
+      return `<tr data-view-row="${i}"><td><input type="text" data-field="name" data-row="${i}" value="${esc(row.name)}" aria-label="Name of the view" autocomplete="off"></td><td>${check(row, i, "restoreCamera", "Restoring the view moves, zooms and rotates the camera")}</td><td>${check(row, i, "restoreLayers", "Restoring the view shows and hides the layers as saved")}</td><td>${check(row, i, "restoreClasses", "Restoring the view shows and hides the classes as saved")}</td><td class="saved-view-what">${esc(what(row))}</td><td class="wt-row-buttons"><button type="button" data-action="show" data-row="${i}" title="Save the changes and show this view">Show</button><button type="button" data-action="update" data-row="${i}" title="Take the camera and the visible layers and classes as they are now"${row.isNew || row.update ? " disabled" : ""}>Update</button><button type="button" data-action="up" data-row="${i}" aria-label="Move up"${i ? "" : " disabled"}>\u2191</button><button type="button" data-action="down" data-row="${i}" aria-label="Move down"${i < draft.length - 1 ? "" : " disabled"}>\u2193</button><button type="button" data-action="del" data-row="${i}" aria-label="Delete the view">\u2715</button></td></tr>`;
+    }
+    function render2() {
+      const body = draft.length ? `<div class="wt-table-wrap"><table class="wt-table saved-views-table"><thead><tr><th>Name</th><th title="Camera: position, zoom and rotation">Camera</th><th>Layers</th><th>Classes</th><th>Holds</th><th></th></tr></thead><tbody>${draft.map(rowHtml).join("")}</tbody></table></div>` : '<p class="saved-views-empty">No saved views yet. A saved view keeps where the model is shown (and its rotation) and which layers and classes show.</p>';
+      const html = `<div class="dialog-header"><b>Saved views</b><button type="button" data-action="cancel" aria-label="Cancel">\u2715</button></div><div class="dialog-body">${body}<div class="block-row"><button type="button" data-action="add">\uFF0B New from current view</button></div></div><div class="dialog-footer"><button type="button" data-action="cancel">Cancel</button><button type="button" data-action="ok" class="on">OK</button></div>`;
+      const box = element.querySelector(".dialog-box");
+      if (box) box.innerHTML = html;
+      else Modal.fill(element, html, { w: 760, vw: 96, z: 2e3, cls: "saved-views-dialog" });
+    }
+    const answerRows = () => draft.map((row) => ({
+      ...row.isNew ? {} : { id: row.id },
+      name: row.name,
+      update: !!row.update,
+      restoreCamera: !!row.restoreCamera,
+      restoreLayers: !!row.restoreLayers,
+      restoreClasses: !!row.restoreClasses
+    }));
+    const read = (target) => {
+      const row = draft[+target.dataset.row];
+      if (!row || !target.dataset.field) return;
+      if (target.type == "checkbox") row[target.dataset.field] = target.checked;
+      else row[target.dataset.field] = target.value;
+    };
+    element.addEventListener("input", (event) => read(event.target));
+    element.addEventListener("change", (event) => read(event.target));
+    element.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const act = button.dataset.action, i = +button.dataset.row;
+      if (act == "cancel") return finish(null);
+      if (act == "ok") return finish({ rows: answerRows(), show: null });
+      if (act == "show") return finish({ rows: answerRows(), show: i });
+      if (act == "add") {
+        const taken = new Set(draft.map((row) => row.name));
+        let n = draft.length + 1;
+        while (taken.has("View " + n)) n++;
+        draft.push({ name: "View " + n, isNew: true, restoreCamera: true, restoreLayers: true, restoreClasses: true });
+      } else if (act == "update") draft[i].update = true;
+      else if (act == "del") draft.splice(i, 1);
+      else if (act == "up" && i > 0) draft.splice(i - 1, 0, draft.splice(i, 1)[0]);
+      else if (act == "down" && i < draft.length - 1) draft.splice(i + 1, 0, draft.splice(i, 1)[0]);
+      render2();
+      if (act == "add") {
+        const inputs = element.querySelectorAll("input[data-field=name]");
+        if (inputs.length) inputs[inputs.length - 1].focus(), inputs[inputs.length - 1].select();
+      }
+    });
+    render2();
+    document.body.append(element);
+    mount = Modal.mount(element, { esc: () => finish(null) });
+  });
+
   // view/walls-props.js
   {
     let wallCard = function(walls) {
@@ -40275,6 +40478,161 @@ line 0,D/2, W,D/2`;
     });
   }
 
+  // controller/act-saved-views.js
+  var SavedViewCam = {
+    // the drawing area's middle on screen
+    middle() {
+      const [width, height] = CanvasArea.visibleSize();
+      return [width / 2, CanvasArea.visibleTop() + height / 2];
+    },
+    // the model camera as a saved view holds it (on a sheet or in an annotation session: the model camera kept meanwhile)
+    now() {
+      const camera = modelCamera(), middle = SavedViewCam.middle(), local = Camera.unturn(camera, middle);
+      return { centre: [camera.x + local[0] / camera.z, camera.y - local[1] / camera.z], zoom: camera.z, rotation: +camera.r || 0 };
+    }
+  };
+  Object.assign(Act, {
+    viewSave(name) {
+      const camera = SavedViewCam.now();
+      let made = null;
+      Model.edit((doc) => {
+        made = SavedViews.add(doc, SavedViews.capture(doc, camera, SavedViews.uniqueName(doc, String(name).trim() || "View")));
+      });
+      msg("Saved view \u201C" + made.name + "\u201D.");
+      return made;
+    },
+    viewSaveAsk() {
+      UiServices.askText("Save view", SavedViews.uniqueName(Model.doc, "View " + (SavedViews.all(Model.doc).length + 1)), {
+        label: "Name of the view",
+        confirmLabel: "Save"
+      }).then((name) => {
+        if (name != null && String(name).trim()) Act.viewSave(name);
+      });
+    },
+    viewShow(id) {
+      const view = SavedViews.find(Model.doc, id);
+      if (!view) return false;
+      if (activeSheet() || Model.doc.annotationViewport) goModel();
+      if (SavedViews.showsWhat(Model.doc, view, true)) Model.edit((doc) => void SavedViews.showsWhat(doc, view));
+      if (view.restoreCamera !== 0 && Array.isArray(view.centre) && +view.zoom > 0) {
+        const middle = SavedViewCam.middle();
+        Camera.rotate(+view.rotation || 0, middle);
+        Camera.anchor(view.centre, middle, zClamp(+view.zoom));
+        Bus.emit("view:turned", { angle: +DocView.view.r || 0 });
+      }
+      redrawSame();
+      msg("View \u201C" + view.name + "\u201D.");
+      return true;
+    },
+    viewsApply(rows) {
+      if (!Array.isArray(rows)) return;
+      const camera = SavedViewCam.now();
+      Model.edit((doc) => {
+        const old = new Map(SavedViews.all(doc).map((view) => [view.id, view])), next = [];
+        for (const row of rows) {
+          const name = String(row.name || "").trim() || "View";
+          let view = row.id != null && old.get(row.id);
+          if (!view) view = { id: doc.nextId++, ...SavedViews.capture(doc, camera, name) };
+          else if (row.update) SavedViews.refresh(doc, view, camera);
+          view.name = name;
+          for (const key of ["restoreCamera", "restoreLayers", "restoreClasses"])
+            if (row[key] === false || row[key] === 0) view[key] = 0;
+            else delete view[key];
+          next.push(view);
+        }
+        if (next.length) doc.savedViews = next;
+        else delete doc.savedViews;
+      });
+    },
+    viewsEdit() {
+      const rows = SavedViews.all(Model.doc).map((view) => ({
+        id: view.id,
+        name: view.name,
+        rotation: +view.rotation || 0,
+        zoom: view.zoom,
+        hiddenLayers: (view.hiddenLayers || []).length,
+        hiddenClasses: (view.hiddenClasses || []).length,
+        restoreCamera: view.restoreCamera !== 0,
+        restoreLayers: view.restoreLayers !== 0,
+        restoreClasses: view.restoreClasses !== 0
+      }));
+      Promise.resolve(UiServices.editSavedViews(rows)).then((answer) => {
+        if (answer) Act.viewsApply(answer.rows);
+        const shown = answer && answer.show != null && SavedViews.all(Model.doc)[answer.show];
+        if (shown) Act.viewShow(shown.id);
+      });
+    }
+  });
+
+  // controller/view-turn.js
+  var ViewTurn = {
+    angle: () => activeSheet() ? 0 : +DocView.view.r || 0,
+    middle() {
+      const [width, height] = CanvasArea.visibleSize();
+      return [width / 2, CanvasArea.visibleTop() + height / 2];
+    },
+    set(degrees, screen) {
+      if (activeSheet()) {
+        msg("Rotate the view in model space (a sheet stays upright).");
+        return false;
+      }
+      const angle = +degrees;
+      if (!isFinite(angle)) return false;
+      Camera.rotate(angle, screen || ViewTurn.middle());
+      Bus.emit("view:turned", { angle: ViewTurn.angle() });
+      redrawView();
+      return true;
+    },
+    ask() {
+      if (activeSheet()) return void ViewTurn.set(0);
+      UiServices.askText("Rotate view to angle (\xB0, counter-clockwise; 0 = upright)", fmtAngle(ViewTurn.angle()), {
+        label: "The angle that shows horizontal, in degrees",
+        confirmLabel: "Rotate"
+      }).then((value) => {
+        if (value == null) return;
+        const angle = parseFloat(String(value).replace(",", ".").replace("\xB0", ""));
+        if (isFinite(angle)) {
+          ViewTurn.set(angle);
+          msg(ViewTurn.angle() ? "View rotated to " + fmtAngle(ViewTurn.angle()) + "\xB0." : "View upright.");
+        } else msg("Type an angle in degrees.");
+      });
+    }
+  };
+  Bus.subscribe("view:turnTo", ({ angle }) => ViewTurn.set(angle));
+  var fmtAngle = (angle) => String(Math.round(angle * 1e3) / 1e3);
+  addToolHints({
+    vrot: [
+      "Rotate view: click the first point of a line that should show horizontal (or set View angle in Tool options)",
+      "Second point: the line from the first point to here turns level (type an angle with Tab for an exact one)"
+    ]
+  });
+  Tools.def("vrot", {
+    click(point) {
+      if (activeSheet()) {
+        msg("Rotate the view in model space (a sheet stays upright).");
+        return;
+      }
+      if (!Input.points.length) {
+        ToolInput.addPoint(point);
+        showToolHint();
+        return;
+      }
+      const first = Input.points[0];
+      ToolInput.resetPoints();
+      if (vecDistance(first, point) < COINCIDENT) {
+        msg("Pick a second point away from the first.");
+        showToolHint();
+        return;
+      }
+      const angle = Math.atan2(point[1] - first[1], point[0] - first[0]) * 180 / Math.PI;
+      ViewTurn.set(angle, w2s(first));
+      msg(
+        "View rotated to " + fmtAngle(ViewTurn.angle()) + "\xB0: that line now shows horizontal. Rotate view to angle 0 puts it upright again."
+      );
+      showToolHint();
+    }
+  });
+
   // controller/commands.js
   {
     const grp = () => Blocks.Grp.current(), inSheet = () => Model.inSheet, signedIn = () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user), hasSel = () => Model.selection.length > 0;
@@ -40446,6 +40804,12 @@ line 0,D/2, W,D/2`;
     def("view.zoomIn", "Zoom in", () => zoomBy(1.5));
     def("view.zoomOut", "Zoom out", () => zoomBy(1 / 1.5));
     def("view.zoomFit", "Zoom to fit", () => zoomToFit());
+    def("view.rotateTo", "Rotate view to angle\u2026", (args) => void (typeof args == "number" ? ViewTurn.set(args) : ViewTurn.ask()), {
+      isDisabled: () => inSheet()
+    });
+    def("view.rotateReset", "Unrotate view", () => void ViewTurn.set(0), { isDisabled: () => inSheet() || !ViewTurn.angle() });
+    def("views.save", "Save view\u2026", () => Act.viewSaveAsk());
+    def("views.edit", "Edit saved views\u2026", () => Act.viewsEdit());
     toggle("view.gridSnap", "Grid snap", "snapGrid");
     toggle("view.objectSnap", "Object snap", "snapObjects");
     toggle("view.ortho", "Ortho", "snapOrtho", { key: "F8" });
@@ -40895,6 +41259,10 @@ line 0,D/2, W,D/2`;
         "view.zoomSel",
         "view.zoom11",
         "-",
+        toolId("vrot"),
+        "view.rotateTo",
+        "view.rotateReset",
+        "-",
         "view.gridSnap",
         "view.objectSnap",
         "view.ortho",
@@ -41021,8 +41389,8 @@ line 0,D/2, W,D/2`;
           "blocks.purge"
         )
       ],
-      // the views menu behind the document name in the menu bar (view/menubar.js): model space and every sheet, then New sheet
-      Views: ["layout.model", "@sheets", "-", "layout.newSheet"],
+      // the views menu behind the document name in the menu bar (view/menubar.js): model space and every sheet, the saved views of model space, then New sheet
+      Views: ["layout.model", "@sheets", "-", "@savedViews", "views.save", "views.edit", "-", "layout.newSheet"],
       Layout: [
         submenu(
           "Sheet",
@@ -41058,6 +41426,15 @@ line 0,D/2, W,D/2`;
     );
     const WIDGETS = {
       sheets,
+      // the saved views of model space (b430): a heading, then one item each that restores it
+      savedViews: () => {
+        const list = SavedViews.all(Model.doc);
+        return list.length ? [
+          UiServices.menuItem("Saved views", () => {
+          }, "", { isDisabled: () => true }),
+          ...list.map((view) => UiServices.menuItem(view.name, () => void Act.viewShow(view.id)))
+        ] : [];
+      },
       recent: () => FileLink.supported() ? [UiServices.menuItem("Open recent", null, "", { sub: FileLink.recentItems })] : [],
       syncStatus: () => syncLabel() ? [UiServices.menuItem(syncLabel(), () => {
       }, "", { isDisabled: () => true }), "-"] : [],
@@ -41137,6 +41514,7 @@ line 0,D/2, W,D/2`;
         commands: Cmd.all().filter((c) => c.title).map((c) => ({ id: c.id, title: c.title })),
         widgets: {
           sheets: "Sheet list",
+          savedViews: "Saved views",
           syncStatus: "Sync status",
           units: "Units, grid and text height",
           claude: "Claude connection",
@@ -41242,8 +41620,38 @@ line 0,D/2, W,D/2`;
   var activeView = () => Paint.VW || DocView.view;
   var w2v = (point) => {
     const view = activeView();
+    if (view.r && !Paint.turned && !Paint.VW) return w2s(point);
     return [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z];
   };
+  var viewTurned = () => !!(DocView.view.r && !Paint.turned && !Paint.VW && !activeSheet());
+  function turnedPaint(callback, context = canvasContext) {
+    const t = viewTurned() && Camera.turn(DocView.view);
+    if (!t) return callback();
+    const m = context.getTransform();
+    context.save();
+    context.setTransform(m.a * t[0] + m.c * t[1], m.b * t[0] + m.d * t[1], m.c * t[0] - m.a * t[1], m.d * t[0] - m.b * t[1], m.e, m.f);
+    try {
+      return Paint.scope({ turned: 1 }, callback);
+    } finally {
+      context.restore();
+    }
+  }
+  function unturnedWindow(width, height) {
+    const view = activeView(), t = !Paint.VW && view.r && Camera.turn(view);
+    if (!t) return [0, 0, width, height];
+    const corners = [
+      [0, 0],
+      [width, 0],
+      [0, height],
+      [width, height]
+    ].map((point) => Camera.unturn(view, point));
+    return [
+      Math.min(...corners.map((p) => p[0])),
+      Math.min(...corners.map((p) => p[1])),
+      Math.max(...corners.map((p) => p[0])),
+      Math.max(...corners.map((p) => p[1]))
+    ];
+  }
   function fitCanvas() {
     const dpr = devicePixelRatio || 1, clientWidth = canvasElement.clientWidth, clientHeight = canvasElement.clientHeight;
     if (canvasElement.width != clientWidth * dpr || canvasElement.height != clientHeight * dpr) {
@@ -41441,6 +41849,7 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
   }
   function drawObject(original, highlight, tiny) {
+    if (DocView.view.r && viewTurned()) return turnedPaint(() => drawObject(original, highlight, tiny));
     if (clsHid(original) || original.anchor && !highlight) return;
     if (original.wall && original.type == "line") return drawWall(original, highlight);
     if (original.revCloud && original.revCloud.hidden && !highlight) return drawGhost(original);
@@ -42171,6 +42580,17 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
     drawObject(object, "#ff9f1a");
   }
+  function worldBoxPath(box) {
+    const corners = [
+      [box[0], box[3]],
+      [box[2], box[3]],
+      [box[2], box[1]],
+      [box[0], box[1]]
+    ].map(w2v);
+    canvasContext.beginPath();
+    corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+    canvasContext.closePath();
+  }
   function drawSelectionHandles() {
     if (UiState.tool != "select" || !DocView.sel.size || activeSheet() || Preview.grip || !Preview.selectionScalable()) return;
     const box = Preview.selectionBounds();
@@ -42180,8 +42600,13 @@ line 0,D/2, W,D/2`;
     canvasContext.setLineDash([4, 3]);
     canvasContext.strokeStyle = "#e0148c";
     canvasContext.lineWidth = 1;
-    const pointA = w2v([box[0], box[3]]), z = w2v([box[2], box[1]]);
-    canvasContext.strokeRect(pointA[0], pointA[1], z[0] - pointA[0], z[1] - pointA[1]);
+    if (viewTurned()) {
+      worldBoxPath(box);
+      canvasContext.stroke();
+    } else {
+      const pointA = w2v([box[0], box[3]]), z = w2v([box[2], box[1]]);
+      canvasContext.strokeRect(pointA[0], pointA[1], z[0] - pointA[0], z[1] - pointA[1]);
+    }
     canvasContext.setLineDash([]);
     screenPoints.forEach((point) => {
       canvasContext.fillStyle = "#fff";
@@ -42458,7 +42883,7 @@ line 0,D/2, W,D/2`;
       if (!DeleteSmoke.on() || !objects || !objects.length) return;
       const view = DocView.view, zoom = view.z, width = canvasElement.clientWidth, height = canvasElement.clientHeight, margin = 40;
       const onScreen = (point) => {
-        const x = (point[0] - view.x) * zoom, y = (view.y - point[1]) * zoom;
+        const [x, y] = w2s(point);
         return x > -margin && y > -margin && x < width + margin && y < height + margin;
       };
       const parts = [];
@@ -42598,6 +43023,7 @@ line 0,D/2, W,D/2`;
     return sprite;
   }
   function drawStamp(proxy, highlight, visibleBox, eps, show) {
+    if (DocView.view.r && viewTurned()) return turnedPaint(() => drawStamp(proxy, highlight, visibleBox, eps, show));
     const held = Matrix.kit(proxy);
     if (!held || !held.box) return;
     flushStroke();
@@ -42626,6 +43052,7 @@ line 0,D/2, W,D/2`;
 
   // view/render-mvp.js
   function drawModelViewport(object, highlight, tiny, chain) {
+    if (DocView.view.r && viewTurned()) return turnedPaint(() => drawModelViewport(object, highlight, tiny, chain));
     flushStroke();
     const outer = chain || /* @__PURE__ */ new Set();
     if (!tiny && outer.size < ModelVp.MAX_DEPTH) drawModelViewportContent(object, /* @__PURE__ */ new Set([...outer, object.layer]));
@@ -42900,7 +43327,7 @@ line 0,D/2, W,D/2`;
   function drawGrid(width, height) {
     const grid = Grid.get();
     if (!grid.show) return;
-    const z = activeView().z, minX = activeView().x, maxY = activeView().y, cxw = minX + width / 2 / z, cyw = maxY - height / 2 / z, reach = Math.hypot(width, height) / z, families = Grid.families(grid);
+    const z = activeView().z, minX = activeView().x, maxY = activeView().y, shown = unturnedWindow(width, height), cxw = minX + (shown[0] + shown[2]) / 2 / z, cyw = maxY - (shown[1] + shown[3]) / 2 / z, reach = Math.hypot(shown[2] - shown[0], shown[3] - shown[1]) / z, families = Grid.families(grid);
     let multiple = 1;
     const hmin = Math.min(...families.map((family) => family.spacing));
     while (hmin * z * multiple < 7) multiple *= 10;
@@ -42908,10 +43335,10 @@ line 0,D/2, W,D/2`;
     const s2v = (point) => [(point[0] - minX) * z, (maxY - point[1]) * z];
     for (const item of [families[1], families[0], ...families.slice(2)]) {
       const cornerValues = [
-        [minX, maxY],
-        [minX + width / z, maxY],
-        [minX, maxY - height / z],
-        [minX + width / z, maxY - height / z]
+        [minX + shown[0] / z, maxY - shown[1] / z],
+        [minX + shown[2] / z, maxY - shown[1] / z],
+        [minX + shown[0] / z, maxY - shown[3] / z],
+        [minX + shown[2] / z, maxY - shown[3] / z]
       ].map((point) => (item.normal[0] * point[0] + item.normal[1] * point[1]) / (item.spacing * multiple)), offset0 = cxw * item.direction[0] + cyw * item.direction[1];
       const pixelSpacing = item.vertical || Math.abs(item.direction[1]) < NEAR_ZERO || Math.abs(item.direction[0]) < NEAR_ZERO;
       for (let step = Math.floor(Math.min(...cornerValues)); step <= Math.ceil(Math.max(...cornerValues)); step++) {
@@ -42947,11 +43374,11 @@ line 0,D/2, W,D/2`;
   var movingIds = () => Preview.dragIds;
   var movingOffset = () => Preview.dragOffset;
   function drawObjects(width, height, moving, only, offset, pad) {
-    const shift = offset || [0, 0], byL = /* @__PURE__ */ new Map(), reach = (2 + (pad || 0)) / activeView().z, visibleBox = [
-      activeView().x - reach - shift[0],
-      activeView().y - height / activeView().z - reach - shift[1],
-      activeView().x + width / activeView().z + reach - shift[0],
-      activeView().y + reach - shift[1]
+    const shift = offset || [0, 0], byL = /* @__PURE__ */ new Map(), reach = (2 + (pad || 0)) / activeView().z, shown = unturnedWindow(width, height), visibleBox = [
+      activeView().x + shown[0] / activeView().z - reach - shift[0],
+      activeView().y - shown[3] / activeView().z - reach - shift[1],
+      activeView().x + shown[2] / activeView().z + reach - shift[0],
+      activeView().y - shown[1] / activeView().z + reach - shift[1]
     ], eps = 0.8 / activeView().z;
     let candidates;
     if (moving && only) candidates = Model.doc.objects.filter((object) => moving.has(object.id));
@@ -43043,12 +43470,18 @@ line 0,D/2, W,D/2`;
   }
   function drawDragBox() {
     if (Preview.box) {
-      const pointA = w2v(Preview.box.start), pointB = w2v(Preview.box.end);
-      canvasContext.setLineDash(Preview.box.end[0] < Preview.box.start[0] ? [5, 4] : []);
+      const { start, end } = Preview.box, pointA = w2v(start), pointB = w2v(end);
+      canvasContext.setLineDash(end[0] < start[0] ? [5, 4] : []);
       canvasContext.strokeStyle = "#2f6fed";
       canvasContext.fillStyle = "rgba(47,111,237,.08)";
-      canvasContext.fillRect(pointA[0], pointA[1], pointB[0] - pointA[0], pointB[1] - pointA[1]);
-      canvasContext.strokeRect(pointA[0], pointA[1], pointB[0] - pointA[0], pointB[1] - pointA[1]);
+      if (viewTurned()) {
+        worldBoxPath([Math.min(start[0], end[0]), Math.min(start[1], end[1]), Math.max(start[0], end[0]), Math.max(start[1], end[1])]);
+        canvasContext.fill();
+        canvasContext.stroke();
+      } else {
+        canvasContext.fillRect(pointA[0], pointA[1], pointB[0] - pointA[0], pointB[1] - pointA[1]);
+        canvasContext.strokeRect(pointA[0], pointA[1], pointB[0] - pointA[0], pointB[1] - pointA[1]);
+      }
       canvasContext.setLineDash([]);
     }
   }
@@ -43073,7 +43506,8 @@ line 0,D/2, W,D/2`;
   ].join();
   function render() {
     const view = DocView.view;
-    if (RenderCache.frameMs > 10 && !RenderCache.force && RenderCache.renderedView && RenderCache.ref === view && RenderCache.doc === Model.doc && RenderCache.key === canvasStateKey() && (view.x !== RenderCache.lastView.x || view.y !== RenderCache.lastView.y || view.z !== RenderCache.lastView.z)) {
+    if (RenderCache.frameMs > 10 && !RenderCache.force && RenderCache.renderedView && RenderCache.ref === view && RenderCache.doc === Model.doc && RenderCache.key === canvasStateKey() && !view.r && // b430: a turned camera always repaints (the moved picture would have to turn too)
+    !RenderCache.renderedView.r && (view.x !== RenderCache.lastView.x || view.y !== RenderCache.lastView.y || view.z !== RenderCache.lastView.z)) {
       paintMoved(view);
       return;
     }
@@ -43082,7 +43516,7 @@ line 0,D/2, W,D/2`;
     const time = performance.now();
     renderFull();
     RenderCache.frameMs = RenderCache.frameMs * 0.4 + (performance.now() - time) * 0.6;
-    RenderCache.renderedView = { x: view.x, y: view.y, z: view.z };
+    RenderCache.renderedView = { x: view.x, y: view.y, z: view.z, r: view.r || 0 };
     RenderCache.lastView = { ...RenderCache.renderedView };
     RenderCache.ref = view;
     RenderCache.doc = Model.doc;
@@ -43128,6 +43562,7 @@ line 0,D/2, W,D/2`;
     DocView.view.x,
     DocView.view.y,
     DocView.view.z,
+    DocView.view.r || 0,
     selectionSig(),
     Model.doc.objects.length
   ].join("|");
@@ -43201,15 +43636,23 @@ line 0,D/2, W,D/2`;
       const hoverOnly = !sceneIsStale(), offset = movingOffset(), moving = offset || RenderCache.heavy && !annVpNow() ? movingIds() : null;
       if (!sceneReuse(dpr, moving)) {
         const began = performance.now();
-        drawGrid(width, height);
-        drawOrigin();
-        drawObjects(width, height, moving, 0);
+        turnedPaint(() => {
+          drawGrid(width, height);
+          drawOrigin();
+          drawObjects(width, height, moving, 0);
+        });
         sceneKeep(performance.now() - began, hoverOnly, moving);
       }
-      if (moving && offset) dragLayerPaint(dpr, width, height, moving, offset);
+      if (moving && offset && viewTurned()) {
+        DragLayer.canvas = null;
+        turnedPaint(() => {
+          canvasContext.translate(offset[0] * DocView.view.z, -offset[1] * DocView.view.z);
+          drawObjects(width, height, moving, 1, offset, 0);
+        });
+      } else if (moving && offset) dragLayerPaint(dpr, width, height, moving, offset);
       else {
         DragLayer.canvas = null;
-        if (moving) drawObjects(width, height, moving, 1);
+        if (moving) turnedPaint(() => drawObjects(width, height, moving, 1));
       }
     }
     if (paperSheet) drawObjects(width, height);
