@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b426"><meta name="drafter-build" content="b426"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b429"><meta name="drafter-build" content="b429"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-2Qx+B0USAKLgImaPdUrIdpuAh2AoC/sD6SIbUvcFXJs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ez2/uciFdP7SfHuwOfXo2MEo6YPMwNhdHtYFZPhFVhQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -787,8 +787,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   <label>Visibility tool: act on <select id="visibilityTarget"><option value="layer">Layer</option><option value="class">Class</option></select></label>
   <label>In a viewport, set it to <select id="visibilityInViewport"><option value="off">Off</option><option value="gray">Grayed</option></select></label>
   <label title="What the Align tool lines objects up with: the box around them all, the first one picked, or the page (on a sheet or in paper space)">Align to <select id="alignTo"><option value="selection" selected>Selection</option><option value="first">First picked</option><option value="page">Page</option></select></label>
-  <label title="The layer the model viewport shows (any layer but the one it is drawn on)">Shows layer <select id="mvpSource"></select></label>
-  <label title="How many times larger the shown layer is drawn than its own size (1 = same size, 0.5 = half)">Viewport scale × <input type="number" id="mvpScale" value="1" step="any" min="0.0001"></label>
+  <label title="What a dimension measures: straight between its two points, only across (horizontal) or only up (vertical), or either one chosen by where you place the line (above or below the points measures across, beside them measures up)">Direction <select id="dimDirection"><option value="aligned" selected>Aligned</option><option value="auto">Horizontal or vertical</option><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
+  <label title="The layer the model viewport shows at 1:1 (any layer but the one it is drawn on, or one that shows it); add more in Properties">Shows layer <select id="mvpSource"></select></label>
   <label title="Filled shapes, their outlines, or (for line art) centre lines with their thickness and end caps">Trace as <select id="traceOutput"><option value="fill" selected>Filled shapes</option><option value="outline">Outlines</option><option value="lines">Lines (line art)</option></select></label>
   <label title="Black and greys, or the picture's own colours (the mean colour of each tone)">Colours <select id="traceColour"><option value="black" selected>Black and greys</option><option value="picture">From the picture</option></select></label>
   <label title="1 traces black and white; more tones trace nested steps of brightness, spread around the threshold">Tones <input type="number" id="traceTones" value="1" step="1" min="1" max="8"></label>
@@ -1706,8 +1706,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       similarLineStyle: "similarLineStyle",
       similarFill: "similarFill",
       alignTo: "alignTo",
+      dimDirection: "dimDirection",
       mvpSource: "mvpSource",
-      mvpScale: "mvpScale",
       traceOutput: "traceOutput",
       traceColour: "traceColour",
       traceTones: "traceTones",
@@ -1884,6 +1884,448 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     // is name inside group path (the group itself or any descendant)?
     within: (path, name) => name == path || name.startsWith(path + "-")
   };
+
+  // model/obj-geom-registry.js
+  var ObjGeom = {};
+  function registerGeometry(entries) {
+    for (const [type, entry] of Object.entries(entries)) {
+      if (ObjGeom[type]) throw new Error("registerGeometry: the type " + type + " is already registered");
+      ObjGeom[type] = entry;
+    }
+  }
+  function extendGeometry(type, methods) {
+    const entry = ObjGeom[type];
+    if (!entry) throw new Error("extendGeometry: no type " + type);
+    for (const [name, method] of Object.entries(methods)) {
+      if (entry[name]) throw new Error("extendGeometry: " + type + "." + name + " is already defined");
+      entry[name] = method;
+    }
+  }
+  var CalloutGeom = /* @__PURE__ */ (() => {
+    let given = null;
+    return {
+      has: (object) => given ? given.has(object) : false,
+      box: (object) => given ? given.box(object) : null,
+      provide(functions) {
+        if (given) throw new Error("CalloutGeom.provide: already provided");
+        if (typeof functions.has != "function" || typeof functions.box != "function")
+          throw new Error("CalloutGeom.provide: needs has and box");
+        given = functions;
+      }
+    };
+  })();
+  var EXTRA_DIM_TYPES = /* @__PURE__ */ new Set(["cdim", "adim", "rdim"]);
+  var isExtraDim = (type) => EXTRA_DIM_TYPES.has(type);
+
+  // model/geometry.js
+  var D2R = Math.PI / 180;
+  var ptsPrint = (points) => {
+    let sumX = 0, sumY = 0, mixed = 0;
+    for (let i = 0; i < points.length; i++) {
+      sumX += points[i][0];
+      sumY += points[i][1];
+      mixed += (i + 1) * (points[i][0] - 2 * points[i][1]);
+    }
+    return [points.length, sumX, sumY, mixed].map((value) => Math.round(value * 4) / 4).join(",");
+  };
+  var arcPts = (centre, radius, startAngle, sweep) => {
+    const count = Math.max(4, Math.ceil(Math.abs(sweep) / (Math.PI / 36)));
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const angle = startAngle + sweep * i / count;
+      return [centre[0] + radius * Math.cos(angle), centre[1] + radius * Math.sin(angle)];
+    });
+  };
+  var pushAll = (target, second) => {
+    for (const x of second) target.push(x);
+    return target;
+  };
+  var smallestOf = (first, second) => {
+    let smallest = Infinity;
+    for (const value of first) {
+      const x = second(value);
+      if (x < smallest) smallest = x;
+    }
+    return smallest;
+  };
+  var largestOf = (first, second) => {
+    let largest = -Infinity;
+    for (const value of first) {
+      const x = second(value);
+      if (x > largest) largest = x;
+    }
+    return largest;
+  };
+  var polyObject = (points, closed) => {
+    const result = [];
+    for (let i = 0; i < points.length - 1; i++) result.push([points[i], points[i + 1]]);
+    if (closed && points.length > 2) result.push([points[points.length - 1], points[0]]);
+    return result;
+  };
+  var rectCorners = (object) => [
+    [object.start[0], object.start[1]],
+    [object.end[0], object.start[1]],
+    [object.end[0], object.end[1]],
+    [object.start[0], object.end[1]]
+  ];
+  function rectLike(object) {
+    if (object.type != "poly" || !object.closed || object.parametric || object.nodes || object.callout || !object.points || object.points.length != 4)
+      return null;
+    const [firstPoint, secondPoint, thirdPoint, fourthPoint] = object.points, difference = vecSub(secondPoint, firstPoint), edge = vecSub(thirdPoint, secondPoint), distance = Math.hypot(difference[0], difference[1]), edgeLength = Math.hypot(edge[0], edge[1]);
+    if (!distance || !edgeLength) return null;
+    const tol = COINCIDENT * Math.max(distance, edgeLength);
+    if (Math.abs(vecDot(difference, edge)) > tol * Math.max(distance, edgeLength) || vecDistance(fourthPoint, vecAdd(firstPoint, vecSub(thirdPoint, secondPoint))) > tol)
+      return null;
+    return {
+      c: vecMid(firstPoint, thirdPoint),
+      w: distance,
+      h: edgeLength,
+      ang: Math.atan2(difference[1], difference[0]),
+      side: difference[0] * edge[1] - difference[1] * edge[0] >= 0 ? 1 : -1
+    };
+  }
+  registerGeometry({
+    line: {
+      info: (object) => `Line, length ${fmt(vecDistance(object.start, object.end))}`,
+      segs: (object) => [[object.start, object.end]],
+      transform(object, moved, callback) {
+        moved.start = callback(object.start);
+        moved.end = callback(object.end);
+      }
+    },
+    rect: {
+      info: (object) => `Rectangle ${fmt(Math.abs(object.end[0] - object.start[0]))} \xD7 ${fmt(Math.abs(object.end[1] - object.start[1]))}`,
+      segs: (object) => polyObject(rectCorners(object), 1),
+      snap: (object) => [vecMid(object.start, object.end)],
+      transform(object, moved, callback, key, keep) {
+        if (keep) {
+          moved.start = callback(object.start);
+          moved.end = callback(object.end);
+        } else {
+          moved.type = "poly";
+          moved.points = rectCorners(object).map(callback);
+          moved.closed = 1;
+          delete moved.start;
+          delete moved.end;
+        }
+      }
+    },
+    poly: {
+      info(object) {
+        const points = object.points, length = segmentsOf(object).reduce((total, x) => total + vecDistance(x[0], x[1]), 0);
+        let area = 0;
+        if (object.closed)
+          points.forEach((point, i) => {
+            const next = points[(i + 1) % points.length];
+            area += point[0] * next[1] - next[0] * point[1];
+          });
+        return `${object.closed ? "Polygon" : "Polyline"}, length ${fmt(length)}${object.closed ? ", area " + (Math.abs(area / 2) / UNIT_MM[unit()] ** 2).toFixed(3) + " " + unit() + "\xB2" : ""}`;
+      },
+      segs: (object) => polyObject(strokePoints(object), object.closed)
+    },
+    circle: {
+      info: (object) => `Circle, radius ${fmt(object.radius)}, circumference ${fmt(2 * Math.PI * object.radius)}`,
+      hit: (object, point) => Math.abs(vecDistance(point, object.centre) - object.radius),
+      pts: (object) => [vecAdd(object.centre, [-object.radius, -object.radius]), vecAdd(object.centre, [object.radius, object.radius])],
+      snap: (object) => [
+        object.centre,
+        [object.centre[0] + object.radius, object.centre[1]],
+        [object.centre[0] - object.radius, object.centre[1]],
+        [object.centre[0], object.centre[1] + object.radius],
+        [object.centre[0], object.centre[1] - object.radius]
+      ],
+      snapOnly: 1,
+      // snap points are these only (no segments)
+      transform(object, moved, callback, key) {
+        moved.centre = callback(object.centre);
+        moved.radius = object.radius * key;
+      }
+    },
+    loc: {
+      hit: (object, point) => vecDistance(point, object.position),
+      pts: (object) => [object.position],
+      snap: (object) => [object.position],
+      snapOnly: 1,
+      transform(object, moved, callback) {
+        moved.position = callback(object.position);
+        if (object.xAxis) {
+          moved.xAxis = callback(object.xAxis);
+          moved.yAxis = callback(object.yAxis);
+        }
+      }
+    }
+  });
+  var objInfo = (object) => ObjGeom[object.type] && ObjGeom[object.type].info ? ObjGeom[object.type].info(object) : "Point";
+  var segmentsOf = (object) => ObjGeom[object.type] && ObjGeom[object.type].segs ? ObjGeom[object.type].segs(object) : [];
+  function nearestSegment(segments, point, limit = 1e18, none = 0) {
+    let index = none, distance = limit;
+    segments.forEach((segment, at) => {
+      const away = distToSegment(point, segment);
+      if (away < distance) {
+        distance = away;
+        index = at;
+      }
+    });
+    return { index, distance };
+  }
+  function distToSegment(point, [start, end]) {
+    const difference = vecSub(end, start), dotProduct = vecDot(difference, difference), ratio = dotProduct ? Math.max(0, Math.min(1, vecDot(vecSub(point, start), difference) / dotProduct)) : 0;
+    return vecDistance(point, vecAdd(start, vecScale(difference, ratio)));
+  }
+  var strokePoints = (object) => object.callout && object.callout.noShoulder && object.points.length >= 3 ? object.points.slice(0, 2) : object.points;
+  var noLeader = (object) => !!(object.callout && object.callout.noLeader && CalloutGeom.has(object));
+  function distToPolyline(points, closed, point) {
+    const count = points.length, px = point[0], py = point[1];
+    let smallest = 1e12;
+    const edge = (a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], lengthSquared = dx * dx + dy * dy, ratio = lengthSquared ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / lengthSquared)) : 0, ex = px - (a[0] + dx * ratio), ey = py - (a[1] + dy * ratio), distance = Math.sqrt(ex * ex + ey * ey);
+      if (distance < smallest) smallest = distance;
+    };
+    for (let i = 0; i < count - 1; i++) edge(points[i], points[i + 1]);
+    if (closed && count > 2) edge(points[count - 1], points[0]);
+    return smallest;
+  }
+  function segsNear(object, point, reach) {
+    const low = [point[0] - reach, point[1] - reach], high = [point[0] + reach, point[1] + reach], near = ([a, b]) => !(Math.max(a[0], b[0]) < low[0] || Math.min(a[0], b[0]) > high[0] || Math.max(a[1], b[1]) < low[1] || Math.min(a[1], b[1]) > high[1]);
+    if (object.type != "poly" || object.callout) return segmentsOf(object).filter(near);
+    const points = object.points, count = points.length, result = [];
+    for (let i = 0; i < count; i++) {
+      const a = points[i], b = points[i + 1 < count ? i + 1 : 0];
+      if (i + 1 == count && !(object.closed && count > 2)) break;
+      if (!(Math.max(a[0], b[0]) < low[0] || Math.min(a[0], b[0]) > high[0] || Math.max(a[1], b[1]) < low[1] || Math.min(a[1], b[1]) > high[1]))
+        result.push([a, b]);
+    }
+    return result;
+  }
+  function hitDistance(object, point) {
+    const geometry = ObjGeom[object.type];
+    if (geometry && geometry.hit) return geometry.hit(object, point);
+    if (object.type == "poly" && !object.callout) return distToPolyline(object.points, object.closed, point);
+    let smallest = 1e12;
+    if (!noLeader(object))
+      for (const item of segmentsOf(object)) {
+        const distance = distToSegment(point, item);
+        if (distance < smallest) smallest = distance;
+      }
+    if (object.callout && CalloutGeom.has(object)) {
+      const box = CalloutGeom.box(object);
+      if (point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3]) smallest = 0;
+    }
+    return smallest;
+  }
+  function bbox(object) {
+    const geometry = ObjGeom[object.type];
+    let points = [];
+    if (geometry && geometry.pts) points = geometry.pts(object);
+    else {
+      if (!noLeader(object)) segmentsOf(object).forEach((item) => points.push(...item));
+      if (object.callout && CalloutGeom.has(object)) {
+        const box = CalloutGeom.box(object);
+        points.push([box[0], box[1]], [box[2], box[3]]);
+      }
+    }
+    if (!points.length) return null;
+    return [
+      smallestOf(points, (point) => point[0]),
+      smallestOf(points, (point) => point[1]),
+      largestOf(points, (point) => point[0]),
+      largestOf(points, (point) => point[1])
+    ];
+  }
+  function snapPts(object) {
+    const geometry = ObjGeom[object.type];
+    if (geometry && geometry.snapOnly) return geometry.snap(object);
+    const result = [];
+    segmentsOf(object).forEach(([start, end]) => result.push(start, end, vecMid(start, end)));
+    if (geometry && geometry.snap) result.push(...geometry.snap(object));
+    return result;
+  }
+  function transformObject(object, callback, key, keep) {
+    return transformObjectFrom(object, JSON.stringify(object), callback, key, keep);
+  }
+  function transformObjectFrom(object, text, callback, key, keep) {
+    const data = JSON.parse(text);
+    if (ObjGeom[object.type] && ObjGeom[object.type].transform) ObjGeom[object.type].transform(object, data, callback, key, keep);
+    return data;
+  }
+  function offPts(points, distance, closed) {
+    const count = points.length, normalAt = (i) => {
+      const normal = vecUnit(vecSub(points[(i + 1) % count], points[i]));
+      return [-normal[1], normal[0]];
+    };
+    return points.map((item, i) => {
+      const before = i > 0 || closed ? normalAt((i - 1 + count) % count) : null, after = i < count - 1 || closed ? normalAt(i) : null, normalBefore = before || after, normalAfter = after || before, sum = vecAdd(normalBefore, normalAfter), denominator = vecDot(sum, sum) || 1;
+      return vecAdd(item, vecScale(sum, 2 * distance / denominator));
+    });
+  }
+  function segmentIntersection(startA, endA, startB, endB) {
+    const difference = vecSub(endA, startA), edge = vecSub(endB, startB), den = difference[0] * edge[1] - difference[1] * edge[0];
+    if (Math.abs(den) < 1e-12) return null;
+    const offset = vecSub(startB, startA);
+    return { t: (offset[0] * edge[1] - offset[1] * edge[0]) / den, u: (offset[0] * difference[1] - offset[1] * difference[0]) / den };
+  }
+  function resizeBox(object) {
+    const geometry = ObjGeom[object.type];
+    if (!(geometry && geometry.frame)) return bbox(object);
+    const points = geometry.frame(object);
+    return [
+      smallestOf(points, (point) => point[0]),
+      smallestOf(points, (point) => point[1]),
+      largestOf(points, (point) => point[0]),
+      largestOf(points, (point) => point[1])
+    ];
+  }
+  function unionBox(objects, frame) {
+    let vector = null;
+    for (const item of objects) {
+      const box = frame ? resizeBox(item) : bbox(item);
+      if (!box) continue;
+      vector = vector ? [Math.min(vector[0], box[0]), Math.min(vector[1], box[1]), Math.max(vector[2], box[2]), Math.max(vector[3], box[3])] : [...box];
+    }
+    return vector;
+  }
+
+  // model/model-vp.js
+  var ModelVp = {
+    MAX_DEPTH: 6,
+    // viewports inside viewports deeper than this are drawn as their frames only
+    is: (object) => !!object && object.type == "mvp",
+    mid: (object) => vecMid(object.start, object.end),
+    size: (object) => [Math.abs(object.end[0] - object.start[0]), Math.abs(object.end[1] - object.start[1])],
+    angle: (object) => (+object.rotation || 0) * Math.PI / 180,
+    centreOf: (object) => Array.isArray(object.centre) && object.centre.length == 2 ? object.centre : ModelVp.mid(object),
+    // the window's corners as drawn (turned about its middle)
+    corners(object) {
+      const mid = ModelVp.mid(object), angle = ModelVp.angle(object), cos = Math.cos(angle), sin = Math.sin(angle);
+      return rectCorners(object).map((point) => {
+        const dx = point[0] - mid[0], dy = point[1] - mid[1];
+        return [mid[0] + dx * cos - dy * sin, mid[1] + dx * sin + dy * cos];
+      });
+    },
+    box(object) {
+      const corners = ModelVp.corners(object), xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    },
+    // a point of a shown layer -> where it shows on the host layer, and back
+    toHost(object, point) {
+      const mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), angle = ModelVp.angle(object), dx = (point[0] - centre[0]) * (object.flip ? -1 : 1), dy = point[1] - centre[1];
+      return [mid[0] + dx * Math.cos(angle) - dy * Math.sin(angle), mid[1] + dx * Math.sin(angle) + dy * Math.cos(angle)];
+    },
+    toSource(object, point) {
+      const mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), angle = ModelVp.angle(object), dx = point[0] - mid[0], dy = point[1] - mid[1], localX = dx * Math.cos(angle) + dy * Math.sin(angle), localY = -dx * Math.sin(angle) + dy * Math.cos(angle);
+      return [centre[0] + localX * (object.flip ? -1 : 1), centre[1] + localY];
+    },
+    inside(object, point) {
+      const mid = ModelVp.mid(object), angle = ModelVp.angle(object), [width, height] = ModelVp.size(object), dx = point[0] - mid[0], dy = point[1] - mid[1];
+      return Math.abs(dx * Math.cos(angle) + dy * Math.sin(angle)) <= width / 2 + NEAR_ZERO && Math.abs(-dx * Math.sin(angle) + dy * Math.cos(angle)) <= height / 2 + NEAR_ZERO;
+    },
+    // ---- the layers it shows ----
+    // 1 shown, 2 shown faint, 0 not shown (the same states as a sheet viewport's layer list)
+    state: (object, name) => (object.sourceLayers || []).includes(name) ? 1 : (object.greyLayers || []).includes(name) ? 2 : 0,
+    // every layer it shows (faint ones too), in the drawing's layer order, without its own layer or a missing one
+    shown(doc, object) {
+      const wanted = /* @__PURE__ */ new Set([...object.sourceLayers || [], ...object.greyLayers || []]);
+      wanted.delete(object.layer);
+      return (doc.layers || []).map((layer) => layer.name).filter((name) => wanted.has(name));
+    },
+    // map {name: 0 | 1 | 2}; the caller wraps it in an undo step
+    setStates(object, map) {
+      object.sourceLayers = (object.sourceLayers || []).filter((name) => !(name in map));
+      object.greyLayers = (object.greyLayers || []).filter((name) => !(name in map));
+      for (const name in map) {
+        if (map[name] == 1) object.sourceLayers.push(name);
+        else if (map[name] == 2) object.greyLayers.push(name);
+      }
+      if (!object.greyLayers.length) delete object.greyLayers;
+    },
+    sourceOk: (doc, object) => ModelVp.shown(doc, object).length > 0,
+    // the layers the model viewports on each layer show: {host: Set(shown)}; `skip` leaves one viewport out (the one being changed)
+    links(doc, skip) {
+      const links = /* @__PURE__ */ new Map();
+      for (const object of doc.objects || [])
+        if (ModelVp.is(object) && object !== skip) {
+          if (!links.has(object.layer)) links.set(object.layer, /* @__PURE__ */ new Set());
+          for (const name of [...object.sourceLayers || [], ...object.greyLayers || []]) links.get(object.layer).add(name);
+        }
+      return links;
+    },
+    // layer `from` shows layer `to`, through its viewports and theirs
+    reaches(doc, from, to, skip) {
+      const links = ModelVp.links(doc, skip), seen = /* @__PURE__ */ new Set(), stack = [from];
+      while (stack.length) {
+        const name = stack.pop();
+        if (name === to) return true;
+        if (seen.has(name)) continue;
+        seen.add(name);
+        for (const next of links.get(name) || []) stack.push(next);
+      }
+      return false;
+    },
+    // can a viewport on layer `host` show layer `name`? Not its own layer, nor a layer that shows `host` (directly or through other viewports): either
+    // would be a loop. `skip` is the viewport being changed, whose own links do not count.
+    allowed: (doc, host, name, skip) => name !== host && (doc.layers || []).some((layer) => layer.name === name) && !ModelVp.reaches(doc, name, host, skip),
+    // the layers a new viewport on `hostLayer` can show
+    choices: (doc, hostLayer) => (doc.layers || []).map((layer) => layer.name).filter((name) => ModelVp.allowed(doc, hostLayer, name)),
+    // the layers to draw inside it, given the host layers already being drawn further out (chain): a layer on the chain is a loop and is left out
+    drawable: (doc, object, chain) => ModelVp.shown(doc, object).filter((name) => !chain.has(name)),
+    // what the window shows: the objects of the shown layers (model viewports on them included)
+    content(doc, object, chain) {
+      const names = new Set(ModelVp.drawable(doc, object, chain || /* @__PURE__ */ new Set([object.layer])));
+      return (doc.objects || []).filter((item) => names.has(item.layer));
+    },
+    // the centre that puts the middle of everything it shows at the middle of the window (null when there is nothing)
+    centred(doc, object) {
+      const box = unionBox(ModelVp.content(doc, object).filter((item) => !ModelVp.is(item)));
+      return box ? { centre: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] } : null;
+    },
+    // a new viewport from two corners showing `sourceLayer`, centred on that layer's objects (on the window's own middle when the layer is empty)
+    make(doc, start, end, sourceLayer) {
+      const object = { type: "mvp", start: [start[0], start[1]], end: [end[0], end[1]], sourceLayers: sourceLayer ? [sourceLayer] : [] };
+      const box = unionBox((doc.objects || []).filter((item) => item.layer === sourceLayer && !ModelVp.is(item)));
+      object.centre = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : ModelVp.mid(object);
+      return object;
+    },
+    // b426 drawings: one sourceLayer and a scale. The layer joins the list; the scale goes (a model viewport is always 1:1).
+    upgrade(doc) {
+      for (const object of doc.objects || []) {
+        if (!ModelVp.is(object)) continue;
+        if ("sourceLayer" in object) {
+          if (!Array.isArray(object.sourceLayers)) object.sourceLayers = [];
+          if (typeof object.sourceLayer == "string" && object.sourceLayer && !object.sourceLayers.includes(object.sourceLayer))
+            object.sourceLayers.push(object.sourceLayer);
+          delete object.sourceLayer;
+        }
+        if (!Array.isArray(object.sourceLayers)) object.sourceLayers = [];
+        delete object.scale;
+      }
+    }
+  };
+  registerGeometry({
+    mvp: {
+      info: (object) => {
+        const [width, height] = ModelVp.size(object), names = [...object.sourceLayers || [], ...object.greyLayers || []];
+        return `Model viewport of ${names.length ? names.join(", ") : "(no layer)"}, ${fmt(width)} \xD7 ${fmt(height)}`;
+      },
+      segs: (object) => polyObject(ModelVp.corners(object), 1),
+      snap: (object) => [ModelVp.mid(object)],
+      // The window moves, turns, mirrors and resizes; what it shows keeps its centre (it travels with the window), turns and mirrors with it and is
+      // never scaled (1:1): a scale enlarges the window only.
+      transform(object, copy, callback) {
+        const mid = ModelVp.mid(object), [width, height] = ModelVp.size(object), angle = ModelVp.angle(object), reach = Math.max(width, height, 1), newMid = callback(mid), image = (direction) => {
+          const point = callback([mid[0] + direction[0] * reach, mid[1] + direction[1] * reach]);
+          return [(point[0] - newMid[0]) / reach, (point[1] - newMid[1]) / reach];
+        }, alongX = image([Math.cos(angle), Math.sin(angle)]), alongY = image([-Math.sin(angle), Math.cos(angle)]), sourceX = object.flip ? [-alongX[0], -alongX[1]] : alongX, mirrored = sourceX[0] * alongY[1] - sourceX[1] * alongY[0] < 0, rotationX = mirrored ? [-sourceX[0], -sourceX[1]] : sourceX, newWidth = width * Math.hypot(alongX[0], alongX[1]), newHeight = height * Math.hypot(alongY[0], alongY[1]);
+        let degrees = +(Math.atan2(rotationX[1], rotationX[0]) * 180 / Math.PI).toFixed(9);
+        degrees = (degrees % 360 + 360) % 360;
+        if (Math.abs(degrees - 360) < 1e-9) degrees = 0;
+        copy.start = [newMid[0] - newWidth / 2, newMid[1] - newHeight / 2];
+        copy.end = [newMid[0] + newWidth / 2, newMid[1] + newHeight / 2];
+        if (degrees) copy.rotation = degrees;
+        else delete copy.rotation;
+        if (mirrored) copy.flip = 1;
+        else delete copy.flip;
+      }
+    }
+  });
 
   // model/history.js
   var HistSt = { byId: null, live: null, at: 0, bytes: 0, serial: 0 };
@@ -2102,7 +2544,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       };
       if (opts.objects !== false) (doc.objects || []).forEach(objectRefs);
       if (layer) {
-        for (const object of doc.objects || []) if (object && object.type == "mvp") field(object, "sourceLayer");
+        for (const object of doc.objects || [])
+          if (object && object.type == "mvp") {
+            list(object.sourceLayers);
+            list(object.greyLayers);
+            field(object, "sourceLayer");
+          }
       }
       for (const sheet of doc.sheets || []) {
         const viewports = [...sheet.viewports || [], ...sheet.paperViewport ? [sheet.paperViewport] : []];
@@ -3193,7 +3640,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   }
   var LOAD_UPGRADES = [
     { since: "b235", why: "a placed block's class moves from its geometry to blockClass", run: blockClassToOuter },
-    { since: "b271", why: "layer looks move to classes (or onto the objects that set their own look)", run: layerLooksToClasses }
+    { since: "b271", why: "layer looks move to classes (or onto the objects that set their own look)", run: layerLooksToClasses },
+    {
+      since: "b429",
+      why: "a model viewport shows a list of layers (sourceLayers, was sourceLayer) and is always 1:1 (scale goes)",
+      run: (drawing) => ModelVp.upgrade(drawing)
+    }
   ];
   function runLoadUpgrades(drawing) {
     for (const item of LOAD_UPGRADES) item.run(drawing);
@@ -3316,294 +3768,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return api;
   })();
   var gridMM = () => Grid.get().firstSpacing;
-
-  // model/obj-geom-registry.js
-  var ObjGeom = {};
-  function registerGeometry(entries) {
-    for (const [type, entry] of Object.entries(entries)) {
-      if (ObjGeom[type]) throw new Error("registerGeometry: the type " + type + " is already registered");
-      ObjGeom[type] = entry;
-    }
-  }
-  function extendGeometry(type, methods) {
-    const entry = ObjGeom[type];
-    if (!entry) throw new Error("extendGeometry: no type " + type);
-    for (const [name, method] of Object.entries(methods)) {
-      if (entry[name]) throw new Error("extendGeometry: " + type + "." + name + " is already defined");
-      entry[name] = method;
-    }
-  }
-  var CalloutGeom = /* @__PURE__ */ (() => {
-    let given = null;
-    return {
-      has: (object) => given ? given.has(object) : false,
-      box: (object) => given ? given.box(object) : null,
-      provide(functions) {
-        if (given) throw new Error("CalloutGeom.provide: already provided");
-        if (typeof functions.has != "function" || typeof functions.box != "function")
-          throw new Error("CalloutGeom.provide: needs has and box");
-        given = functions;
-      }
-    };
-  })();
-  var EXTRA_DIM_TYPES = /* @__PURE__ */ new Set(["cdim", "adim", "rdim"]);
-  var isExtraDim = (type) => EXTRA_DIM_TYPES.has(type);
-
-  // model/geometry.js
-  var D2R = Math.PI / 180;
-  var ptsPrint = (points) => {
-    let sumX = 0, sumY = 0, mixed = 0;
-    for (let i = 0; i < points.length; i++) {
-      sumX += points[i][0];
-      sumY += points[i][1];
-      mixed += (i + 1) * (points[i][0] - 2 * points[i][1]);
-    }
-    return [points.length, sumX, sumY, mixed].map((value) => Math.round(value * 4) / 4).join(",");
-  };
-  var arcPts = (centre, radius, startAngle, sweep) => {
-    const count = Math.max(4, Math.ceil(Math.abs(sweep) / (Math.PI / 36)));
-    return Array.from({ length: count + 1 }, (_, i) => {
-      const angle = startAngle + sweep * i / count;
-      return [centre[0] + radius * Math.cos(angle), centre[1] + radius * Math.sin(angle)];
-    });
-  };
-  var pushAll = (target, second) => {
-    for (const x of second) target.push(x);
-    return target;
-  };
-  var smallestOf = (first, second) => {
-    let smallest = Infinity;
-    for (const value of first) {
-      const x = second(value);
-      if (x < smallest) smallest = x;
-    }
-    return smallest;
-  };
-  var largestOf = (first, second) => {
-    let largest = -Infinity;
-    for (const value of first) {
-      const x = second(value);
-      if (x > largest) largest = x;
-    }
-    return largest;
-  };
-  var polyObject = (points, closed) => {
-    const result = [];
-    for (let i = 0; i < points.length - 1; i++) result.push([points[i], points[i + 1]]);
-    if (closed && points.length > 2) result.push([points[points.length - 1], points[0]]);
-    return result;
-  };
-  var rectCorners = (object) => [
-    [object.start[0], object.start[1]],
-    [object.end[0], object.start[1]],
-    [object.end[0], object.end[1]],
-    [object.start[0], object.end[1]]
-  ];
-  function rectLike(object) {
-    if (object.type != "poly" || !object.closed || object.parametric || object.nodes || object.callout || !object.points || object.points.length != 4)
-      return null;
-    const [firstPoint, secondPoint, thirdPoint, fourthPoint] = object.points, difference = vecSub(secondPoint, firstPoint), edge = vecSub(thirdPoint, secondPoint), distance = Math.hypot(difference[0], difference[1]), edgeLength = Math.hypot(edge[0], edge[1]);
-    if (!distance || !edgeLength) return null;
-    const tol = COINCIDENT * Math.max(distance, edgeLength);
-    if (Math.abs(vecDot(difference, edge)) > tol * Math.max(distance, edgeLength) || vecDistance(fourthPoint, vecAdd(firstPoint, vecSub(thirdPoint, secondPoint))) > tol)
-      return null;
-    return {
-      c: vecMid(firstPoint, thirdPoint),
-      w: distance,
-      h: edgeLength,
-      ang: Math.atan2(difference[1], difference[0]),
-      side: difference[0] * edge[1] - difference[1] * edge[0] >= 0 ? 1 : -1
-    };
-  }
-  registerGeometry({
-    line: {
-      info: (object) => `Line, length ${fmt(vecDistance(object.start, object.end))}`,
-      segs: (object) => [[object.start, object.end]],
-      transform(object, moved, callback) {
-        moved.start = callback(object.start);
-        moved.end = callback(object.end);
-      }
-    },
-    rect: {
-      info: (object) => `Rectangle ${fmt(Math.abs(object.end[0] - object.start[0]))} \xD7 ${fmt(Math.abs(object.end[1] - object.start[1]))}`,
-      segs: (object) => polyObject(rectCorners(object), 1),
-      snap: (object) => [vecMid(object.start, object.end)],
-      transform(object, moved, callback, key, keep) {
-        if (keep) {
-          moved.start = callback(object.start);
-          moved.end = callback(object.end);
-        } else {
-          moved.type = "poly";
-          moved.points = rectCorners(object).map(callback);
-          moved.closed = 1;
-          delete moved.start;
-          delete moved.end;
-        }
-      }
-    },
-    poly: {
-      info(object) {
-        const points = object.points, length = segmentsOf(object).reduce((total, x) => total + vecDistance(x[0], x[1]), 0);
-        let area = 0;
-        if (object.closed)
-          points.forEach((point, i) => {
-            const next = points[(i + 1) % points.length];
-            area += point[0] * next[1] - next[0] * point[1];
-          });
-        return `${object.closed ? "Polygon" : "Polyline"}, length ${fmt(length)}${object.closed ? ", area " + (Math.abs(area / 2) / UNIT_MM[unit()] ** 2).toFixed(3) + " " + unit() + "\xB2" : ""}`;
-      },
-      segs: (object) => polyObject(strokePoints(object), object.closed)
-    },
-    circle: {
-      info: (object) => `Circle, radius ${fmt(object.radius)}, circumference ${fmt(2 * Math.PI * object.radius)}`,
-      hit: (object, point) => Math.abs(vecDistance(point, object.centre) - object.radius),
-      pts: (object) => [vecAdd(object.centre, [-object.radius, -object.radius]), vecAdd(object.centre, [object.radius, object.radius])],
-      snap: (object) => [
-        object.centre,
-        [object.centre[0] + object.radius, object.centre[1]],
-        [object.centre[0] - object.radius, object.centre[1]],
-        [object.centre[0], object.centre[1] + object.radius],
-        [object.centre[0], object.centre[1] - object.radius]
-      ],
-      snapOnly: 1,
-      // snap points are these only (no segments)
-      transform(object, moved, callback, key) {
-        moved.centre = callback(object.centre);
-        moved.radius = object.radius * key;
-      }
-    },
-    loc: {
-      hit: (object, point) => vecDistance(point, object.position),
-      pts: (object) => [object.position],
-      snap: (object) => [object.position],
-      snapOnly: 1,
-      transform(object, moved, callback) {
-        moved.position = callback(object.position);
-        if (object.xAxis) {
-          moved.xAxis = callback(object.xAxis);
-          moved.yAxis = callback(object.yAxis);
-        }
-      }
-    }
-  });
-  var objInfo = (object) => ObjGeom[object.type] && ObjGeom[object.type].info ? ObjGeom[object.type].info(object) : "Point";
-  var segmentsOf = (object) => ObjGeom[object.type] && ObjGeom[object.type].segs ? ObjGeom[object.type].segs(object) : [];
-  function nearestSegment(segments, point, limit = 1e18, none = 0) {
-    let index = none, distance = limit;
-    segments.forEach((segment, at) => {
-      const away = distToSegment(point, segment);
-      if (away < distance) {
-        distance = away;
-        index = at;
-      }
-    });
-    return { index, distance };
-  }
-  function distToSegment(point, [start, end]) {
-    const difference = vecSub(end, start), dotProduct = vecDot(difference, difference), ratio = dotProduct ? Math.max(0, Math.min(1, vecDot(vecSub(point, start), difference) / dotProduct)) : 0;
-    return vecDistance(point, vecAdd(start, vecScale(difference, ratio)));
-  }
-  var strokePoints = (object) => object.callout && object.callout.noShoulder && object.points.length >= 3 ? object.points.slice(0, 2) : object.points;
-  var noLeader = (object) => !!(object.callout && object.callout.noLeader && CalloutGeom.has(object));
-  function distToPolyline(points, closed, point) {
-    const count = points.length, px = point[0], py = point[1];
-    let smallest = 1e12;
-    const edge = (a, b) => {
-      const dx = b[0] - a[0], dy = b[1] - a[1], lengthSquared = dx * dx + dy * dy, ratio = lengthSquared ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / lengthSquared)) : 0, ex = px - (a[0] + dx * ratio), ey = py - (a[1] + dy * ratio), distance = Math.sqrt(ex * ex + ey * ey);
-      if (distance < smallest) smallest = distance;
-    };
-    for (let i = 0; i < count - 1; i++) edge(points[i], points[i + 1]);
-    if (closed && count > 2) edge(points[count - 1], points[0]);
-    return smallest;
-  }
-  function segsNear(object, point, reach) {
-    const low = [point[0] - reach, point[1] - reach], high = [point[0] + reach, point[1] + reach], near = ([a, b]) => !(Math.max(a[0], b[0]) < low[0] || Math.min(a[0], b[0]) > high[0] || Math.max(a[1], b[1]) < low[1] || Math.min(a[1], b[1]) > high[1]);
-    if (object.type != "poly" || object.callout) return segmentsOf(object).filter(near);
-    const points = object.points, count = points.length, result = [];
-    for (let i = 0; i < count; i++) {
-      const a = points[i], b = points[i + 1 < count ? i + 1 : 0];
-      if (i + 1 == count && !(object.closed && count > 2)) break;
-      if (!(Math.max(a[0], b[0]) < low[0] || Math.min(a[0], b[0]) > high[0] || Math.max(a[1], b[1]) < low[1] || Math.min(a[1], b[1]) > high[1]))
-        result.push([a, b]);
-    }
-    return result;
-  }
-  function hitDistance(object, point) {
-    const geometry = ObjGeom[object.type];
-    if (geometry && geometry.hit) return geometry.hit(object, point);
-    if (object.type == "poly" && !object.callout) return distToPolyline(object.points, object.closed, point);
-    let smallest = 1e12;
-    if (!noLeader(object))
-      for (const item of segmentsOf(object)) {
-        const distance = distToSegment(point, item);
-        if (distance < smallest) smallest = distance;
-      }
-    if (object.callout && CalloutGeom.has(object)) {
-      const box = CalloutGeom.box(object);
-      if (point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3]) smallest = 0;
-    }
-    return smallest;
-  }
-  function bbox(object) {
-    const geometry = ObjGeom[object.type];
-    let points = [];
-    if (geometry && geometry.pts) points = geometry.pts(object);
-    else {
-      if (!noLeader(object)) segmentsOf(object).forEach((item) => points.push(...item));
-      if (object.callout && CalloutGeom.has(object)) {
-        const box = CalloutGeom.box(object);
-        points.push([box[0], box[1]], [box[2], box[3]]);
-      }
-    }
-    if (!points.length) return null;
-    return [
-      smallestOf(points, (point) => point[0]),
-      smallestOf(points, (point) => point[1]),
-      largestOf(points, (point) => point[0]),
-      largestOf(points, (point) => point[1])
-    ];
-  }
-  function snapPts(object) {
-    const geometry = ObjGeom[object.type];
-    if (geometry && geometry.snapOnly) return geometry.snap(object);
-    const result = [];
-    segmentsOf(object).forEach(([start, end]) => result.push(start, end, vecMid(start, end)));
-    if (geometry && geometry.snap) result.push(...geometry.snap(object));
-    return result;
-  }
-  function transformObject(object, callback, key, keep) {
-    return transformObjectFrom(object, JSON.stringify(object), callback, key, keep);
-  }
-  function transformObjectFrom(object, text, callback, key, keep) {
-    const data = JSON.parse(text);
-    if (ObjGeom[object.type] && ObjGeom[object.type].transform) ObjGeom[object.type].transform(object, data, callback, key, keep);
-    return data;
-  }
-  function offPts(points, distance, closed) {
-    const count = points.length, normalAt = (i) => {
-      const normal = vecUnit(vecSub(points[(i + 1) % count], points[i]));
-      return [-normal[1], normal[0]];
-    };
-    return points.map((item, i) => {
-      const before = i > 0 || closed ? normalAt((i - 1 + count) % count) : null, after = i < count - 1 || closed ? normalAt(i) : null, normalBefore = before || after, normalAfter = after || before, sum = vecAdd(normalBefore, normalAfter), denominator = vecDot(sum, sum) || 1;
-      return vecAdd(item, vecScale(sum, 2 * distance / denominator));
-    });
-  }
-  function segmentIntersection(startA, endA, startB, endB) {
-    const difference = vecSub(endA, startA), edge = vecSub(endB, startB), den = difference[0] * edge[1] - difference[1] * edge[0];
-    if (Math.abs(den) < 1e-12) return null;
-    const offset = vecSub(startB, startA);
-    return { t: (offset[0] * edge[1] - offset[1] * edge[0]) / den, u: (offset[0] * difference[1] - offset[1] * difference[0]) / den };
-  }
-  function unionBox(objects) {
-    let vector = null;
-    for (const item of objects) {
-      const box = bbox(item);
-      if (!box) continue;
-      vector = vector ? [Math.min(vector[0], box[0]), Math.min(vector[1], box[1]), Math.max(vector[2], box[2]), Math.max(vector[3], box[3])] : [...box];
-    }
-    return vector;
-  }
 
   // model/cloud-shape.js
   var CloudShape = /* @__PURE__ */ (() => {
@@ -4382,17 +4546,18 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   var Bool = {
     KINDS: {
       union: ["Union", (flags) => flags.some(Boolean), "Merge the selected closed shapes into one outline."],
-      subtract: [
-        "Subtract",
-        (text) => text[0] && !text.slice(1).some(Boolean),
-        "Cut every other selected shape out of the first one you selected."
-      ],
+      subtract: ["Subtract", (text) => text[0] && !text.slice(1).some(Boolean), "Cut the selected shapes in front out of the one at the back."],
       intersect: ["Intersect", (flags) => flags.every(Boolean), "Keep only the area all the selected shapes share."],
       exclude: [
         "Exclude overlap",
         (flags) => flags.filter(Boolean).length % 2 == 1,
         "Keep the area covered by exactly one shape (remove where they overlap)."
       ]
+    },
+    // the objects in stacking order, back to front (drawing order), and the index the result goes in at: where the backmost of them was, once they are taken out
+    byStack(objects, list) {
+      const at = new Map(objects.map((object, i) => [object, i])), sorted = [...list].sort((left, right) => (at.get(left) ?? -1) - (at.get(right) ?? -1)), back = sorted.length ? at.get(sorted[0]) ?? -1 : -1;
+      return { sorted, index: back < 0 ? objects.length : back };
     },
     // Plain polygons cannot carry holes, so each hole ring (clockwise) is joined to the outer ring containing it by a zero-width bridge: one polygon that fills as the band.
     bridgeHoles(rings) {
@@ -4575,7 +4740,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     }
     return object.viewportScale || 1;
   };
-  var dimLen = (object) => vecDistance(object.start, object.end) * dimScale(object);
+  function dimSpan(object) {
+    if (object.orient == "h") return Math.abs(object.end[0] - object.start[0]);
+    if (object.orient == "v") return Math.abs(object.end[1] - object.start[1]);
+    return vecDistance(object.start, object.end);
+  }
+  var dimLen = (object) => dimSpan(object) * dimScale(object);
   function paperVpAt(point) {
     const found = State.doc.annotatingPaper && annFind(State.doc);
     if (!found) return null;
@@ -7272,8 +7442,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "similarLineStyle",
     "similarFill",
     "alignTo",
+    "dimDirection",
     "mvpSource",
-    "mvpScale",
     "traceOutput",
     "traceColour",
     "traceTones",
@@ -7820,7 +7990,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
             version: Select.version(),
             sel: DocView.sel,
             doc: State.doc,
-            box: unionBox(State.doc.objects.filter((object) => DocView.sel.has(object.id)))
+            box: unionBox(
+              State.doc.objects.filter((object) => DocView.sel.has(object.id)),
+              true
+            )
           });
         return selBox.box && [...selBox.box];
       },
@@ -9780,21 +9953,32 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
 
   // model/dim-geom.js
   function dimGeometry(object) {
-    const normal = vecUnit(vecSub(object.end, object.start)), count = [-normal[1], normal[0]], off = vecDot(vecSub(object.through, object.start), count);
+    const orient = object.orient, span = vecSub(object.end, object.start), normal = orient == "h" ? [Math.sign(span[0]) || 1, 0] : orient == "v" ? [0, Math.sign(span[1]) || 1] : vecUnit(span), count = [-normal[1], normal[0]], off = vecDot(vecSub(object.through, object.start), count), offEnd = orient ? vecDot(vecSub(object.through, object.end), count) : off;
     return {
       direction: normal,
       normal: count,
       off,
+      offEnd,
       offsetStart: vecAdd(object.start, vecScale(count, off)),
-      offsetEnd: vecAdd(object.end, vecScale(count, off))
+      offsetEnd: vecAdd(object.end, vecScale(count, offEnd))
     };
   }
+  function dimOrientFor(mode, a, b, p) {
+    if (mode == "h" || mode == "v") return { orient: mode };
+    if (mode != "auto") return {};
+    const outside = (value, low, high) => Math.max(0, low - value, value - high), outX = outside(p[0], Math.min(a[0], b[0]), Math.max(a[0], b[0])), outY = outside(p[1], Math.min(a[1], b[1]), Math.max(a[1], b[1]));
+    if (outX == outY) return { orient: Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? "h" : "v" };
+    return { orient: outY > outX ? "h" : "v" };
+  }
   function dimExt(object, gap) {
-    const geometry = dimGeometry(object), sign = Math.sign(geometry.off), one = (point, offsetPoint, length) => [
+    const geometry = dimGeometry(object), one = (point, offsetPoint, length, sign) => [
       point,
       length !== void 0 ? vecAdd(point, vecScale(geometry.normal, (sign || 1) * length)) : vecAdd(offsetPoint, vecScale(geometry.normal, sign * gap))
     ];
-    return [one(object.start, geometry.offsetStart, object.extensionStart), one(object.end, geometry.offsetEnd, object.extensionEnd)];
+    return [
+      one(object.start, geometry.offsetStart, object.extensionStart, Math.sign(geometry.off)),
+      one(object.end, geometry.offsetEnd, object.extensionEnd, Math.sign(geometry.offEnd))
+    ];
   }
   function dimTextAt(object) {
     const geometry = dimGeometry(object);
@@ -9810,7 +9994,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   function dimLineEnds(object) {
     const geometry = dimGeometry(object);
     if (!object.textAlong) return [geometry.offsetStart, geometry.offsetEnd];
-    const distance = vecDistance(object.start, object.end), halfWidth = Math.max(...dimLines(object).map((item) => item.text.length)) * (object.textHeight || textHeightModel()) * 0.3, middle = distance / 2 + object.textAlong;
+    const distance = vecDistance(geometry.offsetStart, geometry.offsetEnd), halfWidth = Math.max(...dimLines(object).map((item) => item.text.length)) * (object.textHeight || textHeightModel()) * 0.3, middle = distance / 2 + object.textAlong;
     return [
       vecAdd(geometry.offsetStart, vecScale(geometry.direction, Math.min(0, middle - halfWidth))),
       vecAdd(geometry.offsetStart, vecScale(geometry.direction, Math.max(distance, middle + halfWidth)))
@@ -9848,6 +10032,11 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         const [first, second] = dimExt(object, 0);
         return [first, dimLineEnds(object), second];
       },
+      // the selection's resize box: the extension lines and the measured dimension line, not a reading dragged off along or away from it
+      frame(object) {
+        const [first, second] = dimExt(object, 0);
+        return [...first, ...second];
+      },
       transform(object, moved, callback, key) {
         moved.start = callback(object.start);
         moved.end = callback(object.end);
@@ -9855,6 +10044,12 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         if (object.textAlong) moved.textAlong = object.textAlong * (key || 1);
         if (object.textOffset) moved.textOffset = object.textOffset * (key || 1);
         for (const name of ["extensionStart", "extensionEnd"]) if (object[name] !== void 0) moved[name] = object[name] * (key || 1);
+        if (object.orient) {
+          const axis = vecSub(callback(vecAdd(object.start, object.orient == "h" ? [1, 0] : [0, 1])), moved.start), size = Math.hypot(axis[0], axis[1]);
+          if (size && Math.abs(axis[1]) < size * 1e-6) moved.orient = "h";
+          else if (size && Math.abs(axis[0]) < size * 1e-6) moved.orient = "v";
+          else delete moved.orient;
+        }
       }
     }
   });
@@ -10732,78 +10927,6 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   ];
   var MODIFY_TOOLS = ["move", "rotate", "scale", "mirror", "clip"];
 
-  // model/model-vp.js
-  var ModelVp = {
-    is: (object) => !!object && object.type == "mvp",
-    box: (object) => [
-      Math.min(object.start[0], object.end[0]),
-      Math.min(object.start[1], object.end[1]),
-      Math.max(object.start[0], object.end[0]),
-      Math.max(object.start[1], object.end[1])
-    ],
-    mid: (object) => vecMid(object.start, object.end),
-    factor: (object) => +object.scale > 0 && isFinite(+object.scale) ? +object.scale : 1,
-    centreOf: (object) => Array.isArray(object.centre) && object.centre.length == 2 ? object.centre : ModelVp.mid(object),
-    // a point of the source layer -> where it shows on the host layer, and back
-    toHost(object, point) {
-      const factor = ModelVp.factor(object), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object);
-      return [mid[0] + (point[0] - centre[0]) * factor, mid[1] + (point[1] - centre[1]) * factor];
-    },
-    toSource(object, point) {
-      const factor = ModelVp.factor(object), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object);
-      return [centre[0] + (point[0] - mid[0]) / factor, centre[1] + (point[1] - mid[1]) / factor];
-    },
-    inside(object, point) {
-      const box = ModelVp.box(object);
-      return point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3];
-    },
-    // the source layer exists and is not the viewport's own layer
-    sourceOk: (doc, object) => !!object.sourceLayer && object.sourceLayer !== object.layer && (doc.layers || []).some((layer) => layer.name === object.sourceLayer),
-    // what the window shows: the objects of the source layer, without model viewports
-    content(doc, object) {
-      if (!ModelVp.sourceOk(doc, object)) return [];
-      return (doc.objects || []).filter((item) => item.layer === object.sourceLayer && !ModelVp.is(item));
-    },
-    // the layers a viewport on `hostLayer` can show
-    choices: (doc, hostLayer) => (doc.layers || []).filter((layer) => layer.name !== hostLayer).map((layer) => layer.name),
-    // the centre and scale that fit the whole source layer into the window (null when the layer is empty)
-    fitted(doc, object) {
-      const box = unionBox(ModelVp.content(doc, object));
-      if (!box) return null;
-      const frame = ModelVp.box(object), width = box[2] - box[0], height = box[3] - box[1], fit = Math.min(width > 0 ? (frame[2] - frame[0]) / width : Infinity, height > 0 ? (frame[3] - frame[1]) / height : Infinity);
-      return { centre: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], scale: isFinite(fit) && fit > 0 ? +(fit * 0.95).toPrecision(4) : 1 };
-    },
-    // a new viewport from two corners; it shows `sourceLayer` at `scale`, centred on the layer's objects (on the window's own middle when the layer is empty)
-    make(doc, start, end, sourceLayer, scale) {
-      const object = {
-        type: "mvp",
-        start: [start[0], start[1]],
-        end: [end[0], end[1]],
-        sourceLayer: sourceLayer || "",
-        scale: +scale > 0 ? +scale : 1
-      };
-      const box = unionBox((doc.objects || []).filter((item) => item.layer === object.sourceLayer && !ModelVp.is(item)));
-      object.centre = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : ModelVp.mid(object);
-      return object;
-    }
-  };
-  registerGeometry({
-    mvp: {
-      info: (object) => "Model viewport of " + (object.sourceLayer || "(no layer)") + ", " + fmt(Math.abs(object.end[0] - object.start[0])) + " \xD7 " + fmt(Math.abs(object.end[1] - object.start[1])),
-      segs: (object) => polyObject(rectCorners(object), 1),
-      snap: (object) => [ModelVp.mid(object)],
-      // the window moves, resizes and scales; what it shows keeps its centre, so it travels with the window. A scale (k) enlarges what it shows too.
-      // Turning or mirroring keeps the window upright: it takes the box of the turned corners.
-      transform(object, copy, callback, scaleFactor) {
-        const corners = rectCorners(object).map(callback), xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
-        copy.start = [Math.min(...xs), Math.min(...ys)];
-        copy.end = [Math.max(...xs), Math.max(...ys)];
-        const factor = +scaleFactor;
-        if (factor > 0 && isFinite(factor) && Math.abs(factor - 1) > NEAR_ZERO) copy.scale = ModelVp.factor(object) * factor;
-      }
-    }
-  });
-
   // controller/hit-test.js
   var GRIP_PX = 3;
   var objectAtPoint = (point, any, skip) => {
@@ -10941,7 +11064,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     if (!end) return [];
     if (kind == "callout") return [CalloutShape.make(start, end, "", textHeightModel())];
     if (kind == "clip") return [{ type: "rect", start, end }];
-    if (kind == "mvp") return [ModelVp.make(Model.doc, start, end, mvpSourceLayer(), +Opts.mvpScale || 1)];
+    if (kind == "mvp") return [ModelVp.make(Model.doc, start, end, mvpSourceLayer())];
     if (kind == "alignco") return [{ type: "line", start, end, lineStyle: 1 }];
     if (kind == "rotrect") return mkRotRect(start, end, points[2]);
     if (kind == "dline") return mkDline(start, end, optionInUnits("wallWidth") || 200);
@@ -11596,11 +11719,17 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
           noMode: 1
         }) : null;
       case "dim":
-        return count == 1 ? pointSpec(first, [length, angle]) : count == 2 ? { kind: "acrossLine", origin: vecMid(Input.points[0], Input.points[1]), fields: [{ label: "Offset", type: "value" }] } : null;
+        return count == 1 ? pointSpec(first, [length, angle]) : count == 2 ? dimOffsetSpec() : null;
     }
     return null;
   }
-  var dynLineNormal = () => {
+  function dimOffsetSpec() {
+    const [start, end] = Input.points, orient = dimOrientFor(Opts.dimDirection, start, end, Input.snapped).orient, fields = [{ label: "Offset", type: "value" }];
+    if (!orient) return { kind: "acrossLine", origin: vecMid(start, end), fields };
+    return { kind: "acrossLine", origin: start, normal: dimGeometry({ start, end, through: start, orient }).normal, fields };
+  }
+  var dynLineNormal = (spec) => {
+    if (spec && spec.normal) return spec.normal;
     const normal = vecUnit(vecSub(Input.points[1], Input.points[0]));
     return [-normal[1], normal[0]];
   };
@@ -11608,7 +11737,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     const origin = spec.origin;
     if (spec.kind == "box") return [0, Input.snapped[0] - origin[0], Input.snapped[1] - origin[1]];
     if (spec.kind == "xy") return [Input.snapped[0] - origin[0], Input.snapped[1] - origin[1]];
-    if (spec.kind == "acrossLine") return [vecDot(vecSub(Input.snapped, origin), dynLineNormal())];
+    if (spec.kind == "acrossLine") return [vecDot(vecSub(Input.snapped, origin), dynLineNormal(spec))];
     if (spec.kind == "offset")
       return [
         Input.dynamicEntry && Input.dynamicEntry.off ? Input.dynamicEntry.values[0] : offsetSide(Input.pending.object, Input.raw).distance
@@ -11620,7 +11749,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
   function dynPointFromValues(spec, vector) {
     const origin = spec.origin;
     if (spec.kind == "xy") return [origin[0] + vector[0], origin[1] + vector[1]];
-    if (spec.kind == "acrossLine") return vecAdd(origin, vecScale(dynLineNormal(), vector[0]));
+    if (spec.kind == "acrossLine") return vecAdd(origin, vecScale(dynLineNormal(spec), vector[0]));
     if (spec.kind == "offset") return vecAdd(Input.dynamicEntry.off.foot, vecScale(Input.dynamicEntry.off.normal, vector[0]));
     const index = spec.fields.findIndex((item) => item.type == "length"), angleIndex = spec.fields.findIndex((item) => item.type == "angle"), ang = angleIndex >= 0 ? vector[angleIndex] * D2R + spec.baseAngle : Input.dynamicEntry ? Input.dynamicEntry.dir : 0, length = index >= 0 ? vector[index] : spec.fixedLength || 1;
     return [origin[0] + length * Math.cos(ang), origin[1] + length * Math.sin(ang)];
@@ -11691,7 +11820,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         if (i == 0) vector[0] += deltaAngle;
         else vector[i] += vecDot(difference, i == 1 ? [Math.cos(radians), Math.sin(radians)] : [-Math.sin(radians), Math.cos(radians)]);
       } else if (spec.kind == "xy") vector[i] += difference[i];
-      else if (spec.kind == "acrossLine") vector[0] += vecDot(difference, dynLineNormal());
+      else if (spec.kind == "acrossLine") vector[0] += vecDot(difference, dynLineNormal(spec));
       else if (spec.kind == "offset") vector[0] += vecDot(difference, dynamic.off.normal);
       else if (field.type == "angle") vector[i] += deltaAngle;
       else {
@@ -14178,8 +14307,10 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
             Model.add({ type: "rect", start: pointA, end: pointB }, { drawn: true });
           else if (UiState.tool == "circle" && vecDistance(pointA, pointB) > 0)
             Model.add({ type: "circle", centre: pointA, radius: vecDistance(pointA, pointB) }, { drawn: true });
-          else if (UiState.tool == "dim" && vecDistance(pointA, pointB) > 0)
-            Model.add({ type: "dim", start: pointA, end: pointB, through: point, ...dimVpOf(pointA, pointB) });
+          else if (UiState.tool == "dim") {
+            const dim = { type: "dim", start: pointA, end: pointB, through: point, ...dimOrientFor(Opts.dimDirection, pointA, pointB, point) };
+            if (dimSpan(dim) > 0) Model.add({ ...dim, ...dimVpOf(pointA, pointB) });
+          }
           ToolInput.resetPoints();
         }
         showToolHint();
@@ -14193,7 +14324,15 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
         }
         if (UiState.tool == "circle") return { type: "circle", centre: first, radius: vecDistance(first, Input.snapped) };
         if (count == 1) return { type: "line", start: first, end: Input.snapped };
-        if (count == 2) return { type: "dim", start: first, end: Input.points[1], through: Input.snapped, ...dimVpOf(first, Input.points[1]) };
+        if (count == 2)
+          return {
+            type: "dim",
+            start: first,
+            end: Input.points[1],
+            through: Input.snapped,
+            ...dimOrientFor(Opts.dimDirection, first, Input.points[1], Input.snapped),
+            ...dimVpOf(first, Input.points[1])
+          };
         return null;
       }
     });
@@ -14955,7 +15094,7 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     return Model.doc.objects.some((object) => DocView.sel.has(object.id) && !blockRigid(object));
   }
   var boundsOf = (objects) => {
-    const boxes = objects.map(bbox).filter(Boolean);
+    const boxes = objects.map(resizeBox).filter(Boolean);
     return boxes.length ? [smallestOf(boxes, (x) => x[0]), smallestOf(boxes, (x) => x[1]), largestOf(boxes, (x) => x[2]), largestOf(boxes, (x) => x[3])] : null;
   };
   var DragBounds = { list: null, box: null };
@@ -18750,9 +18889,9 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       objects.forEach(change);
       redraw();
     },
-    // Properties X / Y: move the objects so the centre of their bounding box lands on `value` (axis 0 = X, 1 = Y); one undo step
+    // Properties X / Y: move the objects so the centre of their box (the resize box, resizeBox) lands on `value` (axis 0 = X, 1 = Y); one undo step
     moveCentreTo(objects, axis, value) {
-      const box = unionBox(objects);
+      const box = unionBox(objects, true);
       if (!box) return;
       const delta = value - (axis === 0 ? (box[0] + box[2]) / 2 : (box[1] + box[3]) / 2), ids = new Set(objects.map((object) => object.id));
       if (!delta) return;
@@ -19095,7 +19234,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     vis: ["visibilityTarget", "visibilityInViewport"],
     similar: ["similarType", "similarLayer", "similarClass", "similarColour", "similarWeight", "similarLineStyle", "similarFill"],
     align: ["alignTo"],
-    mvp: ["mvpSource", "mvpScale"],
+    dim: ["dimDirection"],
+    mvp: ["mvpSource"],
     trace: [
       "traceOutput",
       "traceColour",
@@ -19137,8 +19277,8 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
     "similarLineStyle",
     "similarFill",
     "alignTo",
+    "dimDirection",
     "mvpSource",
-    "mvpScale",
     "traceOutput",
     "traceColour",
     "traceTones",
@@ -21609,7 +21749,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     },
     html(objects, allObjects) {
       allObjects = allObjects || objects;
-      const object = objects[0], info = PropsView.info(objects, allObjects), same = (callback) => PropsView.same(objects, callback), sameLayer = same((x) => x.layer), sameClass = same((x) => classShown(x)), matrixId = Matrix.of(objects), mix = PropsView.mixOpt, vary = (uniform, title) => (uniform ? "" : `<span class="properties-mixed" title="The selected objects differ">varies</span>`) + (title || ""), box = objects.length === 1 ? bbox(object) : PropsView.union(objects), centre = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : [0, 0];
+      const object = objects[0], info = PropsView.info(objects, allObjects), same = (callback) => PropsView.same(objects, callback), sameLayer = same((x) => x.layer), sameClass = same((x) => classShown(x)), matrixId = Matrix.of(objects), mix = PropsView.mixOpt, vary = (uniform, title) => (uniform ? "" : `<span class="properties-mixed" title="The selected objects differ">varies</span>`) + (title || ""), box = objects.length === 1 ? resizeBox(object) : PropsView.union(objects), centre = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : [0, 0];
       return PropsView.headHTML(allObjects) + `<div class="properties-tabs" role="tablist"><button type="button" role="tab" data-properties-tab="shape">Shape</button><button type="button" role="tab" data-properties-tab="data">Data</button></div>
 <div class="properties-section" data-section="shape"><div class="properties-info">${info}</div>${objects.length == 1 ? `<div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div>${PropsView.geomHTML(object)}` : box ? `<div class="properties-head">Selection centre <span style="font-weight:400;color:var(--mute)">moves all together</span></div><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Width <input type="number" value="${+((box[2] - box[0]) / unitScale()).toFixed(3)}" disabled></label></div><div class="row"><label>Height <input type="number" value="${+((box[3] - box[1]) / unitScale()).toFixed(3)}" disabled></label></div>` : ""}${objects.length == 1 && object.parametric ? ParametricFields[object.parametric.kind](object.parametric).map(
         (point, i) => `<div class="row"><label>${point[0]} <input type="number" step="any" data-field="${i}" value="${+point[1].toFixed(4)}"></label></div>`
@@ -21711,7 +21851,8 @@ ${Legends.viewportOf(object) ? `<div class="row"><label>Lists ${sel(
 `,
     // a dimension's reading: text before / after the value, optionally above / below it, and its shift along the line
     dimHTML(object) {
-      return PropsView.dimTextRows(object) + `<div class="row"><label class="properties-check"><input type="checkbox" data-control="dimStacked"${object.textStacked ? " checked" : ""}>Leader above, trailer below the value</label></div>
+      const direction = object.orient || "aligned", option = (value, label) => `<option value="${value}"${direction == value ? " selected" : ""}>${label}</option>`;
+      return `<div class="row"><label title="What the dimension measures: straight between its points, only across, or only up">Direction <select data-control="dimOrient">` + option("aligned", "Aligned") + option("h", "Horizontal") + option("v", "Vertical") + `</select></label></div>` + PropsView.dimTextRows(object) + `<div class="row"><label class="properties-check"><input type="checkbox" data-control="dimStacked"${object.textStacked ? " checked" : ""}>Leader above, trailer below the value</label></div>
 <div class="row"><label>Text size${Paint.annN ? " (printed mm)" : ""} <input type="number" step="any" min="0.1" data-control="dimTextHeight" placeholder="${+(textHeightModel() / displayUnitScale()).toFixed(3)}" value="${object.textHeight ? +(object.textHeight / displayUnitScale()).toFixed(3) : ""}"></label></div>
 <div class="row"><label>Along <input type="number" step="any" data-control="dimAlong" value="${+((object.textAlong || 0) / unitScale()).toFixed(4)}"></label><label>Off line <input type="number" step="any" data-control="dimOffset" value="${+((object.textOffset || 0) / unitScale()).toFixed(4)}"></label></div>`;
     },
@@ -21770,7 +21911,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         ["oval", "Oval"]
       ].map(([key, label]) => `<option value="${key}"${(settings.frameShape || "") == key ? " selected" : ""}>${label}</option>`).join("")}</select></label></div>`;
     },
-    union: (objects) => objects.length === DocView.sel.size ? Model.selectionBox() : unionBox(objects),
+    union: (objects) => objects.length === DocView.sel.size ? Model.selectionBox() : unionBox(objects, true),
     // the whole selection: its kept box
     // text / callout settings shared by every text or callout in a multiple selection
     multiHTML(objects) {
@@ -21870,6 +22011,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         dimLeader: ["onchange", (event) => ObjProps.dimProp(object, { leaderText: val(event) })],
         dimTrailer: ["onchange", (event) => ObjProps.dimProp(object, { trailerText: val(event) })],
         dimStacked: ["onchange", (event) => ObjProps.dimProp(object, { textStacked: event.target.checked })],
+        dimOrient: ["onchange", (event) => ObjProps.dimProp(object, { orient: val(event) == "aligned" ? "" : val(event) })],
         dimAlong: ["onchange", (event) => ObjProps.dimProp(object, { textAlong: (parseFloat(val(event)) || 0) * unitScale() })],
         dimOffset: ["onchange", (event) => ObjProps.dimProp(object, { textOffset: (parseFloat(val(event)) || 0) * unitScale() })],
         dimTextHeight: [
@@ -23064,19 +23206,26 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         const position = x.context.transform(object.position);
         return `<image transform="translate(${x.format(position[0])},${x.format(position[1])})${object.rotation ? ` rotate(${x.format(-object.rotation)})` : ""}" x="0" y="${x.format(-object.height * x.context.scale)}" width="${x.format(object.width * x.context.scale)}" height="${x.format(object.height * x.context.scale)}" preserveAspectRatio="none" href="${object.source}"${object.opacity != null ? ` opacity="${Math.max(0, Math.min(1, +object.opacity))}"` : ""}/>`;
       },
-      // a model viewport: what it shows (the source layer through its centre and scale, clipped to the window), then its frame
+      // a model viewport: what it shows (its layers at 1:1 through its centre, turned and mirrored with a group transform, clipped to the window; faint
+      // layers at 0.3 opacity; viewports inside it too, never a layer already drawn further out: context.mvpChain), then its frame
       mvp(object, x) {
-        const context = x.context, clipId = "m" + context.gradientCounter++, corners = rectCorners(object).map(x.xy).join(" "), inner = {
-          ...context,
-          scale: context.scale * ModelVp.factor(object),
-          transform: (point) => context.transform(ModelVp.toHost(object, point))
-        };
+        const context = x.context, clipId = "m" + context.gradientCounter++, corners = ModelVp.corners(object).map(x.xy).join(" "), chain = /* @__PURE__ */ new Set([...context.mvpChain || [], object.layer]), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), plainHost = (point) => [mid[0] + point[0] - centre[0], mid[1] + point[1] - centre[1]], inner = { ...context, mvpChain: chain, transform: (point) => context.transform(plainHost(point)) }, faint = new Set(object.greyLayers || []);
         let shown = "";
-        for (const item of Walls.Geo.flat(Matrix.flat(ModelVp.content(State.doc, object))))
-          if (!clsHid(item)) shown += SvgObj.emit(item, layerOf(item.layer), inner);
+        if (chain.size <= ModelVp.MAX_DEPTH) {
+          for (const item of Walls.Geo.flat(Matrix.flat(ModelVp.content(State.doc, object, chain))))
+            if (!clsHid(item)) {
+              const markup = SvgObj.emit(item, layerOf(item.layer), inner);
+              shown += faint.has(item.layer) && markup ? `<g opacity="0.3">${markup}</g>` : markup;
+            }
+        }
         context.defs = inner.defs;
         context.gradientCounter = inner.gradientCounter;
-        return `<clipPath id="${clipId}"><polygon points="${corners}"/></clipPath><g clip-path="url(#${clipId})">${shown}</g>` + (object.frame === 0 ? "" : `<polygon points="${corners}" ${x.attributes}/>`);
+        let group = "";
+        if (+object.rotation || object.flip) {
+          const points = [centre, [centre[0] + 1e3, centre[1]], [centre[0], centre[1] + 1e3]], from = points.map((point) => inner.transform(point)), to = points.map((point) => context.transform(ModelVp.toHost(object, point))), ux = [from[1][0] - from[0][0], from[1][1] - from[0][1]], uy = [from[2][0] - from[0][0], from[2][1] - from[0][1]], vx = [to[1][0] - to[0][0], to[1][1] - to[0][1]], vy = [to[2][0] - to[0][0], to[2][1] - to[0][1]], det = ux[0] * uy[1] - uy[0] * ux[1] || 1, inverse = [uy[1] / det, -uy[0] / det, -ux[1] / det, ux[0] / det], a = vx[0] * inverse[0] + vy[0] * inverse[2], b = vx[1] * inverse[0] + vy[1] * inverse[2], c = vx[0] * inverse[1] + vy[0] * inverse[3], d = vx[1] * inverse[1] + vy[1] * inverse[3], e = to[0][0] - (a * from[0][0] + c * from[0][1]), f = to[0][1] - (b * from[0][0] + d * from[0][1]);
+          group = ` transform="matrix(${[a, b, c, d, e, f].map((value) => +value.toFixed(6)).join(" ")})"`;
+        }
+        return `<clipPath id="${clipId}"><polygon points="${corners}"/></clipPath><g clip-path="url(#${clipId})">` + (group ? `<g${group}>${shown}</g>` : shown) + `</g>` + (object.frame === 0 ? "" : `<polygon points="${corners}" ${x.attributes}/>`);
       },
       line: (object, x) => x.segmentSvg([object.start, object.end]) + x.ann(),
       poly(object, x) {
@@ -23339,10 +23488,16 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
       if (name == "defs" || name == "clippath" || name == "pattern" || name == "lineargradient") return;
       const number = (key) => +element.getAttribute(key) || 0, context2 = inherit(element, style);
       if (name == "g" || name == "svg") {
-        const match = /url\(#(.+)\)/.exec(element.getAttribute("clip-path") || ""), clipRect = match && page.defs[match[1]] && page.defs[match[1]].querySelector("rect");
+        const match = /url\(#(.+)\)/.exec(element.getAttribute("clip-path") || ""), clipRect = match && page.defs[match[1]] && page.defs[match[1]].querySelector("rect"), clipPolygon = match && !clipRect && page.defs[match[1]] && page.defs[match[1]].querySelector("polygon"), groupTransform = element.getAttribute("transform");
         page.out += "q ";
         if (clipRect)
           page.out += `${format(+clipRect.getAttribute("x"))} ${format(+clipRect.getAttribute("y"))} ${format(+clipRect.getAttribute("width"))} ${format(+clipRect.getAttribute("height"))} re W n `;
+        else if (clipPolygon) {
+          const corners = (clipPolygon.getAttribute("points") || "").trim().split(/\s+/).map((text) => text.split(",").map(Number)).filter((point) => point.length == 2 && point.every(isFinite));
+          if (corners.length > 2)
+            page.out += corners.map((point, i) => `${format(point[0])} ${format(point[1])} ${i ? "l" : "m"}`).join(" ") + " h W n ";
+        }
+        if (groupTransform) page.out += `${xform(groupTransform).map(format).join(" ")} cm `;
         [...element.children].forEach((item) => walkSvg(item, context2, matrix, page));
         page.out += "Q\n";
         return;
@@ -24355,7 +24510,7 @@ ${xref}
       writePoint(object.centre);
       write(40, object.radius);
     } else if (object.type == "rect" || object.type == "poly" || object.type == "mvp" && object.frame !== 0) {
-      const boxed = object.type == "rect" || object.type == "mvp", points = boxed ? rectCorners(object) : strokePoints(object);
+      const boxed = object.type == "rect" || object.type == "mvp", points = object.type == "mvp" ? ModelVp.corners(object) : boxed ? rectCorners(object) : strokePoints(object);
       if (!(object.callout && object.callout.noLeader)) {
         header("POLYLINE", object);
         write(66, 1);
@@ -25249,7 +25404,7 @@ ${xref}
       if (object.type == "line") add(pathObj([{ pts: [object.start, object.end] }], { ...context, fill: null }));
       else if (object.type == "rect") add(pathObj([{ pts: rectCorners(object), cl: 1 }], context));
       else if (object.type == "mvp") {
-        if (object.frame !== 0) add(pathObj([{ pts: rectCorners(object), cl: 1 }], { ...context, fill: null }));
+        if (object.frame !== 0) add(pathObj([{ pts: ModelVp.corners(object), cl: 1 }], { ...context, fill: null }));
       } else if (circ) {
         add(pathObj([{ nodes: circleNodes(object), cl: 1 }], context));
       } else if (object.type == "poly" && (object.points || object.nodes)) {
@@ -27225,14 +27380,22 @@ ${xref}
   // view/viewport-vis-panel.js
   var VpPanel = /* @__PURE__ */ (() => {
     const sel = { layer: /* @__PURE__ */ new Set(), class: /* @__PURE__ */ new Set() }, anc = { layer: { anchor: null }, class: { anchor: null } }, filter = { layer: "", class: "" };
+    const sheetApi = (value) => ({
+      get: (kind, name) => VpVis.get(value, kind, name),
+      states: (kind, map) => SheetAct.vpStates(value, kind, map),
+      all: (kind, show) => SheetAct.vpAll(value, kind, show),
+      reset: () => SheetAct.vpReset(value),
+      blocked: () => "",
+      note: (kind) => `Off or grayed ${kind == "layer" ? "layers" : "classes"} affect this viewport only. ${kind == "layer" ? "A layer" : "A class"} turned off in its palette is hidden everywhere.`
+    });
     const ico2 = (state) => [state == 0 ? "\u25CB" : "\u25CF", state == 2 ? "\u25D0" : "\u25CC"];
     const order = (kind, element) => [...element.querySelectorAll(`.list-row[data-name]`)].map((element2) => element2.dataset.name);
     function press(event, value, kind, element, name, which) {
-      const names = order(kind, element), selection = sel[kind], cur = VpVis.get(value, kind, name), nextState = which == "eye" ? cur == 0 ? 1 : 0 : cur == 2 ? 1 : 2;
+      const names = order(kind, element), selection = sel[kind], cur = value.get(kind, name), nextState = which == "eye" ? cur == 0 ? 1 : 0 : cur == 2 ? 1 : 2;
       let range;
       if (event.altKey && !Platform.cmd(event)) {
         const rest = Object.fromEntries(names.filter((other) => other != name).map((name2) => [name2, which == "eye" ? 0 : 1]));
-        SheetAct.vpStates(value, kind, { ...rest, [name]: which == "eye" ? 1 : 2 });
+        value.states(kind, { ...rest, [name]: which == "eye" ? 1 : 2 });
         return;
       }
       if (Platform.cmd(event)) range = names;
@@ -27241,17 +27404,22 @@ ${xref}
         range = names.slice(Math.min(index, other), Math.max(index, other) + 1);
       } else range = selection.has(name) && selection.size > 1 ? [...selection] : [name];
       anc[kind].anchor = name;
-      SheetAct.vpStates(value, kind, Object.fromEntries(range.map((name2) => [name2, nextState])));
+      value.states(kind, Object.fromEntries(range.map((name2) => [name2, nextState])));
     }
     function pick(event, kind, element, name) {
       RowSel.apply(sel[kind], anc[kind], order(kind, element), name, event);
     }
     function row(parent, value, kind, name, label, col, off, extra) {
-      const state = VpVis.get(value, kind, name), element = document.createElement("div"), [eyeIcon2, lockIcon2] = ico2(state);
-      element.className = "list-row" + (sel[kind].has(name) && sel[kind].size ? " sel" : "") + (off ? " row-dimmed" : "");
+      const state = value.get(kind, name), element = document.createElement("div"), [eyeIcon2, lockIcon2] = ico2(state), blocked = kind == "layer" && state == 0 ? value.blocked(name) : "";
+      element.className = "list-row" + (sel[kind].has(name) && sel[kind].size ? " sel" : "") + (off || blocked ? " row-dimmed" : "");
       element.dataset.name = name;
       element.innerHTML = `<button title="Visible in this viewport. Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Alt: isolate">${eyeIcon2}</button><button title="Gray in this viewport (drawn faint)">${lockIcon2}</button><span title="${esc(name)}">${esc(label)}</span><i class="swatch" style="background:${esc(col || "transparent")}"></i>`;
       const [eyeButton, lockButton] = element.querySelectorAll("button");
+      if (blocked) {
+        eyeButton.disabled = lockButton.disabled = true;
+        eyeButton.title = lockButton.title = blocked;
+        element.title = blocked;
+      }
       eyeButton.onclick = (event) => (event.stopPropagation(), press(event, value, kind, parent, name, "eye"));
       lockButton.onclick = (event) => (event.stopPropagation(), press(event, value, kind, parent, name, "gray"));
       element.onclick = (event) => (pick(event, kind, parent, name), refreshPanels());
@@ -27259,24 +27427,24 @@ ${xref}
       return element;
     }
     function group(parent, value, node, depth, redo) {
-      const names = ClassTree.all(node).map((item) => item.name), sts = names.map((name) => VpVis.get(value, "class", name)), all = (x) => sts.every((item) => item == x), element = document.createElement("div");
+      const names = ClassTree.all(node).map((item) => item.name), sts = names.map((name) => value.get("class", name)), all = (x) => sts.every((item) => item == x), element = document.createElement("div");
       element.className = "list-row group-row";
       element.innerHTML = `<button title="Visible in this viewport (all classes inside)">${all(0) ? "\u25CB" : sts.includes(0) ? "\u25D0" : "\u25CF"}</button><button title="Gray in this viewport (all classes inside)">${all(2) ? "\u25D0" : "\u25CC"}</button><span title="${esc(node.path)}">${esc(node.seg)}</span>`;
       const [eyeButton, lockButton] = element.querySelectorAll("button");
-      eyeButton.onclick = (event) => (event.stopPropagation(), SheetAct.vpStates(value, "class", Object.fromEntries(names.map((name) => [name, sts.some((item) => item != 0) ? 0 : 1]))));
-      lockButton.onclick = (event) => (event.stopPropagation(), SheetAct.vpStates(value, "class", Object.fromEntries(names.map((name) => [name, all(2) ? 1 : 2]))));
+      eyeButton.onclick = (event) => (event.stopPropagation(), value.states("class", Object.fromEntries(names.map((name) => [name, sts.some((item) => item != 0) ? 0 : 1]))));
+      lockButton.onclick = (event) => (event.stopPropagation(), value.states("class", Object.fromEntries(names.map((name) => [name, all(2) ? 1 : 2]))));
       element.onclick = () => (collapsedClassGroups.has(node.path) ? collapsedClassGroups.delete(node.path) : collapsedClassGroups.add(node.path), redo());
       classTreeRows(node, depth, element, redo);
       return element;
     }
-    function tab(element, value, kind, refresh) {
-      const drawing = Model.doc, redo = () => tab(element, value, kind, refresh);
+    function tab(element, target, kind, refresh, opts = {}) {
+      const value = typeof target.get == "function" ? target : sheetApi(target), except = new Set(opts.except || []), drawing = Model.doc, redo = () => tab(element, value, kind, refresh);
       element.insertAdjacentHTML(
         "beforeend",
-        `<input type="search" class="palette-filter" aria-label="Filter" autocomplete="off" value="${esc(filter[kind])}"><div class="row"><button type="button" data-action="show">Show all</button><button type="button" data-action="hide">Hide all</button><button type="button" data-action="reset">Reset</button></div>
-<div id="vpRows" class="viewport-rows ${kind}"></div><div style="color:var(--mute)">Off or grayed ${kind == "layer" ? "layers" : "classes"} affect this viewport only. ${kind == "layer" ? "A layer" : "A class"} turned off in its palette is hidden everywhere.</div>`
+        `<input type="search" class="palette-filter" aria-label="Filter" autocomplete="off" value="${esc(filter[kind])}"><div class="row"><button type="button" data-action="show">Show all</button><button type="button" data-action="hide">Hide all</button>${value.reset ? '<button type="button" data-action="reset">Reset</button>' : ""}</div>
+<div id="vpRows" class="viewport-rows ${kind}"></div><div style="color:var(--mute)">${value.note(kind)}</div>`
       );
-      const rowsElement = element.querySelector("#vpRows"), inp = element.querySelector(".palette-filter");
+      const rowsElement = element.querySelector(".viewport-rows"), inp = element.querySelector(".palette-filter");
       inp.placeholder = kind == "layer" ? "Filter layers" : "Filter classes";
       inp.oninput = () => {
         filter[kind] = inp.value.trim().toLowerCase();
@@ -27289,14 +27457,14 @@ ${xref}
       element.querySelectorAll("[data-action]").forEach(
         (element2) => element2.onclick = () => {
           const action = element2.dataset.action;
-          if (action == "reset") SheetAct.vpReset(value);
-          else SheetAct.vpAll(value, kind, action == "show");
+          if (action == "reset") value.reset();
+          else value.all(kind, action == "show");
         }
       );
       if (kind == "layer") {
         drawing.layers.forEach((layer) => {
-          if (filter.layer && !layer.name.toLowerCase().includes(filter.layer)) return;
-          rowsElement.append(row(element, value, "layer", layer.name, layer.name, layer.colour, !layer.visible));
+          if (except.has(layer.name) || filter.layer && !layer.name.toLowerCase().includes(filter.layer)) return;
+          rowsElement.append(row(element, value, "layer", layer.name, layer.name, layer.colour, !value.showsHidden && !layer.visible));
         });
       } else {
         if (!filter.class) rowsElement.append(row(element, value, "class", "", "None (no class)", "", false));
@@ -38860,16 +39028,31 @@ line 0,D/2, W,D/2`;
   // view/model-vp-ui.js
   {
     let mvpCard = function(viewports) {
-      const ids = viewports.map((object) => object.id), hosts = new Set(viewports.map((object) => object.layer)), layers = Model.doc.layers.map((layer) => layer.name).filter((name) => !hosts.has(name)), source = same(viewports, (object) => object.sourceLayer || ""), scale = same(viewports, (object) => ModelVp.factor(object)), centreX = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[0])), centreY = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[1])), framed = viewports.every((object) => object.frame !== 0), missing = source && !layers.includes(source), card = document.createElement("div");
+      const ids = viewports.map((object) => object.id), hosts = [...new Set(viewports.map((object) => object.layer))], centreX = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[0])), centreY = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[1])), rotation = same(viewports, (object) => +(+object.rotation || 0).toFixed(4)), flipped = viewports.every((object) => object.flip), framed = viewports.every((object) => object.frame !== 0), empty = viewports.some((object) => !ModelVp.sourceOk(Model.doc, object)), looping = viewports.some(
+        (object) => ModelVp.shown(Model.doc, object).some((name) => ModelVp.reaches(Model.doc, name, object.layer, object))
+      ), card = document.createElement("div");
       card.className = "block-popup-card mvp-card";
-      card.innerHTML = `<b>Model viewport${viewports.length > 1 ? "s (" + viewports.length + ")" : ""}</b><div class="block-info">A window on this layer showing another layer${missing ? " \xB7 <b>the layer it showed is gone: choose one</b>" : ""}</div><div class="row"><label data-tip="Shows layer|The layer drawn inside the window (shown even while the layer itself is hidden)">Shows layer <select data-control="mvpSourceLayer">` + (source === "" || missing ? option("", "\u2014", "") : "") + layers.map((name) => option(name, name, source)).join("") + `</select></label></div><div class="row"><label data-tip="Scale|How many times larger the layer is drawn than its own size (1 = same size, 0.5 = half)">Scale \xD7 <input type="number" step="any" min="0" data-control="mvpScale" value="${scale === "" ? "" : scale}" placeholder="\u2014"></label></div><div class="row"><label data-tip="Centre|The point of the shown layer that sits at the middle of the window">Centre X <input type="number" step="any" data-control="mvpCentreX" value="${centreX}" placeholder="\u2014"></label><label>Y <input type="number" step="any" data-control="mvpCentreY" value="${centreY}" placeholder="\u2014"></label></div><div class="row"><label class="check-label"><input type="checkbox" data-control="mvpFrame"${framed ? " checked" : ""}> Frame</label></div><div class="block-buttons"><button type="button" data-control="mvpFit" data-tip="Fit|Centre and scale so the whole layer fills the window">Fit layer</button></div>`;
+      card.innerHTML = `<b>Model viewport${viewports.length > 1 ? "s (" + viewports.length + ")" : ""}</b><div class="block-info">A window on this layer showing other layers at 1:1${empty ? " \xB7 <b>it shows no layer: turn one on below</b>" : ""}${looping ? " \xB7 <b>a layer it shows leads back here; that part is not drawn</b>" : ""}</div><div class="row"><label data-tip="Centre|The point of the shown layers that sits at the middle of the window">Centre X <input type="number" step="any" data-control="mvpCentreX" value="${centreX}" placeholder="\u2014"></label><label>Y <input type="number" step="any" data-control="mvpCentreY" value="${centreY}" placeholder="\u2014"></label></div><div class="row"><label data-tip="Rotation|Turns the window and what it shows about the window\u2019s middle (degrees, anticlockwise)">Rotation \xB0 <input type="number" step="any" data-control="mvpRotation" value="${rotation}" placeholder="\u2014"></label><label class="check-label" data-tip="Flipped|What it shows is mirrored inside the window"><input type="checkbox" data-control="mvpFlipped"${flipped ? " checked" : ""} disabled> Flipped</label></div><div class="row"><button type="button" data-control="mvpFlipH" data-tip="Flip horizontal|Mirror what it shows left to right">Flip \u2194</button><button type="button" data-control="mvpFlipV" data-tip="Flip vertical|Mirror what it shows top to bottom">Flip \u2195</button><label class="check-label"><input type="checkbox" data-control="mvpFrame"${framed ? " checked" : ""}> Frame</label></div><div class="block-buttons"><button type="button" data-control="mvpCentre" data-tip="Centre|Put the middle of everything it shows at the middle of the window">Centre on layers</button></div><div class="mvp-layers"><b>Layers shown</b><div class="mvp-layer-list"></div></div>`;
       const control = (name) => card.querySelector(`[data-control="${name}"]`), number = (event) => event.target.value === "" ? null : +event.target.value;
-      control("mvpSourceLayer").onchange = (event) => event.target.value && Act.mvpSet(ids, { sourceLayer: event.target.value });
-      control("mvpScale").onchange = (event) => number(event) > 0 && Act.mvpSet(ids, { scale: number(event) });
       control("mvpCentreX").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { centreX: number(event) * unitScale() });
       control("mvpCentreY").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { centreY: number(event) * unitScale() });
+      control("mvpRotation").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { rotation: number(event) });
+      control("mvpFlipH").onclick = () => Act.mvpFlip(ids, "h");
+      control("mvpFlipV").onclick = () => Act.mvpFlip(ids, "v");
       control("mvpFrame").onchange = (event) => Act.mvpSet(ids, { frame: event.target.checked ? 1 : 0 });
-      control("mvpFit").onclick = () => Act.mvpFit(ids);
+      control("mvpCentre").onclick = () => Act.mvpCentre(ids);
+      const list = card.querySelector(".mvp-layer-list"), adapter = {
+        get: (kind, name) => ModelVp.state(viewports[0], name),
+        states: (kind, map) => Act.mvpLayers(ids, map),
+        all: (kind, show) => Act.mvpAllLayers(ids, show),
+        showsHidden: true,
+        blocked: (name) => viewports.map((object) => mvpTip(object.layer, name, object)).find(Boolean) || "",
+        note: () => "Layers shown faint (\u25D0) are drawn grayed. A layer shows here even while it is hidden in the Layers palette. A layer that shows this one through its own viewports cannot be shown (no loops)."
+      }, fill = () => {
+        list.innerHTML = "";
+        VpPanel.tab(list, adapter, "layer", fill, { except: hosts });
+      };
+      fill();
       return card;
     };
     const option = (value, label, chosen) => `<option value="${esc(value)}"${value === chosen ? " selected" : ""}>${esc(label)}</option>`;
@@ -38878,6 +39061,7 @@ line 0,D/2, W,D/2`;
       return list.every((item) => read(item) === first) ? first : "";
     };
     const inUnits = (value) => +(value / unitScale()).toFixed(4);
+    const mvpTip = (host, name, skip) => name === host ? "This is the viewport\u2019s own layer" : ModelVp.allowed(Model.doc, host, name, skip) ? "" : `${name} shows this layer through its own viewports: showing it here would be a loop`;
     Bus.subscribe("ui:props", (detail) => {
       if (detail.sheet || !detail.panel) return;
       const viewports = (detail.objects || []).filter(ModelVp.is);
@@ -39894,13 +40078,13 @@ line 0,D/2, W,D/2`;
     run(kind) {
       const kindDef = Bool.KINDS[kind], drawing = Model.doc, annotation = annFind(drawing), holes = !!(annotation && AnnKinds.forViewport(annotation.viewport).holes);
       if (!kindDef) return;
-      const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), sel = [...DocView.sel].map((objectId) => byId.get(String(objectId))).filter((object) => object && (!drawing.annotationViewport || object.layer === ANN_LAYER_NAME)), shapes = sel.map((object) => ({
+      const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), sel = [...DocView.sel].map((objectId) => byId.get(String(objectId))).filter((object) => object && (!drawing.annotationViewport || object.layer === ANN_LAYER_NAME)), shapes = Bool.byStack(drawing.objects, sel).sorted.map((object) => ({
         object,
         ring: ViewportBounds.ringOf(object)
       })).filter((item) => item.ring);
       if (shapes.length < (kind == "union" ? 1 : 2)) {
         msg(
-          kindDef[0] + ": select " + (kind == "union" ? "closed shapes" : "two or more closed shapes") + (kind == "subtract" ? " (the first one you select is cut)" : "") + "."
+          kindDef[0] + ": select " + (kind == "union" ? "closed shapes" : "two or more closed shapes") + (kind == "subtract" ? " (the one at the back is cut)" : "") + "."
         );
         return;
       }
@@ -39915,8 +40099,12 @@ line 0,D/2, W,D/2`;
       }
       const used = new Set(shapes.map((item) => item.object.id)), firstObject = shapes[0].object;
       Model.edit((drawing2) => {
+        const index = Bool.byStack(
+          drawing2.objects,
+          drawing2.objects.filter((object) => used.has(object.id))
+        ).index;
         drawing2.objects = drawing2.objects.filter((object) => !used.has(object.id));
-        const ids = [];
+        const ids = [], made = [];
         for (const ring of rings) {
           const created = newObj({
             type: "poly",
@@ -39926,9 +40114,10 @@ line 0,D/2, W,D/2`;
             ...holes && ViewportBounds.area(ring) < 0 ? { hole: 1 } : {}
           });
           created.layer = firstObject.layer;
-          drawing2.objects.push(created);
+          made.push(created);
           ids.push(created.id);
         }
+        drawing2.objects.splice(index, 0, ...made);
         Select.set(ids);
       });
     }
@@ -39940,22 +40129,25 @@ line 0,D/2, W,D/2`;
     run(op) {
       const drawing = Model.doc, def = Bool.KINDS[op];
       if (drawing.annotationViewport) return msg(def[0] + ": compound shapes are made in the drawing, not in an annotation session.");
-      const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), objects = [...DocView.sel].map((id) => byId.get(String(id))).filter((object) => object && ViewportBounds.ringOf(object));
+      const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), objects = Bool.byStack(
+        drawing.objects,
+        [...DocView.sel].map((id) => byId.get(String(id))).filter((object) => object && ViewportBounds.ringOf(object))
+      ).sorted;
       if (objects.length < (op == "union" ? 1 : 2))
         return msg(
-          "Live " + def[0].toLowerCase() + ": select " + (op == "union" ? "closed shapes" : "two or more closed shapes") + (op == "subtract" ? " (the first one you select is cut)" : "") + "."
+          "Live " + def[0].toLowerCase() + ": select " + (op == "union" ? "closed shapes" : "two or more closed shapes") + (op == "subtract" ? " (the one at the back is cut)" : "") + "."
         );
       const made = Compound.make(objects, op);
       if (!made) return msg(def[0] + ": nothing is left, so the shapes were not changed.");
       const used = new Set(objects.map((object) => object.id));
       Model.edit((doc) => {
+        const index = Bool.byStack(
+          doc.objects,
+          doc.objects.filter((object) => used.has(object.id))
+        ).index;
         doc.objects = doc.objects.filter((object) => !used.has(object.id));
-        const ids = made.map((item) => {
-          const created = newObj(item);
-          created.layer = item.layer;
-          doc.objects.push(created);
-          return created.id;
-        });
+        const created = made.map((item) => Object.assign(newObj(item), { layer: item.layer })), ids = created.map((object) => object.id);
+        doc.objects.splice(index, 0, ...created);
         Select.set(ids);
       });
       msg(
@@ -39994,41 +40186,94 @@ line 0,D/2, W,D/2`;
   });
 
   // controller/act-model-vp.js
-  Object.assign(Act, {
-    mvpSet(ids, patch) {
-      const wanted = new Set(ids), viewports = Model.doc.objects.filter((object) => wanted.has(object.id) && ModelVp.is(object));
-      if (!viewports.length) return;
-      if (patch.sourceLayer !== void 0 && !Model.doc.layers.some((layer) => layer.name === patch.sourceLayer)) return;
-      if (patch.scale !== void 0 && !(+patch.scale > 0 && isFinite(+patch.scale))) return;
-      Model.edit(() => {
-        for (const object of viewports) {
-          if (patch.sourceLayer !== void 0 && patch.sourceLayer !== object.layer) object.sourceLayer = patch.sourceLayer;
-          if (patch.scale !== void 0) object.scale = +patch.scale;
-          for (const [key, axis] of [
-            ["centreX", 0],
-            ["centreY", 1]
-          ])
-            if (patch[key] !== void 0 && isFinite(+patch[key])) {
-              const centre = [...ModelVp.centreOf(object)];
-              centre[axis] = +patch[key];
-              object.centre = centre;
+  {
+    const viewportsOf = (ids) => {
+      const wanted = new Set(ids);
+      return Model.doc.objects.filter((object) => wanted.has(object.id) && ModelVp.is(object));
+    };
+    Object.assign(Act, {
+      mvpSet(ids, patch) {
+        const viewports = viewportsOf(ids);
+        if (!viewports.length) return;
+        Model.edit(() => {
+          for (const object of viewports) {
+            for (const [key, axis] of [
+              ["centreX", 0],
+              ["centreY", 1]
+            ])
+              if (patch[key] !== void 0 && isFinite(+patch[key])) {
+                const centre = [...ModelVp.centreOf(object)];
+                centre[axis] = +patch[key];
+                object.centre = centre;
+              }
+            if (patch.rotation !== void 0 && isFinite(+patch.rotation)) {
+              const degrees = +((+patch.rotation % 360 + 360) % 360).toFixed(9);
+              if (degrees && degrees != 360) object.rotation = degrees;
+              else delete object.rotation;
             }
-          if (patch.frame !== void 0) {
-            if (patch.frame) delete object.frame;
-            else object.frame = 0;
+            if (patch.frame !== void 0) {
+              if (patch.frame) delete object.frame;
+              else object.frame = 0;
+            }
           }
+        });
+      },
+      mvpLayers(ids, map) {
+        const viewports = viewportsOf(ids);
+        if (!viewports.length) return;
+        const refused = /* @__PURE__ */ new Set();
+        Model.edit(() => {
+          for (const object of viewports) {
+            const allowedMap = {};
+            for (const name in map) {
+              if (map[name] != 0 && !ModelVp.allowed(Model.doc, object.layer, name, object)) refused.add(name);
+              else allowedMap[name] = map[name];
+            }
+            ModelVp.setStates(object, allowedMap);
+          }
+        });
+        if (refused.size)
+          msg(
+            `Not shown: ${[...refused].join(", ")}. A model viewport cannot show its own layer, or a layer whose viewports show it (that would be a loop).`
+          );
+      },
+      mvpAllLayers(ids, show) {
+        const viewports = viewportsOf(ids);
+        if (!viewports.length) return;
+        const names = Model.doc.layers.map((layer) => layer.name).filter((name) => !viewports.some((object) => object.layer === name));
+        if (!show) return Act.mvpLayers(ids, Object.fromEntries(names.map((name) => [name, 0])));
+        Act.mvpLayers(
+          ids,
+          Object.fromEntries(
+            names.filter((name) => viewports.every((object) => ModelVp.allowed(Model.doc, object.layer, name, object))).map((name) => [name, 1])
+          )
+        );
+      },
+      mvpFlip(ids, axis) {
+        const viewports = viewportsOf(ids);
+        if (!viewports.length) return;
+        Model.edit(() => {
+          for (const object of viewports) {
+            if (object.flip) delete object.flip;
+            else object.flip = 1;
+            if (axis == "v") {
+              const degrees = ((+object.rotation || 0) + 180) % 360;
+              if (degrees) object.rotation = degrees;
+              else delete object.rotation;
+            }
+          }
+        });
+      },
+      mvpCentre(ids) {
+        const fits = viewportsOf(ids).map((object) => [object, ModelVp.centred(Model.doc, object)]).filter(([, fit]) => fit);
+        if (!fits.length) {
+          msg("The layers shown are empty: nothing to centre on.");
+          return;
         }
-      });
-    },
-    mvpFit(ids) {
-      const wanted = new Set(ids), fits = Model.doc.objects.filter((object) => wanted.has(object.id) && ModelVp.is(object)).map((object) => [object, ModelVp.fitted(Model.doc, object)]).filter(([, fit]) => fit);
-      if (!fits.length) {
-        msg("The layer shown is empty: nothing to fit.");
-        return;
+        Model.edit(() => fits.forEach(([object, fit]) => Object.assign(object, fit)));
       }
-      Model.edit(() => fits.forEach(([object, fit]) => Object.assign(object, fit)));
-    }
-  });
+    });
+  }
 
   // controller/commands.js
   {
@@ -41288,7 +41533,7 @@ line 0,D/2, W,D/2`;
       canvasContext.lineWidth = 1;
     }
     canvasContext.beginPath();
-    rectCorners(object).forEach((point, i) => {
+    ModelVp.corners(object).forEach((point, i) => {
       const screen = w2v(point);
       i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
     });
@@ -42380,32 +42625,60 @@ line 0,D/2, W,D/2`;
   }
 
   // view/render-mvp.js
-  function drawModelViewport(object, highlight, tiny) {
+  function drawModelViewport(object, highlight, tiny, chain) {
     flushStroke();
-    if (!tiny && ModelVp.sourceOk(Model.doc, object)) drawModelViewportContent(object);
+    const outer = chain || /* @__PURE__ */ new Set();
+    if (!tiny && outer.size < ModelVp.MAX_DEPTH) drawModelViewportContent(object, /* @__PURE__ */ new Set([...outer, object.layer]));
     drawObject(object, highlight, tiny);
   }
-  function drawModelViewportContent(object) {
-    const view = activeView(), factor = ModelVp.factor(object), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), box = ModelVp.box(object), topLeft = w2v([box[0], box[3]]), bottomRight = w2v([box[2], box[1]]);
-    if (bottomRight[0] - topLeft[0] < 1 || bottomRight[1] - topLeft[1] < 1) return;
-    const inner = { x: centre[0] - (mid[0] - view.x) / factor, y: centre[1] + (view.y - mid[1]) / factor, z: view.z * factor }, low = ModelVp.toSource(object, [box[0], box[1]]), high = ModelVp.toSource(object, [box[2], box[3]]), sourceBox = [low[0], low[1], high[0], high[1]], eps = 0.8 / inner.z, list = Model.doc.objects, found = [...SpatialIndex.get().query(sourceBox[0], sourceBox[1], sourceBox[2], sourceBox[3])].sort((a, b) => a - b);
+  function mvpCanvasTransform(object, plainHost) {
+    const centre = ModelVp.centreOf(object), points = [centre, [centre[0] + 1e3, centre[1]], [centre[0], centre[1] + 1e3]], from = points.map((point) => w2v(plainHost(point))), to = points.map((point) => w2v(ModelVp.toHost(object, point))), ux = [from[1][0] - from[0][0], from[1][1] - from[0][1]], uy = [from[2][0] - from[0][0], from[2][1] - from[0][1]], vx = [to[1][0] - to[0][0], to[1][1] - to[0][1]], vy = [to[2][0] - to[0][0], to[2][1] - to[0][1]], det = ux[0] * uy[1] - uy[0] * ux[1];
+    if (!det) return null;
+    const inverse = [uy[1] / det, -uy[0] / det, -ux[1] / det, ux[0] / det], a = vx[0] * inverse[0] + vy[0] * inverse[2], b = vx[1] * inverse[0] + vy[1] * inverse[2], c = vx[0] * inverse[1] + vy[0] * inverse[3], d = vx[1] * inverse[1] + vy[1] * inverse[3];
+    return [a, b, c, d, to[0][0] - (a * from[0][0] + c * from[0][1]), to[0][1] - (b * from[0][0] + d * from[0][1])];
+  }
+  function drawModelViewportContent(object, chain) {
+    const names = ModelVp.drawable(Model.doc, object, chain);
+    if (!names.length) return;
+    const view = activeView(), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), corners = ModelVp.corners(object).map(w2v), xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
+    if (Math.max(...xs) - Math.min(...xs) < 1 || Math.max(...ys) - Math.min(...ys) < 1) return;
+    const turned = !!(+object.rotation || object.flip), plainHost = (point) => [mid[0] + point[0] - centre[0], mid[1] + point[1] - centre[1]], matrix = turned ? mvpCanvasTransform(object, plainHost) : null;
+    if (turned && !matrix) return;
+    const inner = { x: centre[0] - (mid[0] - view.x), y: centre[1] + (view.y - mid[1]), z: view.z }, sources = ModelVp.corners(object).map((point) => ModelVp.toSource(object, point)), sourceBox = [
+      Math.min(...sources.map((point) => point[0])),
+      Math.min(...sources.map((point) => point[1])),
+      Math.max(...sources.map((point) => point[0])),
+      Math.max(...sources.map((point) => point[1]))
+    ], eps = 0.8 / inner.z, shown = new Set(names), faint = new Set((object.greyLayers || []).filter((name) => shown.has(name))), list = Model.doc.objects, found = [...SpatialIndex.get().query(sourceBox[0], sourceBox[1], sourceBox[2], sourceBox[3])].sort((a, b) => a - b), baseAlpha = Paint.dimA, alphaOf = (item) => faint.has(item.layer) ? baseAlpha * 0.3 : baseAlpha;
     canvasContext.save();
     canvasContext.beginPath();
-    canvasContext.rect(topLeft[0], topLeft[1], bottomRight[0] - topLeft[0], bottomRight[1] - topLeft[1]);
+    corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+    canvasContext.closePath();
     canvasContext.clip();
+    if (matrix) canvasContext.transform(...matrix);
     Paint.scope({ VW: inner, batchOn: 1 }, () => {
       try {
         for (const at of found) {
           const item = list[at];
-          if (!item || item.layer !== object.sourceLayer || ModelVp.is(item)) continue;
+          if (!item || !shown.has(item.layer)) continue;
+          const alpha = alphaOf(item);
+          if (alpha !== Paint.dimA) {
+            flushStroke();
+            Paint.dimA = alpha;
+            canvasContext.globalAlpha = alpha;
+          }
           if (Matrix.isStamp(item)) {
-            drawStamp(item, null, sourceBox, eps, (member) => member.layer === object.sourceLayer);
+            drawStamp(item, null, sourceBox, eps, (member) => shown.has(member.layer));
             continue;
           }
-          if (worthDrawing(item, sourceBox, eps)) drawObject(item, null);
+          if (!worthDrawing(item, sourceBox, eps)) continue;
+          if (ModelVp.is(item)) drawModelViewport(item, null, false, chain);
+          else drawObject(item, null);
         }
       } finally {
         flushStroke();
+        Paint.dimA = baseAlpha;
+        canvasContext.globalAlpha = baseAlpha;
       }
     });
     canvasContext.restore();
