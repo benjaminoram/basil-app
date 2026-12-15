@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b432"><meta name="drafter-build" content="b432"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b433"><meta name="drafter-build" content="b433"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-H5lGwnChYKK2M0vc9B7bxpMZLQ5D+U739/sHpShzaro='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-N0rPVIJaZn1y1vrTp54L9VtrevXQzWuIfmU7nmji71Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2242,6 +2242,13 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       const mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), angle = ModelVp.angle(object), dx = point[0] - mid[0], dy = point[1] - mid[1], localX = dx * Math.cos(angle) + dy * Math.sin(angle), localY = -dx * Math.sin(angle) + dy * Math.cos(angle);
       return [centre[0] + localX * (object.flip ? -1 : 1), centre[1] + localY];
     },
+    // where the shown layers' origin (0, 0) shows on the host layer: the viewport's X / Y, its offset from the host layer's origin
+    origin: (object) => ModelVp.toHost(object, [0, 0]),
+    // slide what it shows so that its origin shows at `point` (the window stays)
+    setOrigin(object, point) {
+      const unturned = ModelVp.toSource({ ...object, centre: [0, 0] }, point);
+      object.centre = [-unturned[0], -unturned[1]].map((value) => +value.toFixed(9) || 0);
+    },
     inside(object, point) {
       const mid = ModelVp.mid(object), angle = ModelVp.angle(object), [width, height] = ModelVp.size(object), dx = point[0] - mid[0], dy = point[1] - mid[1];
       return Math.abs(dx * Math.cos(angle) + dy * Math.sin(angle)) <= width / 2 + NEAR_ZERO && Math.abs(-dx * Math.sin(angle) + dy * Math.cos(angle)) <= height / 2 + NEAR_ZERO;
@@ -2335,18 +2342,50 @@ html.dark-canvas #cv{filter:invert(1) hue-rotate(180deg)}
       },
       segs: (object) => polyObject(ModelVp.corners(object), 1),
       snap: (object) => [ModelVp.mid(object)],
-      // The window moves, turns, mirrors and resizes; what it shows keeps its centre (it travels with the window), turns and mirrors with it and is
-      // never scaled (1:1): a scale enlarges the window only.
+      // The window moves, turns and mirrors with what it shows. Resizing it (a scale: the selection handles, Scale, Width / Height) crops: the window
+      // grows or shrinks and what it shows stays where it is (it is never scaled, 1:1). A change that both turns and scales turns what it shows about the
+      // change's fixed point and leaves out the scale.
       transform(object, copy, callback) {
         const mid = ModelVp.mid(object), [width, height] = ModelVp.size(object), angle = ModelVp.angle(object), reach = Math.max(width, height, 1), newMid = callback(mid), image = (direction) => {
           const point = callback([mid[0] + direction[0] * reach, mid[1] + direction[1] * reach]);
           return [(point[0] - newMid[0]) / reach, (point[1] - newMid[1]) / reach];
-        }, alongX = image([Math.cos(angle), Math.sin(angle)]), alongY = image([-Math.sin(angle), Math.cos(angle)]), sourceX = object.flip ? [-alongX[0], -alongX[1]] : alongX, mirrored = sourceX[0] * alongY[1] - sourceX[1] * alongY[0] < 0, rotationX = mirrored ? [-sourceX[0], -sourceX[1]] : sourceX, newWidth = width * Math.hypot(alongX[0], alongX[1]), newHeight = height * Math.hypot(alongY[0], alongY[1]);
+        }, a1 = image([1, 0]), a2 = image([0, 1]), apply = (matrix, vector) => [
+          matrix[0][0] * vector[0] + matrix[1][0] * vector[1],
+          matrix[0][1] * vector[0] + matrix[1][1] * vector[1]
+        ], near = (x, y) => Math.abs(x - y) < 1e-7, rigid = near(Math.hypot(...a1), 1) && near(Math.hypot(...a2), 1) && near(a1[0] * a2[0] + a1[1] * a2[1], 0), stretch = !rigid && near(a1[1], a2[0]);
+        let turn;
+        if (rigid) turn = [a1, a2];
+        else if (stretch)
+          turn = [
+            [1, 0],
+            [0, 1]
+          ];
+        else {
+          const det = a1[0] * a2[1] - a1[1] * a2[0], theta = det >= 0 ? Math.atan2(a1[1] - a2[0], a1[0] + a2[1]) : Math.atan2(-a1[1] - a2[0], a1[0] - a2[1]), cos = Math.cos(theta), sin = Math.sin(theta);
+          turn = det >= 0 ? [
+            [cos, sin],
+            [-sin, cos]
+          ] : [
+            [cos, -sin],
+            [-sin, -cos]
+          ];
+        }
+        let centre = ModelVp.centreOf(object);
+        if (stretch) centre = ModelVp.toSource(object, newMid);
+        else if (!rigid) {
+          const m = [
+            [1 - a1[0], -a1[1]],
+            [-a2[0], 1 - a2[1]]
+          ], target = vecSub(newMid, apply([a1, a2], mid)), det = m[0][0] * m[1][1] - m[1][0] * m[0][1], sum = m[0][0] ** 2 + m[0][1] ** 2 + m[1][0] ** 2 + m[1][1] ** 2 || 1, fixed = Math.abs(det) > 1e-9 ? [(target[0] * m[1][1] - m[1][0] * target[1]) / det, (m[0][0] * target[1] - m[0][1] * target[0]) / det] : [(m[0][0] * target[0] + m[0][1] * target[1]) / sum, (m[1][0] * target[0] + m[1][1] * target[1]) / sum], back = vecSub(newMid, fixed), unturned = [turn[0][0] * back[0] + turn[0][1] * back[1], turn[1][0] * back[0] + turn[1][1] * back[1]];
+          centre = ModelVp.toSource(object, vecAdd(fixed, unturned));
+        }
+        const alongX = apply(turn, [Math.cos(angle), Math.sin(angle)]), alongY = apply(turn, [-Math.sin(angle), Math.cos(angle)]), sourceX = object.flip ? [-alongX[0], -alongX[1]] : alongX, mirrored = sourceX[0] * alongY[1] - sourceX[1] * alongY[0] < 0, rotationX = mirrored ? [-sourceX[0], -sourceX[1]] : sourceX, newWidth = width * Math.hypot(...apply([a1, a2], [Math.cos(angle), Math.sin(angle)])), newHeight = height * Math.hypot(...apply([a1, a2], [-Math.sin(angle), Math.cos(angle)]));
         let degrees = +(Math.atan2(rotationX[1], rotationX[0]) * 180 / Math.PI).toFixed(9);
         degrees = (degrees % 360 + 360) % 360;
         if (Math.abs(degrees - 360) < 1e-9) degrees = 0;
         copy.start = [newMid[0] - newWidth / 2, newMid[1] - newHeight / 2];
         copy.end = [newMid[0] + newWidth / 2, newMid[1] + newHeight / 2];
+        if (!rigid) copy.centre = centre.map((value) => +value.toFixed(9));
         if (degrees) copy.rotation = degrees;
         else delete copy.rotation;
         if (mirrored) copy.flip = 1;
@@ -27626,7 +27665,7 @@ ${xref}
       blocked: () => "",
       note: (kind) => `Off or grayed ${kind == "layer" ? "layers" : "classes"} affect this viewport only. ${kind == "layer" ? "A layer" : "A class"} turned off in its palette is hidden everywhere.`
     });
-    const ico2 = (state) => [state == 0 ? "\u25CB" : "\u25CF", state == 2 ? "\u25D0" : "\u25CC"];
+    const ico2 = (state) => [eyeIcon(state != 0), state == 2 ? "\u25D0" : "\u25CC"];
     const order = (kind, element) => [...element.querySelectorAll(`.list-row[data-name]`)].map((element2) => element2.dataset.name);
     function press(event, value, kind, element, name, which) {
       const names = order(kind, element), selection = sel[kind], cur = value.get(kind, name), nextState = which == "eye" ? cur == 0 ? 1 : 0 : cur == 2 ? 1 : 2;
@@ -27648,10 +27687,10 @@ ${xref}
       RowSel.apply(sel[kind], anc[kind], order(kind, element), name, event);
     }
     function row(parent, value, kind, name, label, col, off, extra) {
-      const state = value.get(kind, name), element = document.createElement("div"), [eyeIcon2, lockIcon2] = ico2(state), blocked = kind == "layer" && state == 0 ? value.blocked(name) : "";
+      const state = value.get(kind, name), element = document.createElement("div"), [eyeGlyph, grayGlyph] = ico2(state), blocked = kind == "layer" && state == 0 ? value.blocked(name) : "";
       element.className = "list-row" + (sel[kind].has(name) && sel[kind].size ? " sel" : "") + (off || blocked ? " row-dimmed" : "");
       element.dataset.name = name;
-      element.innerHTML = `<button title="Visible in this viewport. Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Alt: isolate">${eyeIcon2}</button><button title="Gray in this viewport (drawn faint)">${lockIcon2}</button><span title="${esc(name)}">${esc(label)}</span><i class="swatch" style="background:${esc(col || "transparent")}"></i>`;
+      element.innerHTML = `<button title="Visible in this viewport. Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Alt: isolate">${eyeGlyph}</button><button title="Gray in this viewport (drawn faint)">${grayGlyph}</button><span title="${esc(name)}">${esc(label)}</span><i class="swatch" style="background:${esc(col || "transparent")}"></i>`;
       const [eyeButton, lockButton] = element.querySelectorAll("button");
       if (blocked) {
         eyeButton.disabled = lockButton.disabled = true;
@@ -27667,7 +27706,7 @@ ${xref}
     function group(parent, value, node, depth, redo) {
       const names = ClassTree.all(node).map((item) => item.name), sts = names.map((name) => value.get("class", name)), all = (x) => sts.every((item) => item == x), element = document.createElement("div");
       element.className = "list-row group-row";
-      element.innerHTML = `<button title="Visible in this viewport (all classes inside)">${all(0) ? "\u25CB" : sts.includes(0) ? "\u25D0" : "\u25CF"}</button><button title="Gray in this viewport (all classes inside)">${all(2) ? "\u25D0" : "\u25CC"}</button><span title="${esc(node.path)}">${esc(node.seg)}</span>`;
+      element.innerHTML = `<button title="Visible in this viewport (all classes inside)">${eyeIcon(all(0) ? false : sts.includes(0) ? 2 : true)}</button><button title="Gray in this viewport (all classes inside)">${all(2) ? "\u25D0" : "\u25CC"}</button><span title="${esc(node.path)}">${esc(node.seg)}</span>`;
       const [eyeButton, lockButton] = element.querySelectorAll("button");
       eyeButton.onclick = (event) => (event.stopPropagation(), value.states("class", Object.fromEntries(names.map((name) => [name, sts.some((item) => item != 0) ? 0 : 1]))));
       lockButton.onclick = (event) => (event.stopPropagation(), value.states("class", Object.fromEntries(names.map((name) => [name, all(2) ? 1 : 2]))));
@@ -39632,14 +39671,14 @@ line 0,D/2, W,D/2`;
   // view/model-vp-ui.js
   {
     let mvpCard = function(viewports) {
-      const ids = viewports.map((object) => object.id), hosts = [...new Set(viewports.map((object) => object.layer))], centreX = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[0])), centreY = same(viewports, (object) => inUnits(ModelVp.centreOf(object)[1])), rotation = same(viewports, (object) => +(+object.rotation || 0).toFixed(4)), flipped = viewports.every((object) => object.flip), framed = viewports.every((object) => object.frame !== 0), empty = viewports.some((object) => !ModelVp.sourceOk(Model.doc, object)), looping = viewports.some(
+      const ids = viewports.map((object) => object.id), hosts = [...new Set(viewports.map((object) => object.layer))], originX = same(viewports, (object) => inUnits(ModelVp.origin(object)[0])), originY = same(viewports, (object) => inUnits(ModelVp.origin(object)[1])), rotation = same(viewports, (object) => +(+object.rotation || 0).toFixed(4)), flipped = viewports.every((object) => object.flip), framed = viewports.every((object) => object.frame !== 0), empty = viewports.some((object) => !ModelVp.sourceOk(Model.doc, object)), looping = viewports.some(
         (object) => ModelVp.shown(Model.doc, object).some((name) => ModelVp.reaches(Model.doc, name, object.layer, object))
       ), card = document.createElement("div");
       card.className = "block-popup-card mvp-card";
-      card.innerHTML = `<b>Model viewport${viewports.length > 1 ? "s (" + viewports.length + ")" : ""}</b><div class="block-info">A window on this layer showing other layers at 1:1${empty ? " \xB7 <b>it shows no layer: turn one on below</b>" : ""}${looping ? " \xB7 <b>a layer it shows leads back here; that part is not drawn</b>" : ""}</div><div class="row"><label data-tip="Centre|The point of the shown layers that sits at the middle of the window">Centre X <input type="number" step="any" data-control="mvpCentreX" value="${centreX}" placeholder="\u2014"></label><label>Y <input type="number" step="any" data-control="mvpCentreY" value="${centreY}" placeholder="\u2014"></label></div><div class="row"><label data-tip="Rotation|Turns the window and what it shows about the window\u2019s middle (degrees, anticlockwise)">Rotation \xB0 <input type="number" step="any" data-control="mvpRotation" value="${rotation}" placeholder="\u2014"></label><label class="check-label" data-tip="Flipped|What it shows is mirrored inside the window"><input type="checkbox" data-control="mvpFlipped"${flipped ? " checked" : ""} disabled> Flipped</label></div><div class="row"><button type="button" data-control="mvpFlipH" data-tip="Flip horizontal|Mirror what it shows left to right">Flip \u2194</button><button type="button" data-control="mvpFlipV" data-tip="Flip vertical|Mirror what it shows top to bottom">Flip \u2195</button><label class="check-label"><input type="checkbox" data-control="mvpFrame"${framed ? " checked" : ""}> Frame</label></div><div class="block-buttons"><button type="button" data-control="mvpCentre" data-tip="Centre|Put the middle of everything it shows at the middle of the window">Centre on layers</button></div><div class="mvp-layers"><b>Layers shown</b><div class="mvp-layer-list"></div></div>`;
+      card.innerHTML = `<b>Model viewport${viewports.length > 1 ? "s (" + viewports.length + ")" : ""}</b><div class="block-info">A window on this layer showing other layers at 1:1${empty ? " \xB7 <b>it shows no layer: turn one on below</b>" : ""}${looping ? " \xB7 <b>a layer it shows leads back here; that part is not drawn</b>" : ""}</div><div class="row"><label data-tip="Position|How far the origin of the layers it shows sits from this layer\u2019s origin: change it to slide what it shows inside the window">X <input type="number" step="any" data-control="mvpOriginX" value="${originX}" placeholder="\u2014"></label><label>Y <input type="number" step="any" data-control="mvpOriginY" value="${originY}" placeholder="\u2014"></label></div><div class="row"><label data-tip="Rotation|Turns the window and what it shows about the window\u2019s middle (degrees, anticlockwise)">Rotation \xB0 <input type="number" step="any" data-control="mvpRotation" value="${rotation}" placeholder="\u2014"></label><label class="check-label" data-tip="Flipped|What it shows is mirrored inside the window"><input type="checkbox" data-control="mvpFlipped"${flipped ? " checked" : ""} disabled> Flipped</label></div><div class="row"><button type="button" data-control="mvpFlipH" data-tip="Flip horizontal|Mirror what it shows left to right">Flip \u2194</button><button type="button" data-control="mvpFlipV" data-tip="Flip vertical|Mirror what it shows top to bottom">Flip \u2195</button><label class="check-label"><input type="checkbox" data-control="mvpFrame"${framed ? " checked" : ""}> Frame</label></div><div class="block-buttons"><button type="button" data-control="mvpCentre" data-tip="Centre|Put the middle of everything it shows at the middle of the window">Centre on layers</button></div><div class="mvp-layers"><b>Layers shown</b><div class="mvp-layer-list"></div></div>`;
       const control = (name) => card.querySelector(`[data-control="${name}"]`), number = (event) => event.target.value === "" ? null : +event.target.value;
-      control("mvpCentreX").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { centreX: number(event) * unitScale() });
-      control("mvpCentreY").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { centreY: number(event) * unitScale() });
+      control("mvpOriginX").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { originX: number(event) * unitScale() });
+      control("mvpOriginY").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { originY: number(event) * unitScale() });
       control("mvpRotation").onchange = (event) => number(event) !== null && Act.mvpSet(ids, { rotation: number(event) });
       control("mvpFlipH").onclick = () => Act.mvpFlip(ids, "h");
       control("mvpFlipV").onclick = () => Act.mvpFlip(ids, "v");
@@ -40809,6 +40848,15 @@ line 0,D/2, W,D/2`;
                 const centre = [...ModelVp.centreOf(object)];
                 centre[axis] = +patch[key];
                 object.centre = centre;
+              }
+            for (const [key, axis] of [
+              ["originX", 0],
+              ["originY", 1]
+            ])
+              if (patch[key] !== void 0 && isFinite(+patch[key])) {
+                const origin = [...ModelVp.origin(object)];
+                origin[axis] = +patch[key];
+                ModelVp.setOrigin(object, origin);
               }
             if (patch.rotation !== void 0 && isFinite(+patch.rotation)) {
               const degrees = +((+patch.rotation % 360 + 360) % 360).toFixed(9);
