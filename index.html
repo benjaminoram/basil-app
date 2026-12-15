@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b435"><meta name="drafter-build" content="b435"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b436"><meta name="drafter-build" content="b436"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-PdqT9VkuB48yal8eHSwoMcp0BCtWbpHMS/msf7JmWYQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ECaAjdjTBDFPVM2gfX1OoMgZ7St3O0cVhPVrlK6uhuk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -537,7 +537,14 @@ body.touch #snp{--sn-cell:calc(40*var(--u))}
 .block-checks,.block-options .check-row{display:flex;flex-wrap:wrap;gap:calc(4*var(--u)) calc(14*var(--u));padding:calc(2*var(--u)) 0 calc(6*var(--u))}
 label.check-label{display:flex;align-items:center;gap:calc(5*var(--u));white-space:normal}
 .block-options label.check-label{display:flex}
-.block-footer{display:flex;flex-wrap:wrap;gap:calc(4*var(--u));padding-top:calc(6*var(--u));border-top:1px solid var(--line)}
+.block-footer{display:flex;flex-wrap:wrap;gap:calc(4*var(--u));margin:0}
+.block-grid>.list-bar,.block-grid>.list-sort{grid-column:1/-1}.block-grid>.list-sort{margin:0}
+.block-grid:not(.list) .block-tile>.row-menu{position:absolute;top:calc(2*var(--u));right:calc(2*var(--u));min-width:calc(22*var(--u));min-height:calc(20*var(--u));padding:0 calc(3*var(--u));border-radius:calc(4*var(--u));background:color-mix(in srgb,var(--bg) 80%,transparent);opacity:0;transition:opacity .12s}
+.block-grid:not(.list) .block-tile:hover>.row-menu,.block-grid:not(.list) .block-tile:focus-within>.row-menu,.block-grid:not(.list) .block-tile.on>.row-menu,.block-grid:not(.list) .block-tile>.row-menu[aria-expanded=true],.touch .block-grid:not(.list) .block-tile>.row-menu{opacity:1}
+@media(hover:none){.block-grid:not(.list) .block-tile>.row-menu{opacity:1}}
+.block-grid:not(.list) .block-tile>.row-check{position:absolute;top:calc(4*var(--u));left:calc(4*var(--u))}
+.block-grid:not(.list) .block-tile.row-picked{background:color-mix(in srgb,var(--acc) 16%,var(--bg))}
+.list-sort{margin:calc(2*var(--u)) 0}.list-bar>.list-sort{flex:1;margin:calc(2*var(--u)) 0}.list-bar:has(>.list-sort) .list-count{flex:none}.list-bar:has(>.list-sort) .list-count:empty{display:none}
 .block-ghost{position:fixed;z-index:300;pointer-events:none;width:calc(64*var(--u));height:calc(64*var(--u));background:#fff;color:#1c2433;border:1px solid var(--acc);border-radius:calc(6*var(--u));opacity:.9;box-shadow:0 calc(4*var(--u)) calc(14*var(--u)) rgba(0,0,0,.3)}
 .block-ghost svg{width:100%;height:100%}
 /* block editor bar */
@@ -20851,7 +20858,7 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
   UiServices.ListMenu = ListMenu;
 
   // view/item-list.js
-  var ItemList = /* @__PURE__ */ (() => {
+  var ItemList = (() => {
     function fill(element, content) {
       if (content == null || content === false || content === "") return element;
       if (Array.isArray(content)) content.forEach((part) => fill(element, part));
@@ -20921,6 +20928,107 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
       parts.forEach((part) => fill(element, part));
       return element;
     }
+    const SORT_KEY = "basilListSort", sorts = Store.json(SORT_KEY, null) || {};
+    const sorting = (key) => {
+      const st = sorts[key];
+      return st && st.column && (st.direction == 1 || st.direction == -1) ? st : { column: "", direction: 1 };
+    };
+    const textOf = (row2, selector) => {
+      const element = row2.querySelector(selector);
+      return element ? element.textContent.trim() || element.querySelector("input,select")?.value || "" : "";
+    };
+    const nameColumn = { id: "name", label: "Name", value: (row2) => textOf(row2, ".row-name") || textOf(row2, ".block-name") }, metaColumn = (label) => ({ id: "meta", label, value: (row2) => textOf(row2, ".row-meta") });
+    const leadNumber = (text) => {
+      const match = /^\s*(-?\d*\.?\d+)/.exec(text);
+      return match ? +match[1] : NaN;
+    };
+    function compare(x, y) {
+      const a = leadNumber(x), b = leadNumber(y);
+      if (isFinite(a) && isFinite(b) && a !== b) return a - b;
+      return x.localeCompare(y, void 0, { numeric: true, sensitivity: "base" });
+    }
+    const depthOf = (row2) => +row2.style.getPropertyValue("--d") || 0;
+    function order(host, cfg) {
+      const selector = cfg.rows || ":scope > .list-row:not(.list-pin)", rows = [...host.querySelectorAll(selector)];
+      if (!rows.length) return;
+      rows.forEach((row2, i) => row2.__ord == null && (row2.__ord = i));
+      const st = sorting(cfg.key), column = cfg.columns.find((item) => item.id == st.column), own = rows.slice().sort((left, right) => left.__ord - right.__ord);
+      const nodes = [], stack = [];
+      for (const row2 of own) {
+        const node = { row: row2, kids: [], depth: depthOf(row2) };
+        while (stack.length && stack[stack.length - 1].depth >= node.depth) stack.pop();
+        (stack.length ? stack[stack.length - 1].kids : nodes).push(node);
+        stack.push(node);
+      }
+      const value = /* @__PURE__ */ new Map(), group = (row2) => cfg.groupsFirst === false ? 0 : row2.classList.contains("group-row") ? 0 : 1;
+      if (column) own.forEach((row2) => value.set(row2, String(column.value(row2) ?? "")));
+      const sortLevel = (list) => {
+        if (column)
+          list.sort(
+            (left, right) => group(left.row) - group(right.row) || compare(value.get(left.row), value.get(right.row)) * st.direction || left.row.__ord - right.row.__ord
+          );
+        list.forEach((node) => sortLevel(node.kids));
+      };
+      sortLevel(nodes);
+      const wanted = [], flat = (list) => list.forEach((node) => (wanted.push(node.row), flat(node.kids)));
+      flat(nodes);
+      const marks = rows.map((row2) => {
+        const mark = document.createComment("");
+        row2.before(mark);
+        return mark;
+      });
+      marks.forEach((mark, i) => mark.replaceWith(wanted[i]));
+    }
+    function paintHead(head, key) {
+      const st = sorting(key);
+      head.querySelectorAll("button[data-sort]").forEach((button) => {
+        const active = st.column == button.dataset.sort;
+        button.classList.toggle("on", active);
+        button.querySelector("i").textContent = active ? st.direction > 0 ? "\u25B2" : "\u25BC" : "";
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+    function sortable(host, cfg) {
+      if (!host || !cfg || !cfg.key) return host;
+      const outside = cfg.place == "before", old = outside ? host.previousElementSibling : host.querySelector(":scope > .list-sort, :scope > .list-bar > .list-sort");
+      if (old && old.classList.contains("list-sort")) old.remove();
+      const columns = (cfg.columns || (cfg.columns = [nameColumn, ...cfg.meta ? [metaColumn(cfg.meta)] : []])).map(
+        (item) => item.value ? item : { ...item, value: (item.id == "meta" ? metaColumn(item.label) : nameColumn).value }
+      ), selector = cfg.rows || ":scope > .list-row:not(.list-pin)";
+      cfg.columns = columns;
+      if (host.querySelectorAll(selector).length < (cfg.min ?? 2)) return host;
+      order(host, cfg);
+      const head = document.createElement("div");
+      head.className = "sort-header list-sort";
+      head.dataset.noPick = "1";
+      head.setAttribute("role", "toolbar");
+      head.setAttribute("aria-label", "Sort");
+      columns.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.sort = item.id;
+        button.title = "Sort by " + item.label.toLowerCase() + " (again: reverse, once more: " + (cfg.ownOrder || "the list\u2019s own order") + ")";
+        button.append(item.label + " ", document.createElement("i"));
+        head.append(button);
+      });
+      paintHead(head, cfg.key);
+      head.onclick = (event) => {
+        const button = event.target.closest("button[data-sort]");
+        if (!button) return;
+        event.stopPropagation();
+        const st = sorting(cfg.key), id = button.dataset.sort;
+        sorts[cfg.key] = st.column != id ? { column: id, direction: 1 } : st.direction > 0 ? { column: id, direction: -1 } : { column: "", direction: 1 };
+        Store.set(SORT_KEY, sorts);
+        paintHead(head, cfg.key);
+        order(host, cfg);
+        if (cfg.onSort) cfg.onSort(sorting(cfg.key));
+      };
+      const bar = host.querySelector(":scope > .list-bar");
+      if (outside) host.before(head);
+      else if (bar) bar.prepend(head);
+      else host.prepend(head);
+      return host;
+    }
     function render2(host, cfg) {
       if (!host) return host;
       host.className = ["item-list", cfg.cls].filter(Boolean).join(" ");
@@ -20939,9 +21047,10 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
       if (!items.length && cfg.empty) host.append(empty(cfg.empty));
       if (cfg.menu)
         ListMenu.attach(host, { key: cfg.key, rows: ".list-row", nouns: cfg.nouns, menu: cfg.menu, redraw: cfg.redraw, bar: cfg.bar });
+      if (cfg.sort !== false && !cfg.head && cfg.key) sortable(host, { key: cfg.key, ...cfg.sort || {} });
       return host;
     }
-    return { render: render2, row, foot, empty, section, fill };
+    return { render: render2, row, foot, empty, section, fill, sortable, sorting };
   })();
   UiServices.ItemList = ItemList;
 
@@ -21196,7 +21305,7 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
     const result = RowSel.apply(
       layerSel,
       layerSt,
-      [...queryOne("#layers").children].map((x) => x.dataset.name),
+      [...queryOne("#layers").querySelectorAll(":scope > .list-row")].map((x) => x.dataset.name),
       layerRecord.name,
       event,
       drawing.currentLayer
@@ -21206,9 +21315,10 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
     Act.layerSelect(layerRecord);
   }
   function layerDrag(event, element, i) {
-    if (LayersPanelSt.layerQ || event.button || event.pointerType == "touch" || event.target.closest("button,input")) return;
+    if (LayersPanelSt.layerQ || ItemList.sorting("layers").column || event.button || event.pointerType == "touch" || event.target.closest("button,input"))
+      return;
     LayersPanelSt.layerDragged = 0;
-    const minY = event.clientY, rows = [...queryOne("#layers").children], cls = ["drop-up", "drop-dn"];
+    const minY = event.clientY, rows = [...queryOne("#layers").querySelectorAll(":scope > .list-row")], cls = ["drop-up", "drop-dn"];
     let started = 0, target = i;
     const onMove = (touch) => {
       if (!started && Math.abs(touch.clientY - minY) < 5) return;
@@ -21281,6 +21391,7 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
       row.ondblclick = rename;
       element.append(row);
     });
+    ItemList.sortable(element, { key: "layers", place: "before", ownOrder: "stacking order" });
   }
   function layerDeleteAsk(targets) {
     const count = targets.reduce((total, x) => total + PanelData.layerObjCount(x), 0), rest = ChoiceList.layers().filter((item) => !targets.some((x) => x.name == item.n));
@@ -21555,6 +21666,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
           row.onkeydown = (event) => (event.key == "Enter" || event.key == " ") && (event.preventDefault(), row.onclick());
           element2.append(row);
         }
+        ItemList.sortable(element2, { key: "dashStyles", ownOrder: "the built-in order" });
       };
       find(".dash-number").oninput = preview;
       find(".dash-new").onclick = () => {
@@ -27851,7 +27963,11 @@ ${xref}
           rowsElement.append(row(element, value, "layer", layer.name, layer.name, layer.colour, !value.showsHidden && !layer.visible));
         });
       } else {
-        if (!filter.class) rowsElement.append(row(element, value, "class", "", "None (no class)", "", false));
+        if (!filter.class) {
+          const none = row(element, value, "class", "", "None (no class)", "", false);
+          none.classList.add("list-pin");
+          rowsElement.append(none);
+        }
         ClassList.walk(
           drawing.classes,
           filter.class,
@@ -27870,6 +27986,11 @@ ${xref}
           false
         );
       }
+      ItemList.sortable(rowsElement, {
+        key: kind == "layer" ? "viewportLayers" : "viewportClasses",
+        place: "before",
+        ownOrder: "drawing order"
+      });
     }
     return { tab };
   })();
@@ -28087,6 +28208,7 @@ ${xref}
         { w: 440, cls: "batch-pdf-dlg", attrs: 'aria-label="Batch export PDFs"' }
       );
       ItemList.render(element.querySelector(".batch-pdf-list"), {
+        key: "batchPdf",
         cls: "batch-pdf-list",
         items: named,
         row: (item, i) => ({
@@ -28570,6 +28692,7 @@ ${xref}
       key: "scripts",
       cls: "scr-list",
       items: api.list(),
+      sort: { meta: "Time" },
       row: scriptRow,
       empty,
       nouns: ["script", "scripts"],
@@ -28578,18 +28701,28 @@ ${xref}
     });
     function drawPalette() {
       if (!api) return;
-      body.innerHTML = runningBar() + '<div class="scr-tools"><button type="button" data-scr="create">New script\u2026</button></div><div data-scr-list></div>';
+      body.innerHTML = runningBar() + "<div data-scr-list></div>";
       drawList(
         body.querySelector("[data-scr-list]"),
-        "No scripts yet. New script\u2026 opens the editor; the Items palette's Scripts tab can also load them from files."
+        "No scripts yet. \uFF0B under the list opens the editor; the Items palette's Scripts tab can also load them from files."
+      );
+      body.append(
+        ItemList.foot({
+          html: `<button type="button" data-scr="create" title="New script" aria-label="New script">${ActionIcon.add(16)}</button>`
+        })
       );
     }
     function drawTab(pane) {
       tabPane = pane;
       if (!api) return;
       const list = api.list(), status = api.syncStatus(), again = status == "error" || status == "synced" ? ' <button type="button" class="scr-link" data-scr="sync">Sync now</button>' : "";
-      pane.innerHTML = runningBar() + `<div class="scr-tools"><button type="button" data-scr="create">New\u2026</button><button type="button" data-scr="import">Import\u2026</button><button type="button" data-scr="exportAll"${list.length ? "" : " disabled"}>Export all</button></div><div class="scr-sync scr-sync-${esc(status)}" role="status">${esc(SYNC[status] || "")}${again}</div><div data-scr-list></div>`;
-      drawList(pane.querySelector("[data-scr-list]"), "No scripts yet. New\u2026 opens the editor; Import\u2026 loads .js files.");
+      pane.innerHTML = runningBar() + `<div class="scr-sync scr-sync-${esc(status)}" role="status">${esc(SYNC[status] || "")}${again}</div><div data-scr-list></div>`;
+      drawList(pane.querySelector("[data-scr-list]"), "No scripts yet. \uFF0B under the list opens the editor; Import\u2026 loads .js files.");
+      pane.append(
+        ItemList.foot({
+          html: `<button type="button" data-scr="create" title="New script" aria-label="New script">${ActionIcon.add(16)}</button><button type="button" data-scr="import">Import\u2026</button><button type="button" data-scr="exportAll"${list.length ? "" : " disabled"}>Export all</button>`
+        })
+      );
     }
     async function importFiles(files) {
       const found = [];
@@ -28742,10 +28875,16 @@ ${xref}
         ItemList.render(host, {
           key: "wallTypes",
           items: list,
+          sort: {
+            columns: [
+              { id: "name", label: "Name" },
+              { id: "thick", label: "Thickness", value: (row) => row.dataset.thick }
+            ]
+          },
           row: (type) => ({
             id: type.id,
             cls: "st-row wall-type-row",
-            data: { wallType: type.id },
+            data: { wallType: type.id, thick: Walls.thickness(type) },
             current: type.id === current,
             lead: { html: swatch(type) },
             name: type.name,
@@ -28975,8 +29114,9 @@ ${xref}
       });
       pane.querySelectorAll("[data-fold]").forEach((button) => button.onclick = () => (StyleTabs.fold[button.dataset.fold] = !StyleTabs.fold[button.dataset.fold], redraw2()));
       const editHatch = (name) => edit(name, hatches[name], custom(name) ? null : name + " copy"), plural = (ids, noun) => ids.length == 1 ? "" : " " + ids.length + " " + noun;
-      const attach = (selector, key, nouns, items, row, menu, empty) => ItemList.render(pane.querySelector(selector), {
+      const attach = (selector, key, nouns, items, row, menu, empty, meta) => ItemList.render(pane.querySelector(selector), {
         key,
+        sort: { meta },
         items,
         row: (item, i) => ({ cls: "st-row", ...row(item, i) }),
         nouns,
@@ -29002,7 +29142,9 @@ ${xref}
               run: () => (mine.forEach((name) => Act.hatchDel(name)), redraw2())
             }
           ];
-        }
+        },
+        void 0,
+        "Families"
       );
       attach(
         "[data-images]",
@@ -29023,7 +29165,9 @@ ${xref}
           { title: "Edit", isDisabled: ids.length != 1, run: () => editGradient(ids[0], gradients[ids[0]]) },
           { sep: 1 },
           { title: "Delete" + plural(ids, "gradients"), danger: true, run: () => (ids.forEach((name) => Act.gradDel(name)), redraw2()) }
-        ]
+        ],
+        void 0,
+        "Angle"
       );
       pane.querySelector("[data-newh]").onclick = () => UiServices.askText("New hatch pattern", "", { label: "Name" }).then(
         (name) => name && name.trim() && edit(name.trim(), [{ angle: 45, spacing: 250 }])
@@ -29173,6 +29317,7 @@ ${xref}
           });
       });
       element.append(listElement);
+      ItemList.sortable(listElement, { key: "sheets", meta: "Paper / scale", ownOrder: "sheet order" });
     }
     function toolbar(element) {
       const list = selSheets(), items = selVps(), cur = activeSheet(), tgt = list.length ? list : cur ? [cur] : [], one = list.length == 1 ? list[0] : null, i = one ? sheets().indexOf(one) : -1;
@@ -29474,8 +29619,10 @@ ${field(
     function drawResults() {
       const total = hits.reduce((sum, hit) => sum + hit.count, 0);
       ItemList.render(element.querySelector(".fr-list"), {
+        key: "findResults",
         cls: "fr-list",
         items: hits,
+        sort: { meta: "Count" },
         row: (hit, index) => ({
           cls: "fr-hit",
           current: index == chosen,
@@ -30130,8 +30277,15 @@ Scripts cannot reach the network or your files.</p></details></div>
         { w: 480, vw: 94, z: 2e3 }
       );
       ItemList.render(element.querySelector(".keynote-pick-list"), {
+        key: "keynotePick",
         cls: "keynote-pick-list",
         items: keynotes,
+        sort: {
+          columns: [
+            { id: "id", label: "ID", value: (row) => row.dataset.id },
+            { id: "name", label: "Text" }
+          ]
+        },
         row: (item) => ({
           id: item.id,
           cls: "keynote-item",
@@ -35096,6 +35250,7 @@ const passes = (value, test, wanted) => {
           });
           list.append(row);
         }
+        ItemList.sortable(list, { key: "shareMembers", meta: "Access" });
       }
       element.querySelector(".share-add")?.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -35441,6 +35596,13 @@ const passes = (value, test, wanted) => {
       drawingRows.append(ItemList.empty(text ? "No drawings match this filter." : "No drawings yet. Use \u201CNew Drawing\u201D to start one."));
     drawingRows.append(...out);
     attachDrawingsList();
+    ItemList.sortable(drawingRows, {
+      key: "drawings",
+      columns: [
+        { id: "name", label: "Name" },
+        { id: "updated", label: "Modified", value: (row) => row.dataset.updated || "" }
+      ]
+    });
   }
   var drawingById = (id) => BASIL_CLOUD.projects.find((record) => record.id === id);
   function attachDrawingsList() {
@@ -35634,6 +35796,7 @@ const passes = (value, test, wanted) => {
       {
         id: record.id,
         cls: "drawing-row",
+        data: { updated: record.updated_at || "" },
         depth,
         current: cur,
         twisty: "leaf",
@@ -38333,6 +38496,16 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       Blocks.Act.deleteBlock(current, found);
       return { cleared: true };
     },
+    // delete several blocks after one question (the ⋯ of picked blocks in the Items palette)
+    async removeMany(refs) {
+      const found = refs.map((ref) => ({ ref, def: Blocks.Src.find(ref.library, ref.id) })).filter((x) => x.def && !Blocks.Src.readOnly(x.ref.library));
+      if (!found.length) return null;
+      if (found.length == 1) return Blocks.PaletteAct.remove(found[0].ref);
+      const placed = found.filter((x) => x.ref.library === "doc" && Blocks.Doc.count(x.def.name)).length, question = "Delete " + found.length + " blocks?" + (placed ? "\nTheir instances in this drawing will stay as ordinary objects grouped as blocks." : "");
+      if (!await UiServices.askYes(question, { confirmLabel: "Delete", danger: 1 })) return null;
+      found.forEach((x) => Blocks.Act.deleteBlock(x.ref, x.def));
+      return { cleared: true };
+    },
     // bring every placed instance up to date with the definition (a library block is copied into the drawing first)
     updateInstances(current) {
       const found = Blocks.Src.find(current.library, current.id);
@@ -39387,8 +39560,10 @@ line 0,D/2, W,D/2`;
       const text = st.query.trim().toLowerCase(), rows = st.res.blocks.map((block, i) => ({ b: block, i })).filter((x) => !text || x.b.name.toLowerCase().includes(text));
       st.dlg.body.innerHTML = importHtml(st, rows);
       ItemList.render(st.dlg.$c("importList"), {
+        key: "blockImport",
         cls: "block-list",
         items: rows,
+        sort: { meta: "Objects" },
         row: (x) => ({
           ticks: true,
           lead: { html: `<input type="checkbox" data-index="${x.i}"${st.chk.has(x.i) ? " checked" : ""} aria-label="Import this block">` },
@@ -39594,6 +39769,7 @@ line 0,D/2, W,D/2`;
           key: "blockLibs",
           cls: "block-lib-list",
           items: libRows(),
+          sort: { meta: "Blocks" },
           row: (item) => ({
             id: item.id,
             cls: item.own ? "block-lib-row" : "",
@@ -39996,23 +40172,19 @@ line 0,D/2, W,D/2`;
     };
     function paletteHtml() {
       return `<div class="bk">
-   <div class="block-row"><select data-control="blockLibrary" aria-label="Block library"></select><button type="button" data-block-action="lib-new" data-tip="New library|Create an empty block library" aria-label="New library">${ActionIcon.add(16, "library")}</button><button type="button" data-block-action="lib-mgr" data-tip="Manage libraries|Rename, duplicate, delete, export, import; choose what syncs to your account" aria-label="Manage libraries">${ActionIcon.libraries(16)}</button><button type="button" data-block-action="from-sel" data-control="blockFromSelection" data-tip="Create block from selection|Turn the selected objects into a block" aria-label="Create block from selection">${ActionIcon.fromSelection(16)}</button></div>
+   <div class="block-row"><select data-control="blockLibrary" aria-label="Block library"></select><button type="button" data-block-action="lib-new" data-tip="New library|Create an empty block library" aria-label="New library">${ActionIcon.add(16, "library")}</button><button type="button" data-block-action="lib-mgr" data-tip="Manage libraries|Rename, duplicate, delete, export, import; choose what syncs to your account" aria-label="Manage libraries">${ActionIcon.libraries(16)}</button></div>
    <div class="block-row"><input type="search" data-control="blockFilter" placeholder="Filter blocks\u2026" aria-label="Filter blocks" autocomplete="off"><button type="button" data-block-action="view" data-tip="Grid / list|Switch between thumbnails and a list" aria-label="Grid / list">${ActionIcon.listView(16)}</button></div>
    <div class="block-grid" data-control="blockGrid" role="listbox" aria-label="Blocks"></div>
-   <div class="block-info" data-control="blockInfo"></div>
-   <div class="block-buttons" data-control="blockActions">
-    <button type="button" data-block-action="place" class="on" data-tip="Place|Click in the drawing to insert the block. You can also drag the thumbnail onto the drawing.">Place</button>
-    <button type="button" data-block-action="edit" data-tip="Edit block|Open the block editor" aria-label="Edit block">${ActionIcon.edit(16)}</button>
-    <button type="button" data-block-action="props" data-tip="Properties|Rename, describe and tag the block" aria-label="Info" title="Info">${ActionIcon.info(16)}</button>
-    <button type="button" data-block-action="dup" data-tip="Duplicate|Make a copy in the same library" aria-label="Duplicate">${ActionIcon.duplicate(16)}</button>
-    <button type="button" data-block-action="copy" data-tip="Copy to\u2026|Copy the block into another library or this drawing">Copy to\u2026</button>
-    <button type="button" data-block-action="move" data-tip="Move to\u2026|Move the block into another library">Move to\u2026</button>
-    <button type="button" data-block-action="upd" data-tip="Update instances|Re-sync every instance in this drawing with the block definition">Update</button>
-    <button type="button" data-block-action="folder-set" data-tip="Folder|Put the block in a folder of this library">Folder\u2026</button>
-    <button type="button" data-block-action="from-lib" data-tip="Update drawing from library|Replace this drawing's block of that name with the library's definition, everywhere in the drawing">\u21E9 Update drawing</button>
-    <button type="button" data-block-action="to-lib" data-tip="Update library from drawing|Store this drawing's definition in a library, replacing the library's block of that name">\u21E7 Update library</button>
-    <button type="button" data-block-action="del" data-tip="Delete|Delete the block from this library" aria-label="Delete">${ActionIcon.remove(16)}</button>
+   <div class="item-list-foot block-footer" data-control="blockFooter">
+    <button type="button" data-block-action="new" data-tip="New block|Draw a block from scratch in the block editor" aria-label="New block">${ActionIcon.add(16)}</button>
+    <button type="button" data-block-action="from-sel" data-control="blockFromSelection" data-tip="Create block from selection|Turn the selected objects into a block" aria-label="Create block from selection">${ActionIcon.fromSelection(16)}</button>
+    <button type="button" data-block-action="new-par" data-tip="New parametric block|Define a block by a short program with named parameters (width, count, angle \u2026). Each placed copy keeps its own values.">\uFF0B Parametric</button>
+    <button type="button" data-block-action="folder-new" data-tip="New folder|Make a folder here (inside the open folder, if any)">\u{1F4C1} Folder</button>
+    <button type="button" data-block-action="folder-ren" data-tip="Rename folder|Rename the open folder" aria-label="Rename folder" hidden>${ActionIcon.rename(16)}</button>
+    <button type="button" data-block-action="folder-del" data-tip="Delete folder|Delete the open folder; its blocks move up one level" hidden>Delete folder</button>
+    <button type="button" data-block-action="import" data-tip="Import DWG / DXF|Load blocks from a DWG, DXF or library file">\u21EA Import\u2026</button>
    </div>
+   <div class="block-info" data-control="blockInfo"></div>
    <div class="block-options block-parameters-inline" data-control="blockParameters" style="display:none"></div>
    <div class="block-options" data-control="blockOptions">
     <label>Rotation \xB0 <input type="number" data-control="blockRotation" step="15"></label>
@@ -40025,15 +40197,6 @@ line 0,D/2, W,D/2`;
     <label class="check-label"><input type="checkbox" data-control="blockMirror">Mirror</label>
     <label class="check-label" data-tip="Explode|Insert plain objects instead of a block instance"><input type="checkbox" data-control="blockExplode">Explode</label>
     <label class="check-label" data-tip="Repeat|Keep placing copies until you press Esc"><input type="checkbox" data-control="blockRepeat">Repeat</label>
-   </div>
-   <div class="block-footer">
-    <button type="button" data-block-action="from-sel" data-tip="Create block from selection|Turn the selected objects into a block">\uFF0B From selection</button>
-    <button type="button" data-block-action="new" data-tip="New block|Draw a block from scratch in the block editor" aria-label="New block">${ActionIcon.add(16)}</button>
-    <button type="button" data-block-action="new-par" data-tip="New parametric block|Define a block by a short program with named parameters (width, count, angle \u2026). Each placed copy keeps its own values.">\uFF0B Parametric</button>
-    <button type="button" data-block-action="folder-new" data-tip="New folder|Make a folder here (inside the open folder, if any)">\u{1F4C1} Folder</button>
-    <button type="button" data-block-action="folder-ren" data-tip="Rename folder|Rename the open folder" aria-label="Rename folder" hidden>${ActionIcon.rename(16)}</button>
-    <button type="button" data-block-action="folder-del" data-tip="Delete folder|Delete the open folder; its blocks move up one level" hidden>Delete folder</button>
-    <button type="button" data-block-action="import" data-tip="Import DWG / DXF|Load blocks from a DWG, DXF or library file">\u21EA Import\u2026</button>
    </div>
    <input type="file" data-control="blockFile" accept=".dwg,.dxf,.json,application/json" hidden></div>`;
     }
@@ -40096,11 +40259,11 @@ line 0,D/2, W,D/2`;
       grid.addEventListener("pointerdown", onDown);
       grid.addEventListener("dblclick", (event) => {
         const element2 = event.target.closest(".block-tile");
-        if (element2) act("place");
+        if (element2 && !event.target.closest("button,input")) act("place");
       });
       grid.addEventListener("keydown", (event) => {
         const element2 = event.target.closest(".block-tile");
-        if (element2 && (event.key === "Enter" || event.key === " ")) {
+        if (element2 && !event.target.closest("button,input") && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
           select({ library: element2.dataset.key, id: element2.dataset.id });
           act("place");
@@ -40261,32 +40424,73 @@ line 0,D/2, W,D/2`;
         item._d = show[i].definition;
         best.observe(item);
       });
+      attachMenus(element2);
+    }
+    function attachMenus(element2) {
+      ListMenu.attach(element2, {
+        key: "blocks",
+        rows: ".block-tile",
+        id: (row) => row.dataset.key + "|" + row.dataset.id,
+        nouns: ["block", "blocks"],
+        menu: (ids) => blockMenu(ids.map(refOf)),
+        redraw: renderGrid
+      });
+      ItemList.sortable(element2, { key: "blocks", rows: ":scope > .block-tile" });
+    }
+    const refOf = (id) => {
+      const cut = id.indexOf("|");
+      return { library: id.slice(0, cut), id: id.slice(cut + 1) };
+    };
+    function blockMenu(refs) {
+      refs = refs.filter((ref2) => Blocks.Src.find(ref2.library, ref2.id));
+      if (!refs.length) return [];
+      if (refs.length > 1) {
+        const writable = refs.filter((ref2) => !Blocks.Src.readOnly(ref2.library));
+        return [
+          {
+            title: "Duplicate " + writable.length + " blocks",
+            isDisabled: !writable.length,
+            run: () => writable.forEach((ref2) => actOn("dup", ref2))
+          },
+          { sep: 1 },
+          {
+            title: "Delete " + writable.length + " blocks",
+            danger: true,
+            isDisabled: !writable.length,
+            run: async () => {
+              const result = await Blocks.PaletteAct.removeMany(writable);
+              if (result) ListMenu.state("blocks").sel.clear(), panelState.sel = null, refresh(true);
+            }
+          }
+        ];
+      }
+      const ref = refs[0], found = Blocks.Src.find(ref.library, ref.id), readOnly = Blocks.Src.readOnly(ref.library), inDoc = ref.library === "doc", count = inDoc ? Blocks.Doc.count(found.name) : Blocks.Doc.count(Blocks.Doc.byId(found.id) ? Blocks.Doc.byId(found.id).name : "\0"), item = (title, action, enabled = true, extra = {}) => ({ title, isDisabled: !enabled, run: () => actOn(action, ref), ...extra });
+      return [
+        ...found.titleBlock ? [] : [item("Place", "place")],
+        item("Edit block\u2026", "edit", !readOnly),
+        item("Info\u2026", "props"),
+        item("Duplicate", "dup", !readOnly),
+        item("Copy to\u2026", "copy"),
+        item("Move to\u2026", "move", !readOnly),
+        item("Folder\u2026", "folder-set", !readOnly),
+        { sep: 1 },
+        item("Update instances", "upd", count > 0),
+        ...inDoc ? [
+          item("Update drawing from library", "from-lib", Blocks.Folders.counterparts(found.name).length > 0),
+          item("Update library from drawing", "to-lib")
+        ] : found.titleBlock ? [] : [item("Update drawing from library", "from-lib")],
+        { sep: 1 },
+        item("Delete", "del", !readOnly, { danger: true })
+      ];
     }
     function renderInfo() {
-      const current = cur(), info = $ec("blockInfo"), act2 = $ec("blockActions");
+      const current = cur(), info = $ec("blockInfo");
       if (!current) {
-        info.innerHTML = "Select a block, then <b>Place</b> it or drag it onto the drawing.";
-        act2.querySelectorAll("button").forEach((element2) => element2.hidden = true);
+        info.innerHTML = "Double-click a block to place it, or drag it onto the drawing. Its \u22EF has the other actions.";
         return;
       }
-      const found = Blocks.Src.find(current.library, current.id), readOnly = Blocks.Src.readOnly(current.library), count = current.library === "doc" ? Blocks.Doc.count(found.name) : Blocks.Doc.count(Blocks.Doc.byId(found.id) ? Blocks.Doc.byId(found.id).name : "\0");
+      const found = Blocks.Src.find(current.library, current.id), count = current.library === "doc" ? Blocks.Doc.count(found.name) : Blocks.Doc.count(Blocks.Doc.byId(found.id) ? Blocks.Doc.byId(found.id).name : "\0");
       info.innerHTML = `<b>${esc(found.name)}</b>${found.description ? " \u2014 " + esc(found.description) : ""}<br>${Blocks.Par.is(found) ? "parametric \xB7 " : ""}${found.objects.length} object${found.objects.length == 1 ? "" : "s"}${found.bounds ? " \xB7 " + fmt(found.bounds[2] - found.bounds[0]) + " \xD7 " + fmt(found.bounds[3] - found.bounds[1]) : ""} \xB7 ${esc(Blocks.Src.label(current.library))}${count ? " \xB7 " + count + " in this drawing" : ""}`;
-      const vis = {
-        place: !found.titleBlock,
-        edit: !readOnly,
-        props: 1,
-        dup: !readOnly,
-        copy: 1,
-        move: !readOnly && current.library !== "doc" ? 1 : !readOnly,
-        upd: current.library === "doc" && count > 0 || current.library !== "doc" && count > 0,
-        "folder-set": !readOnly,
-        "from-lib": current.library === "doc" ? Blocks.Folders.counterparts(found.name).length > 0 : !found.titleBlock,
-        "to-lib": current.library === "doc",
-        del: !readOnly
-      };
-      act2.querySelectorAll("button").forEach((element2) => {
-        element2.hidden = !vis[element2.dataset.blockAction];
-      });
     }
     function renderPar() {
       const box = $ec("blockParameters");
@@ -40347,8 +40551,12 @@ line 0,D/2, W,D/2`;
         render2();
       });
     }
-    async function act(action) {
-      const current = cur(), commands = {
+    function actOn(action, ref) {
+      if (!cur() || cur().library !== ref.library || cur().id !== ref.id) select(ref);
+      return act(action, ref);
+    }
+    async function act(action, ref) {
+      const current = ref || cur(), commands = {
         "from-sel": "blocks.fromSelection",
         new: "blocks.new",
         "new-par": "blocks.newParametric",
@@ -40385,8 +40593,11 @@ line 0,D/2, W,D/2`;
       else if (action === "from-lib") show(await run.fromLibrary(current));
       else if (action === "to-lib") show(await run.toLibrary(current));
       else if (action === "dup") show(run.duplicate(current));
-      else if (action === "del") show(await run.remove(current));
-      else if (action === "upd") show(run.updateInstances(current));
+      else if (action === "del") {
+        const result = await run.remove(current);
+        if (result) ListMenu.state("blocks").sel.clear();
+        show(result);
+      } else if (action === "upd") show(run.updateInstances(current));
     }
     function onClick(event) {
       const element2 = event.target.closest("[data-block-action]");
@@ -40412,7 +40623,7 @@ line 0,D/2, W,D/2`;
     let dragState = null;
     function onDown(event) {
       const element2 = event.target.closest(".block-tile");
-      if (!element2 || event.button || event.pointerType === "touch") return;
+      if (!element2 || event.button || event.pointerType === "touch" || event.target.closest("button,input")) return;
       dragState = {
         ref: { library: element2.dataset.key, id: element2.dataset.id },
         x: event.clientX,
@@ -40568,6 +40779,8 @@ line 0,D/2, W,D/2`;
       syncOpts,
       pickFile,
       props,
+      act: actOn,
+      menu: blockMenu,
       cur,
       hidden: () => panelState.hidden,
       state: panelState
