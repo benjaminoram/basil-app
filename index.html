@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b438"><meta name="drafter-build" content="b438"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b439"><meta name="drafter-build" content="b439"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-cuHokYlcZNMBWO/2br5KbnayfkqK97JquKrjRt3R1qA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-gFBEKkeqhkFL4BiC4VqoTPSw3eAWsfjG6h4cttbGvyY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -229,7 +229,6 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 .dynamic-input-footer{margin-top:calc(3*var(--u));padding:0 calc(5*var(--u));font-size:calc(10.5*var(--u));color:var(--mute);white-space:nowrap}
 
 /* layer / class hint */
-.lhint{font-size:calc(11*var(--u));color:var(--mute);margin:calc(3*var(--u)) calc(2*var(--u)) 0;line-height:1.35}.lhint b{font-weight:600}
 .list-row button[data-visibility-key]{user-select:none;-webkit-user-select:none}
 /* interface settings dialog */
 .dialog-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:calc(12*var(--u))}.dialog-backdrop[hidden]{display:none}
@@ -266,6 +265,7 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 #zc{display:flex;align-items:center;gap:calc(4*var(--u));margin-left:auto;flex:none}
 #zc button{padding:1px calc(7*var(--u));min-width:calc(24*var(--u));line-height:1.3}
 #zc input[type=range]{width:calc(110*var(--u));margin:0}
+#vAng{display:inline-flex;align-items:center;gap:calc(3*var(--u));color:var(--accent);font-variant-numeric:tabular-nums;margin-right:calc(6*var(--u))}#vAng[hidden]{display:none}#vAng svg{flex:none}
 #zPct{width:calc(68*var(--u));text-align:right}
 #zMore{letter-spacing:.05em}
 @media(max-width:calc(820*var(--u))){#zc input[type=range]{display:none}}
@@ -581,9 +581,9 @@ body.annotate-active #annBar{display:flex}
 .scr-sync{color:var(--mute);margin:0;font-size:calc(12*var(--u))}.scr-sync-error{color:#d33}.scr-link{background:none;border:0;padding:0;min-height:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit}
 .scr-running{display:flex;align-items:center;gap:calc(6*var(--u));padding:calc(4*var(--u)) calc(6*var(--u));border-radius:calc(5*var(--u));background:rgba(147,51,234,.12)}.scr-running span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scr-dot{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#9333ea;flex:none}
 .look-pop{--lw:3.6em;min-width:calc(200*var(--u))}#toolLook.compact{border-top:1px solid var(--line);padding-top:calc(6*var(--u))}
-.sort-header{display:flex;gap:0;margin:calc(3*var(--u)) 0}
-#lmode #lmUp,#lmode #lmDn{background:transparent;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:none;border-radius:calc(5*var(--u));color:var(--mute)}
-#lmode #lmUp:hover,#lmode #lmDn:hover{background:rgba(127,127,127,.15)}
+.sort-header{display:flex;gap:0;margin:calc(3*var(--u)) 0}.sort-header>.row-menu,.sort-header>.row-menu:hover{flex:none;height:calc(15*var(--u));min-height:0;line-height:1;border:0;background:transparent;box-shadow:none}body.touch .sort-header>.row-menu{height:calc(22*var(--u))}
+#lmode .row{display:flex;align-items:center;gap:calc(4*var(--u));flex-wrap:nowrap}#lmode label{flex:1;min-width:0;display:flex;align-items:center;gap:calc(6*var(--u))}#lmode select{flex:1;min-width:0}
+#lmGray{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:calc(28*var(--u));width:auto;padding:0 calc(5*var(--u));color:var(--mute)}#lmGray[aria-pressed=true]{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
 
 #annBar #annBool,#annBar .boundary-hint{display:none}
 #annBar .ann-done{display:inline-flex;align-items:center;justify-content:center;padding:calc(3*var(--u)) calc(10*var(--u));color:#1f8a3e}
@@ -780,6 +780,15 @@ button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font
 .list-actions>button,.palette-frame .list-actions>button{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:calc(30*var(--u));width:auto;height:calc(26*var(--u));min-height:0;margin:0;padding:0 calc(6*var(--u));border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;color:var(--ink)}
 .list-actions>button:hover:not(:disabled),.list-actions>button[aria-expanded=true]{background:color-mix(in srgb,var(--ink) 9%,transparent)}.list-actions>button:disabled{opacity:.4}.list-actions>button[hidden]{display:none}
 .list-actions>button svg{flex:none;width:calc(16*var(--u));height:calc(16*var(--u))}.list-actions>.list-actions-more{font-weight:700;letter-spacing:1px}
+/* b439: the filter of a list is a funnel at the right end of its action bar (accent while a filter is set) that opens its field in a pop-up;
+   explanatory text is behind an ⓘ (InfoTip) that opens a small note */
+.list-actions>button.list-filter.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.popup-menu-row.list-filter-pop{padding:calc(2*var(--u))}.list-filter-pop input{width:calc(200*var(--u));max-width:80vw;margin:0}
+.info-tip,.palette-frame .info-tip{display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto;min-width:0;height:auto;min-height:0;margin:0 calc(2*var(--u));padding:calc(1*var(--u));border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--mute);vertical-align:middle;cursor:help;line-height:1}
+.info-tip:hover,.info-tip[aria-expanded=true],.palette-frame .info-tip:hover{color:var(--acc);background:transparent}.info-tip svg{width:calc(14*var(--u));height:calc(14*var(--u))}
+.list-actions>button.info-tip{color:var(--mute);border-radius:0;padding:0 calc(6*var(--u))}
+.popmenu.info-pop{max-width:min(calc(260*var(--u)),90vw);padding:calc(7*var(--u)) calc(10*var(--u))}.info-pop-text p{margin:0 0 .5em;font-size:calc(12*var(--u));line-height:1.4;white-space:normal}.info-pop-text p:last-child{margin:0}
+.info-row{display:flex;align-items:center;gap:calc(4*var(--u));color:var(--mute);margin:calc(3*var(--u)) 0}
 .list-actions>.list-actions-gap{flex:1 1 auto;min-width:0}.list-actions>.list-actions-gap+*{border-left:1px solid var(--line)}.list-actions>:last-child{border-right:0}
 .list-actions>input,.list-actions>select{flex:1 1 auto;min-width:0;width:auto;height:auto;min-height:0;margin:0;padding:0 calc(6*var(--u));border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*var(--u));min-width:calc(40*var(--u))}
@@ -833,15 +842,15 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   <label title="Pixels along the longer side of the picture that are traced: more is finer but slower">Resolution <select id="traceResolution"><option value="250">250 px</option><option value="500">500 px</option><option value="1000" selected>1000 px</option><option value="2000">2000 px</option></select></label>
   <label title="Delete the picture when the traced shapes are added">Remove the picture <input type="checkbox" id="traceRemove"></label>
   <label>Gap size (mm) <input type="number" id="gapSize" value="5" step="any" min="0" title="Fill region treats gaps up to this size as closed"></label>
-  <div style="color:var(--mute);max-width:calc(230*var(--u));white-space:normal">Typed values, the grid and the readouts all use these units. Drawings are stored in millimetres.</div>
+  <button type="button" class="info-tip" data-info="Typed values, the grid and the readouts all use these units. Drawings are stored in millimetres." title="About units" aria-label="About units" aria-haspopup="dialog" aria-expanded="false"></button>
  </div>
 </div>
 <div id="cvw"><canvas id="cv"></canvas><textarea id="textEdit" rows="1" autocomplete="off" spellcheck="false" aria-label="Edit drawing text"></textarea><div id="hud"></div><div id="snp" class="hid"></div>
-<div id="layerPal"><div id="lmode"></div><input type="search" id="lq" class="palette-filter" placeholder="Filter layers" aria-label="Filter layers" autocomplete="off"><div class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addL" type="button" title="New layer" aria-label="New layer"></button></div><div id="layers" class="item-list" role="list"></div><div class="lhint"><b>Eye / lock:</b> Shift range · Ctrl all · Alt isolate · drag to paint</div></div>
-<div id="sheetPal"><div id="smBody" class="sheet-manager"></div></div><div id="classPal"><input type="search" id="kq" class="palette-filter" placeholder="Filter classes" aria-label="Filter classes" autocomplete="off"><div class="list-actions" role="toolbar" aria-label="Class actions" data-no-pick="1"><button id="addK" type="button" title="New class" aria-label="New class"></button></div><div id="kHead" class="sort-header" role="toolbar" aria-label="Sort classes"><button type="button" data-sort="name" title="Sort by name (again: reverse, once more: document order)">Name <i></i></button><button type="button" data-sort="used" title="Sort by number of objects (again: reverse, once more: document order)">Used <i></i></button></div><div id="classes" class="item-list" role="list"></div></div><div id="tools"></div><div id="tabs"></div><div id="fab"><div id="fgrip" title="Drag to move. Drop near an edge to dock."><span class="fgrip-dots">⋮⋮</span></div><div id="fbtn"><button id="fU" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="fR" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button id="fD" title="Done" aria-label="Done" class="fab-key"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button><button id="fC" title="Cancel" aria-label="Cancel" class="fs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button><button id="fX" title="Delete" aria-label="Delete" class="fx"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#d6342c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13" fill="#d6342c" fill-opacity=".25"/><path d="M10 11v6M14 11v6"/></svg></button><button id="fShift" class="fab-mod" type="button" aria-pressed="false" title="Shift: hold on for the next touches (add to the selection, constrain)">Shift</button><button id="fCtrl" class="fab-mod" type="button" aria-pressed="false" title="Ctrl: hold on for the next touches (drag a copy)">Ctrl</button></div></div><div id="topt" class="hid"><div id="fopt"><div id="ffill"></div></div></div><div id="dk"></div><div id="ck"><input id="ckI" type="text" placeholder="Tool name (e.g. line, trim, fillet)…" autocomplete="off" spellcheck="false"><div id="ckL"></div></div></div>
+<div id="layerPal"><div id="lmode"></div><div id="layerBar" class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addL" type="button" title="New layer" aria-label="New layer"></button><button type="button" class="info-tip" data-info="Eye and lock buttons: Shift-click sets a range, Ctrl-click sets them all, Alt-click isolates one, and dragging over them paints the same setting." title="Eye and lock" aria-label="Eye and lock" aria-haspopup="dialog" aria-expanded="false"></button><span class="list-actions-gap"></span><button id="lmUp" type="button" title="Raise the active layer in the stack" aria-label="Raise layer"></button><button id="lmDn" type="button" title="Lower the active layer in the stack" aria-label="Lower layer"></button></div><div id="layers" class="item-list" role="list"></div></div>
+<div id="sheetPal"><div id="smBody" class="sheet-manager"></div></div><div id="classPal"><div id="classBar" class="list-actions" role="toolbar" aria-label="Class actions" data-no-pick="1"><button id="addK" type="button" title="New class" aria-label="New class"></button><span class="list-actions-gap"></span></div><div id="kHead" class="sort-header" role="toolbar" aria-label="Sort classes"><button type="button" data-sort="name" title="Sort by name (again: reverse, once more: document order)">Name <i></i></button><button type="button" data-sort="used" title="Sort by number of objects (again: reverse, once more: document order)">Used <i></i></button></div><div id="classes" class="item-list" role="list"></div></div><div id="tools"></div><div id="tabs"></div><div id="fab"><div id="fgrip" title="Drag to move. Drop near an edge to dock."><span class="fgrip-dots">⋮⋮</span></div><div id="fbtn"><button id="fU" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="fR" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button id="fD" title="Done" aria-label="Done" class="fab-key"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button><button id="fC" title="Cancel" aria-label="Cancel" class="fs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button><button id="fX" title="Delete" aria-label="Delete" class="fx"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#d6342c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13" fill="#d6342c" fill-opacity=".25"/><path d="M10 11v6M14 11v6"/></svg></button><button id="fShift" class="fab-mod" type="button" aria-pressed="false" title="Shift: hold on for the next touches (add to the selection, constrain)">Shift</button><button id="fCtrl" class="fab-mod" type="button" aria-pressed="false" title="Ctrl: hold on for the next touches (drag a copy)">Ctrl</button></div></div><div id="topt" class="hid"><div id="fopt"><div id="ffill"></div></div></div><div id="dk"></div><div id="ck"><input id="ckI" type="text" placeholder="Tool name (e.g. line, trim, fillet)…" autocomplete="off" spellcheck="false"><div id="ckL"></div></div></div>
 <div id="side"><div id="props"></div></div>
-<div id="bot"><input id="cmd" type="text" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><span id="msg"></span><button id="msgI" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="msgpop" role="note" hidden></div><div id="zc"><button id="zOut" title="Zoom out">−</button><input id="zSl" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zIn" title="Zoom in">+</button><button id="zMore" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
-<div id="cloudPanel" aria-hidden="true"><section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="cloud-head"><h2 id="cloudTitle">User Management</h2><button id="cloudClose" type="button">Close</button></div><div id="cloudAuth"></div><div id="cloudStatus" class="cloud-status" aria-live="polite">Local projects are available offline.</div><div class="cloud-row"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div><p class="cloud-muted">Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this iPad and queued for upload.</p></section></div><div id="drawingsPanel" aria-hidden="true"><section class="finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><header class="finder-head"><div><h2 id="drawingsTitle">Drawings</h2><div class="cloud-muted">Browse and organise your drawing library</div></div><button id="drawingsClose" type="button">Close</button></header><div class="finder-toolbar"><div class="list-actions" role="toolbar" aria-label="Drawing actions" data-no-pick="1"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button" title="Refresh" aria-label="Refresh"></button></div><input id="drawingSearch" type="search" placeholder="Filter drawings…" aria-label="Filter drawings"></div><div class="finder-body"><main class="finder-list"><div id="drawingRows" class="item-list" role="tree" aria-label="Drawings"></div></main></div><div id="drawingStatus" class="cloud-status" aria-live="polite">Drawings are available offline.</div><p class="finder-foot">Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder.</p></section></div>
+<div id="bot"><input id="cmd" type="text" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><span id="msg"></span><button id="msgI" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="msgpop" role="note" hidden></div><div id="zc"><button id="vAng" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><button id="zOut" title="Zoom out">−</button><input id="zSl" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zIn" title="Zoom in">+</button><button id="zMore" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
+<div id="cloudPanel" aria-hidden="true"><section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="cloud-head"><h2 id="cloudTitle">User Management<button type="button" class="info-tip" data-info="Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this device and queued for upload." title="About your account" aria-label="About your account" aria-haspopup="dialog" aria-expanded="false"></button></h2><button id="cloudClose" type="button">Close</button></div><div id="cloudAuth"></div><div id="cloudStatus" class="cloud-status" aria-live="polite">Local projects are available offline.</div><div class="cloud-row"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div></section></div><div id="drawingsPanel" aria-hidden="true"><section class="finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><header class="finder-head"><div><h2 id="drawingsTitle">Drawings<button type="button" class="info-tip" data-info="Browse and organise your drawing library." title="About Drawings" aria-label="About Drawings" aria-haspopup="dialog" aria-expanded="false"></button></h2></div><button id="drawingsClose" type="button">Close</button></header><div class="finder-toolbar"><div class="list-actions" role="toolbar" aria-label="Drawing actions" data-no-pick="1"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button" title="Refresh" aria-label="Refresh"></button><button type="button" class="info-tip" data-info="Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder." title="Naming drawings and folders" aria-label="Naming drawings and folders" aria-haspopup="dialog" aria-expanded="false"></button><span class="list-actions-gap"></span></div></div><div class="finder-body"><main class="finder-list"><div id="drawingRows" class="item-list" role="tree" aria-label="Drawings"></div></main></div><div id="drawingStatus" class="cloud-status" aria-live="polite">Drawings are available offline.</div></section></div>
 <script>
 (() => {
   // core/math.js
@@ -14970,6 +14979,13 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       size,
       '<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z" opacity=".55"/><path d="M4 20 20 4"/>'
     ),
+    // the filter of a list (b439): a funnel; the new-item menu of an action bar: a plus in a circle; grey the other layers: a dimmed sheet behind
+    filter: (size = 16) => ActionIcon.line(size, '<path d="M3.500 4.500h17l-6.500 8v6.500l-4 2v-8.500z"/>'),
+    newItem: (size = 16) => ActionIcon.line(size, '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+    greyOthers: (size = 16) => ActionIcon.line(
+      size,
+      '<rect x="7" y="3" width="14" height="14" rx="1.500" fill="currentColor" fill-opacity=".35" stroke-opacity=".5"/><rect x="3" y="7" width="14" height="14" rx="1.500" fill="var(--panel,#fff)"/>'
+    ),
     // move a row up / down in a list: an arrow onto a bar
     up: (size = 16) => ActionIcon.line(size, '<path d="M6 4h12"/><path d="M12 21V9M7 13.500l5-5 5 5"/>'),
     down: (size = 16) => ActionIcon.line(size, '<path d="M6 20h12"/><path d="M12 3v12M7 10.500l5 5 5-5"/>'),
@@ -15050,6 +15066,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     const element = document.getElementById(id);
     if (element) element.innerHTML = ActionIcon.add(16, kind);
   }
+  document.querySelectorAll("button.info-tip:empty").forEach((element) => element.innerHTML = ActionIcon.info(14));
   {
     const refresh = document.getElementById("drawingRefresh");
     if (refresh) refresh.innerHTML = ActionIcon.refresh(16);
@@ -18612,14 +18629,28 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       const at = stack.findIndex((entry) => entry.element === element);
       while (at >= 0 && stack.length > at) shutTop();
     };
+    const noteInto = (element, note) => {
+      element.classList.add("info-pop");
+      element.setAttribute("role", "note");
+      const text = document.createElement("div");
+      text.className = "info-pop-text";
+      String(note).split("\n").forEach((line) => text.append(Object.assign(document.createElement("p"), { textContent: line })));
+      element.append(text);
+    };
     const away = (event) => {
-      if (event.target.closest(".dialog-backdrop")) return;
+      if (event.target.closest(".dialog-backdrop") && !(top() && top().element.classList.contains("info-pop"))) return;
       const at = stack.findIndex((entry) => entry.element.contains(event.target));
       if (at < 0) shut();
       else while (stack.length - 1 > at) shutTop();
     };
     return {
       close: shut,
+      // close the menu that holds node and the menus opened from it; a menu it was opened from stays (b439: a list opened from the compact
+      // Appearance pop-up must not take that pop-up, and the controls in it that its choice is applied through, away with it)
+      closeOwn(node) {
+        const entry = stack.find((item) => item.element.contains(node));
+        entry ? shutFrom(entry.element) : shut();
+      },
       open(anchor, cfg = {}) {
         let tmp = false;
         if (cfg.at) {
@@ -18628,7 +18659,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           document.body.append(anchor);
           tmp = true;
         }
-        const items = cfg.items || [], rich = !!cfg.body || items.some((item) => item.build), again = stack.length && top().element.__for === anchor, child = stack.length && top().element.contains(anchor);
+        const items = cfg.items || [], rich = !cfg.note && !cfg.plain && (!!cfg.body || items.some((item) => item.build)), again = stack.length && top().element.__for === anchor, child = stack.length && top().element.contains(anchor);
         if (again) return shutTop();
         if (!child) shut();
         const element = document.createElement("div");
@@ -18648,6 +18679,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           element.append(x);
           element.classList.add("rich");
         }
+        if (cfg.note != null) noteInto(element, cfg.note);
         items.forEach((item) => {
           if (item.sep) {
             const separator = document.createElement("div");
@@ -18691,7 +18723,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           element.style.left = Math.max(4, right + element.offsetWidth + 4 <= innerWidth ? right : parent.left - element.offsetWidth - 6) + "px";
           element.style.top = Math.max(4, Math.min(rect.top, innerHeight - element.offsetHeight - 4)) + "px";
         } else {
-          element.style.left = Math.max(4, Math.min(tmp ? rect.left : rect.right - element.offsetWidth, innerWidth - element.offsetWidth - 4)) + "px";
+          const row = anchor.parentElement && anchor.parentElement.getBoundingClientRect(), leftHalf = !tmp && row && row.width > rect.width * 2 && rect.left + rect.width / 2 < row.left + row.width / 2;
+          element.style.left = Math.max(4, Math.min(tmp || leftHalf ? rect.left : rect.right - element.offsetWidth, innerWidth - element.offsetWidth - 4)) + "px";
           element.style.top = Math.max(4, Math.min(tmp ? rect.top : rect.bottom + 2, innerHeight - element.offsetHeight - 4)) + "px";
         }
         if (!stack.length) {
@@ -18749,6 +18782,29 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       });
     }
   };
+  var InfoTip = (() => {
+    const icon = () => ActionIcon.info(14);
+    const html = (text, label = "About this") => `<button type="button" class="info-tip" data-info="${esc(text)}" title="${esc(label)}" aria-label="${esc(label)}" aria-haspopup="dialog" aria-expanded="false">${icon()}</button>`;
+    function button(text, label) {
+      const holder = document.createElement("span");
+      holder.innerHTML = html(text, label);
+      return holder.firstChild;
+    }
+    const open = (element) => PopMenu.open(element, { note: element.dataset.info });
+    document.addEventListener(
+      "click",
+      (event) => {
+        const element = event.target.closest && event.target.closest("button.info-tip");
+        if (!element) return;
+        event.stopPropagation();
+        event.preventDefault();
+        open(element);
+      },
+      true
+    );
+    return { html, button, open };
+  })();
+  UiServices.InfoTip = InfoTip;
   UiServices.PopMenu = PopMenu;
 
   // view/hatch-handles.js
@@ -18845,10 +18901,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // view/hatch-editor.js
   var HatchEd = /* @__PURE__ */ (() => {
+    const HANDLES_NOTE = "Click a line family in the preview, then drag its handles: \u25CF angle, \u25A0 spacing, \u25C6 offset, \u25B2 dash.";
     const html = () => `<div class="dialog-header"><b>Hatch editor</b><button data-action="no" aria-label="Cancel">\u2715</button></div>
 <div class="dialog-body"><canvas class="he-pv" width="360" height="160" style="position:static;width:100%;height:160px;touch-action:none;background:#fff;border:1px solid var(--line,#ccc);border-radius:6px"></canvas>
-<div class="dialog-row"><select class="he-lib" aria-label="Pattern library"></select><button type="button" class="he-load">Load</button><button type="button" class="he-del" title="Delete" aria-label="Delete">${ActionIcon.remove(16)}</button></div>
-<div class="he-hint" style="color:var(--mute);font-size:.85em;margin:4px 0">Click a line family, then drag its handles: \u25CF angle, \u25A0 spacing, \u25C6 offset, \u25B2 dash.</div>
+<div class="dialog-row"><select class="he-lib" aria-label="Pattern library"></select><button type="button" class="he-load">Load</button><button type="button" class="he-del" title="Delete" aria-label="Delete">${ActionIcon.remove(16)}</button>${InfoTip.html(HANDLES_NOTE, "Editing the pattern")}</div>
 <div class="he-rows"></div><div class="dialog-row"><button type="button" class="he-add" title="New line family" aria-label="New line family">${ActionIcon.add(16)}</button></div>
 <div class="dialog-row"><input type="text" class="he-name" placeholder="Name to save this pattern" style="flex:1"><button type="button" class="he-save">Save</button></div>
 </div>
@@ -21083,6 +21139,53 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return element;
     }
     const gap = () => Object.assign(document.createElement("span"), { className: "list-actions-gap" });
+    function filter(spec) {
+      const label = spec.label || "Filter", element = button({ icon: ActionIcon.filter(16), title: label, data: { listFilter: "1" } });
+      element.classList.add("list-filter");
+      element.setAttribute("aria-haspopup", "dialog");
+      element.setAttribute("aria-expanded", "false");
+      const paint = (target) => {
+        const on = !!String(spec.value() || "").trim();
+        target.classList.toggle("on", on);
+        target.title = on ? `${label}: \u201C${String(spec.value()).trim()}\u201D` : label;
+      };
+      paint(element);
+      element.onclick = (event) => {
+        event.stopPropagation();
+        PopMenu.open(element, {
+          plain: true,
+          items: [
+            {
+              build(row2) {
+                row2.classList.add("list-filter-pop");
+                const input = document.createElement("input");
+                input.type = "search";
+                input.className = "list-filter-field";
+                input.placeholder = spec.placeholder || label;
+                input.setAttribute("aria-label", label);
+                input.autocomplete = "off";
+                input.spellcheck = false;
+                input.value = spec.value() || "";
+                input.oninput = () => {
+                  spec.onInput(input.value);
+                  const live = element.isConnected ? element : null;
+                  if (live) paint(live);
+                };
+                input.onkeydown = (event2) => {
+                  event2.stopPropagation();
+                  if (event2.key == "Enter") PopMenu.closeOwn(input);
+                  else if (event2.key == "Escape") PopMenu.closeOwn(input);
+                };
+                row2.append(input);
+                requestAnimationFrame(() => (input.focus(), input.select()));
+              }
+            }
+          ]
+        });
+      };
+      return element;
+    }
+    const filterText = (text) => String(text || "").trim().toLowerCase();
     const SORT_KEY = "basilListSort", sorts = Store.json(SORT_KEY, null) || {};
     const sorting = (key) => {
       const st = sorts[key];
@@ -21205,7 +21308,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       if (cfg.sort !== false && !cfg.head && cfg.key) sortable(host, { key: cfg.key, ...cfg.sort || {} });
       return host;
     }
-    return { render: render2, row, actions, button, actionMenu, gap, empty, section, fill, sortable, sorting };
+    return { render: render2, row, actions, button, actionMenu, gap, filter, filterText, empty, section, fill, sortable, sorting };
   })();
   UiServices.ItemList = ItemList;
 
@@ -21389,7 +21492,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   }
   function clsHead(element = queryOne("#kHead")) {
     if (!element) return;
-    element.querySelectorAll("button").forEach((element2) => {
+    element.querySelectorAll("button[data-sort]").forEach((element2) => {
       const active = clsSortSt.column == element2.dataset.sort;
       element2.classList.toggle("on", active);
       element2.querySelector("i").textContent = active ? clsSortSt.direction > 0 ? "\u25B2" : "\u25BC" : "";
@@ -21496,10 +21599,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
     trackPointer(onMove, callback);
   }
-  queryOne("#lq").addEventListener("input", (event) => {
-    LayersPanelSt.layerQ = event.target.value.trim().toLowerCase();
-    layersView();
-  });
+  queryOne("#layerBar").append(
+    ItemList.filter({
+      label: "Filter layers",
+      value: () => LayersPanelSt.layerQ,
+      onInput: (text) => {
+        LayersPanelSt.layerQ = ItemList.filterText(text);
+        layersView();
+      }
+    })
+  );
   function layersView() {
     const element = queryOne("#layers");
     element.innerHTML = "";
@@ -21580,14 +21689,15 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   (function() {
     const element = queryOne("#lmode");
     if (!element) return;
-    element.innerHTML = `<div class="row"><label>Other layers <select id="lmSel" title="How layers other than the active one behave"><option value="active">Active only</option><option value="show">Show</option><option value="snap">Show / snap</option><option value="modify">Show / snap / modify</option></select></label></div>
- <div class="row"><label><input type="checkbox" id="lmGray"> Grey others</label><button id="lmUp" title="Raise the active layer in the stack" aria-label="Raise layer">${ActionIcon.up(16)}</button><button id="lmDn" title="Lower the active layer in the stack" aria-label="Lower layer">${ActionIcon.down(16)}</button></div>`;
+    element.innerHTML = `<div class="row"><label>Other layers <select id="lmSel" title="How layers other than the active one behave"><option value="active">Active only</option><option value="show">Show</option><option value="snap">Show / snap</option><option value="modify">Show / snap / modify</option></select></label><button type="button" id="lmGray" aria-pressed="false" title="Grey others: draw the other layers in grey" aria-label="Grey others">${ActionIcon.greyOthers(16)}</button></div>`;
+    queryOne("#lmUp").innerHTML = ActionIcon.up(16);
+    queryOne("#lmDn").innerHTML = ActionIcon.down(16);
     const sync = () => {
       queryOne("#lmSel").value = LayerMode.mode;
-      queryOne("#lmGray").checked = LayerMode.gray;
+      queryOne("#lmGray").setAttribute("aria-pressed", LayerMode.gray ? "true" : "false");
     };
     queryOne("#lmSel").onchange = (event) => Act.layerMode("mode", event.target.value);
-    queryOne("#lmGray").onchange = (event) => Act.layerMode("gray", event.target.checked);
+    queryOne("#lmGray").onclick = () => Act.layerMode("gray", !LayerMode.gray);
     queryOne("#lmUp").onclick = () => Layers.move(1);
     queryOne("#lmDn").onclick = () => Layers.move(-1);
     Bus.subscribe("layermode:changed", sync);
@@ -21639,9 +21749,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     function draw() {
       const keynotes = Keynotes.list();
       element.querySelector(".dialog-box").innerHTML = `<div class="dialog-header"><b>Keynotes</b><button data-action="close" aria-label="Close">\u2715</button></div><div class="dialog-body">
-<div style="color:var(--mute);margin:calc(4*var(--u)) 0">CSV columns: ID, shortcode, text. Callouts reference an ID, so changing the table updates them.</div>
 ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note)}</div>` : ""}
-<div class="list-actions" role="toolbar" aria-label="Keynote actions" data-no-pick="1"><button data-action="add" title="New entry" aria-label="New entry">${ActionIcon.add(16)}</button><button data-action="imp" title="Import CSV\u2026" aria-label="Import CSV" aria-haspopup="menu" aria-expanded="false">${ActionIcon.importFile(16)}</button><button data-action="exp" title="Export CSV" aria-label="Export CSV"${keynotes.length ? "" : " disabled"}>${ActionIcon.exportFile(16)}</button><button data-action="clr" title="Clear the table" aria-label="Clear"${keynotes.length ? "" : " disabled"}>${ActionIcon.remove(16)}</button></div>
+<div class="list-actions" role="toolbar" aria-label="Keynote actions" data-no-pick="1"><button data-action="add" title="New entry" aria-label="New entry">${ActionIcon.add(16)}</button><button data-action="imp" title="Import CSV\u2026" aria-label="Import CSV" aria-haspopup="menu" aria-expanded="false">${ActionIcon.importFile(16)}</button>` + InfoTip.html("CSV columns: ID, shortcode, text. Callouts reference an ID, so changing the table updates them.", "About keynotes") + `<button data-action="exp" title="Export CSV" aria-label="Export CSV"${keynotes.length ? "" : " disabled"}>${ActionIcon.exportFile(16)}</button><button data-action="clr" title="Clear the table" aria-label="Clear"${keynotes.length ? "" : " disabled"}>${ActionIcon.remove(16)}</button></div>
 <div class="keynote-list"></div></div>`;
       const handle = (column) => `<span class="keynote-resize-handle" data-control="${column}" title="Drag to resize"></span>`;
       const list = ItemList.render(element.querySelector(".keynote-list"), {
@@ -21980,7 +22089,10 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
           "classScaleRow",
           firstClass.appearance.renderScale != null,
           `<label data-tip="Pattern scale|Makes this class's dashes and fill patterns bigger (above 1) or smaller (below 1) in model space. 1 = normal.">Pattern scale \xD7 <input type="number" step="any" min="0.01" max="1000" data-control="classScale" value="${firstClass.appearance.renderScale || 1}"></label>`
-        )}<div class="look-group look-row" data-control="classFillRow" data-set="${hasFill ? 1 : 0}"><div class="row look-heading" data-div><span>Fill and hatch</span>${LookSet.x}</div>${fillHTML(firstClass.appearance, "classFill", 0)}</div><div style="color:var(--mute)">Objects in ${targets.length > 1 ? "these classes" : "this class"} use this look unless they override it.</div>`;
+        )}<div class="look-group look-row" data-control="classFillRow" data-set="${hasFill ? 1 : 0}"><div class="row look-heading" data-div><span>Fill and hatch</span>${LookSet.x}</div>${fillHTML(firstClass.appearance, "classFill", 0)}</div><div class="info-row">` + InfoTip.html(
+          `Objects in ${targets.length > 1 ? "these classes" : "this class"} use this look unless they override it.`,
+          "Class look"
+        ) + `</div>`;
         const saveClass = () => ObjProps.classLook(targets, {
           ...LookForm.read("class"),
           scaleOn: LookSet.isOn("classScaleRow"),
@@ -22015,8 +22127,10 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     if (!docClass) return null;
     const override = set.overrides[docClass.name] || {}, eff = { ...docClass.appearance, ...override.passThrough ? {} : override }, hasFill = FILL_KEYS.some((key) => override[key] !== void 0) && !override.passThrough;
     return (element) => {
-      element.innerHTML = `<div class="popup-menu-header">${classes.length > 1 ? "This set changes " + classes.length + " classes" : "This set changes \u201C" + esc(docClass.name) + "\u201D"}</div>
-<div style="color:var(--mute)">Parts you set replace the class look in viewports that use \u201C${esc(set.n)}\u201D; \xD7 clears one and the rest passes through.</div>
+      element.innerHTML = `<div class="popup-menu-header">${classes.length > 1 ? "This set changes " + classes.length + " classes" : "This set changes \u201C" + esc(docClass.name) + "\u201D"}${InfoTip.html(
+        `Parts you set replace the class look in viewports that use \u201C${set.n}\u201D; \xD7 clears one and the rest passes through.`,
+        "Appearance set"
+      )}</div>
  ${LookForm.html("set", { colour: !override.passThrough && override.colour, weight: !override.passThrough && override.weight, lineStyle: !override.passThrough && override.lineStyle != null }, eff)}
  <div class="row look-row look-heading" data-div data-control="setFill" data-set="${hasFill ? 1 : 0}"><span>Fill and hatch</span>${LookSet.x}</div>
  ${fillHTML(eff, "lookFill", 0)}`;
@@ -22038,8 +22152,10 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   var classRowAnchor = { anchor: null };
   var ClassesPanelSt = {
     clsOrder: [],
-    clsQ: ""
+    clsQ: "",
     // name filter (view state)
+    multi: false
+    // "Select multiple" of the list's ⋯: a click on a row toggles it (b439)
   };
   var clsTargets = () => {
     const doc = Model.doc, classes = doc.classes || [];
@@ -22052,6 +22168,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
       classRowAnchor.a = null;
       return Act.classSelect(key, name);
     }
+    if (ClassesPanelSt.multi && !Platform.cmd(event)) event = { shiftKey: event.shiftKey, ctrlKey: true, metaKey: true };
     const result = RowSel.apply(classSelection, classRowAnchor, ClassesPanelSt.clsOrder, name, event, cur);
     if (result == "off") {
       if (cur != name) return refreshPanels();
@@ -22060,10 +22177,53 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     }
     Act.classSelect(key, name);
   }
-  queryOne("#kq").addEventListener("input", (event) => {
-    ClassesPanelSt.clsQ = event.target.value.trim().toLowerCase();
-    renderClassesPanel();
-  });
+  queryOne("#classBar").append(
+    ItemList.filter({
+      label: "Filter classes",
+      value: () => ClassesPanelSt.clsQ,
+      onInput: (text) => {
+        ClassesPanelSt.clsQ = ItemList.filterText(text);
+        renderClassesPanel();
+      }
+    })
+  );
+  var classPicked = () => {
+    const doc = Model.doc;
+    return doc.currentClass && classSelection.has(doc.currentClass) ? classSelection : new Set(doc.currentClass ? [doc.currentClass] : []);
+  };
+  function classListMenu(anchor) {
+    const doc = Model.doc, classes = doc.classes || [], targets = clsTargets(), many = targets.length > 1;
+    const items = [
+      {
+        title: ClassesPanelSt.multi ? "Stop selecting" : "Select multiple",
+        run: () => (ClassesPanelSt.multi = !ClassesPanelSt.multi, renderClassesPanel())
+      },
+      {
+        title: "Select all",
+        isDisabled: classes.length < 2,
+        run: () => {
+          const shown = ClassesPanelSt.clsOrder.length ? ClassesPanelSt.clsOrder : classes.map((item) => item.name);
+          classSelection.clear();
+          shown.forEach((name) => classSelection.add(name));
+          const current = classes.find((item) => item.name == doc.currentClass && classSelection.has(item.name)), first = current || classes.find((item) => classSelection.has(item.name));
+          first && first !== current ? Act.classSelect(first, first.name) : refreshPanels();
+        }
+      },
+      {
+        title: "Clear selection",
+        isDisabled: !many,
+        run: () => (classSelection.clear(), refreshPanels())
+      }
+    ];
+    if (many)
+      items.push(
+        { sep: 1 },
+        { title: `Duplicate ${targets.length} classes`, run: () => Classes.duplicateMany(targets) },
+        { title: `Delete ${targets.length} classes`, danger: true, run: () => classDeleteAsk(targets) }
+      );
+    ListMenu.open(anchor, items);
+  }
+  ListMenu.more(queryOne("#kHead"), classListMenu, "List actions").classList.add("list-menu");
   var classTreeSpec = (node, depth, redo = renderClassesPanel) => node ? {
     depth,
     twisty: node.kids.length ? {
@@ -22093,8 +22253,17 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
       menu: docClass ? (button) => classMenu(button) : null
     });
     row.onclick = (event) => clsPick(docClass, name, event);
+    if (docClass && ClassesPanelSt.multi) {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "row-check";
+      box.tabIndex = -1;
+      box.setAttribute("aria-label", "Select " + name);
+      box.checked = classPicked().has(name);
+      row.prepend(box);
+    }
     if (docClass) {
-      const [visibleButton, lockButton] = row.querySelectorAll(".row-lead button"), nameInput = row.querySelector("input");
+      const [visibleButton, lockButton] = row.querySelectorAll(".row-lead button"), nameInput = row.querySelector("input[type=color]");
       wireVis(visibleButton, "class", docClass, "visible");
       wireVis(lockButton, "class", docClass, "locked");
       nameInput.onclick = (event) => event.stopPropagation();
@@ -22162,6 +22331,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   function renderClassesPanel() {
     const element = queryOne("#classes");
     element.innerHTML = "";
+    element.classList.toggle("list-multi", !!ClassesPanelSt.multi);
     ClassesPanelSt.clsOrder = [];
     if (!ClassesPanelSt.clsQ) classRow(element, "", null);
     ClassList.walk(
@@ -22285,6 +22455,10 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     infoMemo: null
   };
   var propsKinds = /* @__PURE__ */ new WeakMap();
+  var PropNotes = {
+    mesh: "Select nodes with the Gradient mesh tool (Shift adds, Alt-drag draws a marquee); set their colour and transparency in the Appearance section of the Tools palette.",
+    matrix: "Move the matrix as one group; the copies are regrown whenever a setting changes (moving a single copy by hand is undone then)."
+  };
   var PropsView = {
     // what kind of object this is, for the type breakdown / filter of a multiple selection
     kind(object) {
@@ -22373,9 +22547,9 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
         PropertiesPanelSt.propTab,
         { cls: "properties-tabs", attr: "data-properties-tab" }
       )}
-<div class="properties-section" data-section="shape"><div class="properties-info">${info}</div>${objects.length == 1 ? `<div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div>${PropsView.geomHTML(object)}` : box ? `<div class="properties-head">Selection centre <span style="font-weight:400;color:var(--mute)">moves all together</span></div><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Width <input type="number" value="${+((box[2] - box[0]) / unitScale()).toFixed(3)}" disabled></label></div><div class="row"><label>Height <input type="number" value="${+((box[3] - box[1]) / unitScale()).toFixed(3)}" disabled></label></div>` : ""}${objects.length == 1 && object.parametric ? ParametricFields[object.parametric.kind](object.parametric).map(
+<div class="properties-section" data-section="shape"><div class="properties-info">${info}</div>${objects.length == 1 ? `<div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div>${PropsView.geomHTML(object)}` : box ? `<div class="properties-head">Selection centre ${InfoTip.html("Moving the centre moves every selected object together.", "Selection centre")}</div><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Width <input type="number" value="${+((box[2] - box[0]) / unitScale()).toFixed(3)}" disabled></label></div><div class="row"><label>Height <input type="number" value="${+((box[3] - box[1]) / unitScale()).toFixed(3)}" disabled></label></div>` : ""}${objects.length == 1 && object.parametric ? ParametricFields[object.parametric.kind](object.parametric).map(
         (point, i) => `<div class="row"><label>${point[0]} <input type="number" step="any" data-field="${i}" value="${+point[1].toFixed(4)}"></label></div>`
-      ).join("") + '<div style="color:var(--mute);margin-bottom:calc(4*var(--u))">Edit the values above, or use the Reshape tool to drag handles.</div>' : ""}${matrixId !== null ? PropsView.matrixHTML(matrixId) : ""}${objects.length == 1 && CloudShape.valid(object) ? PropsView.cloudHTML(object) : ""}${objects.length == 1 && object.revCloud ? PropsView.revCloudHTML(object) : ""}${objects.length == 1 && Compound.valid(object) ? PropsView.compoundHTML(object) : ""}${objects.length == 1 && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh) ? PropsView.meshHTML(object) : ""}${objects.length == 1 ? PropsView.textHTML(object) : PropsView.multiHTML(objects)}</div>
+      ).join("") + `<div class="info-row">${InfoTip.html("Edit the values above, or use the Reshape tool to drag handles.", "Editing the shape")}</div>` : ""}${matrixId !== null ? PropsView.matrixHTML(matrixId) : ""}${objects.length == 1 && CloudShape.valid(object) ? PropsView.cloudHTML(object) : ""}${objects.length == 1 && object.revCloud ? PropsView.revCloudHTML(object) : ""}${objects.length == 1 && Compound.valid(object) ? PropsView.compoundHTML(object) : ""}${objects.length == 1 && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh) ? PropsView.meshHTML(object) : ""}${objects.length == 1 ? PropsView.textHTML(object) : PropsView.multiHTML(objects)}</div>
 <div class="properties-section" data-section="data">
   <div class="row"><label>Layer <select data-control="propLayer">${sameLayer ? "" : mix}${ChoiceList.options(ChoiceList.layers(), sameLayer ? object.layer : null)}</select></label></div>
   ${PropsView.attachHTML(objects, same)}<div class="row" data-div><label>Class <select data-control="propClass">${sameClass ? "" : mix}<option value=""${sameClass && !classShown(object) ? " selected" : ""}>None</option>${ChoiceList.options(ChoiceList.classes(), sameClass ? classShown(object) : null)}</select></label></div>
@@ -22387,8 +22561,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     // gradient mesh: the size of the lattice and the size of the lattice (node colours are edited in the tool palette)
     meshHTML: (object) => {
       const mesh = object.fillMesh;
-      return `<div class="properties-head">Gradient mesh</div><div class="row"><label>Rows <input type="number" min="${MeshFill.MIN}" max="${MeshFill.MAX}" step="1" data-mesh="rows" value="${mesh.rows}"></label></div><div class="row"><label>Columns <input type="number" min="${MeshFill.MIN}" max="${MeshFill.MAX}" step="1" data-mesh="cols" value="${mesh.cols}"></label></div>
-<div style="color:var(--mute);margin-bottom:calc(4*var(--u))">Select nodes with the Gradient mesh tool (Shift adds, Alt-drag draws a marquee); set their colour and transparency in the Appearance section of the Tools palette.</div>`;
+      return `<div class="properties-head">Gradient mesh${InfoTip.html(PropNotes.mesh, "Gradient mesh")}</div><div class="row"><label>Rows <input type="number" min="${MeshFill.MIN}" max="${MeshFill.MAX}" step="1" data-mesh="rows" value="${mesh.rows}"></label></div><div class="row"><label>Columns <input type="number" min="${MeshFill.MIN}" max="${MeshFill.MAX}" step="1" data-mesh="cols" value="${mesh.cols}"></label></div>`;
     },
     // an automatic revision cloud can be hidden: it stays in the drawing as a ghost that does not print
     revCloudHTML: (object) => `<div class="properties-head">Revision ${esc(object.revCloud.rev || "")}</div><div class="row"><label class="properties-check"><input type="checkbox" data-revcloud="hidden"${object.revCloud.hidden ? " checked" : ""}>Hide this revision cloud (shown as a ghost, not printed)</label></div>`,
@@ -22396,21 +22569,20 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     matrixHTML(id) {
       const spec = Matrix.spec(id), number = (key, label, step, min) => `<div class="row"><label>${label} <input type="number" step="${step || "any"}"${min !== void 0 ? ` min="${min}"` : ""} data-matrix="${key}" value="${+(+spec[key]).toFixed(4)}"></label></div>`, grid = spec.mode == "grid";
       const layout = `<option value="grid"${grid ? " selected" : ""}>Grid</option><option value="path"${grid ? "" : " selected"}${spec.path ? "" : " disabled"}>Along a path</option>`;
-      return `<div class="properties-head">Matrix (${Matrix.count(spec)} copies${spec.stamp ? ", drawn from the first" : ""})</div><div class="row"><label>Layout <select data-matrix="mode">${layout}</select></label></div>` + (grid ? number("cols", "Columns", 1, 1) + number("rows", "Rows", 1, 1) + number("dx", "Column spacing (mm)") + number("dy", "Row spacing (mm)") + number("angle", "Grid angle (\xB0)") + number("stagger", "Odd-row shift (\xD7 spacing)", 0.05) : number("count", "Copies", 1, 1) + number("spacing", "Spacing (mm, 0 = spread evenly)", void 0, 0) + number("offset", "Start offset (mm)", void 0, 0) + `<div class="row"><label class="properties-check"><input type="checkbox" data-matrix="align"${spec.align ? " checked" : ""}>Turn each copy to follow the path</label></div>`) + `<div class="row"><button type="button" data-matrix-act="path">${spec.path ? "Pick another path\u2026" : "Follow a path\u2026"}</button> <button type="button" data-matrix-act="release">Release</button></div><div style="color:var(--mute);margin-bottom:calc(4*var(--u))">Move the matrix as one group; the copies are regrown whenever a setting changes (moving a single copy by hand is undone then).</div>`;
+      return `<div class="properties-head">Matrix (${Matrix.count(spec)} copies${spec.stamp ? ", drawn from the first" : ""})${InfoTip.html(PropNotes.matrix, "Matrix")}</div><div class="row"><label>Layout <select data-matrix="mode">${layout}</select></label></div>` + (grid ? number("cols", "Columns", 1, 1) + number("rows", "Rows", 1, 1) + number("dx", "Column spacing (mm)") + number("dy", "Row spacing (mm)") + number("angle", "Grid angle (\xB0)") + number("stagger", "Odd-row shift (\xD7 spacing)", 0.05) : number("count", "Copies", 1, 1) + number("spacing", "Spacing (mm, 0 = spread evenly)", void 0, 0) + number("offset", "Start offset (mm)", void 0, 0) + `<div class="row"><label class="properties-check"><input type="checkbox" data-matrix="align"${spec.align ? " checked" : ""}>Turn each copy to follow the path</label></div>`) + `<div class="row"><button type="button" data-matrix-act="path">${spec.path ? "Pick another path\u2026" : "Follow a path\u2026"}</button> <button type="button" data-matrix-act="release">Release</button></div>`;
     },
     // live Boolean: the operation, which can be changed at any time
-    compoundHTML: (object) => `<div class="properties-head">Live Boolean</div><div class="row"><label>Operation <select data-compound="op">${Compound.OPS.map((op) => `<option value="${op}"${object.compound.op == op ? " selected" : ""}>${Bool.KINDS[op][0]}</option>`).join("")}</select></label></div><div style="color:var(--mute);margin-bottom:calc(4*var(--u))">${object.compound.parts.length} shapes inside. Use Modify \u25B8 Live Boolean \u25B8 Expand to edit them.</div>`,
+    compoundHTML: (object) => `<div class="properties-head">Live Boolean</div><div class="row"><label>Operation <select data-compound="op">${Compound.OPS.map((op) => `<option value="${op}"${object.compound.op == op ? " selected" : ""}>${Bool.KINDS[op][0]}</option>`).join("")}</select></label></div><div class="info-row">${object.compound.parts.length} shapes inside${InfoTip.html("Use Modify \u25B8 Live Boolean \u25B8 Expand to edit the shapes inside.", "Live Boolean")}</div>`,
     // block report table: title, which numbered blocks it lists, the columns, a total row
     reportHTML(object) {
       const seqs = Blocks.Num.sequences(), current = object.report.sequence || "";
-      return `<div class="properties-head">Block report</div><div class="row"><label>Title <input type="text" data-report="title" value="${esc(object.text)}"></label></div>
+      return `<div class="properties-head">Block report${InfoTip.html("Updates live as numbered blocks are added, moved or deleted.", "Block report")}</div><div class="row"><label>Title <input type="text" data-report="title" value="${esc(object.text)}"></label></div>
 <div class="row"><label>Lists <select data-report="sequence"><option value="">All numbered blocks</option>${seqs.map((name) => `<option value="${esc(name)}"${name === current ? " selected" : ""}>${esc(name)}</option>`).join("")}</select></label></div>
 <div class="row"><label class="properties-check"><input type="checkbox" data-report="total"${object.report.total ? " checked" : ""}>Total row</label></div>
 <div class="properties-head" style="margin-top:calc(6*var(--u))">Columns</div>
 ${Object.entries(BlockReport.COLS).map(
         ([key, label]) => `<div class="row"><label class="properties-check"><input type="checkbox" data-reportcol="${key}"${object.report.cols.includes(key) ? " checked" : ""}>${label}</label></div>`
-      ).join("")}
-<div class="row" style="color:var(--mute)">Updates live as numbered blocks are added, moved or deleted.</div>`;
+      ).join("")}`;
     },
     // keynote legend: title, key, hide IDs, scope, size / width, and the entries in table order (drag to re-order)
     legendHTML(object) {
@@ -22808,7 +22980,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     }, head = (text) => `<div class="lc-pop-head">${esc(text)}</div>`, item = (html, on, run) => {
       const row = make("button", "lc-li" + (on ? " on" : ""), html);
       row.type = "button";
-      row.onclick = (event) => (event.stopPropagation(), PopMenu.close(), run());
+      row.onclick = (event) => (event.stopPropagation(), PopMenu.closeOwn(row), run());
       return row;
     }, openList = (anchor, title, fill) => PopMenu.open(anchor, {
       title,
@@ -28102,19 +28274,20 @@ ${xref}
       const value = typeof target.get == "function" ? target : sheetApi(target), except = new Set(opts.except || []), drawing = Model.doc, redo = () => tab(element, value, kind, refresh);
       element.insertAdjacentHTML(
         "beforeend",
-        `<input type="search" class="palette-filter" aria-label="Filter" autocomplete="off" value="${esc(filter[kind])}"><div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-action="show" title="Show all" aria-label="Show all">${ActionIcon.showAll(16)}</button><button type="button" data-action="hide" title="Hide all" aria-label="Hide all">${ActionIcon.hideAll(16)}</button>${value.reset ? `<button type="button" data-action="reset" title="Reset: forget this viewport's own visibility changes" aria-label="Reset">${ActionIcon.reset(16)}</button>` : ""}</div>
-<div id="vpRows" class="item-list viewport-rows ${kind}" role="list"></div><div style="color:var(--mute)">${value.note(kind)}</div>`
+        `<div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-action="show" title="Show all" aria-label="Show all">${ActionIcon.showAll(16)}</button><button type="button" data-action="hide" title="Hide all" aria-label="Hide all">${ActionIcon.hideAll(16)}</button>${value.reset ? `<button type="button" data-action="reset" title="Reset: forget this viewport's own visibility changes" aria-label="Reset">${ActionIcon.reset(16)}</button>` : ""}${InfoTip.html(value.note(kind), kind == "layer" ? "About layers here" : "About classes here")}<span class="list-actions-gap"></span></div>
+<div id="vpRows" class="item-list viewport-rows ${kind}" role="list"></div>`
       );
-      const rowsElement = element.querySelector(".viewport-rows"), inp = element.querySelector(".palette-filter");
-      inp.placeholder = kind == "layer" ? "Filter layers" : "Filter classes";
-      inp.oninput = () => {
-        filter[kind] = inp.value.trim().toLowerCase();
-        const selectionStart = inp.selectionStart;
-        refresh();
-        const filterInput = element.querySelector(".palette-filter");
-        filterInput.focus();
-        filterInput.setSelectionRange(selectionStart, selectionStart);
-      };
+      const rowsElement = element.querySelector(".viewport-rows");
+      element.querySelector(".list-actions").append(
+        ItemList.filter({
+          label: kind == "layer" ? "Filter layers" : "Filter classes",
+          value: () => filter[kind],
+          onInput: (text) => {
+            filter[kind] = ItemList.filterText(text);
+            refresh();
+          }
+        })
+      );
       element.querySelectorAll("[data-action]").forEach(
         (element2) => element2.onclick = () => {
           const action = element2.dataset.action;
@@ -28219,7 +28392,7 @@ ${xref}
       parent.insertAdjacentHTML(
         "beforeend",
         `<div class="row"><label>Appearance set <select data-control="appearanceSet"><option value="">None (class looks)</option>${sets.map((item) => `<option value="${esc(item.name)}"${set && set.name == item.name ? " selected" : ""}>${esc(item.name)}</option>`).join("")}</select></label></div>
- <div class="row"><button data-control="appearanceSetNew" title="New appearance set" aria-label="New">${ActionIcon.add(16)}</button><button data-control="appearanceSetDuplicate" title="Duplicate" aria-label="Duplicate"${set ? "" : " disabled"}>${ActionIcon.duplicate(16)}</button><button data-control="appearanceSetRename" title="Rename" aria-label="Rename"${set ? "" : " disabled"}>${ActionIcon.rename(16)}</button><button data-control="appearanceSetDelete" title="Delete" aria-label="Delete"${set ? "" : " disabled"}>${ActionIcon.remove(16)}</button></div>
+ <div class="row"><button data-control="appearanceSetNew" title="New appearance set" aria-label="New">${ActionIcon.add(16)}</button><button data-control="appearanceSetDuplicate" title="Duplicate" aria-label="Duplicate"${set ? "" : " disabled"}>${ActionIcon.duplicate(16)}</button><button data-control="appearanceSetRename" title="Rename" aria-label="Rename"${set ? "" : " disabled"}>${ActionIcon.rename(16)}</button><button data-control="appearanceSetDelete" title="Delete" aria-label="Delete"${set ? "" : " disabled"}>${ActionIcon.remove(16)}</button>${InfoTip.html("An appearance set gives this viewport its own look for classes. Choose a set, or press New to make one.", "Appearance sets")}</div>
  <div id="apBody"></div>`
       );
       byControl("appearanceSet").onchange = (event) => Act.apAssign(value, event.target.value);
@@ -28228,7 +28401,7 @@ ${xref}
       );
       const element = queryOne("#apBody");
       if (!set) {
-        element.innerHTML = '<div style="color:var(--mute)">Choose a set, or press New, to give this viewport its own look for classes.</div>';
+        element.innerHTML = "";
         return;
       }
       byControl("appearanceSetDuplicate").onclick = () => Act.apDuplicate(set, value);
@@ -28239,21 +28412,23 @@ ${xref}
         confirmLabel: "Delete",
         danger: 1
       }).then((y) => y && Act.apRemove(set));
-      element.innerHTML = `<div style="color:var(--mute)">Used by ${ApSet.uses(set)} viewport(s). \u21C9 passes the class through with its model-space look; \u270E overrides it (use \u22EF to change it).</div>
- <input type="search" class="palette-filter" data-control="appearanceFilter" aria-label="Filter classes" autocomplete="off" placeholder="Filter classes" value="${esc(text)}">
- <div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-control="appearancePassAll" title="Pass all through: every class takes its model-space look" aria-label="Pass all through">\u21C9</button></div>
+      element.innerHTML = `<div style="color:var(--mute)">Used by ${ApSet.uses(set)} viewport(s).</div>
+ <div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-control="appearancePassAll" title="Pass all through: every class takes its model-space look" aria-label="Pass all through">\u21C9</button>` + InfoTip.html(
+        "\u21C9 passes a class through with its model-space look; \u270E overrides it (use \u22EF to change it).",
+        "Pass through and override"
+      ) + `<span class="list-actions-gap"></span></div>
  <div class="sort-header" role="toolbar" aria-label="Sort classes"><button type="button" data-sort="name">Name <i></i></button><button type="button" data-sort="used">Used <i></i></button></div>
  <div id="apRows" class="item-list" role="list"></div>`;
-      byControl("appearanceFilter").oninput = (event) => {
-        text = event.target.value.trim().toLowerCase();
-        const selectionStart = event.target.selectionStart;
-        refreshPanels();
-        const element2 = byControl("appearanceFilter");
-        if (element2) {
-          element2.focus();
-          element2.setSelectionRange(selectionStart, selectionStart);
-        }
-      };
+      element.querySelector(".list-actions").append(
+        ItemList.filter({
+          label: "Filter classes",
+          value: () => text,
+          onInput: (typed) => {
+            text = ItemList.filterText(typed);
+            refreshPanels();
+          }
+        })
+      );
       byControl("appearancePassAll").onclick = () => Act.apPass(
         set,
         (doc.classes || []).map((item) => item.name),
@@ -28363,9 +28538,8 @@ ${xref}
       const named = SheetFiles.names(sheets, "pdf"), element = document.createElement("div");
       Modal.fill(
         element,
-        `<div class="dialog-header"><b>Batch export PDFs</b><button data-action="x" aria-label="Close">\u2715</button></div>
+        `<div class="dialog-header"><b>Batch export PDFs${InfoTip.html("One PDF per sheet, named by its drawing number.", "Batch export")}</b><button data-action="x" aria-label="Close">\u2715</button></div>
       <div class="dialog-body">
-        <p class="share-note">One PDF per sheet, named by its drawing number.</p>
         <label><input type="checkbox" data-all checked> All sheets</label>
         <div class="batch-pdf-list"></div>
         <div class="share-message" role="status" aria-live="polite"></div>
@@ -28790,10 +28964,14 @@ ${xref}
         const left = h("div", { class: "menu-ed-main" });
         left.append(tabsPart(ed), rowsPart(ed), toolsPart(ed), addPart(ed));
         body.append(
-          h("p", {
-            class: "share-note",
-            text: "Select a row, then move it, or drag it: onto another row, onto another menu tab, or onto the list on the right to take it out of the menus. Drag from the right list to add. Saved layouts follow your account to your other devices. Settings always keeps its Menus entry."
-          }),
+          h(
+            "div",
+            { class: "info-row" },
+            InfoTip.button(
+              "Select a row, then move it, or drag it: onto another row, onto another menu tab, or onto the list on the right to take it out of the menus. Drag from the right list to add. Saved layouts follow your account to your other devices. Settings always keeps its Menus entry.",
+              "Editing menus"
+            )
+          ),
           h("div", { class: "menu-ed-cols" }, left, poolPart(ed)),
           h("div", { class: "share-message", role: "status", "aria-live": "polite", text: ed.note }),
           filePart(ed),
@@ -29500,7 +29678,11 @@ ${xref}
       toolbar2.setAttribute("role", "toolbar");
       toolbar2.setAttribute("aria-label", "Sheet actions");
       toolbar2.dataset.noPick = "1";
-      toolbar2.innerHTML = button("managerNewSheet", "+ Sheet", "New sheet") + button("managerAddViewports", "+ Viewport", "New viewport on the selected (or open) sheets", !tgt.length) + button("managerDuplicate", "Duplicate", "Copy the selected sheets (viewports and sheet drawing, not the revisions)", !list.length) + button("managerMoveUp", "\u2191", "Move the sheet up", !one || i < 1) + button("managerMoveDown", "\u2193", "Move the sheet down", !one || i > sheets().length - 2) + button("managerDelete", "Delete", "Delete the selected sheets or viewports", !list.length && !items.length);
+      toolbar2.innerHTML = button("managerNewSheet", "+ Sheet", "New sheet") + button("managerAddViewports", "+ Viewport", "New viewport on the selected (or open) sheets", !tgt.length) + button("managerDuplicate", "Duplicate", "Copy the selected sheets (viewports and sheet drawing, not the revisions)", !list.length) + button("managerMoveUp", "\u2191", "Move the sheet up", !one || i < 1) + button("managerMoveDown", "\u2193", "Move the sheet down", !one || i > sheets().length - 2) + button("managerDelete", "Delete", "Delete the selected sheets or viewports", !list.length && !items.length) + InfoTip.html(
+        "Select sheets or viewports to edit them together: Shift-click selects a range, Ctrl/Cmd-click toggles one. Double-click opens a sheet.",
+        "Selecting sheets"
+      ) + '<span class="list-actions-gap"></span>';
+      toolbar2.append(filterButton());
       element.append(toolbar2);
       toolbar2.querySelector('[data-control="managerNewSheet"]').onclick = () => Cmd.run("layout.newSheet");
       toolbar2.querySelector('[data-control="managerAddViewports"]').onclick = () => SheetAct.addViewports(tgt);
@@ -29652,6 +29834,14 @@ ${field(
       footer.querySelector('[data-control="managerExportRegister"]').onclick = () => downloadFile("revision-register.csv", SheetRevisions.csv(), "text/csv");
       element.append(list, footer);
     }
+    const filterButton = () => ItemList.filter({
+      label: managerState.tab == "sheets" ? "Filter sheets" : "Filter revisions",
+      value: () => managerState.query,
+      onInput: (text2) => {
+        managerState.query = ItemList.filterText(text2);
+        render2();
+      }
+    });
     function render2() {
       const host = body();
       if (!host || !Palettes.sheets || palIsHid(Palettes.sheets)) return;
@@ -29669,22 +29859,9 @@ ${field(
         { cls: "sheet-property-tabs" }
       );
       host.append(tabs);
-      const element = document.createElement("input");
-      element.type = "search";
-      element.className = "palette-filter";
-      element.placeholder = managerState.tab == "sheets" ? "Filter sheets" : "Filter revisions";
-      element.value = managerState.query;
-      element.oninput = () => {
-        managerState.query = element.value.trim().toLowerCase();
-        const selectionStart = element.selectionStart;
-        render2();
-        const filter = host.querySelector(".palette-filter");
-        filter.focus();
-        filter.setSelectionRange(selectionStart, selectionStart);
-      };
-      host.append(element);
       if (managerState.tab == "revs") {
         issueForm(host);
+        host.append(ItemList.actions(ItemList.gap(), filterButton()));
         register(host);
       } else {
         toolbar(host);
@@ -29699,11 +29876,6 @@ ${field(
           host.append(props);
           shProps(props);
         } else if (open) sheetEditor(host, [open]);
-        else
-          host.insertAdjacentHTML(
-            "beforeend",
-            '<div style="color:var(--mute)">Select sheets or viewports to edit them together. Shift-click selects a range, Ctrl/Cmd-click toggles. Double-click opens a sheet.</div>'
-          );
       }
       host.scrollTop = keep;
     }
@@ -31159,6 +31331,7 @@ Scripts cannot reach the network or your files.</p></details></div>
     signature: ""
   };
   function syncZoom() {
+    syncViewAngle();
     const element = queryOne("#zPct"), z = DocView.view.z, sig = z + "|" + (element ? document.activeElement === element : "x");
     if (sig === ZoomControlsSt.signature) return;
     ZoomControlsSt.signature = sig;
@@ -31169,6 +31342,20 @@ Scripts cannot reach the network or your files.</p></details></div>
     }
     queryOne("#zMore").title = "Zoom options (now " + fmtZoom(z) + ")";
     queryOne("#zSl").value = Math.round(1e3 * Math.log(z / ZMIN) / Math.log(ZMAX / ZMIN));
+  }
+  function syncViewAngle() {
+    const element = queryOne("#vAng");
+    if (!element) return;
+    const angle = activeSheet() ? 0 : +DocView.view.r || 0, text = angle ? String(Math.round(angle * 100) / 100) + "\xB0" : "";
+    if (element.dataset.angle === text) return;
+    element.dataset.angle = text;
+    element.hidden = !angle;
+    element.innerHTML = angle ? ActionIcon.line(
+      14,
+      '<path d="M20 12a8 8 0 1 1-2.340-5.660"/><path d="M20 4v4.500h-4.500"/><path d="M12 12h6" stroke-dasharray="2 2"/><path d="M12 12l4.200-4.200"/>'
+    ) + `<span>${text}</span>` : "";
+    element.title = angle ? `View rotated ${text} (click to change or unrotate)` : "";
+    element.setAttribute("aria-label", angle ? `View rotated ${text}` : "View angle");
   }
   var ZOOM_PRESETS = ["10%", "25%", "50%", "100%", "200%", "400%", "1:10", "1:20", "1:50", "1:100", "1:200", "1:500"];
   function zoomField(host) {
@@ -31201,6 +31388,13 @@ Scripts cannot reach the network or your files.</p></details></div>
     queryOne("#zOut").onclick = () => Cmd.run("view.zoomOut");
     queryOne("#zIn").onclick = () => Cmd.run("view.zoomIn");
     queryOne("#zSl").oninput = (event) => FabAct.zoomTo(ZMIN * Math.pow(ZMAX / ZMIN, +event.target.value / 1e3));
+    const turn = queryOne("#vAng");
+    turn.onclick = () => PopMenu.open(turn, {
+      items: [
+        { title: "Rotate view to angle\u2026", run: () => Cmd.run("view.rotateTo") },
+        { title: "Unrotate view", run: () => Cmd.run("view.rotateReset") }
+      ]
+    });
     const more = queryOne("#zMore");
     more.onclick = () => PopMenu.open(more, {
       items: [
@@ -32930,17 +33124,17 @@ Scripts cannot reach the network or your files.</p></details></div>
  <div class="dialog-row"><label for="acquireDelay">Hover-to-acquire delay</label><input id="acquireDelay" data-control="acquireDelay" type="range" min="200" max="1500" step="50"><output data-control="acquireDelayValue"></output></div>
  <div class="dialog-row"><label>Keyboard shortcuts</label><button data-action="keys">Remap shortcuts\u2026</button><button data-action="keyexp">Export key map</button><button data-action="keyimp">Import key map</button></div>
  <div class="dialog-row"><label for="dynamicInput">Dynamic input (Tab)</label><input id="dynamicInput" data-control="dynamicInput" type="checkbox"></div>
- <h5>Palettes</h5>
+ <h5>Palettes${InfoTip.html("Drag a palette title bar to move it; double-click it to collapse or expand. Drop near a workspace edge to dock. Dropping on another palette stacks them one above the other.", "Moving palettes")}</h5>
  <div class="dialog-row"><label for="dockSensitivity">Dock sensitivity</label><input id="dockSensitivity" data-control="dockSensitivity" type="range" min="16" max="120" step="2"><output data-control="dockSensitivityValue"></output></div>
- <p class="dialog-note">Drag a palette title bar to move it; double-click it to collapse or expand. Drop near a workspace edge to dock. Dropping on another palette stacks them one above the other.</p>
  <div class="dialog-presets" style="display:flex;flex-wrap:wrap;gap:6px"><button data-action="palsave">Save palette positions</button><button data-action="palrestore">Restore saved positions</button><button data-action="palreset">Reset palette positions</button></div>
  <h5>Interface sync</h5>
  <div class="dialog-row"><label for="syncSettings">Sync shortcuts &amp; palette layout across devices</label><input id="syncSettings" data-control="syncSettings" type="checkbox"></div>
  <p class="dialog-note" data-control="syncSettingsStatus"></p>
  <div class="dialog-presets"><button data-action="ifsync">Sync now</button></div>
- <h5>Layer &amp; class eye / lock icons</h5>
- <table><tr><td>Click</td><td>Toggle one</td></tr><tr><td>Drag across icons</td><td>Paint the same state onto every row you pass</td></tr><tr><td><kbd>Shift</kbd> + click</td><td>Range from the last row you clicked</td></tr><tr><td><kbd>Ctrl</kbd>/<kbd>\u2318</kbd> + click</td><td>Every item in that list takes the clicked item\u2019s new state</td></tr><tr><td><kbd>Ctrl</kbd>/<kbd>\u2318</kbd> + <kbd>Shift</kbd> + click</td><td>All layers <i>and</i> all classes</td></tr><tr><td><kbd>Alt</kbd>/<kbd>\u2325</kbd> + click</td><td>Isolate (show only this one, or lock all others). Click again to restore</td></tr></table>
- <p class="dialog-note">Every change is a single undo step.</p>
+ <h5>Layer &amp; class eye / lock icons${InfoTip.html(
+    "Click: toggle one.\nDrag across icons: paint the same state onto every row you pass.\nShift + click: range from the last row you clicked.\nCtrl / \u2318 + click: every item in that list takes the clicked item\u2019s new state.\nCtrl / \u2318 + Shift + click: all layers and all classes.\nAlt / \u2325 + click: isolate (show only this one, or lock all others); click again to restore.\nEvery change is a single undo step.",
+    "Eye and lock icons"
+  )}</h5>
  <h5>Saved data</h5>
  <div class="dialog-row"><label for="autosave">Autosave drawing and settings</label><input id="autosave" data-control="autosave" type="checkbox"></div>
  <p class="dialog-note" data-control="autosaveStatus"></p>
@@ -33028,6 +33222,7 @@ Scripts cannot reach the network or your files.</p></details></div>
   UiServices.openSettingsDialog = openSettingsDialog;
 
   // view/import-dialog.js
+  var LAYERS_TO_CLASSES = "On: every layer in the file becomes a class with the same name and colour, and all the objects go on one layer. Hyphenated names such as A-WALL-EXTR group together in the Classes tree.\nOff: the file\u2019s layers stay layers.";
   function askDxfImport(name) {
     return new Promise((res) => {
       const last = Store.text("basilImpClasses", "1") || "1";
@@ -33035,8 +33230,7 @@ Scripts cannot reach the network or your files.</p></details></div>
       Modal.fill(
         element,
         `<div class="dialog-header"><b id="impT">Open ${esc(name)}</b><button data-action="no" aria-label="Cancel">\u2715</button></div><div class="dialog-body">
- <div class="dialog-row"><label for="impK">Convert DXF layers to classes</label><input id="impK" type="checkbox"${last == "1" ? " checked" : ""}></div>
- <p class="dialog-note">On: every layer in the file becomes a class with the same name and colour, and all the objects go on one layer. Hyphenated names such as A-WALL-EXTR group together in the Classes tree.<br>Off: the file's layers stay layers.</p>
+ <div class="dialog-row"><label for="impK">Convert DXF layers to classes</label><input id="impK" type="checkbox"${last == "1" ? " checked" : ""}>${InfoTip.html(LAYERS_TO_CLASSES, "Layers to classes")}</div>
  </div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button><button data-action="ok" class="on">Open</button></div>`,
         { w: 460, vw: 92, attrs: 'aria-labelledby="impT"' }
       );
@@ -33062,7 +33256,10 @@ Scripts cannot reach the network or your files.</p></details></div>
       ["none", "No page boundary (Draw uses its own default)"]
     ];
     return askDialog(
-      `<div class="dialog-header"><b>Export RISC OS Draw</b><button data-action="no" aria-label="Cancel">\u2715</button></div><div class="dialog-body"><div class="dialog-row"><label>Page</label><select data-control="drawPage">${opts.map(([value, label]) => `<option value="${value}"${exportState.page == value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></div><div class="dialog-row"><label class="properties-check"><input type="checkbox" data-control="drawShift"${exportState.shift ? " checked" : ""}>Move the drawing onto the page (10 mm from its lower-left corner)</label></div><p style="margin:6px 0 0;color:var(--mute)">Draw puts the page's origin at its lower-left corner, so a drawing far from the origin falls outside the page unless it is moved.</p></div>
+      `<div class="dialog-header"><b>Export RISC OS Draw</b><button data-action="no" aria-label="Cancel">\u2715</button></div><div class="dialog-body"><div class="dialog-row"><label>Page</label><select data-control="drawPage">${opts.map(([value, label]) => `<option value="${value}"${exportState.page == value ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></div><div class="dialog-row"><label class="properties-check"><input type="checkbox" data-control="drawShift"${exportState.shift ? " checked" : ""}>Move the drawing onto the page (10 mm from its lower-left corner)</label>` + InfoTip.html(
+        "Draw puts the page's origin at its lower-left corner, so a drawing far from the origin falls outside the page unless it is moved.",
+        "Page origin"
+      ) + `</div></div>
 <div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button><button data-action="ok" class="on">Export</button></div>`,
       '[data-control="drawPage"]',
       (element) => {
@@ -35341,8 +35538,7 @@ const passes = (value, test, wanted) => {
       <div class="dialog-body">
         ${mine ? `<form class="share-add"><input type="email" class="share-email" placeholder="Email address" aria-label="Email address" autocomplete="off" required>
           <select class="share-role" aria-label="Access"><option value="editor">Can edit</option><option value="viewer">Can view</option></select>
-          <button type="submit" class="share-go">Invite</button></form>
-          <p class="share-note">Everyone is sent an invitation: the drawing appears for them the next time they open Basil signed in with that email address (the address must be confirmed).</p>` : `<p class="share-note">Shared with you by <b class="share-owner"></b>. You can ${rec.role === "editor" ? "edit" : "view"} it.</p>`}
+          <button type="submit" class="share-go">Invite</button>${InfoTip.html("Everyone is sent an invitation: the drawing appears for them the next time they open Basil signed in with that email address (the address must be confirmed).", "Invitations")}</form>` : `<p class="share-note">Shared with you by <b class="share-owner"></b>. You can ${rec.role === "editor" ? "edit" : "view"} it.</p>`}
         <div class="item-list share-list" role="list" aria-live="polite"></div>
         <div class="share-message" role="status"></div>
       </div>
@@ -35461,7 +35657,7 @@ const passes = (value, test, wanted) => {
         element,
         `
       <div class="dialog-header"><b>Version history</b><button data-action="x" aria-label="Close">\u2715</button></div>
-      <div class="dialog-body"><p class="share-note">Saved versions of \u201C<span class="share-name"></span>\u201D. Restoring one is an ordinary edit: you can undo it, and nothing is lost.</p>
+      <div class="dialog-body"><p class="share-note">Saved versions of \u201C<span class="share-name"></span>\u201D${InfoTip.html("Restoring a version is an ordinary edit: you can undo it, and nothing is lost.", "Restoring a version")}</p>
       <div class="item-list share-list" role="list"></div><div class="share-message" role="status"></div></div>
       <div class="dialog-footer"><button data-action="x" title="Done" aria-label="Done">${ActionIcon.done(18)}</button></div>`,
         { w: 520, vw: 94, cls: "share-dlg", attrs: 'aria-label="Version history"' }
@@ -35702,10 +35898,10 @@ const passes = (value, test, wanted) => {
   cloudPanel.addEventListener("click", (event) => {
     if (event.target === cloudPanel) hideCloud();
   });
+  var DrawingsFilter = { text: "" };
   var drawingsPanel = queryOne("#drawingsPanel");
   var drawingRows = queryOne("#drawingRows");
   var drawingStatus = queryOne("#drawingStatus");
-  var drawingSearch = queryOne("#drawingSearch");
   var drawingsKeys = overlayKeys(drawingsPanel, () => hideDrawings());
   function showDrawings() {
     hideCloud();
@@ -35732,7 +35928,7 @@ const passes = (value, test, wanted) => {
     if (drawingRows.contains(focused) && focused.matches("input,select")) return;
     const list = [...BASIL_CLOUD.projects].filter(visibleToMe);
     const paths = allFolderPaths(list);
-    const text = drawingSearch.value.trim().toLowerCase();
+    const text = DrawingsFilter.text;
     drawingRows.innerHTML = "";
     const out = [];
     const byName = (left, right) => left.name.localeCompare(right.name);
@@ -36088,7 +36284,16 @@ const passes = (value, test, wanted) => {
   drawingsPanel.addEventListener("click", (event) => {
     if (event.target === drawingsPanel) hideDrawings();
   });
-  drawingSearch.addEventListener("input", renderDrawings);
+  queryOne("#drawingsPanel .finder-toolbar .list-actions").append(
+    ItemList.filter({
+      label: "Filter drawings",
+      value: () => DrawingsFilter.text,
+      onInput: (text) => {
+        DrawingsFilter.text = ItemList.filterText(text);
+        renderDrawings();
+      }
+    })
+  );
   queryOne("#drawingRefresh").addEventListener("click", async () => {
     BASIL_CLOUD.projects = await localList();
     if (BASIL_CLOUD.user) await syncCloud(true);
@@ -38824,7 +39029,7 @@ line 0,D/2, W,D/2`;
         ).join("")}</div>
     <div class="block-step-actions"><button type="button" data-row-action="addpt">+ Point</button><label class="block-check"><input type="checkbox" data-field="close"${shape.close ? " checked" : ""}>Closed</label></div>`;
       } else
-        body = `<div class="block-step-grid">${FIELDS[shape.command].map((item2, j) => `<label>${item2}${inp('data-arg="' + j + '"', shape.args[j], "", "ex")}</label>`).join("")}${shape.command === "text" ? `<label class="block-wide">Text <span class="block-note">{W} shows a parameter\u2019s value</span>${inp('data-field="text"', shape.text, "", "")}</label>` : ""}</div>`;
+        body = `<div class="block-step-grid">${FIELDS[shape.command].map((item2, j) => `<label>${item2}${inp('data-arg="' + j + '"', shape.args[j], "", "ex")}</label>`).join("")}${shape.command === "text" ? `<label class="block-wide">Text ${InfoTip.html("{W} shows a parameter\u2019s value.", "Text")}${inp('data-field="text"', shape.text, "", "")}</label>` : ""}</div>`;
       return `<div class="block-item block-step-card" data-group="s" data-index="${i}"><div class="block-step-header"><b>${KIND[shape.command]}</b><span class="block-step-buttons"><button type="button" data-row-action="up" title="Move up" aria-label="Move up">\u2191</button><button type="button" data-row-action="dn" title="Move down" aria-label="Move down">\u2193</button><button type="button" data-row-action="dup" title="Duplicate" aria-label="Duplicate">${ActionIcon.duplicate(14)}</button><button type="button" data-row-action="del" title="Remove" aria-label="Remove shape">${ActionIcon.remove(14)}</button></span></div>${body}
    <div class="block-step-actions"><label>Repeat ${inp('data-field="repeat"', shape.repeat, "1 copy", "ex")}</label><label>Only if ${inp('data-field="condition"', shape.condition, "always", "ex")}</label></div>
    <div class="block-step-actions"><label>Class <select data-field="class" aria-label="Class of this shape">${clsOpts(shape.class)}</select></label></div><div class="block-error"></div></div>`;
@@ -38834,10 +39039,10 @@ line 0,D/2, W,D/2`;
      <div class="block-example-row"><select data-control="parametricExample" aria-label="Start from an example"><option value="">Start from an example\u2026</option>${parametric.EXAMPLES.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div>
      <div class="block-steps" data-control="parametricList"></div></div>
     <div class="block-preview-wrap"><div class="block-preview" data-control="parametricPreview"></div><div class="block-note" data-control="parametricInfo"></div><div class="block-note note-error" data-control="parametricError"></div><div data-control="parametricValues" class="block-preview-values"></div></div></div>`;
-    const listHtml = (fromSrc) => `<div class="block-section"><div class="block-section-header"><b>Parameters</b><span class="block-note">What can change when the block is placed</span><button type="button" data-row-action="addp">+ Parameter</button></div>
+    const listHtml = (fromSrc) => `<div class="block-section"><div class="block-section-header"><b>Parameters</b>${InfoTip.html("What can change when the block is placed.", "Parameters")}<button type="button" data-row-action="addp">+ Parameter</button></div>
      ${fromSrc.params.length ? `<div class="block-parameter-header"><span>Name</span><span>Label</span><span>Default</span><span>Min</span><span>Max</span><span></span></div>` : '<div class="block-note">No parameters yet. The block will always have one size.</div>'}${fromSrc.params.map(paramRow).join("")}</div>
-    <div class="block-section"><div class="block-section-header"><b>Derived values</b><span class="block-note">Calculated from the parameters</span><button type="button" data-row-action="addl">+ Value</button></div>${fromSrc.lets.map(letRow).join("")}</div>
-    <div class="block-section"><div class="block-section-header"><b>Shapes</b><span class="block-note">Drawn in this order, lengths in mm. Fields accept formulas.</span></div>
+    <div class="block-section"><div class="block-section-header"><b>Derived values</b>${InfoTip.html("Calculated from the parameters.", "Derived values")}<button type="button" data-row-action="addl">+ Value</button></div>${fromSrc.lets.map(letRow).join("")}</div>
+    <div class="block-section"><div class="block-section-header"><b>Shapes</b>${InfoTip.html("Drawn in this order, lengths in mm. Fields accept formulas.", "Shapes")}</div>
 <div class="block-chips" data-control="parametricChips"></div>
      ${fromSrc.shapes.map(shapeCard).join("") || '<div class="block-note">No shapes yet.</div>'}
      <div class="block-add">${Object.keys(KIND).map((key) => `<button type="button" data-row-action="adds" data-key="${key}">+ ${KIND[key].split(" ")[0]}</button>`).join("")}</div></div>`;
@@ -39164,7 +39369,7 @@ line 0,D/2, W,D/2`;
     };
     function card(item, i) {
       const grid = FIELDS[item.type].map(([key, label]) => `<label>${label}${input(`data-key="${key}"`, item[key], "ex")}</label>`).join("");
-      const text = item.type == "text" ? `<label class="block-wide">Text <span class="block-note">{project} etc. show a sheet's value</span>${input('data-key="text"', item.text)}</label><label class="block-check"><input type="checkbox" data-key="bold"${item.bold ? " checked" : ""}>Bold</label>` : "";
+      const text = item.type == "text" ? `<label class="block-wide">Text ${InfoTip.html("{project} etc. show a sheet's value.", "Text")}${input('data-key="text"', item.text)}</label><label class="block-check"><input type="checkbox" data-key="bold"${item.bold ? " checked" : ""}>Bold</label>` : "";
       return `<div class="block-item block-step-card" data-group="i" data-index="${i}"><div class="block-step-header"><b>${KIND[item.type]}</b><span class="block-step-buttons"><button type="button" data-row-action="up" title="Move up" aria-label="Move up">\u2191</button><button type="button" data-row-action="dn" title="Move down" aria-label="Move down">\u2193</button><button type="button" data-row-action="dup" title="Duplicate" aria-label="Duplicate">${ActionIcon.duplicate(14)}</button><button type="button" data-row-action="del" title="Remove" aria-label="Remove element">\u2715</button></span></div>
 <div class="block-step-grid">${grid}${text}</div></div>`;
     }
@@ -39188,13 +39393,13 @@ line 0,D/2, W,D/2`;
     <div class="block-parameter-columns"><div class="block-example-row"><select data-control="tbExample" aria-label="Start from an example"><option value="">Start from an example\u2026</option>${TitleBlock.EXAMPLES.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("")}</select></div>
 <div class="block-steps" data-control="tbList"></div></div>
     <div class="block-preview-wrap"><div class="block-preview tb-preview" data-control="tbPreview"></div><div class="block-note" data-control="tbInfo"></div><div class="block-note note-error" data-control="tbError"></div></div></div>`;
-    const listHtml = (model) => `<div class="block-section"><div class="block-section-header"><b>Size</b><span class="block-note">mm; sits in the bottom right of the sheet border</span></div>
+    const listHtml = (model) => `<div class="block-section"><div class="block-section-header"><b>Size</b>${InfoTip.html("In mm; the title block sits in the bottom right of the sheet border.", "Size")}</div>
       <div class="block-step-grid"><label>Width${input('data-size="w"', model.w, "ex")}</label><label>Height${input('data-size="h"', model.h, "ex")}</label></div>
 </div>
-     <div class="block-section"><div class="block-section-header"><b>Fields</b><span class="block-note">Your own, e.g. Drawn by. Each sheet can set its own value.</span><button type="button" data-row-action="addf">+ Field</button></div>
+     <div class="block-section"><div class="block-section-header"><b>Fields</b>${InfoTip.html("Your own, e.g. Drawn by. Each sheet can set its own value.", "Fields")}<button type="button" data-row-action="addf">+ Field</button></div>
 <div class="block-chips" data-control="tbChips"></div>
       ${model.fields.length ? `<div class="block-parameter-header block-field-row"><span>Name</span><span>Label</span><span>Default</span><span></span></div>` : ""}${model.fields.map(fieldRow).join("")}</div>
-     <div class="block-section"><div class="block-section-header"><b>Elements</b><span class="block-note">Drawn in this order, from the block's bottom left corner</span></div>${model.items.map(card).join("") || '<div class="block-note">No elements yet.</div>'}
+     <div class="block-section"><div class="block-section-header"><b>Elements</b>${InfoTip.html("Drawn in this order, from the block's bottom left corner.", "Elements")}</div>${model.items.map(card).join("") || '<div class="block-note">No elements yet.</div>'}
       <div class="block-add">${Object.keys(KIND).map((key) => `<button type="button" data-row-action="adds" data-key="${key}">+ ${KIND[key]}</button>`).join("")}</div>
 </div>`;
     const cardAt = (st, i) => st.list.querySelector(`.block-item[data-group="i"][data-index="${i}"]`);
@@ -39836,8 +40041,8 @@ line 0,D/2, W,D/2`;
     const scope = (library) => library.local ? "This device only" : BASIL_CLOUD.user ? library.dirty ? "Account \xB7 pending sync" : "Account" : "This device \xB7 syncs after sign-in";
     function bodyHtml() {
       const user = BASIL_CLOUD.user;
-      const note = user ? "Signed in as <b>" + esc(user.email || user.id) + "</b>. Your libraries are private to this account and sync between your devices." : "Not signed in. Libraries are kept on this device. Sign in under <b>User Management</b> to keep them in your account and use them on other devices.";
-      return `<div class="block-note">${note}</div><div class="block-lib-list"></div><div class="block-note">Click a library to open it. Import accepts DWG, DXF and Basil library (.json) files. Export saves a library as a .json file you can share or back up.</div>`;
+      const status = user ? "Signed in as <b>" + esc(user.email || user.id) + "</b>." : "Not signed in.", about = (user ? "Your libraries are private to this account and sync between your devices." : "Libraries are kept on this device. Sign in under User Management to keep them in your account and use them on other devices.") + "\nClick a library to open it. Import accepts DWG, DXF and Basil library (.json) files. Export saves a library as a .json file you can share or back up.";
+      return `<div class="block-note">${status}${InfoTip.html(about, "About block libraries")}</div><div class="block-lib-list"></div>`;
     }
     const count = (n) => n + " block" + (n == 1 ? "" : "s");
     const libRows = () => [
@@ -40333,7 +40538,7 @@ line 0,D/2, W,D/2`;
       }
     }
     const save = () => Store.set(text, { k: panelState.libraryKey, view: panelState.view, hidden: panelState.hidden, o: Blocks.Tool.o });
-    const emptyText = () => panelState.query ? "No block matches \u201C" + esc(panelState.query) + "\u201D." : panelState.libraryKey === "doc" ? "No blocks in this drawing yet. Place one from a library, or select objects and choose New block from selection in the \u22EF above the list." : "This library is empty. Make a block with the \u22EF above the list, or import one.";
+    const emptyText = () => panelState.query ? "No block matches \u201C" + esc(panelState.query) + "\u201D." : panelState.libraryKey === "doc" ? "No blocks in this drawing yet. Place one from a library, or select objects and choose New block from selection in the New menu (\u2295) above the list." : "This library is empty. Make a block with the New menu (\u2295) above the list, or import one.";
     const svgOf = (drawing) => {
       let svg = svgCache.get(drawing);
       if (svg == null) {
@@ -40346,8 +40551,7 @@ line 0,D/2, W,D/2`;
       const button = (action, tip, icon, hidden) => `<button type="button" data-block-action="${action}" data-tip="${tip}" aria-label="${tip.split("|")[0]}"${hidden ? " hidden" : ""}>${icon}</button>`;
       return `<div class="bk">
    <div class="block-row"><select data-control="blockLibrary" aria-label="Block library"></select><button type="button" class="row-menu block-lib-menu" data-block-menu="library" data-tip="Library|New library, Block libraries\u2026" aria-label="Library actions" aria-haspopup="menu" aria-expanded="false">\u22EF</button></div>
-   <div class="block-row"><input type="search" data-control="blockFilter" placeholder="Filter blocks\u2026" aria-label="Filter blocks" autocomplete="off"><button type="button" data-block-action="view" data-tip="Grid / list|Switch between thumbnails and a list" aria-label="Grid / list">${ActionIcon.listView(16)}</button></div>
-   <div class="list-actions block-actions" data-control="blockBar" role="toolbar" aria-label="Block actions" data-no-pick="1">` + button("folder-new", "New folder|Make a folder here (inside the open folder, if any)", ActionIcon.add(16, "folder")) + button("folder-ren", "Rename folder|Rename the open folder", ActionIcon.rename(16), 1) + button("folder-del", "Delete folder|Delete the open folder; its blocks move up one level", ActionIcon.remove(16), 1) + button("import", "Import DWG / DXF|Load blocks from a DWG, DXF or library file", ActionIcon.importFile(16)) + `<span class="list-actions-gap"></span><button type="button" class="list-actions-more" data-block-menu="new" data-tip="New block|New block, New parametric block, New block from selection" aria-label="New block actions" aria-haspopup="menu" aria-expanded="false">\u22EF</button>
+   <div class="list-actions block-actions" data-control="blockBar" role="toolbar" aria-label="Block actions" data-no-pick="1"><button type="button" class="list-actions-more" data-block-menu="new" data-tip="New|New block, New parametric block, New block from selection, New folder" aria-label="New" aria-haspopup="menu" aria-expanded="false">${ActionIcon.newItem(16)}</button>` + button("folder-ren", "Rename folder|Rename the open folder", ActionIcon.rename(16), 1) + button("folder-del", "Delete folder|Delete the open folder; its blocks move up one level", ActionIcon.remove(16), 1) + button("import", "Import DWG / DXF|Load blocks from a DWG, DXF or library file", ActionIcon.importFile(16)) + `<span class="list-actions-gap"></span>` + button("view", "Grid / list|Switch between thumbnails and a list", ActionIcon.listView(16)) + `
    </div>
    <div class="block-grid" data-control="blockGrid" role="listbox" aria-label="Blocks"></div>
    <div class="block-info" data-control="blockInfo"></div>
@@ -40411,11 +40615,17 @@ line 0,D/2, W,D/2`;
       );
       element.addEventListener("click", onClick);
       $ec("blockLibrary").onchange = (event) => setLib(event.target.value);
-      $ec("blockFilter").oninput = (event) => {
-        panelState.query = event.target.value;
-        renderGrid();
-        renderInfo();
-      };
+      $ec("blockBar").append(
+        ItemList.filter({
+          label: "Filter blocks",
+          value: () => panelState.query,
+          onInput: (text2) => {
+            panelState.query = text2;
+            renderGrid();
+            renderInfo();
+          }
+        })
+      );
       $ec("blockFile").onchange = (event) => {
         const file = event.target.files[0];
         event.target.value = "";
@@ -40585,7 +40795,6 @@ line 0,D/2, W,D/2`;
       }
       const inFolder = !!panelState.folder && !all, footer = element2.closest(".bk") || document;
       footer.querySelectorAll('[data-block-action="folder-ren"],[data-block-action="folder-del"]').forEach((button) => button.hidden = !inFolder);
-      footer.querySelectorAll('[data-block-action="folder-new"]').forEach((button) => button.hidden = all || Blocks.Src.readOnly(panelState.libraryKey));
       element2.querySelectorAll(".block-tile").forEach((item, i) => {
         item._d = show[i].definition;
         best.observe(item);
@@ -40773,7 +40982,13 @@ line 0,D/2, W,D/2`;
       new: () => [
         { title: "New block\u2026", isDisabled: !Cmd.can("blocks.new"), run: () => act("new") },
         { title: "New parametric block\u2026", isDisabled: !Cmd.can("blocks.newParametric"), run: () => act("new-par") },
-        { title: "New block from selection\u2026", isDisabled: !Cmd.can("blocks.fromSelection"), run: () => act("from-sel") }
+        { title: "New block from selection\u2026", isDisabled: !Cmd.can("blocks.fromSelection"), run: () => act("from-sel") },
+        { sep: 1 },
+        {
+          title: "New folder\u2026",
+          isDisabled: panelState.libraryKey === "all" || Blocks.Src.readOnly(panelState.libraryKey),
+          run: () => act("folder-new")
+        }
       ]
     };
     function onClick(event) {
@@ -45630,6 +45845,7 @@ line 0,D/2, W,D/2`;
   __pub("Classes", () => Classes);
   __pub("Fill", () => Fill);
   __pub("Grid", () => Grid);
+  __pub("InfoTip", () => InfoTip);
   __pub("ItemList", () => ItemList);
   __pub("Keys", () => Keys);
   __pub("Layers", () => Layers);
@@ -45649,7 +45865,6 @@ line 0,D/2, W,D/2`;
   __pub("cloudStatus", () => cloudStatus);
   __pub("dock", () => dock);
   __pub("drawingRows", () => drawingRows);
-  __pub("drawingSearch", () => drawingSearch);
   __pub("drawingStatus", () => drawingStatus);
   __pub("drawingsPanel", () => drawingsPanel);
   __pub("dropdown", () => dropdown);
