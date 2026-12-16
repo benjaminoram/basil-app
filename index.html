@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b440"><meta name="drafter-build" content="b440"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b441"><meta name="drafter-build" content="b441"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-jHVLpqHkoGe0sFWQ16Seb8j+80HmRdp+FmdcOa2zwHs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-e8BK6m1sKmA7f75FhaIjJWRnvaZyXL3tWlyYg9o62HU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -171,7 +171,7 @@ body.touch #fgrip .fgrip-dots{padding:0 calc(4*var(--u));background-position:cal
 .align-buttons button:disabled{opacity:.4}
 body.touch .align-buttons{grid-template-columns:repeat(6,calc(36*var(--u)))}body.touch .align-buttons button{width:calc(36*var(--u));height:calc(36*var(--u))}
 #fab button{touch-action:manipulation}
-#fbtn button{display:inline-flex;align-items:center;justify-content:center;min-width:calc(30*var(--u));height:calc(30*var(--u));padding:0;border-radius:calc(4*var(--u))}
+#fbtn button{display:inline-flex;align-items:center;justify-content:center;min-width:calc(30*var(--u));height:calc(30*var(--u));padding:0;border:0;background:transparent;box-shadow:none;border-radius:calc(4*var(--u))}#fbtn button:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 10%,transparent)}
 body.touch #fbtn button{min-width:calc(36*var(--u));height:calc(36*var(--u))}
 #fbtn button svg{display:block;pointer-events:none}
 #fbtn .fab-key{color:#1f8a3e}
@@ -263,9 +263,9 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 
 /* status-bar zoom controls */
 #zc{display:flex;align-items:center;gap:calc(4*var(--u));margin-left:auto;flex:none}
-#zc button{padding:1px calc(7*var(--u));min-width:calc(24*var(--u));line-height:1.3}
+#zc button,#vAng{padding:1px calc(7*var(--u));min-width:calc(24*var(--u));line-height:1.3;border:0;background:transparent;box-shadow:none;border-radius:calc(4*var(--u))}#zc button:hover,#vAng:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 #zc input[type=range]{width:calc(110*var(--u));margin:0}
-#vAng{display:inline-flex;align-items:center;gap:calc(3*var(--u));color:var(--accent);font-variant-numeric:tabular-nums;margin-right:calc(6*var(--u))}#vAng[hidden]{display:none}#vAng svg{flex:none}
+#vAng{display:inline-flex;align-items:center;gap:calc(3*var(--u));color:var(--accent);font-variant-numeric:tabular-nums;flex:none}#vAng[hidden]{display:none}#vAng svg{flex:none}
 #zPct{width:calc(68*var(--u));text-align:right}
 #zMore{letter-spacing:.05em}
 @media(max-width:calc(820*var(--u))){#zc input[type=range]{display:none}}
@@ -369,11 +369,20 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 /* b383: a palette out of an edge sits on a sheet that runs the whole edge, under the other tabs; the sheet carries the
    palette's background, and sheet, palette and its tab slide as one (one shared Web Animation, PalTabs.slide) */
 .tab-sheet{position:absolute;box-sizing:border-box;background:var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);border:1px solid var(--line);box-shadow:0 calc(3*var(--u)) calc(14*var(--u)) rgba(0,0,0,.22)}
-/* b385: on the top edge the strip under the other tabs takes the title bar's colour */
-.tab-sheet-t::before{content:'';position:absolute;left:0;right:0;top:0;height:var(--tab-gutter,0px);background:color-mix(in srgb,var(--ink) 7%,transparent)}
-/* b402: on a side edge the gutter strip continues the title bar across it, so the bar spans gutter and palette */
-.tab-sheet-l::before,.tab-sheet-r::before{content:'';position:absolute;top:-1px;width:var(--tab-gutter,0px);height:var(--pal-tb);box-sizing:border-box;background:color-mix(in srgb,var(--ink) 7%,transparent);border-bottom:1px solid var(--line)}
-.tab-sheet-l::before{left:0}.tab-sheet-r::before{right:0}
+/* b441: a tabbed palette has no title bar; where other tabs lie alongside it, a thin line runs along the inner edge of the gutter strip */
+.tab-sheet.tab-gutter::before{content:"";position:absolute;pointer-events:none;background:color-mix(in srgb,var(--line) 70%,var(--ink))}
+.tab-sheet-l.tab-gutter::before,.tab-sheet-r.tab-gutter::before{top:0;bottom:0;width:1px}
+.tab-sheet-t.tab-gutter::before,.tab-sheet-b.tab-gutter::before{left:0;right:0;height:1px}
+.tab-sheet-l.tab-gutter::before{left:var(--tab-gutter)}.tab-sheet-r.tab-gutter::before{right:var(--tab-gutter)}
+.tab-sheet-t.tab-gutter::before{top:var(--tab-gutter)}.tab-sheet-b.tab-gutter::before{bottom:var(--tab-gutter)}
+.palette-frame.palette-in-tab>.palette-titlebar{display:none}
+/* b441: the buttons show only while the palette is open; the tab opens out to show them */
+.palette-tab .tab-buttons{display:inline-flex;align-items:center;gap:calc(1*var(--u));vertical-align:middle;box-sizing:border-box;overflow:hidden;max-inline-size:0;padding-inline-start:0;opacity:0;visibility:hidden;transition:max-inline-size var(--tab-open-ms,160ms) ease-in-out,padding var(--tab-open-ms,160ms) ease-in-out,opacity var(--tab-open-ms,160ms) ease-in-out,visibility 0s linear var(--tab-open-ms,160ms)}
+.palette-tab.on .tab-buttons{max-inline-size:calc(120*var(--u));padding-inline-start:calc(6*var(--u));opacity:1;visibility:visible;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.palette-tab .tab-buttons{transition:none}}
+.palette-tab .tab-buttons .palette-controls{display:inline-flex;align-items:center}.palette-tab .tab-buttons>*,.palette-tab .tab-buttons .palette-controls>*{flex:none}
+.palette-tab .tab-buttons .palette-pin,.palette-tab .tab-buttons .palette-close,.palette-tab .tab-buttons .palette-fit,body.touch .palette-tab .tab-buttons .palette-pin,body.touch .palette-tab .tab-buttons .palette-close{width:calc(18*var(--u));height:calc(18*var(--u));min-height:0;padding:0;color:inherit}
+.palette-tab .tab-buttons svg{width:calc(13*var(--u));height:calc(13*var(--u))}
 .tab-sheet-l{border-left-color:transparent}.tab-sheet-r{border-right-color:transparent}.tab-sheet-t{border-top-color:transparent}.tab-sheet-b{border-bottom-color:transparent}
 .palette-frame.palette-out-l,.palette-frame.palette-out-r,.palette-frame.palette-out-t,.palette-frame.palette-out-b{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:transparent;border-radius:0;box-shadow:none}
 .palette-frame.palette-closing{pointer-events:none}
@@ -853,7 +862,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 <div id="layerPal"><div id="lmode"></div><div id="layerBar" class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addL" type="button" title="New layer" aria-label="New layer"></button><span class="list-actions-gap"></span><button id="lmUp" type="button" title="Raise the active layer in the stack" aria-label="Raise layer"></button><button id="lmDn" type="button" title="Lower the active layer in the stack" aria-label="Lower layer"></button></div><div id="layers" class="item-list" role="list"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Eye and lock buttons: Shift-click sets a range, Ctrl-click sets them all, Alt-click isolates one, and dragging over them paints the same setting." title="Eye and lock" aria-label="Eye and lock" aria-haspopup="dialog" aria-expanded="false"></button></div></div>
 <div id="sheetPal"><div id="smBody" class="sheet-manager"></div></div><div id="classPal"><div id="classBar" class="list-actions" role="toolbar" aria-label="Class actions" data-no-pick="1"><button id="addK" type="button" title="New class" aria-label="New class"></button><span class="list-actions-gap"></span></div><div id="kHead" class="sort-header" role="toolbar" aria-label="Sort classes"><button type="button" data-sort="name" title="Sort by name (again: reverse, once more: document order)">Name <i></i></button><button type="button" data-sort="used" title="Sort by number of objects (again: reverse, once more: document order)">Used <i></i></button></div><div id="classes" class="item-list" role="list"></div></div><div id="tools"></div><div id="tabs"></div><div id="fab"><div id="fgrip" title="Drag to move. Drop near an edge to dock."><span class="fgrip-dots">⋮⋮</span></div><div id="fbtn"><button id="fU" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="fR" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button id="fD" title="Done" aria-label="Done" class="fab-key"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button><button id="fC" title="Cancel" aria-label="Cancel" class="fs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button><button id="fX" title="Delete" aria-label="Delete" class="fx"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#d6342c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13" fill="#d6342c" fill-opacity=".25"/><path d="M10 11v6M14 11v6"/></svg></button><button id="fShift" class="fab-mod" type="button" aria-pressed="false" title="Shift: hold on for the next touches (add to the selection, constrain)">Shift</button><button id="fCtrl" class="fab-mod" type="button" aria-pressed="false" title="Ctrl: hold on for the next touches (drag a copy)">Ctrl</button></div></div><div id="topt" class="hid"><div id="fopt"><div id="ffill"></div></div></div><div id="dk"></div><div id="ck"><input id="ckI" type="text" placeholder="Tool name (e.g. line, trim, fillet)…" autocomplete="off" spellcheck="false"><div id="ckL"></div></div></div>
 <div id="side"><div id="props"></div></div>
-<div id="bot"><input id="cmd" type="text" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><span id="msg"></span><button id="msgI" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="msgpop" role="note" hidden></div><div id="zc"><button id="vAng" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><button id="zOut" title="Zoom out">−</button><input id="zSl" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zIn" title="Zoom in">+</button><button id="zMore" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
+<div id="bot"><input id="cmd" type="text" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><button id="vAng" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><span id="msg"></span><button id="msgI" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="msgpop" role="note" hidden></div><div id="zc"><button id="zOut" title="Zoom out">−</button><input id="zSl" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zIn" title="Zoom in">+</button><button id="zMore" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
 <div id="cloudPanel" aria-hidden="true"><section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="cloud-head"><h2 id="cloudTitle">User Management<button type="button" class="info-tip" data-info="Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this device and queued for upload." title="About your account" aria-label="About your account" aria-haspopup="dialog" aria-expanded="false"></button></h2><button id="cloudClose" type="button">Close</button></div><div id="cloudAuth"></div><div id="cloudStatus" class="cloud-status" aria-live="polite">Local projects are available offline.</div><div class="cloud-row"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div></section></div><div id="drawingsPanel" aria-hidden="true"><section class="finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><header class="finder-head"><div><h2 id="drawingsTitle">Drawings<button type="button" class="info-tip" data-info="Browse and organise your drawing library." title="About Drawings" aria-label="About Drawings" aria-haspopup="dialog" aria-expanded="false"></button></h2></div><button id="drawingsClose" type="button">Close</button></header><div class="finder-toolbar"><div class="list-actions" role="toolbar" aria-label="Drawing actions" data-no-pick="1"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button" title="Refresh" aria-label="Refresh"></button><span class="list-actions-gap"></span></div></div><div class="finder-body"><main class="finder-list"><div id="drawingRows" class="item-list" role="tree" aria-label="Drawings"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder." title="Naming drawings and folders" aria-label="Naming drawings and folders" aria-haspopup="dialog" aria-expanded="false"></button></div></main></div><div id="drawingStatus" class="cloud-status" aria-live="polite">Drawings are available offline.</div></section></div>
 <script>
 (() => {
@@ -1112,6 +1121,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     ], MAC_KEYS = { Del: "\u232B", Esc: "\u238B", Enter: "\u21A9", Tab: "\u21E5", Left: "\u2190", Right: "\u2192", Up: "\u2191", Down: "\u2193" };
     return {
       isMac,
+      // animations are skipped without requestAnimationFrame or when the user asks for reduced motion (b441: the view turn)
+      calm: () => typeof requestAnimationFrame != "function" || typeof matchMedia == "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
       // tests (and nothing else) force the platform: true / false, or null for the detected one
       setMac(value) {
         forced = value == null ? null : !!value;
@@ -18573,6 +18584,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     palette.z = z;
     palette.element.style.zIndex = z;
     if (palette.sheet) palette.sheet.style.zIndex = z;
+    if (palette.collapse) palette.collapse.style.zIndex = z;
   }
   function palRaise(palette) {
     const z = ++PalettesCoreSt.topZ;
@@ -19844,7 +19856,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       for (const item of Object.values(Palettes)) if (item.collapse) item.collapse.style.display = "none";
       this.out = /* @__PURE__ */ new Map();
       for (const item of Object.values(Palettes))
-        if (item.tab && !heads.includes(item)) item.tab.style.display = "none", item.tabVis = false;
+        if (!heads.includes(item)) {
+          if (item.tab) item.tab.style.display = "none", item.tabVis = false;
+          this.chrome(item, null);
+        }
       const unit2 = palScale(), byEdge = { l: [], r: [], t: [], b: [] };
       for (const palette of heads) {
         this.drawTab(palette);
@@ -19873,26 +19888,61 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
       this.wasOut = now;
     },
-    // fill a tab head's element: a grip, icon and title
+    // fill a tab head's element: a grip, icon and title, and (b441) the palette's buttons. The parts are made once and kept, so the
+    // buttons' holder can open out smoothly when the palette opens (it is hidden while the palette is shut, .palette-tab:not(.on))
     drawTab(palette) {
       const element = this.tabElement(palette);
-      element.textContent = "";
-      const grip = document.createElement("span");
-      grip.className = "tab-grip";
-      grip.setAttribute("aria-hidden", "true");
-      const icon = document.createElement("span");
-      icon.className = "tab-icon";
-      icon.innerHTML = (PAL_ICONS[palette.id] || "\u25A3") + "\uFE0E";
-      icon.style.color = PAL_COLORS[palette.id] || "";
-      const label = document.createElement("span");
-      label.className = "tab-label";
-      label.textContent = this.label(palette);
-      element.append(grip, icon, label);
+      if (!palette.tabLabel) {
+        const grip = document.createElement("span");
+        grip.className = "tab-grip";
+        grip.setAttribute("aria-hidden", "true");
+        const icon = document.createElement("span");
+        icon.className = "tab-icon";
+        icon.innerHTML = (PAL_ICONS[palette.id] || "\u25A3") + "\uFE0E";
+        icon.style.color = PAL_COLORS[palette.id] || "";
+        const label = document.createElement("span");
+        label.className = "tab-label";
+        const holder = document.createElement("span");
+        holder.className = "tab-buttons";
+        holder.addEventListener("pointerdown", (event) => event.stopPropagation());
+        element.append(grip, icon, label, holder);
+        palette.tabLabel = label;
+        palette.tabButtons = holder;
+      }
+      palette.tabLabel.textContent = this.label(palette);
+      this.chrome(palette, palette.tabButtons);
       element.title = (palette.pop ? "Click to close " : "Click to open ") + (palette.def.title || palette.id) + " \xB7 drag to move it";
       element.className = "palette-tab tab-edge-" + { l: "left", r: "right", t: "top", b: "bottom" }[palette.state.tabEdge] + (palette.pop ? " on" : "");
       element.style.display = "";
       element.style.width = element.style.height = element.style.borderRadius = "";
       palette.tabVis = true;
+    },
+    // b441: a tabbed palette has no title bar; its controls (Properties' fit, Snapping's smart cursor), pin and close button move onto
+    // its tab (the same elements, so their listeners and state go with them) and back to the title bar when it floats or docks again
+    chrome(palette, holder) {
+      const parts = [palette.controls, palette.pinButton, palette.closeButton].filter(Boolean);
+      if (!parts.length) return;
+      const home = holder || palette.titleBar;
+      if (parts[parts.length - 1].parentElement !== home) home.append(...parts);
+    },
+    // the tab's length along its edge without its buttons: tabs are packed by it, so they never move when one opens and shows them (b441)
+    tabLength(palette, side) {
+      const element = palette.tab, holder = palette.tabButtons, full = side ? element.offsetHeight : element.offsetWidth;
+      if (!holder) return full;
+      const box = holder.getBoundingClientRect();
+      return full - (side ? box.height : box.width);
+    },
+    // how much longer the tab is once open: its buttons and the gap before them (they open out over 160 ms, so measure what they will need)
+    tabExtra(palette, side, unit2) {
+      const holder = palette.tabButtons;
+      if (!holder || !holder.childElementCount) return 0;
+      let total = 0;
+      for (const child of holder.querySelectorAll(":scope > *, :scope > .palette-controls > *")) {
+        if (child.classList.contains("palette-controls")) continue;
+        const box = child.getBoundingClientRect();
+        total += (side ? box.height : box.width) + unit2;
+      }
+      return total + 6 * unit2;
     },
     // place items {want, len} in order, each as near its wanted spot as it can be, inside [low, high], without overlapping
     pack(items, low, high, gap) {
@@ -19908,10 +19958,12 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     layoutEdge(key, list, geometry, unit2) {
       const side = key === "l" || key === "r", low = key === "l" ? geometry.cornerY : side ? geometry.topInset : key === "t" ? Math.max(geometry.leftWidth, geometry.cornerX) : geometry.leftWidth, high = side ? geometry.height : geometry.width - geometry.rightWidth, gap = 3 * unit2, tabPos = (palette) => palette.state.tabPos == null ? 1e9 : palette.state.tabPos;
       const items = list.sort((left, right) => tabPos(left) - tabPos(right)).map((palette) => {
-        const element = palette.tab, len = side ? element.offsetHeight : element.offsetWidth;
+        const element = palette.tab, len = this.tabLength(palette, side);
         return {
           palette,
           len,
+          open: palette.pop || palette.closing === key ? len + this.tabExtra(palette, side, unit2) : len,
+          // kept while it slides shut, so the sheet stays put
           thickness: side ? element.offsetWidth : element.offsetHeight,
           want: palette.state.tabPos == null ? low + 8 * unit2 : palette.state.tabPos - len / 2,
           ride: 0
@@ -19923,25 +19975,25 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         const palette = item.palette;
         if (!palette.pop && palette.closing !== key) continue;
         let width = palette.measuredWidth, height = palChainH(palette);
-        if (side && height < item.len) {
+        if (side && height < item.open) {
           const last = palette.chain[palette.chain.length - 1];
-          last.element.style.minHeight = Math.ceil(last.measuredHeight + item.len - height) + "px";
+          last.element.style.minHeight = Math.ceil(last.measuredHeight + item.open - height) + "px";
           last.lenBoost = true;
           last.measuredHeight = last.element.offsetHeight;
           height = palChainH(palette);
-        } else if (!side && width < item.len) {
+        } else if (!side && width < item.open) {
           for (const member of palette.chain) {
-            member.element.style.minWidth = Math.ceil(item.len) + "px";
+            member.element.style.minWidth = Math.ceil(item.open) + "px";
             member.lenBoost = true;
             member.measuredWidth = member.element.offsetWidth;
           }
           width = palette.measuredWidth;
         }
-        const length = side ? height : width, start = palClamp(item.pos + item.len / 2 - length / 2, low, Math.max(low, high - length)), gutter = items.some((other) => other !== item && other.pos < start + length && other.pos + other.len > start) ? thickest : 0, depth = (side ? width : height) + gutter;
+        const length = side ? height : width, start = palClamp(item.pos + item.open / 2 - length / 2, low, Math.max(low, high - length)), gutter = items.some((other) => other !== item && other.pos < start + length && other.pos + other.len > start) ? thickest : 0, depth = (side ? width : height) + gutter;
         palette.sheetDepth = depth;
         item.ride = depth;
         const sheet = this.sheetElement(palette);
-        sheet.className = "tab-sheet tab-sheet-" + key;
+        sheet.className = "tab-sheet tab-sheet-" + key + (gutter ? " tab-gutter" : "");
         sheet.style.display = "";
         sheet.style.zIndex = palette.z;
         sheet.style.setProperty("--tab-gutter", gutter + "px");
@@ -20607,7 +20659,12 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       titleIcon.innerHTML = (PAL_ICONS[palette.id] || "\u25A3") + "\uFE0E";
       titleIcon.style.color = PAL_COLORS[palette.id] || "";
       titleBarElement.querySelector(".palette-title").before(titleIcon);
-      if (def.ctl) titleBarElement.querySelector(".palette-controls").innerHTML = def.ctl;
+      if (def.ctl) {
+        const controls = titleBarElement.querySelector(".palette-controls");
+        controls.innerHTML = def.ctl;
+        palette.controls = controls;
+        controls.addEventListener("pointerdown", (event) => event.stopPropagation());
+      }
     } else {
       titleBarElement.classList.add("palette-titlebar");
       if (!titleBarElement.querySelector(".palette-pin")) {
@@ -20807,7 +20864,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     SnapPaletteSt.palEl.addEventListener("mousedown", (event) => {
       if (event.target.tagName != "INPUT") event.preventDefault();
     });
-    SnapPaletteSt.palEl.addEventListener("click", (event) => {
+    const chipClick = (event) => {
       const element = event.target.closest("[data-key]");
       if (!element) return;
       const text = element.dataset.key;
@@ -20820,7 +20877,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       syncPal();
       snPlace();
       redraw();
-    });
+    };
+    SnapPaletteSt.palEl.addEventListener("click", chipClick);
     queryOne("#snapStep").addEventListener("input", () => {
       SnapPrefs.save();
       redraw();
@@ -20839,6 +20897,12 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       // the close button (b435)
     });
     PalTip.attach(SnapPaletteSt.palEl);
+    const controls = Palettes.snp.controls;
+    controls.addEventListener("click", (event) => {
+      event.stopPropagation();
+      chipClick(event);
+    });
+    PalTip.attach(controls);
     SnapPaletteSt.signature = "";
     syncPal();
     snPlace();
@@ -20849,7 +20913,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     const sig = JSON.stringify(SnapPrefs.modes()) + [Opts.snapGrid, Opts.snapObjects, Opts.snapOrtho, SnapPrefs.acquiredCount(), unit(), SnapPrefs.paletteHidden()].join();
     if (sig === SnapPaletteSt.signature) return;
     SnapPaletteSt.signature = sig;
-    SnapPaletteSt.palEl.querySelectorAll("[data-key]").forEach((element) => {
+    const controls = Palettes.snp && Palettes.snp.controls;
+    [...SnapPaletteSt.palEl.querySelectorAll("[data-key]"), ...controls ? controls.querySelectorAll("[data-key]") : []].forEach((element) => {
       const text = element.dataset.key;
       if (text == "clr") return;
       element.classList.toggle("on", !!snState(text));
@@ -31543,6 +31608,9 @@ ${TabBar.html(
       palette.edgeCount = edgeCount;
       element.classList.toggle("palette-collapsed", edgeCount);
       const tabbed = (palette.head || palette).state.mode === "tab";
+      const bare = tabbed && palette.head === palette;
+      element.classList.toggle("palette-in-tab", bare);
+      if (palette.titleBar !== element) palette.titleBar.style.display = bare ? "none" : "";
       element.classList.toggle("palette-pin-on", tabbed);
       palette.pinButton.classList.toggle("on", tabbed);
       palette.pinButton.title = tabbed ? "Pinned to a tab (click to float it again)" : "Pin: shrink to a tab on the nearest side";
@@ -40569,35 +40637,7 @@ line 0,D/2, W,D/2`;
    <div class="list-actions block-actions" data-control="blockBar" role="toolbar" aria-label="Block actions" data-no-pick="1"><button type="button" class="list-actions-more" data-block-menu="new" data-tip="New|New block, New parametric block, New block from selection, New folder" aria-label="New" aria-haspopup="menu" aria-expanded="false">${ActionIcon.newItem(16)}</button>` + button("folder-ren", "Rename folder|Rename the open folder", ActionIcon.rename(16), 1) + button("folder-del", "Delete folder|Delete the open folder; its blocks move up one level", ActionIcon.remove(16), 1) + button("import", "Import DWG / DXF|Load blocks from a DWG, DXF or library file", ActionIcon.importFile(16)) + `<span class="list-actions-gap"></span>` + button("view", "Grid / list|Switch between thumbnails and a list", ActionIcon.listView(16)) + `
    </div>
    <div class="block-grid" data-control="blockGrid" role="listbox" aria-label="Blocks"></div>
-   ${ItemList.info("Double-click a block to place it, or drag it onto the drawing. Its \u22EF has the other actions.", "Placing blocks")}
-   <div class="block-info" data-control="blockInfo"></div>
-   <div class="block-options block-fields block-parameters-inline" data-control="blockParameters" style="display:none"></div>
-   <div class="block-options block-fields" data-control="blockOptions">
-    <label><span>Rotation \xB0</span><input type="number" data-control="blockRotation" step="15"></label>
-    <label><span>Scale</span><input type="number" data-control="blockScale" step="any" min="0.0001"></label>
-    <label><span>Layer</span><select data-control="blockLayerMode" data-tip="Layer|Current: everything goes on the current layer. Block's: keep the layers stored in the block."><option value="cur">Current</option><option value="src">Block\u2019s</option></select></label>
-    <label><span>Class</span><select data-control="blockClass" data-tip="Class|Class given to the placed objects: the active class, none, or a named class"></select></label>
-    <label data-tip="Size basis|World: the block keeps its real size. Paper scale: the block is the right size when printed at this scale, and is drawn larger or smaller in viewports at other scales (north arrows, symbols, tags)."><span>Size</span><select data-control="blockBasis"><option value="">World</option><option value="paper">Paper scale</option></select></label><label><span>Paper 1:</span><input type="number" min="1" step="any" data-control="blockPaperRef" value="100"></label>
-   </div>
-   <div class="block-checks">
-    <label class="check-label"><input type="checkbox" data-control="blockMirror">Mirror</label>
-    <label class="check-label" data-tip="Explode|Insert plain objects instead of a block instance"><input type="checkbox" data-control="blockExplode">Explode</label>
-    <label class="check-label" data-tip="Repeat|Keep placing copies until you press Esc"><input type="checkbox" data-control="blockRepeat">Repeat</label>
-   </div>
    <input type="file" data-control="blockFile" accept=".dwg,.dxf,.json,application/json" hidden></div>`;
-    }
-    function bindOptions() {
-      const Tool = Blocks.Tool;
-      $ec("blockRotation").onchange = (event) => Tool.set({ rotation: +event.target.value || 0 });
-      $ec("blockScale").onchange = (event) => Tool.set({ scale: Math.max(1e-4, +event.target.value || 1) });
-      $ec("blockMirror").onchange = (event) => Tool.set({ mirror: event.target.checked });
-      $ec("blockLayerMode").onchange = (event) => Tool.set({ layerMode: event.target.value });
-      $ec("blockClass").onchange = (event) => Tool.set({ class: event.target.value });
-      const basis = () => Tool.set({ paperScale: $ec("blockBasis").value === "paper" ? Math.max(1, +$ec("blockPaperRef").value || 100) : 0 });
-      $ec("blockBasis").onchange = basis;
-      $ec("blockPaperRef").onchange = basis;
-      $ec("blockExplode").onchange = (event) => Tool.set({ explode: event.target.checked });
-      $ec("blockRepeat").onchange = (event) => Tool.set({ repeat: event.target.checked });
     }
     function init() {
       element = document.createElement("div");
@@ -40638,7 +40678,6 @@ line 0,D/2, W,D/2`;
           onInput: (text2) => {
             panelState.query = text2;
             renderGrid();
-            renderInfo();
           }
         })
       );
@@ -40661,7 +40700,6 @@ line 0,D/2, W,D/2`;
           act("place");
         }
       });
-      bindOptions();
       Bus.subscribe("blocks:changed", () => refresh(true));
       Bus.subscribe("doc:changed", schedule);
       Bus.subscribe("ui:props", (detail) => props(detail.panel, detail.objects));
@@ -40716,8 +40754,6 @@ line 0,D/2, W,D/2`;
       save();
       if (element) {
         renderGrid();
-        renderInfo();
-        renderPar();
       }
     }
     const cur = () => panelState.sel && Blocks.Src.find(panelState.sel.library, panelState.sel.id) ? panelState.sel : null;
@@ -40725,9 +40761,7 @@ line 0,D/2, W,D/2`;
       if (!element) return;
       renderSelect();
       renderGrid();
-      renderInfo();
-      renderPar();
-      syncOpts();
+      save();
     }
     function refresh(force) {
       if (!element) return;
@@ -40874,64 +40908,8 @@ line 0,D/2, W,D/2`;
         item("Delete", "del", !readOnly, { danger: true })
       ];
     }
-    function renderInfo() {
-      const current = cur(), info = $ec("blockInfo");
-      info.hidden = !current;
-      if (!current) {
-        info.innerHTML = "";
-        return;
-      }
-      const found = Blocks.Src.find(current.library, current.id), count = current.library === "doc" ? Blocks.Doc.count(found.name) : Blocks.Doc.count(Blocks.Doc.byId(found.id) ? Blocks.Doc.byId(found.id).name : "\0");
-      info.innerHTML = `<b>${esc(found.name)}</b>${found.description ? " \u2014 " + esc(found.description) : ""}<br>${Blocks.Par.is(found) ? "parametric \xB7 " : ""}${found.objects.length} object${found.objects.length == 1 ? "" : "s"}${found.bounds ? " \xB7 " + fmt(found.bounds[2] - found.bounds[0]) + " \xD7 " + fmt(found.bounds[3] - found.bounds[1]) : ""} \xB7 ${esc(Blocks.Src.label(current.library))}${count ? " \xB7 " + count + " in this drawing" : ""}`;
-    }
-    function renderPar() {
-      const box = $ec("blockParameters");
-      if (!box) return;
-      const current = cur(), definition = current && Blocks.Src.find(current.library, current.id);
-      if (!Blocks.Par.is(definition)) {
-        box.style.display = "none";
-        box.innerHTML = "";
-        return;
-      }
-      const params = Blocks.Par.params(definition), value = Blocks.Par.values(definition.parametric.src, Blocks.Tool.o.paramValues);
-      box.style.display = "";
-      box.innerHTML = params.map(
-        (param) => `<label><span>${esc(param.label)}</span><input type="number" step="any" data-name="${esc(param.name)}"${param.min != null ? ' min="' + param.min + '"' : ""}${param.max != null ? ' max="' + param.max + '"' : ""} value="${+value[param.name]}"></label>`
-      ).join("") || '<div class="block-note">This block has no parameters.</div>';
-      if (params.length)
-        box.insertAdjacentHTML(
-          "beforeend",
-          `<label class="check-label" data-tip="Stretch|When the block is stretched with its selection handles, change its main parameter (the first one listed) instead of scaling the geometry"><input type="checkbox" data-control="blockStretchParameter"${Blocks.Tool.o.stretchParameter ? " checked" : ""}>Stretch changes \u201C${esc(params[0].label)}\u201D</label>`
-        );
-      const pst = box.querySelector('[data-control="blockStretchParameter"]');
-      if (pst) pst.onchange = () => Blocks.Tool.set({ stretchParameter: pst.checked });
-      box.querySelectorAll("input[data-name]").forEach(
-        (i) => i.onchange = () => {
-          const x = parseFloat(i.value);
-          const values = { ...Blocks.Tool.o.paramValues };
-          if (isFinite(x)) values[i.dataset.name] = x;
-          else delete values[i.dataset.name];
-          Blocks.Tool.set({ paramValues: values });
-          renderPar();
-        }
-      );
-    }
     function syncOpts() {
-      if (!element) return;
-      const context = Blocks.Tool.o;
-      $ec("blockRotation").value = +context.rotation.toFixed(3);
-      $ec("blockScale").value = +context.scale.toFixed(5);
-      $ec("blockMirror").checked = !!context.mirror;
-      $ec("blockLayerMode").value = context.layerMode;
-      const classSelect = $ec("blockClass"), text2 = (Model.doc.classes || []).map((item) => item.name);
-      classSelect.innerHTML = `<option value="">&lt;Active&gt;</option><option value="-">&lt;None&gt;</option>${ChoiceList.options(ChoiceList.classes(), null)}`;
-      classSelect.value = text2.includes(context.class) || context.class == "-" ? context.class : "";
-      $ec("blockExplode").checked = !!context.explode;
-      $ec("blockBasis").value = context.paperScale > 0 ? "paper" : "";
-      if (context.paperScale > 0) $ec("blockPaperRef").value = context.paperScale;
-      $ec("blockPaperRef").disabled = !(context.paperScale > 0);
-      $ec("blockRepeat").checked = !!context.repeat;
-      save();
+      if (element) save();
     }
     function schedule() {
       if (!element) return;
@@ -41927,6 +41905,8 @@ line 0,D/2, W,D/2`;
   // controller/view-turn.js
   var ViewTurn = {
     angle: () => activeSheet() ? 0 : +DocView.view.r || 0,
+    // the angle the view is at, or is swinging round to
+    goal: () => ViewTurn.run ? (ViewTurn.run.angle % 360 + 540) % 360 - 180 || 0 : ViewTurn.angle(),
     middle() {
       const [width, height] = CanvasArea.visibleSize();
       return [width / 2, CanvasArea.visibleTop() + height / 2];
@@ -41938,10 +41918,39 @@ line 0,D/2, W,D/2`;
       }
       const angle = +degrees;
       if (!isFinite(angle)) return false;
-      Camera.rotate(angle, screen || ViewTurn.middle());
+      ViewTurn.finish();
+      const at = screen || ViewTurn.middle(), from = ViewTurn.angle(), sweep = ((angle - from) % 360 + 540) % 360 - 180;
+      if (!sweep || Platform.calm()) {
+        Camera.rotate(angle, at);
+        Bus.emit("view:turned", { angle: ViewTurn.angle() });
+        redrawView();
+        return true;
+      }
+      const view = DocView.view, began = performance.now(), run = { angle, at, view, frame: 0 };
+      const step = (now) => {
+        if (ViewTurn.run !== run) return;
+        if (DocView.view !== view) return void (ViewTurn.run = null);
+        const t = Math.min(1, (now - began) / VIEW_TURN_MS), ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        if (t >= 1) return void ViewTurn.finish();
+        Camera.rotate(from + sweep * ease, at);
+        redrawView();
+        run.frame = requestAnimationFrame(step);
+      };
+      ViewTurn.run = run;
+      run.frame = requestAnimationFrame(step);
+      return true;
+    },
+    run: null,
+    // jump a running turn to its end (a new turn, or a test that does not want to wait)
+    finish() {
+      const run = ViewTurn.run;
+      if (!run) return;
+      ViewTurn.run = null;
+      cancelAnimationFrame(run.frame);
+      if (DocView.view !== run.view) return;
+      Camera.rotate(run.angle, run.at);
       Bus.emit("view:turned", { angle: ViewTurn.angle() });
       redrawView();
-      return true;
     },
     ask() {
       if (activeSheet()) return void ViewTurn.set(0);
@@ -41953,12 +41962,13 @@ line 0,D/2, W,D/2`;
         const angle = parseFloat(String(value).replace(",", ".").replace("\xB0", ""));
         if (isFinite(angle)) {
           ViewTurn.set(angle);
-          msg(ViewTurn.angle() ? "View rotated to " + fmtAngle(ViewTurn.angle()) + "\xB0." : "View upright.");
+          msg(ViewTurn.goal() ? "View rotated to " + fmtAngle(ViewTurn.goal()) + "\xB0." : "View upright.");
         } else msg("Type an angle in degrees.");
       });
     }
   };
   Bus.subscribe("view:turnTo", ({ angle }) => ViewTurn.set(angle));
+  var VIEW_TURN_MS = 320;
   var fmtAngle = (angle) => String(Math.round(angle * 1e3) / 1e3);
   addToolHints({
     vrot: [
@@ -41987,7 +41997,7 @@ line 0,D/2, W,D/2`;
       const angle = Math.atan2(point[1] - first[1], point[0] - first[0]) * 180 / Math.PI;
       ViewTurn.set(angle, w2s(first));
       msg(
-        "View rotated to " + fmtAngle(ViewTurn.angle()) + "\xB0: that line now shows horizontal. Rotate view to angle 0 puts it upright again."
+        "View rotated to " + fmtAngle(ViewTurn.goal()) + "\xB0: that line now shows horizontal. Rotate view to angle 0 puts it upright again."
       );
       showToolHint();
     }
