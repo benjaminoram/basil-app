@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b458"><meta name="drafter-build" content="b458"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b459"><meta name="drafter-build" content="b459"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-bMvPeBGoRAsHWyQEeZOOu9dxBk+lABq3eQwjcMQtBOA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-aXKAqcRjfRyekymhlY5a4Rk1CqPwAwHA2r5RV5E/lrs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -7325,6 +7325,276 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
   };
 
+  // model/doc-merge.js
+  var DocMerge = /* @__PURE__ */ (() => {
+    const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentType"]);
+    const LANE = 1e7;
+    const isObj = (value) => value && typeof value === "object" && !Array.isArray(value);
+    const stable = (value) => JSON.stringify(
+      value,
+      (property, x) => isObj(x) ? Object.fromEntries(
+        Object.keys(x).sort().map((key) => [key, x[key]])
+      ) : x
+    );
+    const same = (first, second) => first === second || first !== void 0 && second !== void 0 && stable(first) === stable(second);
+    const keyOf = (lists) => {
+      const items = lists.flatMap((list) => Array.isArray(list) ? list : []);
+      if (!items.length || !items.every(isObj)) return null;
+      if (items.every((item) => item.id !== void 0)) return "id";
+      if (items.every((item) => typeof item.name === "string")) return "name";
+      return null;
+    };
+    function mergeValue(base, mine, theirs, stats, win) {
+      if (same(mine, theirs)) return mine;
+      if (same(base, mine)) return theirs;
+      if (same(base, theirs)) return mine;
+      if (mine === void 0) {
+        stats.conflicts++;
+        return theirs;
+      }
+      if (theirs === void 0) {
+        stats.conflicts++;
+        return mine;
+      }
+      if (Array.isArray(mine) && Array.isArray(theirs)) {
+        const key = keyOf([base, mine, theirs]);
+        if (key) return mergeKeyed(Array.isArray(base) ? base : [], mine, theirs, key, stats, win);
+      } else if (isObj(mine) && isObj(theirs)) return mergeProps(isObj(base) ? base : {}, mine, theirs, stats, void 0, win);
+      stats.conflicts++;
+      if (win === "theirs") stats.byTime++;
+      return win === "theirs" ? theirs : mine;
+    }
+    function mergeProps(base, mine, theirs, stats, personal, win) {
+      const out = {};
+      const stamped = Number.isFinite(mine.modified) && Number.isFinite(theirs.modified);
+      if (stamped) win = theirs.modified > mine.modified ? "theirs" : mine.modified > theirs.modified ? void 0 : win;
+      for (const key of /* @__PURE__ */ new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
+        if (key === "__proto__") continue;
+        if (stamped && key === "modified") {
+          out.modified = Math.max(mine.modified, theirs.modified);
+          continue;
+        }
+        if (stamped && key === "modifiedBy") {
+          out.modifiedBy = (win === "theirs" ? theirs.modifiedBy : mine.modifiedBy) ?? mine.modifiedBy ?? theirs.modifiedBy;
+          continue;
+        }
+        const value = personal && personal.has(key) ? mine[key] : mergeValue(base[key], mine[key], theirs[key], stats, win);
+        if (value !== void 0) out[key] = value;
+      }
+      return out;
+    }
+    function mergeKeyed(base, mine, theirs, key, stats, win) {
+      const idx = (list) => new Map(list.map((item) => [item[key], item]));
+      const baseIndex = idx(base), map = idx(mine), theirsIndex = idx(theirs), out = [];
+      const take = (key2) => {
+        const merged = mergeValue(baseIndex.get(key2), map.get(key2), theirsIndex.get(key2), stats, win);
+        if (merged === void 0) return;
+        if (!same(merged, map.get(key2))) stats.taken++;
+        out.push(merged);
+      };
+      for (const item of mine) take(item[key]);
+      for (const item of theirs) if (!map.has(item[key]) && !out.some((x) => x[key] === item[key])) take(item[key]);
+      return out;
+    }
+    function delta(left, right) {
+      if (same(left, right)) return 0;
+      if (Array.isArray(left) && Array.isArray(right)) {
+        const key = keyOf([left, right]);
+        if (key) {
+          const map = new Map(left.map((item) => [item[key], item])), baseMap = new Map(right.map((item) => [item[key], item]));
+          let count = 0;
+          for (const item of /* @__PURE__ */ new Set([...map.keys(), ...baseMap.keys()]))
+            count += map.has(item) && baseMap.has(item) ? Math.min(1, delta(map.get(item), baseMap.get(item))) : 1;
+          return count;
+        }
+      } else if (isObj(left) && isObj(right)) {
+        let count = 0;
+        for (const key of /* @__PURE__ */ new Set([...Object.keys(left), ...Object.keys(right)])) count += delta(left[key], right[key]);
+        return count;
+      }
+      return 1;
+    }
+    const REFS = [
+      ["viewportId"],
+      ["attachedViewport"],
+      ["legend", "vp"],
+      ["callout", "legendId"],
+      ["wall"],
+      ["path", "from"],
+      ["revCloud", "vp"],
+      ["revCloud", "ids"],
+      ["revHidden", "ids"]
+    ], TOP_REFS = ["annotationViewport", "annotationSheet"];
+    const idsOf = (doc) => {
+      const out = /* @__PURE__ */ new Map();
+      const walk = (node) => {
+        if (Array.isArray(node)) node.forEach(walk);
+        else if (isObj(node)) {
+          if (Number.isFinite(node.id) && !out.has(node.id)) out.set(node.id, node);
+          for (const key in node) if (key !== "repaired") walk(node[key]);
+        }
+      };
+      walk(doc);
+      return out;
+    };
+    function renumberTheirs(base, mine, theirs) {
+      const baseIds = idsOf(base), mineIds = idsOf(mine), theirIds = idsOf(theirs), map = /* @__PURE__ */ new Map();
+      let nextId = Math.max(mine.nextId || 1, 1);
+      for (const [nodeId, node] of theirIds) {
+        if (!mineIds.has(nodeId) || baseIds.has(nodeId) || same(mineIds.get(nodeId), node)) continue;
+        while (mineIds.has(nextId) || theirIds.has(nextId) || baseIds.has(nextId) || map.has(nextId)) nextId++;
+        map.set(nodeId, nextId++);
+      }
+      if (!map.size) return { renumbered: 0, relinked: 0, nextId: mine.nextId };
+      let relinked = 0;
+      for (const [nodeId, node] of theirIds) if (map.has(nodeId)) node.id = map.get(nodeId);
+      const fix = (value) => {
+        if (Array.isArray(value)) return value.forEach(fix);
+        if (!isObj(value)) return;
+        for (const path of REFS) {
+          let targets = [value];
+          for (const key of path.slice(0, -1))
+            targets = targets.flatMap((target) => isObj(target) ? [].concat(target[key] === void 0 ? [] : target[key]) : []);
+          const last = path[path.length - 1];
+          for (const target of targets) {
+            if (!isObj(target)) continue;
+            const held = target[last];
+            if (Array.isArray(held)) {
+              if (held.some((id) => map.has(id))) {
+                target[last] = held.map((id) => map.has(id) ? map.get(id) : id);
+                relinked++;
+              }
+            } else if (map.has(held)) {
+              target[last] = map.get(held);
+              relinked++;
+            }
+          }
+        }
+        for (const key in value) if (key !== "repaired") fix(value[key]);
+      };
+      fix(theirs);
+      for (const key of TOP_REFS)
+        if (map.has(theirs[key])) {
+          theirs[key] = map.get(theirs[key]);
+          relinked++;
+        }
+      return { renumbered: map.size, relinked, nextId };
+    }
+    function alignIds(base, mine, theirs) {
+      for (const list of ["layers", "types"]) {
+        if (!Array.isArray(mine[list])) continue;
+        const byName = new Map(
+          mine[list].filter((item) => isObj(item) && item.id && typeof item.name === "string").map((item) => [item.name, item.id])
+        ), mineIds = new Set(byName.values());
+        for (const doc of [base, theirs])
+          for (const item of doc[list] || []) {
+            if (!isObj(item) || typeof item.name !== "string" || item.id && mineIds.has(item.id)) continue;
+            if (byName.has(item.name)) item.id = byName.get(item.name);
+          }
+      }
+    }
+    function relinkNames(doc, sources) {
+      for (const [list, uses] of [
+        ["layers", ["layer"]],
+        ["types", ["type"]]
+      ]) {
+        const final = new Map((doc[list] || []).filter((item) => isObj(item) && item.id).map((item) => [item.id, item.name])), names = new Set(final.values()), idsOf2 = /* @__PURE__ */ new Map();
+        for (const source of sources)
+          for (const item of source[list] || [])
+            if (isObj(item) && item.id && typeof item.name === "string")
+              (idsOf2.get(item.name) || idsOf2.set(item.name, /* @__PURE__ */ new Set()).get(item.name)).add(item.id);
+        const now = (name) => {
+          if (typeof name !== "string" || names.has(name)) return name;
+          for (const id of idsOf2.get(name) || []) if (final.has(id)) return final.get(id);
+          return name;
+        };
+        const single = uses[0], lists = list === "layers" ? ["hiddenLayers", "greyLayers"] : ["hiddenTypes", "greyTypes"];
+        FileEnc.eachModelObject(doc, (object) => isObj(object) && single in object && (object[single] = now(object[single])));
+        for (const sheet of doc.sheets || [])
+          for (const viewport of isObj(sheet) && sheet.viewports || [])
+            for (const key of lists) if (isObj(viewport) && Array.isArray(viewport[key])) viewport[key] = viewport[key].map(now);
+        const current = list === "layers" ? "currentLayer" : "currentType";
+        if (doc[current] !== void 0) doc[current] = now(doc[current]);
+      }
+    }
+    function merge(base, mine, theirs, options) {
+      const parse = (value) => typeof value === "string" ? JSON.parse(value) : value;
+      const clone = (value) => JSON.parse(typeof value === "string" ? value : JSON.stringify(value));
+      const upgraded = upgradedDoc(parse(base) || {}), mineDoc = upgradedDoc(parse(mine)), theirsDoc = upgradedDoc(clone(theirs)), stats = { conflicts: 0, taken: 0, renumbered: 0, byTime: 0 };
+      alignIds(upgraded, mineDoc, theirsDoc);
+      const renumbered = renumberTheirs(upgraded, mineDoc, theirsDoc);
+      const doc = mergeProps(upgraded, mineDoc, theirsDoc, stats, PERSONAL, options && options.preferTheirs ? "theirs" : void 0);
+      doc.nextId = mineDoc.nextId >= LANE ? Math.max(mineDoc.nextId, renumbered.nextId || 0, nextIn(doc, ...rangeOf(mineDoc.nextId))) : Math.max(
+        mineDoc.nextId || 1,
+        theirsDoc.nextId || 1,
+        renumbered.nextId || 0,
+        ...doc.objects.map((object) => Number.isFinite(object.id) ? object.id + 1 : 0)
+      );
+      doc.currentLayer = mineDoc.currentLayer;
+      relinkNames(doc, [upgraded, mineDoc, theirsDoc]);
+      const { nextId, currentLayer, ...mineRest } = mineDoc, { nextId: _n2, currentLayer: _c2, ...docRest } = doc;
+      return {
+        doc,
+        conflicts: stats.conflicts,
+        byTime: stats.byTime,
+        taken: delta(mineRest, docRest),
+        renumbered: renumbered.renumbered,
+        relinked: renumbered.relinked
+      };
+    }
+    const lane = (userId) => {
+      let hash = 0;
+      for (const text of String(userId || "")) hash = hash * 31 + text.charCodeAt(0) >>> 0;
+      return 1 + hash % 2e5;
+    };
+    const laneBase = (userId) => lane(userId) * LANE;
+    function eachId(doc, callback) {
+      for (const object of doc.objects || []) if (object) callback(object.id);
+      for (const sheet of doc.sheets || []) {
+        if (!sheet) continue;
+        callback(sheet.id);
+        for (const viewport of sheet.viewports || []) {
+          if (!viewport) continue;
+          callback(viewport.id);
+          for (const object of viewport.annotations || []) if (object) callback(object.id);
+        }
+        for (const object of sheet.paperViewport && sheet.paperViewport.annotations || []) if (object) callback(object.id);
+      }
+    }
+    function nextIn(doc, low, high) {
+      let next = low;
+      eachId(doc, (id) => {
+        const value = +id;
+        if (value >= low && value < high && value + 1 > next) next = value + 1;
+      });
+      return next;
+    }
+    const rangeOf = (nextId) => nextId >= LANE ? [Math.floor(nextId / LANE) * LANE, Math.floor(nextId / LANE) * LANE + LANE] : [1, LANE];
+    function repairIds(doc) {
+      if (!doc || !Array.isArray(doc.objects)) return 0;
+      const [low, high] = rangeOf(+doc.nextId || 1);
+      let next = Math.max(+doc.nextId || 1, nextIn(doc, low, high)), renumbered = 0;
+      const seen = /* @__PURE__ */ new Set();
+      for (const object of doc.objects) {
+        if (!object || object.id === void 0) continue;
+        const key = String(object.id);
+        if (seen.has(key)) {
+          object.id = next++;
+          renumbered++;
+        }
+        seen.add(String(object.id));
+      }
+      doc.nextId = next;
+      return renumbered;
+    }
+    function enterLane(doc, userId) {
+      const low = laneBase(userId), high = low + LANE, inside = doc.nextId >= low && doc.nextId < high;
+      doc.nextId = Math.max(inside ? doc.nextId : low, nextIn(doc, low, high));
+      return !inside;
+    }
+    return { merge, same, lane, laneBase, enterLane, repairIds };
+  })();
+
   // model/doc-normalize.js
   var numberStrings = (value) => {
     if (Array.isArray(value)) {
@@ -7396,6 +7666,14 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
             for (const key of ["colour", "fill", "fill2"])
               if (item[key] != null && item[key] !== "" && typeof item[key] != "object" && !isColor(item[key])) delete item[key];
           }
+      }
+    ],
+    [
+      // ids: the counter ahead of every id in its range, and objects that share an id renumbered (DocMerge.repairIds)
+      "ids",
+      (drawing, note) => {
+        const renumbered = DocMerge.repairIds(drawing);
+        if (renumbered) note(renumbered + " object(s) with a repeated id renumbered");
       }
     ],
     [
@@ -15724,238 +16002,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
   })();
   var currentRecord = () => BASIL_CLOUD.projects.find((project) => project.id === BASIL_CLOUD.currentId);
-
-  // model/doc-merge.js
-  var DocMerge = /* @__PURE__ */ (() => {
-    const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentType"]);
-    const LANE = 1e7;
-    const isObj = (value) => value && typeof value === "object" && !Array.isArray(value);
-    const stable = (value) => JSON.stringify(
-      value,
-      (property, x) => isObj(x) ? Object.fromEntries(
-        Object.keys(x).sort().map((key) => [key, x[key]])
-      ) : x
-    );
-    const same = (first, second) => first === second || first !== void 0 && second !== void 0 && stable(first) === stable(second);
-    const keyOf = (lists) => {
-      const items = lists.flatMap((list) => Array.isArray(list) ? list : []);
-      if (!items.length || !items.every(isObj)) return null;
-      if (items.every((item) => item.id !== void 0)) return "id";
-      if (items.every((item) => typeof item.name === "string")) return "name";
-      return null;
-    };
-    function mergeValue(base, mine, theirs, stats, win) {
-      if (same(mine, theirs)) return mine;
-      if (same(base, mine)) return theirs;
-      if (same(base, theirs)) return mine;
-      if (mine === void 0) {
-        stats.conflicts++;
-        return theirs;
-      }
-      if (theirs === void 0) {
-        stats.conflicts++;
-        return mine;
-      }
-      if (Array.isArray(mine) && Array.isArray(theirs)) {
-        const key = keyOf([base, mine, theirs]);
-        if (key) return mergeKeyed(Array.isArray(base) ? base : [], mine, theirs, key, stats, win);
-      } else if (isObj(mine) && isObj(theirs)) return mergeProps(isObj(base) ? base : {}, mine, theirs, stats, void 0, win);
-      stats.conflicts++;
-      if (win === "theirs") stats.byTime++;
-      return win === "theirs" ? theirs : mine;
-    }
-    function mergeProps(base, mine, theirs, stats, personal, win) {
-      const out = {};
-      const stamped = Number.isFinite(mine.modified) && Number.isFinite(theirs.modified);
-      if (stamped) win = theirs.modified > mine.modified ? "theirs" : mine.modified > theirs.modified ? void 0 : win;
-      for (const key of /* @__PURE__ */ new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
-        if (key === "__proto__") continue;
-        if (stamped && key === "modified") {
-          out.modified = Math.max(mine.modified, theirs.modified);
-          continue;
-        }
-        if (stamped && key === "modifiedBy") {
-          out.modifiedBy = (win === "theirs" ? theirs.modifiedBy : mine.modifiedBy) ?? mine.modifiedBy ?? theirs.modifiedBy;
-          continue;
-        }
-        const value = personal && personal.has(key) ? mine[key] : mergeValue(base[key], mine[key], theirs[key], stats, win);
-        if (value !== void 0) out[key] = value;
-      }
-      return out;
-    }
-    function mergeKeyed(base, mine, theirs, key, stats, win) {
-      const idx = (list) => new Map(list.map((item) => [item[key], item]));
-      const baseIndex = idx(base), map = idx(mine), theirsIndex = idx(theirs), out = [];
-      const take = (key2) => {
-        const merged = mergeValue(baseIndex.get(key2), map.get(key2), theirsIndex.get(key2), stats, win);
-        if (merged === void 0) return;
-        if (!same(merged, map.get(key2))) stats.taken++;
-        out.push(merged);
-      };
-      for (const item of mine) take(item[key]);
-      for (const item of theirs) if (!map.has(item[key]) && !out.some((x) => x[key] === item[key])) take(item[key]);
-      return out;
-    }
-    function delta(left, right) {
-      if (same(left, right)) return 0;
-      if (Array.isArray(left) && Array.isArray(right)) {
-        const key = keyOf([left, right]);
-        if (key) {
-          const map = new Map(left.map((item) => [item[key], item])), baseMap = new Map(right.map((item) => [item[key], item]));
-          let count = 0;
-          for (const item of /* @__PURE__ */ new Set([...map.keys(), ...baseMap.keys()]))
-            count += map.has(item) && baseMap.has(item) ? Math.min(1, delta(map.get(item), baseMap.get(item))) : 1;
-          return count;
-        }
-      } else if (isObj(left) && isObj(right)) {
-        let count = 0;
-        for (const key of /* @__PURE__ */ new Set([...Object.keys(left), ...Object.keys(right)])) count += delta(left[key], right[key]);
-        return count;
-      }
-      return 1;
-    }
-    const REFS = [
-      ["viewportId"],
-      ["attachedViewport"],
-      ["legend", "vp"],
-      ["callout", "legendId"],
-      ["wall"],
-      ["path", "from"],
-      ["revCloud", "vp"],
-      ["revCloud", "ids"],
-      ["revHidden", "ids"]
-    ], TOP_REFS = ["annotationViewport", "annotationSheet"];
-    const idsOf = (doc) => {
-      const out = /* @__PURE__ */ new Map();
-      const walk = (node) => {
-        if (Array.isArray(node)) node.forEach(walk);
-        else if (isObj(node)) {
-          if (Number.isFinite(node.id) && !out.has(node.id)) out.set(node.id, node);
-          for (const key in node) if (key !== "repaired") walk(node[key]);
-        }
-      };
-      walk(doc);
-      return out;
-    };
-    function renumberTheirs(base, mine, theirs) {
-      const baseIds = idsOf(base), mineIds = idsOf(mine), theirIds = idsOf(theirs), map = /* @__PURE__ */ new Map();
-      let nextId = Math.max(mine.nextId || 1, 1);
-      for (const [nodeId, node] of theirIds) {
-        if (!mineIds.has(nodeId) || baseIds.has(nodeId) || same(mineIds.get(nodeId), node)) continue;
-        while (mineIds.has(nextId) || theirIds.has(nextId) || baseIds.has(nextId) || map.has(nextId)) nextId++;
-        map.set(nodeId, nextId++);
-      }
-      if (!map.size) return { renumbered: 0, relinked: 0, nextId: mine.nextId };
-      let relinked = 0;
-      for (const [nodeId, node] of theirIds) if (map.has(nodeId)) node.id = map.get(nodeId);
-      const fix = (value) => {
-        if (Array.isArray(value)) return value.forEach(fix);
-        if (!isObj(value)) return;
-        for (const path of REFS) {
-          let targets = [value];
-          for (const key of path.slice(0, -1))
-            targets = targets.flatMap((target) => isObj(target) ? [].concat(target[key] === void 0 ? [] : target[key]) : []);
-          const last = path[path.length - 1];
-          for (const target of targets) {
-            if (!isObj(target)) continue;
-            const held = target[last];
-            if (Array.isArray(held)) {
-              if (held.some((id) => map.has(id))) {
-                target[last] = held.map((id) => map.has(id) ? map.get(id) : id);
-                relinked++;
-              }
-            } else if (map.has(held)) {
-              target[last] = map.get(held);
-              relinked++;
-            }
-          }
-        }
-        for (const key in value) if (key !== "repaired") fix(value[key]);
-      };
-      fix(theirs);
-      for (const key of TOP_REFS)
-        if (map.has(theirs[key])) {
-          theirs[key] = map.get(theirs[key]);
-          relinked++;
-        }
-      return { renumbered: map.size, relinked, nextId };
-    }
-    function alignIds(base, mine, theirs) {
-      for (const list of ["layers", "types"]) {
-        if (!Array.isArray(mine[list])) continue;
-        const byName = new Map(
-          mine[list].filter((item) => isObj(item) && item.id && typeof item.name === "string").map((item) => [item.name, item.id])
-        ), mineIds = new Set(byName.values());
-        for (const doc of [base, theirs])
-          for (const item of doc[list] || []) {
-            if (!isObj(item) || typeof item.name !== "string" || item.id && mineIds.has(item.id)) continue;
-            if (byName.has(item.name)) item.id = byName.get(item.name);
-          }
-      }
-    }
-    function relinkNames(doc, sources) {
-      for (const [list, uses] of [
-        ["layers", ["layer"]],
-        ["types", ["type"]]
-      ]) {
-        const final = new Map((doc[list] || []).filter((item) => isObj(item) && item.id).map((item) => [item.id, item.name])), names = new Set(final.values()), idsOf2 = /* @__PURE__ */ new Map();
-        for (const source of sources)
-          for (const item of source[list] || [])
-            if (isObj(item) && item.id && typeof item.name === "string")
-              (idsOf2.get(item.name) || idsOf2.set(item.name, /* @__PURE__ */ new Set()).get(item.name)).add(item.id);
-        const now = (name) => {
-          if (typeof name !== "string" || names.has(name)) return name;
-          for (const id of idsOf2.get(name) || []) if (final.has(id)) return final.get(id);
-          return name;
-        };
-        const single = uses[0], lists = list === "layers" ? ["hiddenLayers", "greyLayers"] : ["hiddenTypes", "greyTypes"];
-        FileEnc.eachModelObject(doc, (object) => isObj(object) && single in object && (object[single] = now(object[single])));
-        for (const sheet of doc.sheets || [])
-          for (const viewport of isObj(sheet) && sheet.viewports || [])
-            for (const key of lists) if (isObj(viewport) && Array.isArray(viewport[key])) viewport[key] = viewport[key].map(now);
-        const current = list === "layers" ? "currentLayer" : "currentType";
-        if (doc[current] !== void 0) doc[current] = now(doc[current]);
-      }
-    }
-    function merge(base, mine, theirs, options) {
-      const parse = (value) => typeof value === "string" ? JSON.parse(value) : value;
-      const clone = (value) => JSON.parse(typeof value === "string" ? value : JSON.stringify(value));
-      const upgraded = upgradedDoc(parse(base) || {}), mineDoc = upgradedDoc(parse(mine)), theirsDoc = upgradedDoc(clone(theirs)), stats = { conflicts: 0, taken: 0, renumbered: 0, byTime: 0 };
-      alignIds(upgraded, mineDoc, theirsDoc);
-      const renumbered = renumberTheirs(upgraded, mineDoc, theirsDoc);
-      const doc = mergeProps(upgraded, mineDoc, theirsDoc, stats, PERSONAL, options && options.preferTheirs ? "theirs" : void 0);
-      doc.nextId = mineDoc.nextId >= LANE ? Math.max(mineDoc.nextId, renumbered.nextId || 0) : Math.max(
-        mineDoc.nextId || 1,
-        theirsDoc.nextId || 1,
-        renumbered.nextId || 0,
-        ...doc.objects.map((object) => Number.isFinite(object.id) ? object.id + 1 : 0)
-      );
-      doc.currentLayer = mineDoc.currentLayer;
-      relinkNames(doc, [upgraded, mineDoc, theirsDoc]);
-      const { nextId, currentLayer, ...mineRest } = mineDoc, { nextId: _n2, currentLayer: _c2, ...docRest } = doc;
-      return {
-        doc,
-        conflicts: stats.conflicts,
-        byTime: stats.byTime,
-        taken: delta(mineRest, docRest),
-        renumbered: renumbered.renumbered,
-        relinked: renumbered.relinked
-      };
-    }
-    const lane = (userId) => {
-      let hash = 0;
-      for (const text of String(userId || "")) hash = hash * 31 + text.charCodeAt(0) >>> 0;
-      return 1 + hash % 2e5;
-    };
-    const laneBase = (userId) => lane(userId) * LANE;
-    function enterLane(doc, userId) {
-      const low = laneBase(userId), high = low + LANE;
-      if (doc.nextId >= low && doc.nextId < high) return false;
-      doc.nextId = Math.max(low, ...doc.objects.map((object) => object.id >= low && object.id < high ? object.id + 1 : 0));
-      return true;
-    }
-    return { merge, same, lane, laneBase, enterLane };
-  })();
 
   // infra/drawing-store.js
   var REC_OLD = {
@@ -38472,8 +38518,10 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     const usesLevel = (def) => (def.objects || []).some((object) => live(object) && object.text.indexOf("{@level}") >= 0);
     const is = (def) => !!def && (!!def.marker || (def.objects || []).some(live));
     const kindOf = (def) => def && def.marker && def.marker.kind || (def && usesLevel(def) ? "level" : "position");
-    let generation = 0, built = -1, builtObjects = null, byObject = /* @__PURE__ */ new WeakMap(), byInstance = /* @__PURE__ */ new Map();
+    let generation = 0, built = -1, builtDoc = null, lists = [], byObject = /* @__PURE__ */ new WeakMap(), byInstance = /* @__PURE__ */ new Map();
+    const last = /* @__PURE__ */ new Map();
     function scan(list, ctx) {
+      lists.push(list, list.length);
       const anchors = /* @__PURE__ */ new Map();
       for (const object of list) if (object && object.anchor && object.blockInstance != null) anchors.set(object.blockInstance, object);
       if (!anchors.size) return;
@@ -38482,34 +38530,37 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
           const anchor = anchors.get(object.blockInstance);
           if (anchor) byObject.set(object, { anchor, ctx });
         }
-      if (ctx.home) for (const [instance, anchor] of anchors) byInstance.set(instance, { anchor, ctx });
+      for (const [instance, anchor] of anchors) if (!byInstance.has(instance)) byInstance.set(instance, { anchor, ctx });
+    }
+    function eachList(callback) {
+      const doc = State.doc;
+      callback(doc.objects || [], { home: 1 });
+      for (const sheet of doc.sheets || []) {
+        for (const viewport of sheet.viewports || []) if (viewport.annotations) callback(viewport.annotations, {});
+        if (sheet.paperViewport && sheet.paperViewport.annotations) callback(sheet.paperViewport.annotations, { paper: 1 });
+      }
     }
     function index() {
-      const doc = State.doc;
+      if (builtDoc !== State.doc) last.clear();
       byObject = /* @__PURE__ */ new WeakMap();
       byInstance = /* @__PURE__ */ new Map();
-      scan(doc.objects, { home: 1 });
-      for (const sheet of doc.sheets || []) {
-        for (const viewport of sheet.viewports || []) if (viewport.annotations) scan(viewport.annotations, {});
-        if (sheet.paperViewport && sheet.paperViewport.annotations) scan(sheet.paperViewport.annotations, { paper: 1 });
-      }
+      lists = [];
+      eachList(scan);
       built = generation;
-      builtObjects = doc.objects;
+      builtDoc = State.doc;
     }
-    let retried = false;
-    const lookup = (object) => byObject.get(object) || (object.blockInstance != null ? byInstance.get(object.blockInstance) || null : null);
+    function fresh() {
+      if (built !== generation || builtDoc !== State.doc) return false;
+      let i = 0, same = true;
+      eachList((list) => {
+        if (same && (lists[i] !== list || lists[i + 1] !== list.length)) same = false;
+        i += 2;
+      });
+      return same && i === lists.length;
+    }
     function entryOf(object) {
-      if (built !== generation || builtObjects !== State.doc.objects) {
-        index();
-        retried = false;
-      }
-      let entry = lookup(object);
-      if (!entry && !retried) {
-        retried = true;
-        index();
-        entry = lookup(object);
-      }
-      return entry;
+      if (!fresh()) index();
+      return byObject.get(object) || (object.blockInstance != null ? byInstance.get(object.blockInstance) || null : null);
     }
     const anchorOf = (object) => {
       const entry = object && entryOf(object);
@@ -38560,7 +38611,12 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       if (!live(object)) return object.text;
       if (object.markerAt) return fill(object.text, { x: object.markerAt[0], y: object.markerAt[1], settings: object.markerSettings || {} });
       const entry = object.blockInstance != null ? entryOf(object) : null;
-      if (entry) return fill(object.text, reading(entry.anchor, entry.ctx));
+      if (entry) {
+        const value = reading(entry.anchor, entry.ctx);
+        last.set(object.blockInstance, value);
+        return fill(object.text, value);
+      }
+      if (object.blockInstance != null && last.has(object.blockInstance)) return fill(object.text, last.get(object.blockInstance));
       const own = object.blockInstance == null && object.position ? object.position : [0, 0];
       return fill(object.text, { x: own[0], y: own[1], settings: {} });
     }
@@ -38675,7 +38731,6 @@ text e+H*0.3,e-H*1.3, H, "N {@y}"`
     Bus.subscribe("doc:changed", bump);
     Bus.subscribe("doc:restored", bump);
     Bus.subscribe("blocks:changed", bump);
-    Bus.subscribe("view:paint", () => retried = false);
     return { FOLDER, UNITS, FIELDS, live, is, kindOf, anchorOf, textOf, sample, readout, modelPointFor, set, freeze, types, builtinMarkers };
   })();
 
@@ -39062,7 +39117,8 @@ text e+H*0.3,e-H*1.3, H, "N {@y}"`
       const layer = State.doc.currentLayer;
       return Walls.Host.fit(point, objects, 0, layer) || Walls.Host.fit(point, objects, tol, layer) || Input.raw && Walls.Host.fit(Input.raw, objects, tol, layer);
     };
-    const placing = (point, host) => host ? { point: host.point, context: { ...context, rotation: context.rotation + host.rotation + (host.side < 0 ? 180 : 0) } } : { point, context };
+    const onPaper = (used) => State.doc.annotationViewport && used.paperScale > 0 ? { ...used, scale: used.scale / used.paperScale, paperScale: 0 } : used;
+    const placing = (point, host) => host ? { point: host.point, context: onPaper({ ...context, rotation: context.rotation + host.rotation + (host.side < 0 ? 180 : 0) }) } : { point, context: onPaper(context) };
     function begin(reference) {
       const found = Blocks.Src.find(reference.library, reference.id);
       if (!found) {
