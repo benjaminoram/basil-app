@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b459"><meta name="drafter-build" content="b459"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b460"><meta name="drafter-build" content="b460"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-aXKAqcRjfRyekymhlY5a4Rk1CqPwAwHA2r5RV5E/lrs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Y900VhLBHU9t1hvewI2j0c3GKocQC6veBk/WE4T4ugo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -828,6 +828,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   <label title="What the Align tool lines objects up with: the box around them all, the first one picked, or the page (on a sheet or in paper space)">Align to <select id="alignTo"><option value="selection" selected>Selection</option><option value="first">First picked</option><option value="page">Page</option></select></label>
   <label title="What a dimension measures: straight between its two points, only across (horizontal) or only up (vertical), or either one chosen by where you place the line (above or below the points measures across, beside them measures up)">Direction <select id="dimDirection"><option value="aligned" selected>Aligned</option><option value="auto">Horizontal or vertical</option><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
   <label title="The layer the model viewport shows at 1:1 (any layer but the one it is drawn on, or one that shows it); add more in Properties">Shows layer <select id="mvpSource"></select></label>
+  <label title="The radius of the detail boundary's corners (0 = sharp corners)">Corner radius <input type="number" id="detailRadius" value="300" step="any" min="0"></label>
+  <label title="The marker type this tool places (marker types are the blocks in the Markers folder of a library)">Marker <select id="markerType"></select></label>
   <label title="The angle of the world direction that shows horizontal (degrees, counter-clockwise; 0 = the view upright)">View angle (°) <input type="number" id="viewAngle" value="0" step="any"></label>
   <label title="Filled shapes, their outlines, or (for line art) centre lines with their thickness and end caps">Trace as <select id="traceOutput"><option value="fill" selected>Filled shapes</option><option value="outline">Outlines</option><option value="lines">Lines (line art)</option></select></label>
   <label title="Black and greys, or the picture's own colours (the mean colour of each tone)">Colours <select id="traceColour"><option value="black" selected>Black and greys</option><option value="picture">From the picture</option></select></label>
@@ -1775,6 +1777,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       alignTo: "alignTo",
       dimDirection: "dimDirection",
       mvpSource: "mvpSource",
+      detailRadius: "detailRadius",
+      markerType: "markerType",
       traceOutput: "traceOutput",
       traceColour: "traceColour",
       traceTones: "traceTones",
@@ -4067,6 +4071,64 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
   })();
 
+  // model/round-shape.js
+  var RoundShape = (() => {
+    const STEP = Math.PI / 18;
+    const round3 = (value) => Math.round(value * 1e3) / 1e3;
+    const clean = (spec, key = 1) => ({
+      base: spec.base.map((point) => [+point[0], +point[1]]),
+      radius: Math.max(0, +spec.radius > 0 ? +spec.radius * key : 0)
+    });
+    function generate(spec) {
+      const { base, radius } = clean(spec), count = base.length;
+      if (count < 3 || !(radius > 0)) return base.map((point) => [...point]);
+      const points = [];
+      for (let i = 0; i < count; i++) {
+        const corner2 = base[i], before = base[(i + count - 1) % count], after = base[(i + 1) % count], lengthIn = vecDistance(before, corner2), lengthOut = vecDistance(after, corner2);
+        if (lengthIn < COINCIDENT || lengthOut < COINCIDENT) {
+          points.push([...corner2]);
+          continue;
+        }
+        const toBefore = vecScale(vecSub(before, corner2), 1 / lengthIn), toAfter = vecScale(vecSub(after, corner2), 1 / lengthOut), angle = Math.acos(Math.max(-1, Math.min(1, vecDot(toBefore, toAfter))));
+        if (angle < 1e-6 || Math.PI - angle < 1e-6) {
+          points.push([...corner2]);
+          continue;
+        }
+        const half = angle / 2, reach = Math.min(radius / Math.tan(half), lengthIn / 2, lengthOut / 2), bend = reach * Math.tan(half), start = vecAdd(corner2, vecScale(toBefore, reach)), end = vecAdd(corner2, vecScale(toAfter, reach)), centre = vecAdd(corner2, vecScale(vecUnit(vecAdd(toBefore, toAfter)), bend / Math.sin(half))), from = Math.atan2(start[1] - centre[1], start[0] - centre[0]);
+        let sweep = Math.atan2(end[1] - centre[1], end[0] - centre[0]) - from;
+        if (sweep > Math.PI) sweep -= 2 * Math.PI;
+        if (sweep < -Math.PI) sweep += 2 * Math.PI;
+        const steps = Math.max(2, Math.ceil(Math.abs(sweep) / STEP));
+        for (let k = 0; k <= steps; k++) {
+          const theta = from + sweep * k / steps;
+          points.push([round3(centre[0] + bend * Math.cos(theta)), round3(centre[1] + bend * Math.sin(theta))]);
+        }
+      }
+      return points;
+    }
+    function assign(object, spec) {
+      const round = clean(spec);
+      object.points = generate(round);
+      round.h = ptsPrint(object.points);
+      object.round = round;
+      return object;
+    }
+    const valid = (object) => !!(object && object.round && Array.isArray(object.round.base) && Array.isArray(object.points) && object.round.h === ptsPrint(object.points));
+    return {
+      generate,
+      assign,
+      valid,
+      // a new rounded polygon's properties (style and layer are the caller's)
+      make: (base, radius) => assign({ kind: "poly", closed: 1 }, { base, radius }),
+      // the corners were dragged (or the radius edited): round again
+      fix(object) {
+        if (object.round && Array.isArray(object.round.base)) assign(object, object.round);
+      },
+      // the recipe of a copy of the object that was transformed (callback maps a point; key is the scale)
+      moved: (object, moved, callback, key) => assign(moved, { ...object.round, base: object.round.base.map(callback), radius: object.round.radius * (key > 0 ? key : 1) })
+    };
+  })();
+
   // model/region.js
   var Region = /* @__PURE__ */ (() => {
     const TOL = 0.01;
@@ -6004,7 +6066,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (object.kind == "circle")
           extra += `<circle cx="${round(object.centre[0])}" cy="${round(-object.centre[1])}" r="${round(object.radius)}"/>`;
         else if (object.kind == "text")
-          extra += `<text x="${round(object.position[0])}" y="${round(-object.position[1])}" font-size="${round(object.height)}" fill="currentColor" stroke="none" font-family="sans-serif">${esc(Blocks.Mark.live(object) ? Blocks.Mark.sample(object.text) : object.text)}</text>`;
+          extra += `<text x="${round(object.position[0])}" y="${round(-object.position[1])}" font-size="${round(object.height)}"${object.pin == "c" ? ' text-anchor="middle"' : object.pin == "r" ? ' text-anchor="end"' : ""} fill="currentColor" stroke="none" font-family="sans-serif">${esc(Blocks.Mark.live(object) ? Blocks.Mark.sample(object.text) : object.text)}</text>`;
         else if (object.kind == "loc") {
         } else if (object.kind == "rect" || object.kind == "poly") {
           const points = object.kind == "rect" ? rectCorners(object) : object.points;
@@ -6044,21 +6106,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
       if (object.kind == "text") {
         lines = String(object.text || "").split("\n");
-        align = "l";
+        align = object.pin == "c" || object.pin == "r" ? object.pin : "l";
         const laidOut = lines.map((line, i) => ({
           text: line,
           x: object.position[0],
           y: object.position[1] - i * lineHeight,
           width: TextWidth.measure(line, style)
-        })), width = Math.max(...laidOut.map((item) => item.width), 0);
+        })), width = Math.max(...laidOut.map((item) => item.width), 0), left = object.position[0] - (align == "c" ? width / 2 : align == "r" ? width : 0);
         return {
           lines: laidOut,
-          box: [
-            object.position[0],
-            object.position[1] - (laidOut.length - 1) * lineHeight - height * 0.25,
-            object.position[0] + width,
-            object.position[1] + height
-          ],
+          box: [left, object.position[1] - (laidOut.length - 1) * lineHeight - height * 0.25, left + width, object.position[1] + height],
           align,
           style
         };
@@ -6790,6 +6847,14 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (+element.billow > 0) object.cloud.billow = Math.max(0.5, +element.billow);
         if (CloudShape.MODES.includes(element.mode)) object.cloud.mode = element.mode;
         CloudShape.fix(object);
+      });
+    },
+    // rounded polygon recipe: the corner radius (mm); the corners are rounded again
+    roundSet(object, radius) {
+      if (!RoundShape.valid(object) || !(+radius >= 0)) return;
+      Undo.edit(() => {
+        object.round.radius = +radius;
+        RoundShape.fix(object);
       });
     },
     // block report table settings: title, sequence, columns, total row
@@ -10164,6 +10229,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   extendGeometry("poly", {
     transform(object, moved, callback, key) {
       if (CloudShape.valid(object)) CloudShape.moved(object, moved, callback, key);
+      else if (RoundShape.valid(object)) RoundShape.moved(object, moved, callback, key);
       else if (Compound.valid(object)) {
         moved.points = object.points.map(callback);
         Compound.moved(object, moved, callback, key);
@@ -11423,6 +11489,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     { id: "callout", title: "Callout", key: "Alt+1" },
     { id: "loc", title: "2D locus", key: "0" },
     { id: "block", title: "Insert block (from Blocks palette)", key: "Alt+0" },
+    { id: "detail", title: "Detail callout", key: "" },
+    { id: "section", title: "Section marker", key: "" },
+    { id: "elevation", title: "Elevation marker", key: "" },
+    { id: "room", title: "Room marker", key: "" },
     { id: "mvp", title: "Model viewport (shows another layer)", key: "" },
     { id: "dim", title: "Dimension", key: "N" },
     { id: "cdim", title: "Chain dimension", key: "" },
@@ -11542,7 +11612,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     loc: 1,
     block: 1
   };
-  var POLYS = ["poly", "polygon", "dpoly", "fill", "cloud", "bezier", "cdim"];
+  var POLYS = ["poly", "polygon", "dpoly", "fill", "cloud", "bezier", "cdim", "detail"];
   addToolHints({
     pan: "Drag to pan the view.",
     zoom: "Click to zoom in (Shift/Alt-click zooms out). Drag a box to zoom to it.",
@@ -11708,7 +11778,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     const length = vecDistance(object.centre, object.through) || 1, vector = [(object.through[0] - object.centre[0]) / length, (object.through[1] - object.centre[1]) / length];
     return vecAdd(object.centre, vecScale(vector, Math.max(object.radius, length) + textHeightModel() * 0.5));
   };
-  var vertexPoints = (object) => object.kind == "line" ? [object.start, object.end] : object.kind == "rect" ? rectCorners(object) : object.kind == "poly" ? CloudShape.valid(object) ? object.cloud.base : object.parametric ? phandles(object) : object.nodes ? object.nodes.flatMap((node) => [node.point, node.handleIn, node.handleOut]) : object.callout && object.points.length == 3 ? [...object.points, CalloutShape.tw(object)] : object.points : object.kind == "rdim" ? [object.through, object.shoulder || rdimShoulderDefault(object)] : object.kind == "dim" ? [object.start, object.end, object.through, dimTextAt(object), ...dimExt(object, textHeightModel() * 0.4).map((item) => item[1])] : object.kind == "circle" ? [[object.centre[0] + object.radius, object.centre[1]]] : object.kind == "loc" || object.kind == "text" ? [object.position] : [];
+  var vertexPoints = (object) => object.kind == "line" ? [object.start, object.end] : object.kind == "rect" ? rectCorners(object) : object.kind == "poly" ? CloudShape.valid(object) ? object.cloud.base : RoundShape.valid(object) ? object.round.base : object.parametric ? phandles(object) : object.nodes ? object.nodes.flatMap((node) => [node.point, node.handleIn, node.handleOut]) : object.callout && object.points.length == 3 ? [...object.points, CalloutShape.tw(object)] : object.points : object.kind == "rdim" ? [object.through, object.shoulder || rdimShoulderDefault(object)] : object.kind == "dim" ? [object.start, object.end, object.through, dimTextAt(object), ...dimExt(object, textHeightModel() * 0.4).map((item) => item[1])] : object.kind == "circle" ? [[object.centre[0] + object.radius, object.centre[1]]] : object.kind == "loc" || object.kind == "text" ? [object.position] : [];
   var rsMovable = (object, i) => !(object.kind == "circle" || object.callout && object.points && object.points.length == 3 && i == 3 || object.kind == "dim" && i >= 3 || object.kind == "rdim" && i == 1);
   var rsReset = () => ToolsSt.reshapePoints = [];
   var reshapeHas = (object, i) => ToolsSt.reshapePoints.some((item) => item.id == object.id && item.i == i);
@@ -11753,7 +11823,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     for (const item of group.items) rsSetVert(item.object, item.i, vecAdd(item.startPoint, difference), alt);
     for (const object of new Set(group.items.map((item) => item.object)))
       if (object.kind != "poly" || !object.parametric) CalloutShape.fix(object);
-    for (const object of new Set(group.items.map((item) => item.object))) CloudShape.fix(object);
+    for (const object of new Set(group.items.map((item) => item.object))) {
+      CloudShape.fix(object);
+      RoundShape.fix(object);
+    }
     redraw();
   }
   function rsSetVert(object, i, target, alt) {
@@ -11846,7 +11919,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (segmentIndex >= 0) return rsSplitBezier(object, segmentIndex);
         continue;
       }
-      if ((object.kind == "poly" || object.kind == "rect" || object.kind == "line") && !object.parametric && !object.callout && !CloudShape.valid(object)) {
+      if ((object.kind == "poly" || object.kind == "rect" || object.kind == "line") && !object.parametric && !object.callout && !CloudShape.valid(object) && !RoundShape.valid(object)) {
         const points = object.kind == "line" ? [object.start, object.end] : object.kind == "rect" ? rectCorners(object) : object.points, closed = object.kind == "rect" || object.closed, segmentIndex = rsNearSeg(polyObject(points, closed), tol);
         if (segmentIndex >= 0) return rsSplitPlain(object, points, closed, segmentIndex);
       }
@@ -11920,6 +11993,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       point[1] = Input.snapped[1];
       CalloutShape.fix(object);
       CloudShape.fix(object);
+      RoundShape.fix(object);
     }
     redraw();
   }
@@ -15571,6 +15645,14 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     trace: '<rect class="icon-white" x="3" y="4" width="18" height="16" rx="1"/><circle class="icon-dot" cx="8" cy="9" r="1.700"/><path class="icon-stroke" d="M3.500 19.500 9.500 13l3.500 3.500 3-3 5 5.500"/>',
     // model viewport: a window frame showing a smaller plan (another layer) inside it
     mvp: '<rect class="icon-white" x="3" y="4" width="18" height="16"/><path class="icon-stroke" d="M7 16V9h6v3h4v4z"/><path class="icon-stroke icon-dashed" d="M3 20 7 16M21 4l-4 5"/><rect class="icon-dot" x="1.300" y="2.300" width="3.4" height="3.4"/><rect class="icon-dot" x="19.300" y="18.300" width="3.4" height="3.4"/>',
+    // detail callout: a dashed boundary with rounded corners, its leader and the bubble (mark over sheet)
+    detail: '<rect class="icon-stroke icon-dashed" x="2.500" y="2.500" width="12" height="10" rx="3"/><path class="icon-stroke" d="M12.500 12.500l2.200 2.200"/><circle class="icon-white" cx="17.500" cy="17.500" r="4.500"/><path d="M13 17.500h9"/>',
+    // section marker: the cut with a head at each end, the arrows pointing the way it looks
+    section: '<path class="icon-stroke icon-dashed" d="M7.500 14h9"/><circle class="icon-white" cx="4.500" cy="14" r="3"/><circle class="icon-white" cx="19.500" cy="14" r="3"/><path class="icon-fill" d="M1.500 14 4.500 7.500 7.500 14zM16.500 14l3-6.500 3 6.500z"/>',
+    // elevation marker: a divided circle with its pointer
+    elevation: '<path class="icon-fill" d="M7.500 10 12 2.500 16.500 10z"/><circle class="icon-white" cx="12" cy="14" r="6.500"/><path d="M5.500 14h13"/>',
+    // room marker: a room with its name and the number in a box
+    room: '<rect class="icon-white" x="3" y="3" width="18" height="18"/><path class="icon-stroke" d="M7.500 8.500h9"/><rect class="icon-stroke" x="8" y="11.500" width="8" height="5"/>',
     clip: '<path d="M7 3v14h14"/><path d="M3 7h14v14"/><rect class="icon-stroke icon-dashed" x="9.500" y="9.500" width="4" height="4" transform="translate(0 0)"/>'
   };
   var iconSvg = (toolId) => ACAD[toolId] ? `<svg class="acad-icon" viewBox="0 0 24 24" aria-hidden="true">${ACAD[toolId]}</svg>` : `<span class="emoji">\u2022</span>`;
@@ -15579,7 +15661,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     ["line", "dline", "wall", "poly", "free", "bezier", "arc", "qarc", "spiral"],
     ["rect", "rrect", "rotrect", "circle", "oval", "polygon", "dpoly", "reg"],
     ["fill", "cloud", "mesh", "region", "fillxf", "eye", "trace"],
-    ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block", "mvp"],
+    ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block", "mvp", "detail", "section", "elevation", "room"],
     ["reshape", "move", "rotate", "scale", "mirror", "offset", "matrix", "align"],
     ["split", "connect", "trim", "fillet", "chamfer", "clip"]
   ];
@@ -19714,6 +19796,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     align: ["alignTo"],
     dim: ["dimDirection"],
     mvp: ["mvpSource"],
+    detail: ["markerType", "detailRadius"],
+    section: ["markerType"],
+    elevation: ["markerType"],
+    room: ["markerType"],
     vrot: ["viewAngle"],
     trace: [
       "traceOutput",
@@ -19758,6 +19844,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     "alignTo",
     "dimDirection",
     "mvpSource",
+    "detailRadius",
+    "markerType",
     "viewAngle",
     "traceOutput",
     "traceColour",
@@ -19781,6 +19869,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         else element.value = value;
       }
     }
+    if (["detail", "section", "elevation", "room"].includes(UiState.tool)) fillMarkerTypes();
     if (UiState.tool == "vrot") showViewAngle();
     alignButtons(UiState.tool == "align");
     traceButtons(UiState.tool == "trace");
@@ -19798,6 +19887,15 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     else options.hidden = !(ids.length || isFill);
     placeFab();
     if (was && (ids.length || isFill) && Palettes.toolOptions) palRaise(Palettes.toolOptions);
+  }
+  function fillMarkerTypes() {
+    const element = queryOne("#markerType"), list = Blocks.Mark.types().filter((item) => item.kind === UiState.tool);
+    if (!element) return;
+    const value = (item) => item.library + "|" + item.def.id, chosen = list.find((item) => value(item) === Opts.markerType) || list[0], html = list.length ? list.map(
+      (item) => `<option value="${esc(value(item))}">${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(Blocks.Src.label(item.library)) + ")"}</option>`
+    ).join("") : '<option value="">(none)</option>';
+    if (element.innerHTML !== html) element.innerHTML = html;
+    element.value = chosen ? value(chosen) : "";
   }
   var showRangeValue = (key) => {
     const output = document.querySelector(`output.range-value[data-for="${key}"]`);
@@ -22863,7 +22961,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
       )}
 <div class="properties-section" data-section="shape"><div class="properties-info">${info}</div>${objects.length == 1 ? `<div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div>${PropsView.geomHTML(object)}` : box ? `<div class="properties-head">Selection centre ${InfoTip.html("Moving the centre moves every selected object together.", "Selection centre")}</div><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Width <input type="number" value="${+((box[2] - box[0]) / unitScale()).toFixed(3)}" disabled></label></div><div class="row"><label>Height <input type="number" value="${+((box[3] - box[1]) / unitScale()).toFixed(3)}" disabled></label></div>` : ""}${objects.length == 1 && object.parametric ? ParametricFields[object.parametric.kind](object.parametric).map(
         (point, i) => `<div class="row"><label>${point[0]} <input type="number" step="any" data-field="${i}" value="${+point[1].toFixed(4)}"></label></div>`
-      ).join("") + `<div class="info-row">${InfoTip.html("Edit the values above, or use the Reshape tool to drag handles.", "Editing the shape")}</div>` : ""}${matrixId !== null ? PropsView.matrixHTML(matrixId) : ""}${objects.length == 1 && CloudShape.valid(object) ? PropsView.cloudHTML(object) : ""}${objects.length == 1 && object.revCloud ? PropsView.revCloudHTML(object) : ""}${objects.length == 1 && Compound.valid(object) ? PropsView.compoundHTML(object) : ""}${objects.length == 1 && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh) ? PropsView.meshHTML(object) : ""}${objects.length == 1 ? PropsView.textHTML(object) : PropsView.multiHTML(objects)}</div>
+      ).join("") + `<div class="info-row">${InfoTip.html("Edit the values above, or use the Reshape tool to drag handles.", "Editing the shape")}</div>` : ""}${matrixId !== null ? PropsView.matrixHTML(matrixId) : ""}${objects.length == 1 && CloudShape.valid(object) ? PropsView.cloudHTML(object) : ""}${objects.length == 1 && RoundShape.valid(object) ? PropsView.roundHTML(object) : ""}${objects.length == 1 && object.revCloud ? PropsView.revCloudHTML(object) : ""}${objects.length == 1 && Compound.valid(object) ? PropsView.compoundHTML(object) : ""}${objects.length == 1 && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh) ? PropsView.meshHTML(object) : ""}${objects.length == 1 ? PropsView.textHTML(object) : PropsView.multiHTML(objects)}</div>
 <div class="properties-section" data-section="data">
   <div class="row"><label>Layer <select data-control="propLayer">${sameLayer ? "" : mix}${ChoiceList.options(ChoiceList.layers(), sameLayer ? object.layer : null)}</select></label></div>
   ${PropsView.attachHTML(objects, same)}<div class="row" data-div><label>Type <select data-control="propObjType">${sameType ? "" : mix}<option value=""${sameType && !typeShown(object) ? " selected" : ""}>None</option>${ChoiceList.options(ChoiceList.types(), sameType ? typeShown(object) : null)}</select></label></div>
@@ -22872,6 +22970,8 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     // text frames, labels and callouts: the text itself and its style (the same fields the floating style panel edits)
     // revision cloud: the width of one scallop (mm, each edge is fitted to a whole number of them) and whether the scallops bulge out or in
     cloudHTML: (object) => `<div class="properties-head">Revision cloud</div><div class="row"><label>Billow (mm) <input type="number" step="any" min="0.5" data-cloud="billow" value="${+object.cloud.billow.toFixed(3)}"></label></div><div class="row"><label>Style <select data-cloud="mode">${CloudShape.MODES.map((mode) => `<option value="${mode}"${object.cloud.mode == mode ? " selected" : ""}>${mode == "convex" ? "Convex (bulge out)" : "Concave (bulge in)"}</option>`).join("")}</select></label></div>`,
+    // rounded polygon (a detail boundary): the corner radius, in drawing units
+    roundHTML: (object) => `<div class="properties-head">Rounded corners</div><div class="row"><label>Corner radius (${unit()}) <input type="number" step="any" min="0" data-round="radius" value="${+(object.round.radius / unitScale()).toFixed(4)}"></label></div>`,
     // gradient mesh: the size of the lattice and the size of the lattice (node colours are edited in the tool palette)
     meshHTML: (object) => {
       const mesh = object.fillMesh;
@@ -23180,6 +23280,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
       element.querySelectorAll("[data-matrix-act]").forEach((i) => i.onclick = () => i.dataset.matrixAct == "path" ? Act.matrixPath(Matrix.of(objects)) : Act.matrixRelease());
       element.querySelectorAll("[data-mesh]").forEach((i) => i.onchange = () => ObjProps.meshSet(object, { [i.dataset.mesh]: i.value }));
       element.querySelectorAll("[data-compound]").forEach((i) => i.onchange = () => ObjProps.compoundSet(object, i.value));
+      element.querySelectorAll("[data-round]").forEach((i) => i.onchange = () => ObjProps.roundSet(object, (+i.value || 0) * unitScale()));
       element.querySelectorAll("[data-cloud]").forEach((i) => i.onchange = () => ObjProps.cloudSet(object, { [i.dataset.cloud]: i.value }));
       element.querySelectorAll("[data-report]").forEach(
         (i) => i.onchange = () => {
@@ -34378,6 +34479,188 @@ ${TabBar.html(
   })();
   Walls.provide("Host", WallHost);
 
+  // controller/markers-run.js
+  var MarkerTools = (() => {
+    const KIND = { detail: "detail", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
+    const state = { phase: "outline", host: null };
+    function typeFor(kind) {
+      const list = Blocks.Mark.types().filter((item) => item.kind === kind);
+      return list.find((item) => item.library + "|" + item.def.id === Opts.markerType) || list[0] || null;
+    }
+    const typesFor = (tool) => KIND[tool] ? Blocks.Mark.types().filter((item) => item.kind === KIND[tool]) : [];
+    function placing(def) {
+      const insertion = def.insertion || {}, paperScale = +insertion.paperScale > 0 ? +insertion.paperScale : 0, onPaper = !!State.doc.annotationViewport && paperScale > 0, scale = onPaper ? 1 / paperScale : 1;
+      return {
+        context: {
+          rotation: 0,
+          scale,
+          mirror: false,
+          layerMode: insertion.layerMode || "cur",
+          explode: false,
+          type: insertion.type || "",
+          paperScale: onPaper ? 0 : paperScale
+        },
+        matrix: Blocks.Geom.mat(0, scale, scale, false),
+        scale
+      };
+    }
+    const degrees = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI;
+    function plan(tool, points) {
+      const kind = KIND[tool], found = kind && typeFor(kind);
+      if (!found || !points.length) return null;
+      const { context, matrix, scale } = placing(found.def), settings = { id: Blocks.Mark.nextId(kind) }, result = { found, point: points[0], context, matrix, values: {}, settings, host: null, area: null }, names = Blocks.Par.params(found.def).map((param) => param.name), has = (name) => names.includes(name);
+      if (kind === "section") {
+        const start = points[0], end = points[1];
+        if (end && vecDistance(start, end) > COINCIDENT) {
+          if (has("L")) result.values.L = vecDistance(start, end) / scale;
+          if (has("A")) result.values.A = +degrees(start, end).toFixed(6);
+          const side = points[2];
+          if (side && has("F")) {
+            const along = vecSub(end, start), cross = along[0] * (side[1] - start[1]) - along[1] * (side[0] - start[0]);
+            result.values.F = cross < 0 ? -1 : 1;
+          }
+        }
+      } else if (kind === "elevation") {
+        if (points[1] && vecDistance(points[0], points[1]) > COINCIDENT && has("A"))
+          result.values.A = +degrees(points[0], points[1]).toFixed(6);
+      } else if (kind === "room") {
+        result.settings.name = "ROOM";
+        if (!State.doc.annotationViewport) result.host = Blocks.Mark.hostAt(points[0]);
+        result.area = result.host ? Blocks.Mark.areaOf(result.host) : null;
+      } else if (kind === "detail") {
+        result.host = state.host;
+        const aimed = result.host && Blocks.Mark.aim(found.def, points[0], matrix, result.host);
+        if (aimed) Object.assign(result.values, aimed);
+      }
+      return result;
+    }
+    function shapes(made) {
+      if (!made) return [];
+      return Blocks.Geom.place(Blocks.Par.objs(made.found.def, made.values), made.matrix, made.point, [0, 0]).map(
+        (object) => Blocks.Mark.live(object) ? { ...object, markerAt: made.point, markerSettings: made.settings, markerArea: made.area } : object
+      );
+    }
+    function place(made) {
+      if (!made) return null;
+      Model.undoStep();
+      const def = Blocks.Doc.ensure(made.found.def, made.found.library), out = Blocks.Doc.insert(def, made.point, { ...made.context, paramValues: made.values }), anchor = out.find((object) => object.anchor);
+      if (anchor) {
+        const settings = { ...made.settings };
+        if (made.host && State.doc.objects.includes(made.host)) settings.host = Blocks.Mark.linkHost(made.host);
+        Blocks.Mark.set(anchor, settings);
+      }
+      Select.set(out.map((object) => object.id));
+      drawingChanged();
+      return anchor;
+    }
+    const outline = () => Input.points.filter((point, i) => !i || vecDistance(point, Input.points[i - 1]) > COINCIDENT);
+    const corners = (points) => points.length === 2 ? [points[0], [points[1][0], points[0][1]], points[1], [points[0][0], points[1][1]]] : points.length > 2 ? points : null;
+    function closeOutline(points) {
+      ToolInput.resetPoints();
+      const base = corners(points);
+      if (!base) {
+        showToolHint();
+        return;
+      }
+      const radius = Math.max(0, optionInUnits("detailRadius") || 0), made = Model.addMany([RoundShape.make(base, radius)], { drawn: true });
+      state.phase = "bubble";
+      state.host = made[0] || null;
+      showToolHint();
+      redraw();
+    }
+    Tools.def("detail", {
+      click(point) {
+        if (state.phase === "bubble") {
+          if (!state.host || !State.doc.objects.includes(state.host)) state.host = null;
+          const anchor = place(plan("detail", [point]));
+          state.phase = "outline";
+          state.host = null;
+          if (anchor) msg("Detail callout placed: its leader follows the boundary when either moves.");
+          showToolHint();
+          return;
+        }
+        const points = outline();
+        if (points.length > 2 && vecDistance(point, points[0]) < (UiState.touchUI ? 18 : 10) / DocView.view.z) {
+          closeOutline(points);
+          return;
+        }
+        ToolInput.addPoint(point);
+        showToolHint();
+      },
+      finish() {
+        if (state.phase === "bubble") return;
+        closeOutline(outline());
+      },
+      preview: () => null
+    });
+    for (const tool of Object.keys(NEEDED))
+      Tools.def(tool, {
+        click(point) {
+          ToolInput.addPoint(point);
+          if (Input.points.length < NEEDED[tool]) {
+            showToolHint();
+            return;
+          }
+          const points = [...Input.points];
+          ToolInput.resetPoints();
+          const made = plan(tool, points);
+          if (!made) msg("There is no " + Blocks.Mark.KINDS[KIND[tool]].toLowerCase() + " marker in the drawing or the libraries.");
+          else place(made);
+          showToolHint();
+        },
+        preview: () => null
+      });
+    Bus.subscribe("tool:reset", () => {
+      state.phase = "outline";
+      state.host = null;
+    });
+    addToolHints({
+      // the detail tool's prompt depends on its step
+      get detail() {
+        return state.phase === "bubble" ? "Click where the callout bubble goes (its leader runs to the boundary). Esc leaves the boundary on its own." : Input.points.length ? "Next corner (click the first corner or press Enter to close; two corners and Enter make a rectangle)" : "First corner of the detail boundary";
+      },
+      section: ["Start of the cut", "End of the cut", "Click the side the section looks to"],
+      elevation: ["Centre of the elevation marker", "Click the direction it looks"],
+      room: "Click inside a room: the marker shows the area of the closed shape around it."
+    });
+    function overlay2() {
+      const tool = UiState.tool;
+      if (!KIND[tool]) return [];
+      const at = Input.snapped;
+      if (tool === "detail") {
+        if (state.phase === "bubble") return at ? shapes(plan("detail", [at])) : [];
+        const points = at ? [...outline(), at] : outline(), base = corners(points);
+        if (!base) return [];
+        return [RoundShape.make(base, Math.max(0, optionInUnits("detailRadius") || 0))];
+      }
+      if (!at) return [];
+      return shapes(plan(tool, [...Input.points, at]));
+    }
+    return { typeFor, typesFor, plan, shapes, place, overlay: overlay2, KIND };
+  })();
+  {
+    let timer = 0;
+    const run = () => {
+      timer = 0;
+      if (!State.doc) return;
+      const stale = Blocks.Mark.stale(State.doc);
+      if (!stale.length) return;
+      const changed = [];
+      for (const item of stale) {
+        const out = Blocks.Doc.reparam(item.anchor, item.def, item.values);
+        if (out) changed.push(...out);
+      }
+      if (!changed.length) return;
+      Changes.touch(changed);
+      drawingChanged();
+    };
+    const soon = () => {
+      if (!timer) timer = setTimeout(run, 0);
+    };
+    Bus.subscribe("doc:changed", soon);
+    Bus.subscribe("doc:adopted", soon);
+  }
+
   // controller/preview.js
   var Preview = {
     // the gradient mesh selection for the overlay: {id of the mesh object, [selected node indices], marquee box [[x,y],[x,y]] or null}
@@ -34477,7 +34760,9 @@ ${TabBar.html(
       return PointerSt.mouseScreen;
     },
     // the rubber-band shapes of the active tool for the given points
-    shapes: (points) => previewShapes(UiState.tool, points)
+    shapes: (points) => previewShapes(UiState.tool, points),
+    // what a marker tool (detail, section, elevation, room) would place at the pointer
+    markers: () => MarkerTools.overlay()
   };
 
   // view/tool-search.js
@@ -37253,24 +37538,61 @@ const passes = (value, test, wanted) => {
         if (character === "(") depth++;
         else if (character === ")") depth--;
         else if (!depth && /\s/.test(character)) {
-          const match = /^\s+(rep|if|type|class)\s+/.exec(text.slice(i));
+          const match = /^\s+(rep|if|type|class|align)\s+/.exec(text.slice(i));
           if (match) {
             cuts.push({ i, keyword: match[1], j: i + match[0].length });
             i += match[0].length - 1;
           }
         }
       }
-      const result = { main: cuts.length ? text.slice(0, cuts[0].i) : text, repeat: null, condition: null, type: null };
+      const result = { main: cuts.length ? text.slice(0, cuts[0].i) : text, repeat: null, condition: null, type: null, align: null };
       cuts.forEach((item, x) => {
         const body = text.slice(item.j, x + 1 < cuts.length ? cuts[x + 1].i : text.length).trim();
         if (item.keyword === "rep") result.repeat = body;
         else if (item.keyword === "type" || item.keyword === "class") result.type = unq(body);
+        else if (item.keyword === "align") result.align = body.toLowerCase();
         else result.condition = body;
       });
       return result;
     }
     const unq = (text) => /^".*"$/.test(text) ? text.slice(1, -1) : text;
     const ARITY = { line: 4, rect: 4, circle: 3, arc: 5, text: 4 };
+    function shapeStatement(cmd, rest, line) {
+      const suffixes = suffix(rest);
+      let args = split(suffixes.main), close = false;
+      if (cmd === "poly") {
+        if (args.length && args[args.length - 1].toLowerCase() === "close") {
+          close = true;
+          args.pop();
+        }
+        if (args.length < 4 || args.length % 2) throw new Error("poly needs x,y pairs (at least two points)");
+      } else if (args.length !== ARITY[cmd]) throw new Error(cmd + " takes " + ARITY[cmd] + " values, not " + args.length);
+      let txt = null;
+      if (suffixes.align && (cmd !== "text" || !["l", "c", "r"].includes(suffixes.align)))
+        throw new Error(cmd === "text" ? "align takes l, c or r" : "only text can be aligned");
+      if (cmd === "text") {
+        const text = args.pop();
+        if (!/^".*"$/.test(text)) throw new Error("text needs a quoted string as its last value");
+        txt = unq(text);
+        txt.replace(/\{([^{}]+)\}/g, (_, expression) => {
+          if (expression[0] === "@") {
+            if (!Blocks.Mark.FIELDS.includes(expression.slice(1))) throw new Error("Unknown marker field \u201C{" + expression + "}\u201D");
+          } else compile(expression);
+          return "";
+        });
+      }
+      return {
+        command: cmd,
+        line,
+        args: args.map(compile),
+        close,
+        text: txt,
+        repeat: suffixes.repeat ? compile(suffixes.repeat) : null,
+        condition: suffixes.condition ? compile(suffixes.condition) : null,
+        type: suffixes.type || "",
+        align: suffixes.align && suffixes.align !== "l" ? suffixes.align : ""
+      };
+    }
     const parseCache = /* @__PURE__ */ new Map();
     function parse(src) {
       src = String(src || "");
@@ -37322,37 +37644,7 @@ const passes = (value, test, wanted) => {
             return;
           }
           if (cmd === "line" || cmd === "rect" || cmd === "circle" || cmd === "arc" || cmd === "poly" || cmd === "text") {
-            const suffixes = suffix(rest);
-            let args = split(suffixes.main), close = false;
-            if (cmd === "poly") {
-              if (args.length && args[args.length - 1].toLowerCase() === "close") {
-                close = true;
-                args.pop();
-              }
-              if (args.length < 4 || args.length % 2) throw new Error("poly needs x,y pairs (at least two points)");
-            } else if (args.length !== ARITY[cmd]) throw new Error(cmd + " takes " + ARITY[cmd] + " values, not " + args.length);
-            let txt = null;
-            if (cmd === "text") {
-              const text2 = args.pop();
-              if (!/^".*"$/.test(text2)) throw new Error("text needs a quoted string as its last value");
-              txt = unq(text2);
-              txt.replace(/\{([^{}]+)\}/g, (_, expression) => {
-                if (expression[0] === "@") {
-                  if (!Blocks.Mark.FIELDS.includes(expression.slice(1))) throw new Error("Unknown marker field \u201C{" + expression + "}\u201D");
-                } else compile(expression);
-                return "";
-              });
-            }
-            parsed.shapes.push({
-              command: cmd,
-              line,
-              args: args.map(compile),
-              close,
-              text: txt,
-              repeat: suffixes.repeat ? compile(suffixes.repeat) : null,
-              condition: suffixes.condition ? compile(suffixes.condition) : null,
-              type: suffixes.type || ""
-            });
+            parsed.shapes.push(shapeStatement(cmd, rest, line));
             return;
           }
           throw new Error("Unknown statement \u201C" + match[1] + "\u201D");
@@ -37449,7 +37741,14 @@ const passes = (value, test, wanted) => {
           /\{([^{}]+)\}/g,
           (whole, expression) => expression[0] === "@" ? whole : formatNumber(compile(expression)(scope))
         );
-        return values2[2] > 0 && text ? { kind: "text", position: [values2[0], values2[1]], text, height: values2[2], layer: "0" } : null;
+        return values2[2] > 0 && text ? {
+          kind: "text",
+          position: [values2[0], values2[1]],
+          text,
+          height: values2[2],
+          layer: "0",
+          ...shape.align ? { pin: shape.align } : {}
+        } : null;
       }
       return null;
     }
@@ -37514,7 +37813,8 @@ const passes = (value, test, wanted) => {
             text: txt,
             repeat: suffixes.repeat || "",
             condition: suffixes.condition || "",
-            type: suffixes.type || ""
+            type: suffixes.type || "",
+            ...cmd === "text" && suffixes.align && suffixes.align !== "l" ? { align: suffixes.align } : {}
           });
         }
       });
@@ -37538,7 +37838,7 @@ const passes = (value, test, wanted) => {
       model.shapes.forEach((shape, i) => {
         const arguments2 = shape.args.map((x) => String(x).trim()), args = shape.command === "poly" ? arguments2.concat(shape.close ? ["close"] : []) : shape.command === "text" ? arguments2.concat(['"' + clean(shape.text) + '"']) : arguments2;
         add(
-          shape.command + " " + args.join(", ") + (String(shape.repeat).trim() ? " rep " + String(shape.repeat).trim() : "") + (String(shape.condition).trim() ? " if " + String(shape.condition).trim() : "") + (clean(shape.type) ? ' type "' + clean(shape.type) + '"' : ""),
+          shape.command + " " + args.join(", ") + (String(shape.repeat).trim() ? " rep " + String(shape.repeat).trim() : "") + (String(shape.condition).trim() ? " if " + String(shape.condition).trim() : "") + (clean(shape.type) ? ' type "' + clean(shape.type) + '"' : "") + (shape.command === "text" && ["c", "r"].includes(shape.align) ? " align " + shape.align : ""),
           "s",
           i
         );
@@ -38083,6 +38383,27 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       Walls.Host.hold(State.doc, anchor.blockInstance);
       return used;
     }
+    function reparam(anchor, def, overrides) {
+      if (!Blocks.Par.is(def) || !anchor.position) return null;
+      const { p: point, A: matrix } = Geom.fromAnchor(anchor), diff = Blocks.Par.diff(def, overrides), layerMode = anchor.layerMode || "cur", old = members(anchor.blockInstance), ids = old.filter((item) => !item.anchor).map((object) => object.id), blockProps = anchor.type ? { blockType: anchor.type } : {};
+      let cursor = 0;
+      const take = () => cursor < ids.length ? ids[cursor++] : State.doc.nextId++, out = Geom.place(Blocks.Par.objs(def, diff), matrix, point, [0, 0]).map(canon).map((object) => ({
+        ...blockProps,
+        ...object,
+        ...anchor.attachedViewport !== void 0 ? { attachedViewport: anchor.attachedViewport } : {},
+        id: take(),
+        layer: layerFor(def, object, layerMode, anchor.layer),
+        blockInstance: anchor.blockInstance,
+        blockName: def.name
+      }));
+      const copy = { ...anchor };
+      if (Object.keys(diff).length) copy.paramValues = diff;
+      else delete copy.paramValues;
+      out.push(copy);
+      const at0 = State.doc.objects.findIndex((object) => object.blockInstance === anchor.blockInstance), rest = State.doc.objects.filter((object) => object.blockInstance !== anchor.blockInstance), first = State.doc.objects.slice(0, at0).filter((object) => object.blockInstance !== anchor.blockInstance).length;
+      State.doc.objects = [...rest.slice(0, first), ...out, ...rest.slice(first)];
+      return out;
+    }
     function updateAll(name) {
       const def = table()[name];
       if (!def) return 0;
@@ -38114,12 +38435,26 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         }
       return removed;
     };
+    function reachedMembers(anchor, def, ratio) {
+      const reach = Blocks.Mark.reachOf(def);
+      if (!reach.length) return null;
+      const values = Blocks.Par.values(def.parametric.src, anchor.paramValues);
+      for (const name of reach) values[name] = values[name] / ratio;
+      const { p: point, A: matrix } = Geom.fromAnchor(anchor), built = Geom.place(Blocks.Par.objs(def, values), matrix, point, [0, 0]), own = State.doc.objects.filter((object) => object.blockInstance === anchor.blockInstance && !object.anchor);
+      if (built.length !== own.length || built.some((object, i) => object.kind !== own[i].kind)) return null;
+      return new Map(
+        own.map((member, i) => {
+          const { layer, type, ...shape } = built[i];
+          return [member, { ...member, ...shape }];
+        })
+      );
+    }
     function paperScaler(viewportScale) {
       const factors = /* @__PURE__ */ new Map();
       if (viewportScale > 0) {
         for (const object of State.doc.objects)
           if (object.anchor && object.paperScale > 0 && object.blockInstance != null && viewportScale / object.paperScale !== 1)
-            factors.set(object.blockInstance, { point: object.position, ratio: viewportScale / object.paperScale });
+            factors.set(object.blockInstance, { point: object.position, ratio: viewportScale / object.paperScale, anchor: object });
       }
       if (!factors.size) return (object) => object;
       const cache = /* @__PURE__ */ new Map();
@@ -38128,8 +38463,13 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         if (!entry) return object;
         let scaled = cache.get(object);
         if (!scaled) {
+          if (entry.reached === void 0) {
+            const def = table()[entry.anchor.blockName];
+            entry.reached = def ? reachedMembers(entry.anchor, def, entry.ratio) : null;
+          }
+          const source = entry.reached && entry.reached.get(object) || object;
           scaled = transformObject(
-            object,
+            source,
             (point) => [entry.point[0] + (point[0] - entry.point[0]) * entry.ratio, entry.point[1] + (point[1] - entry.point[1]) * entry.ratio],
             entry.ratio,
             1
@@ -38141,6 +38481,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
     return {
       paperScaler,
+      reparam,
       table,
       byId,
       anchors,
@@ -38513,12 +38854,13 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
 
   // model/blocks-marker.js
   Blocks.Mark = (() => {
-    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = ["x", "y", "level", "unit"];
+    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = ["x", "y", "level", "unit", "id", "sheet", "name", "area"], KINDS = { level: "Level", position: "Position", detail: "Detail callout", section: "Section", elevation: "Elevation", room: "Room" }, TEXT_MAX = 40;
     const live = (object) => !!object && object.kind == "text" && typeof object.text == "string" && object.text.indexOf("{@") >= 0;
-    const usesLevel = (def) => (def.objects || []).some((object) => live(object) && object.text.indexOf("{@level}") >= 0);
+    const uses = (def, field) => (def.objects || []).some((object) => live(object) && object.text.indexOf("{@" + field + "}") >= 0);
     const is = (def) => !!def && (!!def.marker || (def.objects || []).some(live));
-    const kindOf = (def) => def && def.marker && def.marker.kind || (def && usesLevel(def) ? "level" : "position");
-    let generation = 0, built = -1, builtDoc = null, lists = [], byObject = /* @__PURE__ */ new WeakMap(), byInstance = /* @__PURE__ */ new Map();
+    const kindOf = (def) => def && def.marker && KINDS[def.marker.kind] && def.marker.kind || (!def ? "position" : uses(def, "level") ? "level" : uses(def, "name") || uses(def, "area") ? "room" : uses(def, "id") || uses(def, "sheet") ? "detail" : "position");
+    const reachOf = (def) => def && def.marker && Array.isArray(def.marker.reach) && Blocks.Par.is(def) ? def.marker.reach : [];
+    let generation = 0, built = -1, builtDoc = null, lists = [], byObject = /* @__PURE__ */ new WeakMap(), byInstance = /* @__PURE__ */ new Map(), hosts = /* @__PURE__ */ new Map();
     const last = /* @__PURE__ */ new Map();
     function scan(list, ctx) {
       lists.push(list, list.length);
@@ -38544,8 +38886,11 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       if (builtDoc !== State.doc) last.clear();
       byObject = /* @__PURE__ */ new WeakMap();
       byInstance = /* @__PURE__ */ new Map();
+      hosts = /* @__PURE__ */ new Map();
       lists = [];
       eachList(scan);
+      for (const object of State.doc.objects || [])
+        if (object && object.markerHost != null && !hosts.has(object.markerHost)) hosts.set(object.markerHost, object);
       built = generation;
       builtDoc = State.doc;
     }
@@ -38562,6 +38907,11 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       if (!fresh()) index();
       return byObject.get(object) || (object.blockInstance != null ? byInstance.get(object.blockInstance) || null : null);
     }
+    const hostOf = (key) => {
+      if (key == null) return null;
+      if (!fresh()) index();
+      return hosts.get(key) || null;
+    };
     const anchorOf = (object) => {
       const entry = object && entryOf(object);
       return entry ? entry.anchor : null;
@@ -38599,17 +38949,88 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const text = number(value, settings);
       return +number(value, { ...settings, unit: 0 }) === 0 ? "\xB1" + text : value > 0 ? "+" + text : text;
     };
+    function areaText(value, settings) {
+      if (value == null || !isFinite(value)) return "";
+      const imperial = ["in", "ft"].includes(unitOf(settings)), places = settings.decimals != null && settings.decimals !== "" && isFinite(+settings.decimals) ? decimalsOf(settings) : 2;
+      return (value / (imperial ? UNIT_MM.ft * UNIT_MM.ft : 1e6)).toFixed(places) + (imperial ? " ft\xB2" : " m\xB2");
+    }
+    function sheetText(settings) {
+      if (settings.sheetId != null) {
+        for (const sheet of State.doc && State.doc.sheets || []) if (sheet.id == settings.sheetId) return String(sheet.name || "");
+      }
+      return settings.sheet != null ? String(settings.sheet) : "";
+    }
+    function ringOf(object) {
+      if (!object) return null;
+      if (object.kind == "rect" && object.start && object.end) return rectCorners(object);
+      if (object.kind == "poly" && object.closed && Array.isArray(object.points) && object.points.length > 2) return object.points;
+      if (object.kind == "circle" && object.radius > 0) return arcPts(object.centre, object.radius, 0, 2 * Math.PI).slice(0, -1);
+      return null;
+    }
+    function areaOf(object) {
+      if (object && object.kind == "circle") return Math.PI * object.radius * object.radius;
+      const ring = ringOf(object);
+      if (!ring) return null;
+      let sum = 0;
+      for (let i = 0; i < ring.length; i++) {
+        const point = ring[i], next = ring[(i + 1) % ring.length];
+        sum += point[0] * next[1] - next[0] * point[1];
+      }
+      return Math.abs(sum) / 2;
+    }
+    function nearestOn(object, point) {
+      if (object.kind == "circle") {
+        const away = vecSub(point, object.centre), length = vecLength(away);
+        return length > 1e-9 ? vecAdd(object.centre, vecScale(away, object.radius / length)) : [object.centre[0] + object.radius, object.centre[1]];
+      }
+      const ring = ringOf(object) || (object.kind == "poly" && Array.isArray(object.points) ? object.points : null);
+      if (!ring || !ring.length) return null;
+      let best = null, bestDistance = Infinity;
+      const count = object.kind == "poly" && !object.closed ? ring.length - 1 : ring.length;
+      for (let i = 0; i < Math.max(1, count); i++) {
+        const start = ring[i], end = ring[(i + 1) % ring.length], along = vecSub(end, start), squared = vecDot(along, along), t = squared > 0 ? Math.max(0, Math.min(1, vecDot(vecSub(point, start), along) / squared)) : 0, candidate = vecAdd(start, vecScale(along, t)), distance = vecDistance(candidate, point);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = candidate;
+        }
+      }
+      return best;
+    }
+    function hostAt(point, objects = State.doc.objects) {
+      let best = null, bestArea = Infinity;
+      for (const object of objects || []) {
+        if (!object || object.anchor || object.blockInstance != null || object.layer === ANN_LAYER_NAME) continue;
+        const ring = ringOf(object);
+        if (!ring || !pointInPolygon(point, ring)) continue;
+        const area = areaOf(object);
+        if (area > 0 && area < bestArea) {
+          bestArea = area;
+          best = object;
+        }
+      }
+      return best;
+    }
+    function linkHost(object) {
+      if (object.markerHost == null) object.markerHost = Blocks.Doc.nextBg();
+      return object.markerHost;
+    }
     function reading(anchor, ctx) {
-      const settings = settingsOf(anchor), point = toModel(anchor, ctx || { home: 1 }, anchor.position), ref = Array.isArray(settings.ref) ? settings.ref : [0, 0];
-      return { x: point[0] - ref[0], y: point[1] - ref[1], settings };
+      const settings = settingsOf(anchor), point = toModel(anchor, ctx || { home: 1 }, anchor.position), ref = Array.isArray(settings.ref) ? settings.ref : [0, 0], host = settings.host != null ? hostOf(settings.host) : null;
+      return { x: point[0] - ref[0], y: point[1] - ref[1], settings, area: host ? areaOf(host) : null };
     }
     const fill = (text, value) => text.replace(
       FIELD,
-      (whole, name) => name === "x" ? number(value.x, value.settings) : name === "y" ? number(value.y, value.settings) : name === "level" ? level(value.y, value.settings) : name === "unit" ? unitOf(value.settings) : whole
+      (whole, name) => name === "x" ? number(value.x, value.settings) : name === "y" ? number(value.y, value.settings) : name === "level" ? level(value.y, value.settings) : name === "unit" ? unitOf(value.settings) : name === "id" ? String(value.settings.id != null ? value.settings.id : "") : name === "sheet" ? sheetText(value.settings) : name === "name" ? String(value.settings.name != null ? value.settings.name : "") : name === "area" ? areaText(value.area, value.settings) : whole
     );
     function textOf(object) {
       if (!live(object)) return object.text;
-      if (object.markerAt) return fill(object.text, { x: object.markerAt[0], y: object.markerAt[1], settings: object.markerSettings || {} });
+      if (object.markerAt)
+        return fill(object.text, {
+          x: object.markerAt[0],
+          y: object.markerAt[1],
+          settings: object.markerSettings || {},
+          area: object.markerArea
+        });
       const entry = object.blockInstance != null ? entryOf(object) : null;
       if (entry) {
         const value = reading(entry.anchor, entry.ctx);
@@ -38620,14 +39041,16 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const own = object.blockInstance == null && object.position ? object.position : [0, 0];
       return fill(object.text, { x: own[0], y: own[1], settings: {} });
     }
-    const sample = (text) => fill(String(text || ""), { x: 0, y: 0, settings: {} });
+    const sample = (text) => fill(String(text || ""), { x: 0, y: 0, settings: { id: "1", sheet: "A1", name: "ROOM" }, area: 0 });
     function readout(anchor) {
       const value = reading(anchor, { home: 1 });
       return {
         x: number(value.x, value.settings),
         y: number(value.y, value.settings),
         level: level(value.y, value.settings),
-        unit: unitOf(value.settings)
+        unit: unitOf(value.settings),
+        sheet: sheetText(value.settings),
+        area: areaText(value.area, value.settings)
       };
     }
     const modelPointFor = (anchor, point) => toModel(anchor, { home: 1 }, point);
@@ -38643,7 +39066,10 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         else if (key === "unit") {
           if (value) next.unit = 1;
           else delete next.unit;
-        }
+        } else if (key === "id" || key === "sheet" || key === "name") next[key] = String(value).trim().slice(0, TEXT_MAX);
+        else if (key === "sheetId" || key === "host") next[key] = value;
+        if (key === "sheetId" && value != null && value !== "") delete next.sheet;
+        if (key === "sheet" && value != null && value !== "") delete next.sheetId;
       }
       if (Object.keys(next).length) anchor.marker = next;
       else delete anchor.marker;
@@ -38660,6 +39086,71 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
             out.push({ library: key, def, kind: kindOf(def) });
           }
       return out;
+    }
+    function step(text) {
+      const digits = /^(.*?)(\d+)$/.exec(text);
+      if (digits) return digits[1] + String(+digits[2] + 1).padStart(digits[2].length, "0");
+      const letter = /^(.*?)([A-Za-z])$/.exec(text);
+      if (letter) {
+        const code = letter[2].charCodeAt(0);
+        return letter[2] === "Z" ? letter[1] + "AA" : letter[2] === "z" ? letter[1] + "aa" : letter[1] + String.fromCharCode(code + 1);
+      }
+      return text + "1";
+    }
+    function nextId(kind, doc = State.doc) {
+      const table = Blocks.Doc.table(), ids = [];
+      for (const object of doc.objects || [])
+        if (object.anchor && object.marker && object.marker.id) {
+          const def = table[object.blockName];
+          if (def && is(def) && kindOf(def) === kind) ids.push(String(object.marker.id));
+        }
+      if (!ids.length) return kind === "section" ? "A" : "1";
+      if (ids.every((id) => /^\d+$/.test(id))) {
+        const top = ids.reduce((best, id) => +id > +best ? id : best);
+        return step(top);
+      }
+      return step(ids[ids.length - 1]);
+    }
+    function toLocal(position, matrix, point) {
+      const det = matrix.a * matrix.d - matrix.b * matrix.c;
+      if (Math.abs(det) < 1e-18) return null;
+      const x = point[0] - position[0], y = point[1] - position[1];
+      return [(matrix.d * x - matrix.c * y) / det, (-matrix.b * x + matrix.a * y) / det];
+    }
+    function aim(def, position, matrix, host) {
+      const reach = reachOf(def);
+      if (kindOf(def) !== "detail" || reach.length < 2 || !host) return null;
+      const target = nearestOn(host, position), local = target && toLocal(position, matrix, target);
+      return local ? { [reach[0]]: +local[0].toFixed(3), [reach[1]]: +local[1].toFixed(3) } : null;
+    }
+    function stale(doc = State.doc) {
+      const table = Blocks.Doc.table(), byKey = /* @__PURE__ */ new Map(), out = [];
+      for (const object of doc.objects || [])
+        if (object.markerHost != null && !byKey.has(object.markerHost)) byKey.set(object.markerHost, object);
+      if (!byKey.size) return out;
+      for (const anchor of doc.objects)
+        if (anchor.anchor && anchor.marker && anchor.marker.host != null && byKey.has(anchor.marker.host)) {
+          const def = table[anchor.blockName];
+          if (!def || kindOf(def) !== "detail") continue;
+          const { p: position, A: matrix } = Blocks.Geom.fromAnchor(anchor), wanted = aim(def, position, matrix, byKey.get(anchor.marker.host));
+          if (!wanted) continue;
+          const now = Blocks.Par.values(def.parametric.src, anchor.paramValues);
+          if (Object.keys(wanted).some((name) => Math.abs(now[name] - wanted[name]) > 1e-3))
+            out.push({ anchor, def, values: { ...anchor.paramValues || {}, ...wanted } });
+        }
+      return out;
+    }
+    function relink(copies) {
+      const map = /* @__PURE__ */ new Map();
+      for (const object of copies)
+        if (object && object.markerHost != null) {
+          if (!map.has(object.markerHost)) map.set(object.markerHost, Blocks.Doc.nextBg());
+          object.markerHost = map.get(object.markerHost);
+        }
+      if (!map.size) return;
+      for (const object of copies)
+        if (object && object.anchor && object.marker && map.has(object.marker.host))
+          object.marker = { ...object.marker, host: map.get(object.marker.host) };
     }
     const BUILTIN = [
       {
@@ -38713,6 +39204,90 @@ line 0,0, e,e
 line e,e, e+H*7,e
 text e+H*0.3,e+H*0.3, H, "E {@x}"
 text e+H*0.3,e-H*1.3, H, "N {@y}"`
+      },
+      {
+        name: "Detail callout",
+        kind: "detail",
+        reach: ["LX", "LY"],
+        description: "Detail mark over its sheet in a bubble, with a leader to the boundary it calls out",
+        src: `# Detail callout. Base point = the centre of the bubble. LX, LY = where the leader ends (set by the boundary it is attached to).
+param H = 250, "Text height", 20, 5000
+param LX = 0, "Leader end X", -1000000, 1000000
+param LY = -1500, "Leader end Y", -1000000, 1000000
+let r = H*2
+let d = max(hypot(LX,LY), 0.001)
+circle 0,0, r
+line -r,0, r,0
+text 0,H*0.35, H, "{@id}" align c
+text 0,-H*1.35, H, "{@sheet}" align c
+line LX*r/d,LY*r/d, LX,LY if d > r*1.05`
+      },
+      {
+        name: "Section line",
+        kind: "section",
+        reach: ["L"],
+        description: "A cut line with a head at each end: section mark over its sheet, arrows pointing the way the section looks",
+        src: `# Section line. Base point = the start of the cut. L = its length, A = its angle, F = the side it looks to (1 left of the cut, -1 right).
+param H = 250, "Text height", 20, 5000
+param L = 6000, "Cut length", 0, 1000000
+param A = 0, "Cut angle", -360, 360
+param F = 1, "Look side (1 left, -1 right)", -1, 1
+let r = H*2
+let ux = cos(A)
+let uy = sin(A)
+let s = if(F < 0, -1, 1)
+let nx = -uy*s
+let ny = ux*s
+let ex = L*ux
+let ey = L*uy
+line r*ux,r*uy, ex-r*ux,ey-r*uy if L > r*2
+circle 0,0, r
+circle ex,ey, r
+line -r,0, r,0
+line ex-r,ey, ex+r,ey
+poly r*ux,r*uy, r*1.9*nx,r*1.9*ny, -r*ux,-r*uy
+poly ex+r*ux,ey+r*uy, ex+r*1.9*nx,ey+r*1.9*ny, ex-r*ux,ey-r*uy
+text 0,H*0.35, H, "{@id}" align c
+text 0,-H*1.35, H, "{@sheet}" align c
+text ex,ey+H*0.35, H, "{@id}" align c
+text ex,ey-H*1.35, H, "{@sheet}" align c`
+      },
+      {
+        name: "Elevation marker",
+        kind: "elevation",
+        description: "Elevation mark over its sheet in a circle, with a pointer the way the elevation looks",
+        src: `# Elevation marker. Base point = the centre. A = the direction the elevation looks.
+param H = 250, "Text height", 20, 5000
+param A = 90, "Look direction", -360, 360
+let r = H*2
+circle 0,0, r
+line -r,0, r,0
+poly r*cos(A+55),r*sin(A+55), r*1.8*cos(A),r*1.8*sin(A), r*cos(A-55),r*sin(A-55)
+text 0,H*0.35, H, "{@id}" align c
+text 0,-H*1.35, H, "{@sheet}" align c`
+      },
+      {
+        name: "Room tag",
+        kind: "room",
+        description: "Room name over its number in a box, and the area of the room it is placed in",
+        src: `# Room tag. Base point = the centre of the number box.
+param H = 250, "Text height", 20, 5000
+param W = 1600, "Box width", 200, 20000
+text 0,H*1.4, H, "{@name}" align c
+rect -W/2,-H*0.8, W,H*1.6
+text 0,-H*0.5, H, "{@id}" align c
+text 0,-H*2.4, H*0.8, "{@area}" align c`
+      },
+      {
+        name: "Room number",
+        kind: "room",
+        description: "Room number in a circle, its name below",
+        src: `# Room number. Base point = the centre of the circle.
+param H = 250, "Text height", 20, 5000
+let r = H*1.6
+circle 0,0, r
+text 0,-H*0.5, H, "{@id}" align c
+text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     ];
     const builtinMarkers = () => BUILTIN.map((item) => {
@@ -38721,7 +39296,7 @@ text e+H*0.3,e-H*1.3, H, "N {@y}"`
         description: item.description,
         tags: ["marker", item.kind],
         folder: FOLDER,
-        marker: { kind: item.kind },
+        marker: { kind: item.kind, ...item.reach ? { reach: item.reach } : {} },
         insertion: { paperScale: 100 },
         upd: "2026-12-17T00:00:00.000Z"
       });
@@ -38731,7 +39306,34 @@ text e+H*0.3,e-H*1.3, H, "N {@y}"`
     Bus.subscribe("doc:changed", bump);
     Bus.subscribe("doc:restored", bump);
     Bus.subscribe("blocks:changed", bump);
-    return { FOLDER, UNITS, FIELDS, live, is, kindOf, anchorOf, textOf, sample, readout, modelPointFor, set, freeze, types, builtinMarkers };
+    return {
+      FOLDER,
+      UNITS,
+      FIELDS,
+      KINDS,
+      live,
+      is,
+      kindOf,
+      reachOf,
+      anchorOf,
+      textOf,
+      sample,
+      readout,
+      modelPointFor,
+      set,
+      freeze,
+      types,
+      builtinMarkers,
+      nextId,
+      hostAt,
+      hostOf,
+      linkHost,
+      areaOf,
+      aim,
+      stale,
+      relink,
+      toLocal
+    };
   })();
 
   // model/blocks-import.js
@@ -38888,6 +39490,7 @@ text e+H*0.3,e-H*1.3, H, "N {@y}"`
     // copies of instances get their own instance ids
     regroup(arr, recipes) {
       Grouping.regroup(arr, recipes);
+      Blocks.Mark.relink(arr);
       const map = /* @__PURE__ */ new Map();
       for (const item of arr)
         if (item.blockInstance != null) {
@@ -39497,6 +40100,28 @@ text e+H*0.3,e-H*1.3, H, "N {@y}"`
         refreshPanels();
       });
     },
+    // turn a section marker to look the other way (its parameter F)
+    flipMarker(anchor, def) {
+      if (!anchor || !def || !Blocks.Par.is(def)) return;
+      const values = Blocks.Par.values(def.parametric.src, anchor.paramValues);
+      if (!("F" in values)) return;
+      Blocks.ParEdit.setValues(anchor, def, { ...anchor.paramValues, F: values.F < 0 ? 1 : -1 });
+    },
+    // pick the room a room marker reports the area of: the smallest closed shape around the point clicked
+    pickMarkerHost(anchor) {
+      const instance = anchor.blockInstance;
+      Blocks.Pick.ask("Click inside the room the marker belongs to (Esc cancels).", (point) => {
+        const current = State.doc.objects.find((object) => object.anchor && object.blockInstance === instance), host = Blocks.Mark.hostAt(point);
+        if (!current) return;
+        if (!host) msg("There is no closed shape around that point.");
+        else
+          Model.edit(() => {
+            Blocks.Mark.set(current, { host: Blocks.Mark.linkHost(host) });
+          });
+        Select.set(State.doc.objects.filter((object) => object.blockInstance === instance).map((object) => object.id));
+        refreshPanels();
+      });
+    },
     // start placing a marker of a kind ('level' | 'position'): the first marker type of that kind (the drawing's, then the built-in ones)
     placeMarker(kind) {
       const found = Blocks.Mark.types().find((item) => item.kind === kind);
@@ -39759,7 +40384,11 @@ line 0,D/2, W,D/2`;
         ).join("")}</div>
     <div class="block-step-actions"><button type="button" data-row-action="addpt">+ Point</button><label class="block-check"><input type="checkbox" data-field="close"${shape.close ? " checked" : ""}>Closed</label></div>`;
       } else
-        body = `<div class="block-step-grid">${FIELDS[shape.command].map((item2, j) => `<label>${item2}${inp('data-arg="' + j + '"', shape.args[j], "", "ex")}</label>`).join("")}${shape.command === "text" ? `<label class="block-wide">Text ${InfoTip.html("{W} shows a parameter\u2019s value.", "Text")}${inp('data-field="text"', shape.text, "", "")}</label>` : ""}</div>`;
+        body = `<div class="block-step-grid">${FIELDS[shape.command].map((item2, j) => `<label>${item2}${inp('data-arg="' + j + '"', shape.args[j], "", "ex")}</label>`).join("")}${shape.command === "text" ? `<label class="block-wide">Text ${InfoTip.html("{W} shows a parameter\u2019s value.", "Text")}${inp('data-field="text"', shape.text, "", "")}</label><label>Align <select data-field="align" aria-label="Text alignment">${[
+          ["", "Left"],
+          ["c", "Centre"],
+          ["r", "Right"]
+        ].map(([value, label]) => `<option value="${value}"${(shape.align || "") === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>` : ""}</div>`;
       return `<div class="block-item block-step-card" data-group="s" data-index="${i}"><div class="block-step-header"><b>${KIND[shape.command]}</b><span class="block-step-buttons"><button type="button" data-row-action="up" title="Move up" aria-label="Move up">\u2191</button><button type="button" data-row-action="dn" title="Move down" aria-label="Move down">\u2193</button><button type="button" data-row-action="dup" title="Duplicate" aria-label="Duplicate">${ActionIcon.duplicate(14)}</button><button type="button" data-row-action="del" title="Remove" aria-label="Remove shape">${ActionIcon.remove(14)}</button></span></div>${body}
    <div class="block-step-actions"><label>Repeat ${inp('data-field="repeat"', shape.repeat, "1 copy", "ex")}</label><label>Only if ${inp('data-field="condition"', shape.condition, "always", "ex")}</label></div>
    <div class="block-step-actions"><label>Type <select data-field="type" aria-label="Type of this shape">${clsOpts(shape.type)}</select></label></div><div class="block-error"></div></div>`;
@@ -41725,26 +42354,55 @@ line 0,D/2, W,D/2`;
    <div class="block-buttons"><button type="button" data-block-command="edit"${def ? "" : " disabled"}>Edit block</button><button type="button" data-block-command="upd"${def && anchor ? "" : " disabled"} data-tip="Rebuild this instance from the block definition">Update</button><button type="button" data-block-command="rep"${def && anchor ? "" : " disabled"} data-tip="Swap this instance for the block selected in the Blocks palette">Replace</button><button type="button" data-block-command="exp">Explode</button></div>`;
     }
     function markerCardHtml(def, anchor) {
-      const settings = anchor.marker || {}, kinds = { level: "Level", position: "Position" }, types = Blocks.Mark.types(), option = (item) => `<option value="${esc(item.library + "|" + item.def.id)}"${item.def.id === def.id ? " selected" : ""}>${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(Blocks.Src.label(item.library)) + ")"}</option>`, groups = Object.keys(kinds).map((kind2) => [kind2, types.filter((item) => item.kind === kind2)]).filter(([, list]) => list.length).map(([kind2, list]) => `<optgroup label="${kinds[kind2]}">${list.map(option).join("")}</optgroup>`).join(""), ref = Array.isArray(settings.ref) ? settings.ref : null, inUnit = (value) => +(value / unitScale()).toFixed(4), units = ["", ...Blocks.Mark.UNITS].map(
+      const settings = anchor.marker || {}, kinds = Blocks.Mark.KINDS, types = Blocks.Mark.types(), option = (item) => `<option value="${esc(item.library + "|" + item.def.id)}"${item.def.id === def.id ? " selected" : ""}>${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(Blocks.Src.label(item.library)) + ")"}</option>`, groups = Object.keys(kinds).map((kind2) => [kind2, types.filter((item) => item.kind === kind2)]).filter(([, list]) => list.length).map(([kind2, list]) => `<optgroup label="${kinds[kind2]}">${list.map(option).join("")}</optgroup>`).join(""), kind = Blocks.Mark.kindOf(def), head = `<div class="block-note">${esc(kinds[kind])} marker</div><div class="row"><label>Marker <select data-control="markerType">${groups}</select></label></div>`;
+      if (kind === "level" || kind === "position") return head + measureHtml(settings, anchor, kind);
+      return head + referenceHtml(def, settings, anchor, kind);
+    }
+    function measureHtml(settings, anchor, kind) {
+      const ref = Array.isArray(settings.ref) ? settings.ref : null, inUnit = (value) => +(value / unitScale()).toFixed(4), units = ["", ...Blocks.Mark.UNITS].map(
         (name) => `<option value="${name}"${(settings.units || "") === name ? " selected" : ""}>${name || "Default (" + unit() + ")"}</option>`
       ).join(""), places = ["", 0, 1, 2, 3, 4].map(
         (n) => `<option value="${n}"${String(settings.decimals == null ? "" : settings.decimals) === String(n) ? " selected" : ""}>${n === "" ? "Auto" : n}</option>`
-      ).join(""), read = Blocks.Mark.readout(anchor), kind = Blocks.Mark.kindOf(def);
-      return `<div class="block-note">${kind === "level" ? "Level" : "Position"} marker</div><div class="row"><label>Marker <select data-control="markerType">${groups}</select></label></div><div class="row"><label>Relative to <select data-control="markerRelative"><option value="">Origin</option><option value="point"${ref ? " selected" : ""}>Point</option></select></label><button type="button" data-control="markerPick" data-tip="Pick the reference point on the drawing">Pick\u2026</button></div>` + (ref ? `<div class="row"><label>X <input type="number" step="any" data-control="markerRefX" value="${inUnit(ref[0])}"></label><label>Y <input type="number" step="any" data-control="markerRefY" value="${inUnit(ref[1])}"></label></div>` : "") + `<div class="row"><label>Units <select data-control="markerUnits">${units}</select></label><label>Decimals <select data-control="markerDecimals">${places}</select></label></div><div class="row"><label class="check-label"><input type="checkbox" data-control="markerShowUnit"${settings.unit ? " checked" : ""}> Show unit</label></div><div class="block-info" data-control="markerReadout">${kind === "level" ? "Level " + esc(read.level) : "X " + esc(read.x) + " \xB7 Y " + esc(read.y)}${settings.unit ? "" : " " + esc(read.unit)}</div>`;
+      ).join(""), read = Blocks.Mark.readout(anchor);
+      return `<div class="row"><label>Relative to <select data-control="markerRelative"><option value="">Origin</option><option value="point"${ref ? " selected" : ""}>Point</option></select></label><button type="button" data-control="markerPick" data-tip="Pick the reference point on the drawing">Pick\u2026</button></div>` + (ref ? `<div class="row"><label>X <input type="number" step="any" data-control="markerRefX" value="${inUnit(ref[0])}"></label><label>Y <input type="number" step="any" data-control="markerRefY" value="${inUnit(ref[1])}"></label></div>` : "") + `<div class="row"><label>Units <select data-control="markerUnits">${units}</select></label><label>Decimals <select data-control="markerDecimals">${places}</select></label></div><div class="row"><label class="check-label"><input type="checkbox" data-control="markerShowUnit"${settings.unit ? " checked" : ""}> Show unit</label></div><div class="block-info" data-control="markerReadout">${kind === "level" ? "Level " + esc(read.level) : "X " + esc(read.x) + " \xB7 Y " + esc(read.y)}${settings.unit ? "" : " " + esc(read.unit)}</div>`;
     }
-    function bindMarker(card, anchor) {
-      const field = (name) => card.querySelector(`[data-control="${name}"]`), set = (patch) => Blocks.Act.setMarker(anchor, patch), refX = field("markerRefX"), refY = field("markerRefY");
-      field("markerType").onchange = (event) => {
+    function referenceHtml(def, settings, anchor, kind) {
+      const text2 = (control, label, value, tip) => `<label${tip ? ` data-tip="${esc(tip)}"` : ""}>${label} <input type="text" maxlength="40" data-control="${control}" value="${esc(value == null ? "" : value)}"></label>`, sheets = (State.doc.sheets || []).map(
+        (sheet) => `<option value="${esc(String(sheet.id))}"${settings.sheetId == sheet.id ? " selected" : ""}>${esc(sheet.name || "Sheet")}</option>`
+      ).join(""), linked = settings.sheetId != null && (State.doc.sheets || []).some((sheet) => sheet.id == settings.sheetId), host = settings.host != null ? Blocks.Mark.hostOf(settings.host) : null, read = Blocks.Mark.readout(anchor), params = Blocks.Par.params(def).map((param) => param.name);
+      if (kind === "room")
+        return `<div class="row">${text2("markerId", "Number", settings.id)}</div><div class="row">${text2("markerName", "Name", settings.name)}</div><div class="row"><button type="button" data-control="markerPickHost" data-tip="Click inside the room whose area the marker shows">Pick room\u2026</button></div><div class="block-info" data-control="markerReadout">${host ? "Area " + esc(read.area) : "Not in a room: pick one to show its area"}</div>`;
+      return `<div class="row">${text2("markerId", kind === "detail" ? "Detail" : kind === "section" ? "Section" : "Elevation", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text2("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + (kind === "detail" ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
+    }
+    function bindMarker(card, anchor, def) {
+      const field = (name) => card.querySelector(`[data-control="${name}"]`), set = (patch) => Blocks.Act.setMarker(anchor, patch), on = (name, event, handler) => {
+        const element2 = field(name);
+        if (element2) element2[event] = handler;
+      }, refX = field("markerRefX"), refY = field("markerRefY");
+      on("markerType", "onchange", (event) => {
         const done = Blocks.Act.setMarkerType(anchor, event.target.value);
         if (done) msg("Marker changed to \u201C" + done.name + "\u201D.");
-      };
-      field("markerRelative").onchange = (event) => set({ ref: event.target.value === "point" ? anchor.marker && anchor.marker.ref || [0, 0] : null });
-      field("markerPick").onclick = () => Blocks.Act.pickMarkerRef(anchor);
+      });
+      on(
+        "markerRelative",
+        "onchange",
+        (event) => set({ ref: event.target.value === "point" ? anchor.marker && anchor.marker.ref || [0, 0] : null })
+      );
+      on("markerPick", "onclick", () => Blocks.Act.pickMarkerRef(anchor));
       if (refX && refY)
         refX.onchange = refY.onchange = () => set({ ref: [(+refX.value || 0) * unitScale(), (+refY.value || 0) * unitScale()] });
-      field("markerUnits").onchange = (event) => set({ units: event.target.value || null });
-      field("markerDecimals").onchange = (event) => set({ decimals: event.target.value === "" ? null : +event.target.value });
-      field("markerShowUnit").onchange = (event) => set({ unit: event.target.checked ? 1 : null });
+      on("markerUnits", "onchange", (event) => set({ units: event.target.value || null }));
+      on("markerDecimals", "onchange", (event) => set({ decimals: event.target.value === "" ? null : +event.target.value }));
+      on("markerShowUnit", "onchange", (event) => set({ unit: event.target.checked ? 1 : null }));
+      on("markerId", "onchange", (event) => set({ id: event.target.value }));
+      on("markerName", "onchange", (event) => set({ name: event.target.value }));
+      on("markerSheet", "onchange", (event) => set({ sheet: event.target.value }));
+      on("markerSheetLink", "onchange", (event) => {
+        const sheet = (State.doc.sheets || []).find((item) => String(item.id) === event.target.value);
+        set({ sheetId: sheet ? sheet.id : null });
+      });
+      on("markerFlip", "onclick", () => Blocks.Act.flipMarker(anchor, def));
+      on("markerPickHost", "onclick", () => Blocks.Act.pickMarkerHost(anchor));
     }
     function bindInstanceTransform(card, current, anchor, rot, anchorScale) {
       const rotate = (value) => {
@@ -41793,7 +42451,7 @@ line 0,D/2, W,D/2`;
         markerCard.className = "block-marker-card";
         markerCard.innerHTML = markerCardHtml(def, anchor);
         card.querySelector(".block-info").after(markerCard);
-        bindMarker(markerCard, anchor);
+        bindMarker(markerCard, anchor, def);
       }
       const ids = new Set(current.objs.map((object) => object.id));
       bindInstanceTransform(card, current, anchor, rot, anchorScale);
@@ -42910,6 +43568,7 @@ line 0,D/2, W,D/2`;
           if (DocView.sel.has(object.id)) {
             delete object.parametric;
             delete object.cloud;
+            delete object.round;
             delete object.compound;
             delete object.nodes;
             delete object.bezier;
@@ -43383,7 +44042,16 @@ line 0,D/2, W,D/2`;
         toolId("rdim"),
         toolId("ddim"),
         toolId("loc"),
-        submenu("Markers", "markers.level", "markers.position"),
+        submenu(
+          "Markers",
+          "markers.level",
+          "markers.position",
+          "-",
+          toolId("detail"),
+          toolId("section"),
+          toolId("elevation"),
+          toolId("room")
+        ),
         toolId("block"),
         toolId("mvp")
       ],
@@ -44598,6 +45266,8 @@ line 0,D/2, W,D/2`;
     const preview = (objects) => objects.forEach((item) => drawObject({ ...item, layer: State.doc.currentLayer, lineStyle: 1, weight: 1 }, "#2f6fed"));
     if (ToolOverlay[UiState.tool]) ToolOverlay[UiState.tool](preview);
     if (Preview.freehand) preview([{ kind: "poly", points: Preview.freehand, closed: 0 }]);
+    const markers = Preview.markers();
+    if (markers.length) preview(markers);
     if (Preview.need(UiState.tool) && (Preview.points.length || UiState.tool == "block"))
       preview(
         Preview.isBoxTool(UiState.tool) && Preview.points.length == 1 && (Preview.dynSpec() || {}).kind == "box" ? Preview.boxGeom(Preview.dynView()) : Preview.shapes([...Preview.points, Preview.snapped])
