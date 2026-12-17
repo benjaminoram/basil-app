@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b457"><meta name="drafter-build" content="b457"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b458"><meta name="drafter-build" content="b458"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-a6Mk0wzoSCn/ml8DSMYrnHhPmNOZ1EqpXFIvOhFwkIY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-bMvPeBGoRAsHWyQEeZOOu9dxBk+lABq3eQwjcMQtBOA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -6004,7 +6004,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (object.kind == "circle")
           extra += `<circle cx="${round(object.centre[0])}" cy="${round(-object.centre[1])}" r="${round(object.radius)}"/>`;
         else if (object.kind == "text")
-          extra += `<text x="${round(object.position[0])}" y="${round(-object.position[1])}" font-size="${round(object.height)}" fill="currentColor" stroke="none" font-family="sans-serif">${esc(object.text)}</text>`;
+          extra += `<text x="${round(object.position[0])}" y="${round(-object.position[1])}" font-size="${round(object.height)}" fill="currentColor" stroke="none" font-family="sans-serif">${esc(Blocks.Mark.live(object) ? Blocks.Mark.sample(object.text) : object.text)}</text>`;
         else if (object.kind == "loc") {
         } else if (object.kind == "rect" || object.kind == "poly") {
           const points = object.kind == "rect" ? rectCorners(object) : object.points;
@@ -6026,7 +6026,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     // laid-out lines in world mm: [{text,x,y,width}] (x per alignment: left edge / centre / right edge, y = baseline) and the bounding box
     layout(object) {
       if (TextKinds.of(object)) return TextKinds.layout(object);
-      if (object.numberTag == 1) object = { ...object, text: Blocks.Num.textOf(object) };
+      if (object.numberTag == 1)
+        object = { ...object, text: Blocks.Num.textOf(object) };
+      else if (Blocks.Mark.live(object)) object = { ...object, text: Blocks.Mark.textOf(object) };
       if (object.kind == "text" && (object.runs || object.columns > 1 || object.rotation)) return TextLayout.layoutX(object);
       const style = TextLayout.style(object), height = style.height || 3, lineHeight = height * TextWidth.LINE_HEIGHT;
       let lines, align, box, anchorX;
@@ -8029,7 +8031,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           return [lowX, lowY, highX, highY];
         }
         case "text":
-          if (!object.position || !TextKinds.isPlain(object) || object.numberTag == 1) return null;
+          if (!object.position || !TextKinds.isPlain(object) || object.numberTag == 1 || Blocks.Mark.live(object)) return null;
           return TextLayout.box(object);
         default:
           return null;
@@ -37289,7 +37291,9 @@ const passes = (value, test, wanted) => {
               if (!/^".*"$/.test(text2)) throw new Error("text needs a quoted string as its last value");
               txt = unq(text2);
               txt.replace(/\{([^{}]+)\}/g, (_, expression) => {
-                compile(expression);
+                if (expression[0] === "@") {
+                  if (!Blocks.Mark.FIELDS.includes(expression.slice(1))) throw new Error("Unknown marker field \u201C{" + expression + "}\u201D");
+                } else compile(expression);
                 return "";
               });
             }
@@ -37395,7 +37399,10 @@ const passes = (value, test, wanted) => {
         return { kind: "poly", points: pts, closed: shape.close ? 1 : 0, layer: "0" };
       }
       if (command === "text") {
-        const text = shape.text.replace(/\{([^{}]+)\}/g, (_, expression) => formatNumber(compile(expression)(scope)));
+        const text = shape.text.replace(
+          /\{([^{}]+)\}/g,
+          (whole, expression) => expression[0] === "@" ? whole : formatNumber(compile(expression)(scope))
+        );
         return values2[2] > 0 && text ? { kind: "text", position: [values2[0], values2[1]], text, height: values2[2], layer: "0" } : null;
       }
       return null;
@@ -37686,7 +37693,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
             dbg("blocks-data:149", error);
           }
         }
-        builtin.blocks = builtinDefs().concat(Blocks.Folders.builtinTitles());
+        builtin.blocks = builtinDefs().concat(Blocks.Folders.builtinTitles(), Blocks.Mark.builtinMarkers());
         if (!LIBS.length) create("My blocks");
         dedupe();
       })();
@@ -37940,6 +37947,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       );
       if (!bgs.size) return 0;
       Blocks.Num.freeze(bgs);
+      Blocks.Mark.freeze(bgs);
       State.doc.objects = State.doc.objects.filter((object) => !(object.anchor && bgs.has(object.blockInstance)));
       State.doc.objects.forEach((object) => {
         if (bgs.has(object.blockInstance)) {
@@ -37949,6 +37957,12 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       });
       return bgs.size;
     }
+    const kept = (anchor) => ({
+      ...anchor.paperScale > 0 ? { paperScale: anchor.paperScale } : {},
+      ...anchor.scaleUnlocked ? { scaleUnlocked: anchor.scaleUnlocked } : {},
+      ...anchor.marker ? { marker: deepClone(anchor.marker) } : {},
+      ...anchor.attachedViewport !== void 0 ? { attachedViewport: anchor.attachedViewport } : {}
+    });
     function refresh(anchor, def) {
       const { p: point, A: matrix } = Geom.fromAnchor(anchor);
       if (!(Math.hypot(matrix.a, matrix.b) > 1e-12 && Math.hypot(matrix.c, matrix.d) > 1e-12)) return false;
@@ -37956,6 +37970,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const values = Blocks.Par.is(def) ? Blocks.Par.diff(def, anchor.paramValues) : null, out = Geom.place(Blocks.Par.objs(def, values), matrix, point, [0, 0]).map(canon).map((object) => ({
         ...anchor.type ? { blockType: anchor.type } : {},
         ...object,
+        ...anchor.attachedViewport !== void 0 ? { attachedViewport: anchor.attachedViewport } : {},
         id: State.doc.nextId++,
         layer: layerFor(def, object, layerMode, anchor.layer),
         blockInstance: anchor.blockInstance,
@@ -37964,7 +37979,8 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       out.push({
         ...Geom.anchor(point, matrix, {
           ...values && Object.keys(values).length ? { paramValues: values } : {},
-          ...anchor.stretchParameter ? { stretchParameter: 1 } : {}
+          ...anchor.stretchParameter ? { stretchParameter: 1 } : {},
+          ...kept(anchor)
         }),
         ...typeProps,
         id: State.doc.nextId++,
@@ -38007,7 +38023,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         blockName: def.name
       }));
       out.push({
-        ...Geom.anchor(origin, matrix, { ...Object.keys(diff).length ? { paramValues: diff } : {}, stretchParameter: 1 }),
+        ...Geom.anchor(origin, matrix, { ...Object.keys(diff).length ? { paramValues: diff } : {}, stretchParameter: 1, ...kept(anchor) }),
         ...typeProps,
         id: anchor.id,
         layer: anchor.layer,
@@ -38449,6 +38465,220 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     };
   })();
 
+  // model/blocks-marker.js
+  Blocks.Mark = (() => {
+    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = ["x", "y", "level", "unit"];
+    const live = (object) => !!object && object.kind == "text" && typeof object.text == "string" && object.text.indexOf("{@") >= 0;
+    const usesLevel = (def) => (def.objects || []).some((object) => live(object) && object.text.indexOf("{@level}") >= 0);
+    const is = (def) => !!def && (!!def.marker || (def.objects || []).some(live));
+    const kindOf = (def) => def && def.marker && def.marker.kind || (def && usesLevel(def) ? "level" : "position");
+    let generation = 0, built = -1, builtObjects = null, byObject = /* @__PURE__ */ new WeakMap(), byInstance = /* @__PURE__ */ new Map();
+    function scan(list, ctx) {
+      const anchors = /* @__PURE__ */ new Map();
+      for (const object of list) if (object && object.anchor && object.blockInstance != null) anchors.set(object.blockInstance, object);
+      if (!anchors.size) return;
+      for (const object of list)
+        if (object && object.blockInstance != null && live(object)) {
+          const anchor = anchors.get(object.blockInstance);
+          if (anchor) byObject.set(object, { anchor, ctx });
+        }
+      if (ctx.home) for (const [instance, anchor] of anchors) byInstance.set(instance, { anchor, ctx });
+    }
+    function index() {
+      const doc = State.doc;
+      byObject = /* @__PURE__ */ new WeakMap();
+      byInstance = /* @__PURE__ */ new Map();
+      scan(doc.objects, { home: 1 });
+      for (const sheet of doc.sheets || []) {
+        for (const viewport of sheet.viewports || []) if (viewport.annotations) scan(viewport.annotations, {});
+        if (sheet.paperViewport && sheet.paperViewport.annotations) scan(sheet.paperViewport.annotations, { paper: 1 });
+      }
+      built = generation;
+      builtObjects = doc.objects;
+    }
+    let retried = false;
+    const lookup = (object) => byObject.get(object) || (object.blockInstance != null ? byInstance.get(object.blockInstance) || null : null);
+    function entryOf(object) {
+      if (built !== generation || builtObjects !== State.doc.objects) {
+        index();
+        retried = false;
+      }
+      let entry = lookup(object);
+      if (!entry && !retried) {
+        retried = true;
+        index();
+        entry = lookup(object);
+      }
+      return entry;
+    }
+    const anchorOf = (object) => {
+      const entry = object && entryOf(object);
+      return entry ? entry.anchor : null;
+    };
+    const viewportById = (viewportId) => {
+      for (const sheet of State.doc.sheets || []) {
+        const found = (sheet.viewports || []).find((viewport) => viewport.id == viewportId);
+        if (found) return found;
+      }
+      return null;
+    };
+    function toModel(anchor, ctx, point) {
+      const onPaper = ctx.paper || ctx.home && anchor.layer === ANN_LAYER_NAME;
+      if (!onPaper) return point;
+      let viewport = anchor.attachedViewport !== void 0 ? viewportById(anchor.attachedViewport) : null;
+      if (!viewport && ctx.home) {
+        const found = annFind(State.doc);
+        if (found && !found.viewport.paper) viewport = found.viewport;
+      }
+      return viewport ? Viewports.toModel(viewport, point) : point;
+    }
+    const settingsOf = (anchor) => anchor && anchor.marker || {};
+    const unitOf = (settings) => UNITS.includes(settings.units) ? settings.units : unit();
+    const decimalsOf = (settings) => {
+      const value = settings.decimals;
+      return value != null && value !== "" && isFinite(+value) ? Math.max(0, Math.min(4, Math.round(+value))) : DECIMALS[unitOf(settings)];
+    };
+    function number(value, settings) {
+      const unitName = unitOf(settings), places = decimalsOf(settings);
+      let text = (value / UNIT_MM[unitName]).toFixed(places);
+      if (+text === 0) text = 0 .toFixed(places);
+      return text + (settings.unit ? " " + unitName : "");
+    }
+    const level = (value, settings) => {
+      const text = number(value, settings);
+      return +number(value, { ...settings, unit: 0 }) === 0 ? "\xB1" + text : value > 0 ? "+" + text : text;
+    };
+    function reading(anchor, ctx) {
+      const settings = settingsOf(anchor), point = toModel(anchor, ctx || { home: 1 }, anchor.position), ref = Array.isArray(settings.ref) ? settings.ref : [0, 0];
+      return { x: point[0] - ref[0], y: point[1] - ref[1], settings };
+    }
+    const fill = (text, value) => text.replace(
+      FIELD,
+      (whole, name) => name === "x" ? number(value.x, value.settings) : name === "y" ? number(value.y, value.settings) : name === "level" ? level(value.y, value.settings) : name === "unit" ? unitOf(value.settings) : whole
+    );
+    function textOf(object) {
+      if (!live(object)) return object.text;
+      if (object.markerAt) return fill(object.text, { x: object.markerAt[0], y: object.markerAt[1], settings: object.markerSettings || {} });
+      const entry = object.blockInstance != null ? entryOf(object) : null;
+      if (entry) return fill(object.text, reading(entry.anchor, entry.ctx));
+      const own = object.blockInstance == null && object.position ? object.position : [0, 0];
+      return fill(object.text, { x: own[0], y: own[1], settings: {} });
+    }
+    const sample = (text) => fill(String(text || ""), { x: 0, y: 0, settings: {} });
+    function readout(anchor) {
+      const value = reading(anchor, { home: 1 });
+      return {
+        x: number(value.x, value.settings),
+        y: number(value.y, value.settings),
+        level: level(value.y, value.settings),
+        unit: unitOf(value.settings)
+      };
+    }
+    const modelPointFor = (anchor, point) => toModel(anchor, { home: 1 }, point);
+    function set(anchor, patch) {
+      const next = { ...settingsOf(anchor) };
+      for (const key of Object.keys(patch || {})) {
+        const value = patch[key];
+        if (value == null || value === "") delete next[key];
+        else if (key === "ref") next.ref = [+value[0] || 0, +value[1] || 0];
+        else if (key === "units") {
+          if (UNITS.includes(value)) next.units = value;
+        } else if (key === "decimals") next.decimals = Math.max(0, Math.min(4, Math.round(+value) || 0));
+        else if (key === "unit") {
+          if (value) next.unit = 1;
+          else delete next.unit;
+        }
+      }
+      if (Object.keys(next).length) anchor.marker = next;
+      else delete anchor.marker;
+    }
+    function freeze(blockInstances, doc = State.doc) {
+      for (const object of doc.objects) if (live(object) && blockInstances.has(object.blockInstance)) object.text = textOf(object);
+    }
+    function types() {
+      const out = [], seen = /* @__PURE__ */ new Set();
+      for (const key of ["doc", "builtin", ...Blocks.Store.visible().map((item) => item.id)])
+        for (const def of Blocks.Src.list(key))
+          if (is(def) && !seen.has(def.id)) {
+            seen.add(def.id);
+            out.push({ library: key, def, kind: kindOf(def) });
+          }
+      return out;
+    }
+    const BUILTIN = [
+      {
+        name: "Level datum",
+        kind: "level",
+        description: "Level for sections and elevations: a triangle on the datum line, base point on the level",
+        src: `# Level for sections and elevations. Base point = the level it reports.
+param H = 250, "Text height", 20, 5000
+param L = 1500, "Line length", 0, 20000
+let s = H*0.8
+poly 0,0, -s*0.6,s, s*0.6,s, close
+line -s,0, L,0
+text s*0.9,H*0.35, H, "{@level}"`
+      },
+      {
+        name: "Level target",
+        kind: "level",
+        description: "Level in a quartered circle, base point at its centre",
+        src: `# Level in a quartered circle. Base point = the centre, on the level it reports.
+param H = 250, "Text height", 20, 5000
+let r = H*0.7
+circle 0,0, r
+line -r*1.6,0, r*1.6,0
+line 0,-r, 0,r
+text r*1.9,-H*0.35, H, "{@level}"`
+      },
+      {
+        name: "Position cross",
+        kind: "position",
+        description: "Coordinates of the point under the cross",
+        src: `# Coordinates of a point. Base point = the point it reports.
+param H = 250, "Text height", 20, 5000
+let r = H*0.8
+line -r,0, r,0
+line 0,-r, 0,r
+circle 0,0, r*0.4
+text r*1.2,H*0.2, H, "X {@x}"
+text r*1.2,-H*1.2, H, "Y {@y}"`
+      },
+      {
+        name: "Position leader",
+        kind: "position",
+        description: "Coordinates on a leader, easting above and northing below the landing",
+        src: `# Coordinates on a leader. Base point = the point it reports.
+param H = 250, "Text height", 20, 5000
+param D = 1000, "Leader length", 0, 20000
+let r = H*0.15
+let e = D*0.7
+circle 0,0, r
+line 0,0, e,e
+line e,e, e+H*7,e
+text e+H*0.3,e+H*0.3, H, "E {@x}"
+text e+H*0.3,e-H*1.3, H, "N {@y}"`
+      }
+    ];
+    const builtinMarkers = () => BUILTIN.map((item) => {
+      const def = Blocks.Geom.mkDef(item.name, [], {
+        id: "bi-marker-" + item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        description: item.description,
+        tags: ["marker", item.kind],
+        folder: FOLDER,
+        marker: { kind: item.kind },
+        insertion: { paperScale: 100 },
+        upd: "2026-12-17T00:00:00.000Z"
+      });
+      return Blocks.Par.apply(def, item.src);
+    });
+    const bump = () => generation++;
+    Bus.subscribe("doc:changed", bump);
+    Bus.subscribe("doc:restored", bump);
+    Bus.subscribe("blocks:changed", bump);
+    Bus.subscribe("view:paint", () => retried = false);
+    return { FOLDER, UNITS, FIELDS, live, is, kindOf, anchorOf, textOf, sample, readout, modelPointFor, set, freeze, types, builtinMarkers };
+  })();
+
   // model/blocks-import.js
   Blocks.Imp = (() => {
     const Geom = Blocks.Geom;
@@ -38851,6 +39081,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
           scale: +insertion.scale || 1,
           mirror: !!insertion.mirror
         });
+      context.paperScale = insertion && +insertion.paperScale > 0 ? +insertion.paperScale : 0;
       Blocks.UI.syncOpts();
       Blocks.Pick.abort();
       setTool("block");
@@ -38885,7 +39116,9 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
           }
         ];
       }
-      return Geom.place(Blocks.Par.objs(def, context.paramValues), currentMatrix, point, [0, 0]);
+      return Geom.place(Blocks.Par.objs(def, context.paramValues), currentMatrix, point, [0, 0]).map(
+        (object) => Blocks.Mark.live(object) ? { ...object, markerAt: point } : object
+      );
     }
     function place(given) {
       if (!def) return;
@@ -39186,6 +39419,36 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       Blocks.Doc.refresh(anchor, ensure);
       drawingChanged();
       return ensure;
+    },
+    // ----- markers (model/blocks-marker.js) -----
+    // a marker instance's settings: {ref, units, decimals, unit}; null puts one back to its default. One undo step.
+    setMarker(anchor, patch) {
+      Model.edit(() => Blocks.Mark.set(anchor, patch));
+    },
+    // swap a marker instance for another marker type (`library|id` of Blocks.Mark.types()); its place, settings and size basis stay
+    setMarkerType(anchor, value) {
+      const cut = String(value || "").indexOf("|"), key = value.slice(0, cut), found = cut > 0 ? Blocks.Src.find(key, value.slice(cut + 1)) : null;
+      if (!found || !anchor) return null;
+      return Blocks.Act.replaceInstance(anchor, found, key);
+    },
+    // pick the reference point of a marker on the drawing
+    pickMarkerRef(anchor) {
+      const instance = anchor.blockInstance;
+      Blocks.Pick.ask("Click the reference point the marker measures from (Esc cancels).", (point) => {
+        const current = State.doc.objects.find((object) => object.anchor && object.blockInstance === instance);
+        if (current) Blocks.Act.setMarker(current, { ref: Blocks.Mark.modelPointFor(current, point) });
+        Select.set(State.doc.objects.filter((object) => object.blockInstance === instance).map((object) => object.id));
+        refreshPanels();
+      });
+    },
+    // start placing a marker of a kind ('level' | 'position'): the first marker type of that kind (the drawing's, then the built-in ones)
+    placeMarker(kind) {
+      const found = Blocks.Mark.types().find((item) => item.kind === kind);
+      if (!found) {
+        msg("There is no " + kind + " marker in the drawing or the libraries.");
+        return;
+      }
+      Blocks.Tool.begin({ library: found.library, id: found.def.id });
     }
   };
   Blocks.PaletteAct = {
@@ -41402,8 +41665,30 @@ line 0,D/2, W,D/2`;
    ${anchor ? `<div class="row"><label data-tip="Size basis|World: real size. Paper scale: drawn S/N times its size in a viewport at 1:S, so it prints at the same size whatever the viewport scale.">Size <select data-control="instanceBasis"><option value="">World</option><option value="paper"${anchor.paperScale > 0 ? " selected" : ""}>Paper scale</option></select></label><label>1: <input type="number" min="1" step="any" data-control="instancePaperRef" value="${anchor.paperScale > 0 ? anchor.paperScale : 100}"${anchor.paperScale > 0 ? "" : " disabled"}></label></div>` : ""}
    ${params.length ? `<div class="block-note">Parameters</div>` + params.map(
         (item) => `<div class="row"><label>${esc(item.label)} <input type="number" step="any" data-param="${esc(item.name)}"${item.min != null ? ' min="' + item.min + '"' : ""}${item.max != null ? ' max="' + item.max + '"' : ""} value="${+pvals[item.name]}"></label></div>`
-      ).join("") + `<div class="row"><label class="check-label" data-tip="Stretch|When the block is stretched with its selection handles, change its main parameter (the first one listed) instead of scaling the geometry"><input type="checkbox" data-control="instanceStretchParameter"${anchor && anchor.stretchParameter ? " checked" : ""}${anchor ? "" : " disabled"}>Stretch changes \u201C${esc(params[0].l)}\u201D</label></div><div class="block-buttons"><button type="button" data-block-command="pdef">Default values</button></div>` : ""}
+      ).join("") + `<div class="row"><label class="check-label" data-tip="Stretch|When the block is stretched with its selection handles, change its main parameter (the first one listed) instead of scaling the geometry"><input type="checkbox" data-control="instanceStretchParameter"${anchor && anchor.stretchParameter ? " checked" : ""}${anchor ? "" : " disabled"}>Stretch changes \u201C${esc(params[0].label)}\u201D</label></div><div class="block-buttons"><button type="button" data-block-command="pdef">Default values</button></div>` : ""}
    <div class="block-buttons"><button type="button" data-block-command="edit"${def ? "" : " disabled"}>Edit block</button><button type="button" data-block-command="upd"${def && anchor ? "" : " disabled"} data-tip="Rebuild this instance from the block definition">Update</button><button type="button" data-block-command="rep"${def && anchor ? "" : " disabled"} data-tip="Swap this instance for the block selected in the Blocks palette">Replace</button><button type="button" data-block-command="exp">Explode</button></div>`;
+    }
+    function markerCardHtml(def, anchor) {
+      const settings = anchor.marker || {}, kinds = { level: "Level", position: "Position" }, types = Blocks.Mark.types(), option = (item) => `<option value="${esc(item.library + "|" + item.def.id)}"${item.def.id === def.id ? " selected" : ""}>${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(Blocks.Src.label(item.library)) + ")"}</option>`, groups = Object.keys(kinds).map((kind2) => [kind2, types.filter((item) => item.kind === kind2)]).filter(([, list]) => list.length).map(([kind2, list]) => `<optgroup label="${kinds[kind2]}">${list.map(option).join("")}</optgroup>`).join(""), ref = Array.isArray(settings.ref) ? settings.ref : null, inUnit = (value) => +(value / unitScale()).toFixed(4), units = ["", ...Blocks.Mark.UNITS].map(
+        (name) => `<option value="${name}"${(settings.units || "") === name ? " selected" : ""}>${name || "Default (" + unit() + ")"}</option>`
+      ).join(""), places = ["", 0, 1, 2, 3, 4].map(
+        (n) => `<option value="${n}"${String(settings.decimals == null ? "" : settings.decimals) === String(n) ? " selected" : ""}>${n === "" ? "Auto" : n}</option>`
+      ).join(""), read = Blocks.Mark.readout(anchor), kind = Blocks.Mark.kindOf(def);
+      return `<div class="block-note">${kind === "level" ? "Level" : "Position"} marker</div><div class="row"><label>Marker <select data-control="markerType">${groups}</select></label></div><div class="row"><label>Relative to <select data-control="markerRelative"><option value="">Origin</option><option value="point"${ref ? " selected" : ""}>Point</option></select></label><button type="button" data-control="markerPick" data-tip="Pick the reference point on the drawing">Pick\u2026</button></div>` + (ref ? `<div class="row"><label>X <input type="number" step="any" data-control="markerRefX" value="${inUnit(ref[0])}"></label><label>Y <input type="number" step="any" data-control="markerRefY" value="${inUnit(ref[1])}"></label></div>` : "") + `<div class="row"><label>Units <select data-control="markerUnits">${units}</select></label><label>Decimals <select data-control="markerDecimals">${places}</select></label></div><div class="row"><label class="check-label"><input type="checkbox" data-control="markerShowUnit"${settings.unit ? " checked" : ""}> Show unit</label></div><div class="block-info" data-control="markerReadout">${kind === "level" ? "Level " + esc(read.level) : "X " + esc(read.x) + " \xB7 Y " + esc(read.y)}${settings.unit ? "" : " " + esc(read.unit)}</div>`;
+    }
+    function bindMarker(card, anchor) {
+      const field = (name) => card.querySelector(`[data-control="${name}"]`), set = (patch) => Blocks.Act.setMarker(anchor, patch), refX = field("markerRefX"), refY = field("markerRefY");
+      field("markerType").onchange = (event) => {
+        const done = Blocks.Act.setMarkerType(anchor, event.target.value);
+        if (done) msg("Marker changed to \u201C" + done.name + "\u201D.");
+      };
+      field("markerRelative").onchange = (event) => set({ ref: event.target.value === "point" ? anchor.marker && anchor.marker.ref || [0, 0] : null });
+      field("markerPick").onclick = () => Blocks.Act.pickMarkerRef(anchor);
+      if (refX && refY)
+        refX.onchange = refY.onchange = () => set({ ref: [(+refX.value || 0) * unitScale(), (+refY.value || 0) * unitScale()] });
+      field("markerUnits").onchange = (event) => set({ units: event.target.value || null });
+      field("markerDecimals").onchange = (event) => set({ decimals: event.target.value === "" ? null : +event.target.value });
+      field("markerShowUnit").onchange = (event) => set({ unit: event.target.checked ? 1 : null });
     }
     function bindInstanceTransform(card, current, anchor, rot, anchorScale) {
       const rotate = (value) => {
@@ -41447,6 +41732,13 @@ line 0,D/2, W,D/2`;
       const params = def && anchor && Blocks.Par.is(def) ? Blocks.Par.params(def) : [], pvals = params.length ? Blocks.Par.values(def.parametric.src, anchor.paramValues) : null;
       card.innerHTML = instanceCardHtml(current, def, anchor, count, rot, anchorScale, params, pvals);
       element2.insertBefore(card, element2.firstChild);
+      if (def && anchor && Blocks.Mark.is(def)) {
+        const markerCard = document.createElement("div");
+        markerCard.className = "block-marker-card";
+        markerCard.innerHTML = markerCardHtml(def, anchor);
+        card.querySelector(".block-info").after(markerCard);
+        bindMarker(markerCard, anchor);
+      }
       const ids = new Set(current.objs.map((object) => object.id));
       bindInstanceTransform(card, current, anchor, rot, anchorScale);
       const basisSelect = card.querySelector('[data-control="instanceBasis"]'), basisRef = card.querySelector('[data-control="instancePaperRef"]');
@@ -42638,6 +42930,8 @@ line 0,D/2, W,D/2`;
     def("blocks.fromSelection", "Create block from selection\u2026", () => Blocks.Wiz.fromSelection(), { isDisabled: () => inSheet() || !hasSel() });
     def("blocks.new", "New block (block editor)", () => Blocks.Edit.start(null), { isDisabled: inSheet });
     def("blocks.newParametric", "New parametric block\u2026", () => Blocks.ParEdit.start(null), { isDisabled: inSheet });
+    def("markers.level", "Level marker", () => Blocks.Act.placeMarker("level"));
+    def("markers.position", "Position marker", () => Blocks.Act.placeMarker("position"));
     def(
       "blocks.edit",
       "Edit block",
@@ -43033,6 +43327,7 @@ line 0,D/2, W,D/2`;
         toolId("rdim"),
         toolId("ddim"),
         toolId("loc"),
+        submenu("Markers", "markers.level", "markers.position"),
         toolId("block"),
         toolId("mvp")
       ],
