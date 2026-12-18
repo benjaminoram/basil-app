@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b466"><meta name="drafter-build" content="b466"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b467"><meta name="drafter-build" content="b467"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-fwB8rjfCPV2X1pBFBbfF592TtJQqXzVATKryZvgWbos='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-pcOsalLr68j5zNwa0Jeg14nwimHKQv/9XKy+tLTWY24='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -477,6 +477,21 @@ svg.look-row{width:1.2em;height:1.2em;display:block;margin:auto;pointer-events:n
 #props [data-control=lineColour]:disabled{opacity:.45;cursor:not-allowed}
 .properties-mixed{margin-left:calc(6*var(--u));padding:0 calc(5*var(--u));border-radius:calc(8*var(--u));background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--ink);font-size:.85em}
 .properties-info{margin:0 0 calc(6*var(--u));font-weight:600;overflow-wrap:anywhere}
+/* Properties: X / Y beside the fixed point picker (a 3 x 3 grid of points over a box; a line: start, middle, end) */
+.properties-place{--rp:calc(42*var(--u));display:flex;align-items:center;gap:var(--lg)}
+.properties-xy{flex:1 1 auto;min-width:0}
+/* the picker takes the left of the label column, so X / Y still start where every other field does */
+.palette-form .properties-place:has(.ref-pick) .row label{grid-template-columns:calc(var(--lw) - var(--rp) - var(--lg)) minmax(0,1fr)}
+.ref-pick{position:relative;flex:none;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:var(--rp);height:var(--rp)}
+.ref-pick::before{content:'';position:absolute;inset:calc(var(--rp)/6);border:1px solid color-mix(in srgb,var(--ink) 40%,transparent);pointer-events:none}
+.ref-pick.ref-line{grid-template-rows:1fr;height:calc(var(--rp)*.45)}
+.ref-pick.ref-line::before{inset:50% calc(var(--rp)/6) auto;border-width:1.5px 0 0;border-color:color-mix(in srgb,var(--ink) 60%,transparent)}
+#props .ref-pick .ref-dot{position:relative;min-width:0;min-height:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer}
+#props .ref-pick .ref-dot::after{content:'';position:absolute;left:50%;top:50%;width:calc(8*var(--u));height:calc(8*var(--u));transform:translate(-50%,-50%);border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);box-sizing:border-box}
+#props .ref-pick .ref-dot:hover::after{background:color-mix(in srgb,var(--acc) 35%,var(--bg))}
+#props .ref-pick .ref-dot.on::after{width:calc(10*var(--u));height:calc(10*var(--u));border-color:var(--acc);background:var(--acc)}
+#props .ref-pick .ref-dot:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:3px}
+body.touch .properties-place{--rp:calc(54*var(--u))}
 /* Snapping: icon grid (like Tools); labels appear on hover via #paletteTip */
 #snapPalette{--sn-cell:calc(32*var(--u));width:calc(5*var(--sn-cell) + 4*3*var(--u) + 2*var(--pal-pad) + 2px)}
 body.touch #snapPalette{--sn-cell:calc(40*var(--u))}
@@ -6431,6 +6446,57 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { parse, toMarkup, plain, lines, sty, merge, COL };
   })();
 
+  // model/image.js
+  var ImageObject = {
+    DATA_URL_PATTERN: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
+    okSrc: (source) => typeof source == "string" && source.length < 4e7 && ImageObject.DATA_URL_PATTERN.test(source),
+    // the corners in order bottom-left, bottom-right, top-right, top-left
+    corners(object) {
+      const radians = (+object.rotation || 0) * Math.PI / 180, cosine = Math.cos(radians), sine = Math.sin(radians), width = +object.width || 0, height = +object.height || 0, toWorld = (x, y) => [object.position[0] + x * cosine - y * sine, object.position[1] + x * sine + y * cosine];
+      return [toWorld(0, 0), toWorld(width, 0), toWorld(width, height), toWorld(0, height)];
+    },
+    // data URL -> {mime, bytes: Uint8Array}
+    bytes(src) {
+      const match = /^data:image\/(png|jpeg|gif|webp);base64,(.*)$/.exec(src || "");
+      if (!match) return null;
+      const text = atob(match[2]), bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      return { mime: match[1], bytes };
+    },
+    // Uint8Array -> data URL
+    url(mime, bytes) {
+      let text = "";
+      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      return "data:image/" + mime + ";base64," + btoa(text);
+    }
+  };
+  registerGeometry({
+    img: {
+      info: (object) => "Image " + +(object.width || 0).toFixed(1) + " \xD7 " + +(object.height || 0).toFixed(1) + " mm",
+      segs(object) {
+        const corners = ImageObject.corners(object);
+        return corners.map((corner2, i) => [corner2, corners[(i + 1) % 4]]);
+      },
+      hit(object, point) {
+        const corners = ImageObject.corners(object);
+        return pointInPolygon(point, corners) ? 0 : Math.min(...ObjGeom.img.segs(object).map((item) => distToSegment(point, item)));
+      },
+      pts: (object) => ImageObject.corners(object),
+      snap: (object) => {
+        const corners = ImageObject.corners(object);
+        return [...corners, vecMid(corners[0], corners[2])];
+      },
+      transform(object, copy, callback, options) {
+        copy.position = callback(object.position);
+        copy.width = object.width * options;
+        copy.height = object.height * options;
+        const pointA = callback([object.position[0] + 1, object.position[1]]), pointB = callback(object.position), moved = callback([object.position[0], object.position[1] + 1]), angle = Math.atan2(pointA[1] - pointB[1], pointA[0] - pointB[0]) * 180 / Math.PI;
+        if (Math.abs(angle) > NEAR_ZERO && (pointA[0] - pointB[0]) * (moved[1] - pointB[1]) - (pointA[1] - pointB[1]) * (moved[0] - pointB[0]) > 0)
+          copy.rotation = (((object.rotation || 0) + angle) % 360 + 360) % 360;
+      }
+    }
+  });
+
   // model/blocks-geometry.js
   var Blocks = {};
   Blocks.util = {
@@ -7245,26 +7311,103 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       });
       redraw();
     },
-    // one field of a parametric shape (rounded rectangle / ellipse)
-    setParam(object, i, val) {
+    // one field of a parametric shape (rounded rectangle / ellipse); a size or turn holds the fixed point `ref` (refPoint), the centre fields move it
+    setParam(object, i, val, ref) {
       Undo.edit(() => {
-        const parametric = object.parametric;
-        ParametricFields[parametric.kind](parametric)[i][2](val);
-        if (parametric.kind == "rr") {
-          parametric.width = Math.max(COINCIDENT, parametric.width);
-          parametric.height = Math.max(COINCIDENT, parametric.height);
-          parametric.cornerRadius = Math.max(0, Math.min(parametric.cornerRadius, parametric.width / 2, parametric.height / 2));
-        } else {
-          parametric.radiusX = Math.max(COINCIDENT, parametric.radiusX);
-          parametric.radiusY = Math.max(COINCIDENT, parametric.radiusY);
-        }
-        Object.assign(object, generateParametric(parametric));
+        const parametric = object.parametric, field = ParametricFields[parametric.kind](parametric)[i];
+        if (ObjProps.PARAM_SIZES.includes(field[0])) ObjProps.hold(object, ref, () => ObjProps.paramApply(object, field, val));
+        else ObjProps.paramApply(object, field, val);
       });
+    },
+    PARAM_SIZES: ["Width", "Height", "Radius", "Radius X", "Radius Y", "Rotation \xB0"],
+    paramApply(object, field, val) {
+      const parametric = object.parametric;
+      field[2](val);
+      if (parametric.kind == "rr") {
+        parametric.width = Math.max(COINCIDENT, parametric.width);
+        parametric.height = Math.max(COINCIDENT, parametric.height);
+        parametric.cornerRadius = Math.max(0, Math.min(parametric.cornerRadius, parametric.width / 2, parametric.height / 2));
+      } else {
+        parametric.radiusX = Math.max(COINCIDENT, parametric.radiusX);
+        parametric.radiusY = Math.max(COINCIDENT, parametric.radiusY);
+      }
+      Object.assign(object, generateParametric(parametric));
     },
     // the size fields of the Properties panel (values in model mm / degrees): line length + angle, rectangle width + height (+ angle when rotated),
     // circle radius / diameter, text box width (0 = no box)
-    geomProp(object, key, value) {
-      Undo.edit(() => ObjProps.geomApply(object, key, value));
+    // `ref` is the point that stays where it is (refPoint; absent = the type's own: a line's start, a rectangle's centre, an image's corner)
+    geomProp(object, key, value, ref) {
+      Undo.edit(() => ObjProps.hold(object, ref, () => ObjProps.geomApply(object, key, value)));
+    },
+    // ---- the fixed point of a size edit (Properties: the reference point picker). A grid point 'tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br'
+    // is taken in the object's own frame (refFrame); a line has 'start', 'mid' and 'end' instead.
+    REF_GRID: ["tl", "t", "tr", "l", "c", "r", "bl", "b", "br"],
+    REF_LINE: ["start", "mid", "end"],
+    // [-1..1 across, -1..1 up] of a grid point
+    refFactors(ref) {
+      const i = ObjProps.REF_GRID.indexOf(ref);
+      return i < 0 ? [0, 0] : [i % 3 - 1, 1 - Math.floor(i / 3)];
+    },
+    // {c centre, u along, v up (u turned a quarter left), w, h}: rotated rectangles, images and parametric shapes in their own axes, anything else
+    // in its resize box; null when it has none
+    refFrame(object) {
+      const turned = (centre, angle, width, height) => ({
+        c: centre,
+        u: [Math.cos(angle), Math.sin(angle)],
+        v: [-Math.sin(angle), Math.cos(angle)],
+        w: width,
+        h: height
+      });
+      const parametric = object.parametric;
+      if (parametric && parametric.kind == "rr")
+        return turned(parametric.centre, parametric.rotation || 0, parametric.width, parametric.height);
+      if (parametric && parametric.kind == "ell")
+        return turned(parametric.centre, parametric.rotation || 0, 2 * parametric.radiusX, 2 * parametric.radiusY);
+      if (object.kind == "img") {
+        const corners = ImageObject.corners(object);
+        return turned(vecMid(corners[0], corners[2]), (+object.rotation || 0) * Math.PI / 180, +object.width || 0, +object.height || 0);
+      }
+      const rect = rectLike(object);
+      if (rect) return turned(rect.c, rect.ang, rect.w, rect.h);
+      const box = resizeBox(object);
+      if (!box) return null;
+      return { c: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], u: [1, 0], v: [0, 1], w: box[2] - box[0], h: box[3] - box[1] };
+    },
+    // a frame turned more than a quarter turn either way is read the other way round, so that its top left stays near the top left on screen
+    refFlip(object) {
+      const frame = object.kind == "line" ? null : ObjProps.refFrame(object);
+      return !!frame && (frame.u[0] < -1e-9 || Math.abs(frame.u[0]) <= 1e-9 && frame.u[1] < 0);
+    },
+    // the world point `ref` names on one object (flip: as refFlip found it before an angle edit); null when it has none
+    refPoint(object, ref, flip) {
+      if (object.kind == "line") return ref == "end" ? [...object.end] : ref == "mid" ? vecMid(object.start, object.end) : [...object.start];
+      const frame = ObjProps.refFrame(object);
+      if (!frame) return null;
+      const sign = (flip === void 0 ? ObjProps.refFlip(object) : flip) ? -1 : 1, [across, up] = ObjProps.refFactors(ref);
+      return vecAdd(frame.c, vecAdd(vecScale(frame.u, sign * across * frame.w / 2), vecScale(frame.v, sign * up * frame.h / 2)));
+    },
+    // the point `ref` names on a selection: one object's own (refPoint), or that grid point of the box round several
+    refOf(objects, ref) {
+      if (objects.length == 1) return ObjProps.refPoint(objects[0], ref);
+      const box = unionBox(objects, true);
+      if (!box) return null;
+      const [across, up] = ObjProps.refFactors(ref);
+      return [box[0] + (across + 1) / 2 * (box[2] - box[0]), box[1] + (up + 1) / 2 * (box[3] - box[1])];
+    },
+    // make `change` (an in-place edit of object), then move the object so the point `ref` is back where it was (no ref: as `change` left it)
+    hold(object, ref, change) {
+      if (!ref) return change();
+      const flip = ObjProps.refFlip(object), before = ObjProps.refPoint(object, ref, flip);
+      change();
+      const after = before && ObjProps.refPoint(object, ref, flip);
+      if (after) ObjProps.shift(object, vecSub(before, after));
+    },
+    // move one object by `delta` in place (it keeps its identity: the panel and undo hold it)
+    shift(object, delta) {
+      if (Math.hypot(delta[0], delta[1]) < 1e-9) return;
+      const moved = transformObject(object, (point) => vecAdd(point, delta), 1, 1);
+      for (const key of Object.keys(object)) delete object[key];
+      Object.assign(object, moved);
     },
     geomApply(object, key, value) {
       if (object.kind == "line") {
@@ -7528,57 +7671,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
     }
   };
-
-  // model/image.js
-  var ImageObject = {
-    DATA_URL_PATTERN: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
-    okSrc: (source) => typeof source == "string" && source.length < 4e7 && ImageObject.DATA_URL_PATTERN.test(source),
-    // the corners in order bottom-left, bottom-right, top-right, top-left
-    corners(object) {
-      const radians = (+object.rotation || 0) * Math.PI / 180, cosine = Math.cos(radians), sine = Math.sin(radians), width = +object.width || 0, height = +object.height || 0, toWorld = (x, y) => [object.position[0] + x * cosine - y * sine, object.position[1] + x * sine + y * cosine];
-      return [toWorld(0, 0), toWorld(width, 0), toWorld(width, height), toWorld(0, height)];
-    },
-    // data URL -> {mime, bytes: Uint8Array}
-    bytes(src) {
-      const match = /^data:image\/(png|jpeg|gif|webp);base64,(.*)$/.exec(src || "");
-      if (!match) return null;
-      const text = atob(match[2]), bytes = new Uint8Array(text.length);
-      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-      return { mime: match[1], bytes };
-    },
-    // Uint8Array -> data URL
-    url(mime, bytes) {
-      let text = "";
-      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-      return "data:image/" + mime + ";base64," + btoa(text);
-    }
-  };
-  registerGeometry({
-    img: {
-      info: (object) => "Image " + +(object.width || 0).toFixed(1) + " \xD7 " + +(object.height || 0).toFixed(1) + " mm",
-      segs(object) {
-        const corners = ImageObject.corners(object);
-        return corners.map((corner2, i) => [corner2, corners[(i + 1) % 4]]);
-      },
-      hit(object, point) {
-        const corners = ImageObject.corners(object);
-        return pointInPolygon(point, corners) ? 0 : Math.min(...ObjGeom.img.segs(object).map((item) => distToSegment(point, item)));
-      },
-      pts: (object) => ImageObject.corners(object),
-      snap: (object) => {
-        const corners = ImageObject.corners(object);
-        return [...corners, vecMid(corners[0], corners[2])];
-      },
-      transform(object, copy, callback, options) {
-        copy.position = callback(object.position);
-        copy.width = object.width * options;
-        copy.height = object.height * options;
-        const pointA = callback([object.position[0] + 1, object.position[1]]), pointB = callback(object.position), moved = callback([object.position[0], object.position[1] + 1]), angle = Math.atan2(pointA[1] - pointB[1], pointA[0] - pointB[0]) * 180 / Math.PI;
-        if (Math.abs(angle) > NEAR_ZERO && (pointA[0] - pointB[0]) * (moved[1] - pointB[1]) - (pointA[1] - pointB[1]) * (moved[0] - pointB[0]) > 0)
-          copy.rotation = (((object.rotation || 0) + angle) % 360 + 360) % 360;
-      }
-    }
-  });
 
   // model/fill.js
   var FILL_MODES = ["none", "solid", "hatch", "grad", "mesh", "image"];
@@ -19965,15 +20057,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       objects.forEach(change);
       redraw();
     },
-    // Properties X / Y: move the objects so the centre of their box (the resize box, resizeBox) lands on `value` (axis 0 = X, 1 = Y); one undo step
-    moveCentreTo(objects, axis, value) {
-      const box = unionBox(objects, true);
-      if (!box) return;
-      const delta = value - (axis === 0 ? (box[0] + box[2]) / 2 : (box[1] + box[3]) / 2), ids = new Set(objects.map((object) => object.id));
+    // Properties X / Y: move the objects so their fixed point `ref` (ObjProps.refOf; the centre of their resize box by default) lands on `value`
+    // (axis 0 = X, 1 = Y); one undo step
+    moveRefTo(objects, axis, value, ref) {
+      const point = ObjProps.refOf(objects, ref || "c");
+      if (!point) return;
+      const delta = value - point[axis], ids = new Set(objects.map((object) => object.id));
       if (!delta) return;
       Model.edit(() => {
         Model.mapObjs(
-          (object) => ids.has(object.id) ? transformObject(object, (point) => axis === 0 ? [point[0] + delta, point[1]] : [point[0], point[1] + delta], 1, 1) : object
+          (object) => ids.has(object.id) ? transformObject(object, (point2) => axis === 0 ? [point2[0] + delta, point2[1]] : [point2[0], point2[1] + delta], 1, 1) : object
         );
       }, "selection");
     },
@@ -23384,6 +23477,10 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     propsSel: "",
     propsKind: "",
     // type filter of a multiple selection (view state)
+    ref: "c",
+    // the fixed point of size edits and of X / Y (ObjProps.REF_GRID), shared by every shape but lines
+    lineRef: "start",
+    // a line's own: 'start', 'mid' or 'end'
     infoMemo: null
   };
   var propsKinds = /* @__PURE__ */ new WeakMap();
@@ -23479,7 +23576,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
         PropertiesPanelSt.propTab,
         { cls: "properties-tabs", attr: "data-properties-tab" }
       )}
-<div class="properties-section" data-section="shape"><div class="properties-info">${info}</div>${objects.length == 1 ? `<div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div>${PropsView.geomHTML(object)}` : box ? `<div class="properties-head">Selection centre ${InfoTip.html("Moving the centre moves every selected object together.", "Selection centre")}</div><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(centre[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(centre[1] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Width <input type="number" value="${+((box[2] - box[0]) / unitScale()).toFixed(3)}" disabled></label></div><div class="row"><label>Height <input type="number" value="${+((box[3] - box[1]) / unitScale()).toFixed(3)}" disabled></label></div>` : ""}${objects.length == 1 && object.parametric ? ParametricFields[object.parametric.kind](object.parametric).map(
+<div class="properties-section" data-section="shape"><div class="properties-info">${info}</div>${objects.length == 1 ? PropsView.placeHTML(objects, centre) + PropsView.geomHTML(object) : box ? `<div class="properties-head">Selection ${InfoTip.html("X and Y are the point picked in the grid beside them, on the box round the selection; moving it moves every selected object together.", "Selection position")}</div>${PropsView.placeHTML(objects, centre)}<div class="row"><label>Width <input type="number" value="${+((box[2] - box[0]) / unitScale()).toFixed(3)}" disabled></label></div><div class="row"><label>Height <input type="number" value="${+((box[3] - box[1]) / unitScale()).toFixed(3)}" disabled></label></div>` : ""}${objects.length == 1 && object.parametric ? ParametricFields[object.parametric.kind](object.parametric).map(
         (point, i) => `<div class="row"><label>${point[0]} <input type="number" step="any" data-field="${i}" value="${+point[1].toFixed(4)}"></label></div>`
       ).join("") + `<div class="info-row">${InfoTip.html("Edit the values above, or use the Reshape tool to drag handles.", "Editing the shape")}</div>` : ""}${matrixId !== null ? PropsView.matrixHTML(matrixId) : ""}${objects.length == 1 && CloudShape.valid(object) ? PropsView.cloudHTML(object) : ""}${objects.length == 1 && RoundShape.valid(object) ? PropsView.roundHTML(object) : ""}${objects.length == 1 && object.revCloud ? PropsView.revCloudHTML(object) : ""}${objects.length == 1 && Compound.valid(object) ? PropsView.compoundHTML(object) : ""}${objects.length == 1 && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh) ? PropsView.meshHTML(object) : ""}${objects.length == 1 ? PropsView.textHTML(object) : PropsView.multiHTML(objects)}</div>
 <div class="properties-section" data-section="data">
@@ -23548,6 +23645,40 @@ ${Legends.viewportOf(object) ? `<div class="row"><label>Lists ${sel(
 <div class="legend-list">${entries.length ? entries.map(
         (entry, i) => `<div class="legend-row${entry.free ? " legend-free-text" : ""}" data-id="${entry.free ? "" : esc(entry.id)}"><span class="legend-grip" aria-hidden="true">\u22EE\u22EE</span><b>${esc(entry.free ? String(i + 1) : Legends.key({ legend: { key: object.legend.key == "num" ? "num" : "id" } }, entry, i))}</b><span>${esc(entry.text)}</span></div>`
       ).join("") : '<i class="text-muted">No callouts use a keynote yet.</i>'}</div>`;
+    },
+    // the fixed point the selection uses now: a line's own (start, middle, end) or the grid point shared by every other shape
+    refFor: (objects) => objects.length == 1 && objects[0].kind == "line" ? PropertiesPanelSt.lineRef : PropertiesPanelSt.ref,
+    REF_NAMES: {
+      tl: "top left",
+      t: "top",
+      tr: "top right",
+      l: "left",
+      c: "centre",
+      r: "right",
+      bl: "bottom left",
+      b: "bottom",
+      br: "bottom right",
+      start: "start",
+      mid: "middle",
+      end: "end"
+    },
+    // can a fixed point be picked? not on a point, nor on objects whose box has no size
+    refPickable(objects) {
+      if (objects.length == 1 && objects[0].kind == "line") return true;
+      const frame = objects.length == 1 ? ObjProps.refFrame(objects[0]) : null, box = frame ? null : unionBox(objects, true);
+      return frame ? frame.w > 0 || frame.h > 0 : !!box && (box[2] > box[0] || box[3] > box[1]);
+    },
+    // the reference point picker: a 3 x 3 grid of points over a box (a line: its start, middle and end), the picked one filled
+    refPickHTML(objects) {
+      const line = objects.length == 1 && objects[0].kind == "line", current = PropsView.refFor(objects);
+      return `<div class="ref-pick${line ? " ref-line" : ""}" role="radiogroup" aria-label="Fixed point">` + (line ? ObjProps.REF_LINE : ObjProps.REF_GRID).map(
+        (ref) => `<button type="button" class="ref-dot${ref == current ? " on" : ""}" data-ref="${ref}" role="radio" aria-checked="${ref == current}" aria-label="${PropsView.REF_NAMES[ref]}" title="Fixed point: ${PropsView.REF_NAMES[ref]}. X and Y give this point; it stays put when the size or angle changes."></button>`
+      ).join("") + `</div>`;
+    },
+    // X / Y of the fixed point, with the picker at their left
+    placeHTML(objects, centre) {
+      const pickable = PropsView.refPickable(objects), point = pickable && ObjProps.refOf(objects, PropsView.refFor(objects)) || centre;
+      return `<div class="properties-place">${pickable ? PropsView.refPickHTML(objects) : ""}<div class="properties-xy"><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+(point[0] / unitScale()).toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+(point[1] / unitScale()).toFixed(3)}"></label></div></div></div>`;
     },
     // the size of one object, as editable fields that fit its type (line: length, angle; rectangle: width, height, angle if rotated; circle: radius,
     // diameter; text: box width). Parametric shapes list their own fields below.
@@ -23710,6 +23841,16 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
           PropertiesPanelSt.propsKind = event.target.value;
           propsView();
         };
+      element.querySelectorAll("[data-ref]").forEach(
+        (button) => button.onclick = () => {
+          const ref = button.dataset.ref;
+          if (ObjProps.REF_LINE.includes(ref)) PropertiesPanelSt.lineRef = ref;
+          else PropertiesPanelSt.ref = ref;
+          propsView();
+          const again = element.querySelector('[data-ref="' + ref + '"]');
+          if (again) again.focus();
+        }
+      );
       PropsView.bindControls(element, objects);
       element.querySelectorAll("[data-mixed]").forEach((item) => item.indeterminate = true);
       PropsView.bindText(element, objects);
@@ -23719,9 +23860,9 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     // the single controls (position, layer, type, sizes, keynote, dimension text): control id -> [event, handler]
     bindControls(element, objects) {
       const object = objects[0];
-      const val = (event) => event.target.value, WIRE = {
-        propX: ["onchange", (event) => Act.moveCentreTo(objects, 0, (parseFloat(val(event)) || 0) * unitScale())],
-        propY: ["onchange", (event) => Act.moveCentreTo(objects, 1, (parseFloat(val(event)) || 0) * unitScale())],
+      const val = (event) => event.target.value, ref = () => PropsView.refPickable(objects) ? PropsView.refFor(objects) : "c", WIRE = {
+        propX: ["onchange", (event) => Act.moveRefTo(objects, 0, (parseFloat(val(event)) || 0) * unitScale(), ref())],
+        propY: ["onchange", (event) => Act.moveRefTo(objects, 1, (parseFloat(val(event)) || 0) * unitScale(), ref())],
         propLayer: ["onchange", (event) => Act.setLayer(objects, val(event))],
         propViewport: ["onchange", (event) => Act.setAttach(objects, val(event))],
         keynote: ["onchange", (event) => ObjProps.keynoteSet(object, val(event))],
@@ -23744,13 +23885,16 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
           (event) => ObjProps.dimProp(object, { textHeight: val(event) === "" ? 0 : Math.max(0.01, parseFloat(val(event)) || 1) * displayUnitScale() })
         ],
         propObjType: ["onchange", (event) => typeChangeAsk(objects, val(event), (value) => Act.setType(objects, value))],
-        propWidth: ["onchange", (event) => ObjProps.geomProp(object, "width", (parseFloat(val(event)) || 0) * unitScale())],
-        propHeight: ["onchange", (event) => ObjProps.geomProp(object, "height", (parseFloat(val(event)) || 0) * unitScale())],
-        propAngle: ["onchange", (event) => ObjProps.geomProp(object, "angle", parseFloat(val(event)) || 0)],
-        propLength: ["onchange", (event) => ObjProps.geomProp(object, "length", (parseFloat(val(event)) || 0) * unitScale())],
-        propRadius: ["onchange", (event) => ObjProps.geomProp(object, "radius", (parseFloat(val(event)) || 0) * unitScale())],
-        propDiameter: ["onchange", (event) => ObjProps.geomProp(object, "diameter", (parseFloat(val(event)) || 0) * unitScale())],
-        propFrameWidth: ["onchange", (event) => ObjProps.geomProp(object, "frameWidth", (parseFloat(val(event)) || 0) * displayUnitScale())]
+        propWidth: ["onchange", (event) => ObjProps.geomProp(object, "width", (parseFloat(val(event)) || 0) * unitScale(), ref())],
+        propHeight: ["onchange", (event) => ObjProps.geomProp(object, "height", (parseFloat(val(event)) || 0) * unitScale(), ref())],
+        propAngle: ["onchange", (event) => ObjProps.geomProp(object, "angle", parseFloat(val(event)) || 0, ref())],
+        propLength: ["onchange", (event) => ObjProps.geomProp(object, "length", (parseFloat(val(event)) || 0) * unitScale(), ref())],
+        propRadius: ["onchange", (event) => ObjProps.geomProp(object, "radius", (parseFloat(val(event)) || 0) * unitScale(), ref())],
+        propDiameter: ["onchange", (event) => ObjProps.geomProp(object, "diameter", (parseFloat(val(event)) || 0) * unitScale(), ref())],
+        propFrameWidth: [
+          "onchange",
+          (event) => ObjProps.geomProp(object, "frameWidth", (parseFloat(val(event)) || 0) * displayUnitScale(), ref())
+        ]
       };
       for (const key in WIRE) {
         const control = element.querySelector("[data-control=" + key + "]");
@@ -23789,7 +23933,9 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
           });
         }
       );
-      element.querySelectorAll("[data-field]").forEach((inp) => inp.onchange = () => ObjProps.setParam(object, +inp.dataset.field, parseFloat(inp.value) || 0));
+      element.querySelectorAll("[data-field]").forEach(
+        (inp) => inp.onchange = () => ObjProps.setParam(object, +inp.dataset.field, parseFloat(inp.value) || 0, PropsView.refFor(objects))
+      );
       element.querySelectorAll("[data-revcloud]").forEach((i) => i.onchange = () => ObjProps.revCloudSet(object, { hidden: i.checked }));
       element.querySelectorAll("[data-matrix]").forEach(
         (i) => i.onchange = () => {
