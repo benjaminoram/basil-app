@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b461"><meta name="drafter-build" content="b461"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b463"><meta name="drafter-build" content="b463"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Rd2itj7emtR9aPJ0AQQJVc+EvdeYJYj6jNMjl1R6dgw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-HINBbJfPflC6K5YjWJEUn3xFSzDxfXQrEH4CBIN+OiY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -116,15 +116,15 @@ body{font:calc(13*var(--u))/1.4 system-ui,"Segoe UI",sans-serif;color:var(--ink)
 #statusBar{grid-area:bot;display:flex;gap:calc(12*var(--u));align-items:center;padding:calc(5*var(--u)) calc(10*var(--u));padding-bottom:calc(5*var(--u) + var(--sa-bottom,env(safe-area-inset-bottom)));background:var(--glass);border-top:1px solid var(--line);position:relative;z-index:20;backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
 #canvasStage{grid-area:cv;position:relative}canvas{position:absolute;left:0;right:0;top:calc(-1*var(--topH,0px));width:100%;height:calc(100% + var(--topH,0px) + var(--botH,0px));display:block;cursor:crosshair;background:var(--paper)}
 button,select,input{font:inherit;color:var(--ink)}
-:where(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=email],input[type=url],input[type=password],textarea,select){background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:calc(4*var(--u))}
+:where(input:not([type]),input[type=text],input[type=search],input:is([type=number],.num-expr),input[type=email],input[type=url],input[type=password],textarea,select){background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:calc(4*var(--u))}
 input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--ink) 70%,var(--bg));opacity:1}
 :where(input,textarea,select,button):disabled{color:color-mix(in srgb,var(--ink) 70%,var(--bg))}
 button{background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(4*var(--u)) calc(8*var(--u));cursor:pointer}
 button:hover{border-color:var(--acc)}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:calc(2*var(--u)) solid var(--acc);outline-offset:1px}
 .t{display:flex;justify-content:space-between;text-align:left}.t span{opacity:.6}
-input[type=number],select,input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(3*var(--u)) calc(5*var(--u))}
-input[type=number]{width:calc(70*var(--u))}label{display:flex;gap:calc(4*var(--u));align-items:center;white-space:nowrap}
+input:is([type=number],.num-expr),select,input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(3*var(--u)) calc(5*var(--u))}
+input:is([type=number],.num-expr){width:calc(70*var(--u))}input.num-expr-pending{font-style:italic}label{display:flex;gap:calc(4*var(--u));align-items:center;white-space:nowrap}
 h4{margin:calc(12*var(--u)) 0 calc(5*var(--u));font-size:calc(13*var(--u))}
 
 .rev-body{overflow-y:auto;display:flex;flex-direction:column;gap:calc(6*var(--u));height:100%;min-height:0;box-sizing:border-box;padding:calc(6*var(--u))}.rev-views{display:flex;flex-wrap:wrap;gap:calc(4*var(--u))}.rev-views button.on{background:var(--acc);border-color:var(--acc);color:#fff}.rev-note{color:var(--mute);font-size:calc(11*var(--u));line-height:1.3}.rev-scroll{position:relative;flex:1 1 auto;min-height:calc(110*var(--u));overflow-y:auto;border:1px solid var(--line);border-radius:calc(6*var(--u));outline-offset:2px}.rev-rows{position:relative}.rev-row{position:relative;display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(38*var(--u));padding:0 calc(8*var(--u)) 0 calc(40*var(--u));cursor:pointer;font-size:calc(12*var(--u))}.rev-row:hover{background:rgba(127,127,127,.14)}.rev-row.on{font-weight:600}.rev-row.loading .rev-label::after{content:' …';opacity:.6}.rev-row::before{content:'';position:absolute;left:calc(19*var(--u));top:50%;width:calc(8*var(--u));height:calc(8*var(--u));margin:calc(-4*var(--u)) 0 0 calc(-1*var(--u));border-radius:50%;background:var(--bg);border:2px solid var(--mute)}.rev-row small{margin-left:auto;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.rev-line{position:absolute;left:calc(22*var(--u));width:2px;margin-left:calc(-1*var(--u));background:var(--line);pointer-events:none}.rev-thumb{position:absolute;left:calc(10*var(--u));width:calc(24*var(--u));height:calc(24*var(--u));margin-top:calc(-12*var(--u));border-radius:50%;background:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab;touch-action:none;transition:top .12s ease-in-out}.rev-thumb.drag{cursor:grabbing;transition:none}.rev-actions{display:flex;gap:calc(5*var(--u));flex-wrap:wrap}.rev-actions button{flex:0 0 auto}
@@ -178,9 +178,9 @@ body.touch #actionButtons button{min-width:calc(36*var(--u));height:calc(36*var(
 #actionButtons button svg{display:block;pointer-events:none}
 #actionButtons .fab-key{color:#1f8a3e}
 
-body.touch button,body.touch select,body.touch input[type=text],body.touch input[type=number]{min-height:calc(36*var(--u));font-size:calc(16*var(--u))}
+body.touch button,body.touch select,body.touch input[type=text],body.touch input:is([type=number],.num-expr){min-height:calc(36*var(--u));font-size:calc(16*var(--u))}
 /* inside palettes the controls use the label text size (touch mode keeps the larger hit area, not the larger text) */
-body.touch .palette-frame button,body.touch .palette-frame select,body.touch .palette-frame input[type=text],body.touch .palette-frame input[type=number]{font-size:inherit}
+body.touch .palette-frame button,body.touch .palette-frame select,body.touch .palette-frame input[type=text],body.touch .palette-frame input:is([type=number],.num-expr){font-size:inherit}
 
 @media(max-width:820px){
  body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "cv" "bot"}
@@ -240,6 +240,7 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 .block-field-row{grid-template-columns:1fr 1.4fr 1.2fr calc(26*var(--u))}
 .dialog-header{display:flex;justify-content:space-between;align-items:center;padding:calc(10*var(--u)) calc(14*var(--u));border-bottom:1px solid var(--line);font-size:calc(15*var(--u))}
 .dialog-body{overflow:auto;padding:calc(2*var(--u)) calc(14*var(--u)) calc(12*var(--u))}
+.expr-pad .dialog-body{display:flex;flex-direction:column;gap:calc(6*var(--u))}.expr-pad .expr-pad-input{width:100%;box-sizing:border-box;font:500 calc(22*var(--u))/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:calc(8*var(--u)) calc(10*var(--u));min-height:calc(48*var(--u));border-radius:calc(8*var(--u))}.expr-pad-result{min-height:1.4em;text-align:right;font:calc(15*var(--u)) ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--mute);overflow-wrap:anywhere}.expr-pad-result.bad{color:#c0392b;font-family:inherit}.expr-pad-head{font-size:calc(11*var(--u));text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin-top:calc(2*var(--u))}.expr-pad-chips{display:flex;flex-wrap:wrap;gap:calc(4*var(--u))}.expr-pad-chips button{min-width:calc(40*var(--u));min-height:calc(32*var(--u));padding:0 calc(8*var(--u));font:calc(13*var(--u)) ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.expr-pad-chips .expr-pad-name{font-weight:600}.expr-pad-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(5*var(--u));margin-top:calc(4*var(--u))}.expr-pad-keys button{min-height:calc(46*var(--u));font-size:calc(19*var(--u));border-radius:calc(8*var(--u))}.expr-pad-keys .expr-pad-digit{background:var(--bg)}.expr-pad-keys .expr-pad-op{color:var(--acc);font-weight:600}.expr-pad-keys .expr-pad-action{font-size:calc(16*var(--u))}.expr-pad .dialog-footer button{min-height:calc(36*var(--u));min-width:calc(70*var(--u))}
 .dialog-box h5{margin:calc(16*var(--u)) 0 calc(4*var(--u));font-size:calc(11*var(--u));text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
 .dialog-row{display:flex;align-items:center;flex-wrap:wrap;gap:calc(6*var(--u)) calc(10*var(--u));margin:calc(7*var(--u)) 0}.dialog-row>label{flex:0 0 calc(170*var(--u));white-space:normal}.dialog-row input[type=range]{flex:1;min-width:calc(120*var(--u))}.dialog-row output{width:calc(56*var(--u));text-align:right;font-variant-numeric:tabular-nums}
 .viewport-rows.layer{display:flex;flex-direction:column-reverse;user-select:none;-webkit-user-select:none}
@@ -287,7 +288,7 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 
 #textEdit{position:absolute;z-index:30;display:block;box-sizing:border-box;margin:0;padding:0 3px;border:0;border-radius:0;outline:1px solid var(--acc);background:rgba(255,255,255,.96);color:#111;font-family:system-ui,sans-serif;line-height:1.25;white-space:pre-wrap;overflow:hidden;resize:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #textStyle{position:absolute;z-index:31;display:flex;align-items:center;gap:calc(5*var(--u));padding:calc(5*var(--u)) calc(7*var(--u));background:var(--bg);border:1px solid var(--line);border-radius:calc(6*var(--u));box-shadow:0 calc(4*var(--u)) calc(14*var(--u)) rgba(0,0,0,.25);font-size:calc(12*var(--u));user-select:none}
-#textStyle select,#textStyle input[type=number]{height:calc(25*var(--u));min-height:0;padding:0 calc(4*var(--u))}#textStyle input[type=number]{width:calc(58*var(--u))}
+#textStyle select,#textStyle input:is([type=number],.num-expr){height:calc(25*var(--u));min-height:0;padding:0 calc(4*var(--u))}#textStyle input:is([type=number],.num-expr){width:calc(58*var(--u))}
 #textStyle button{min-width:calc(25*var(--u));height:calc(25*var(--u));min-height:0;padding:0 calc(5*var(--u))}#textStyle .text-style-align{display:flex;gap:calc(2*var(--u))}
 #textStyle input[type=color]{width:calc(27*var(--u));height:calc(25*var(--u));padding:0}
 
@@ -346,8 +347,8 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .wall-type-row{padding:calc(3*var(--u));border:1px solid transparent;border-radius:calc(6*var(--u));cursor:pointer;flex-wrap:wrap}.wall-type-row.on{border-color:var(--acc)}.wall-type-row button{padding:calc(2*var(--u)) calc(5*var(--u))}
 .dialog-box.wall-types-dialog{width:min(980px,96vw)}.wt-preview{display:flex;align-items:center;gap:calc(10*var(--u));margin:calc(6*var(--u)) 0}.wt-table-wrap{overflow-x:auto;max-height:52vh;overflow-y:auto}.wt-table{border-collapse:collapse;width:100%}
 .dialog-box.saved-views-dialog{width:min(760px,96vw)}
-.wt-table th{text-align:left;font-weight:600;font-size:calc(11*var(--u));padding:calc(3*var(--u));white-space:nowrap}.wt-table td{padding:calc(3*var(--u));vertical-align:middle}.wt-table input[type=text]{width:calc(120*var(--u))}
-.wt-table input[type=number]{width:calc(70*var(--u))}.wt-look{white-space:nowrap}.wt-look>*{margin-right:calc(4*var(--u))}.wt-table input[type=color]{width:calc(30*var(--u));height:calc(24*var(--u));padding:0;vertical-align:middle}.wt-row-buttons{white-space:nowrap}
+.wt-table th{text-align:left;font-weight:600;font-size:calc(11*var(--u));padding:calc(3*var(--u));white-space:nowrap}.wt-table td{padding:calc(3*var(--u));vertical-align:middle}.wt-table input[type=text]:not(.num-expr){width:calc(120*var(--u))}
+.wt-table input:is([type=number],.num-expr){width:calc(70*var(--u))}.wt-look{white-space:nowrap}.wt-look>*{margin-right:calc(4*var(--u))}.wt-table input[type=color]{width:calc(30*var(--u));height:calc(24*var(--u));padding:0;vertical-align:middle}.wt-row-buttons{white-space:nowrap}
 .st-sec-h{display:flex;align-items:center;gap:calc(5*var(--u));width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:calc(4*var(--u)) 0;min-height:0}
 .st-tri{width:1em;opacity:.7}
 .st-grad-preview{display:block;width:100%;height:calc(48*var(--u));border:1px solid var(--line);border-radius:2px}.palette-tab:hover{background:color-mix(in srgb,var(--panel) 85%,var(--acc))}
@@ -409,7 +410,7 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 :is(#toolLook,.look-pop) .row label{display:grid;grid-template-columns:calc(20*var(--u)) minmax(0,1fr);column-gap:calc(5*var(--u));align-items:center;grid-template-columns:calc(18*var(--u)) minmax(0,1fr);column-gap:calc(6*var(--u))}
 :is(#toolLook,.look-pop) .look-icon{display:inline-flex;color:var(--mute,#667);justify-content:center}:is(#toolLook,.look-pop) .look-icon svg{width:calc(16*var(--u));height:calc(16*var(--u))}
 .screen-reader-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:is(#toolLook,.look-pop) .row label>select,:is(#toolLook,.look-pop) .row label>input[type=number]{min-width:0;width:100%;padding-left:calc(3*var(--u));padding-right:calc(3*var(--u));text-overflow:clip}
+:is(#toolLook,.look-pop) .row label>select,:is(#toolLook,.look-pop) .row label>input:is([type=number],.num-expr){min-width:0;width:100%;padding-left:calc(3*var(--u));padding-right:calc(3*var(--u));text-overflow:clip}
 :is(#toolLook,.look-pop) .row>.more-button{min-width:0;width:calc(20*var(--u));padding:0}
 :is(#toolLook,.look-pop) .row:has(>.more-button){display:flex;gap:calc(4*var(--u));align-items:center}
 :is(#toolLook,.look-pop) .row:has(>.more-button)>label{flex:1}
@@ -419,9 +420,9 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 :is(#toolLook,.look-pop) .tool-look-header{font-size:.82em;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute,#667);margin:0 0 calc(5*var(--u)) calc(2*var(--u))}
 :is(#toolLook,.look-pop) .row{margin:calc(3*var(--u)) 0;min-height:calc(24*var(--u))}
 :is(#toolLook,.look-pop) .row[data-div]{margin-top:calc(9*var(--u));padding-top:calc(8*var(--u));border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-:is(#toolLook,.look-pop) select,:is(#toolLook,.look-pop) input[type=number],:is(#toolLook,.look-pop) input[type=color],:is(#toolLook,.look-pop) .more-button,:is(#toolLook,.look-pop) .tool-look-text-button{height:calc(24*var(--u));min-height:0;box-sizing:border-box;border-radius:calc(5*var(--u))}
+:is(#toolLook,.look-pop) select,:is(#toolLook,.look-pop) input:is([type=number],.num-expr),:is(#toolLook,.look-pop) input[type=color],:is(#toolLook,.look-pop) .more-button,:is(#toolLook,.look-pop) .tool-look-text-button{height:calc(24*var(--u));min-height:0;box-sizing:border-box;border-radius:calc(5*var(--u))}
 :is(#toolLook,.look-pop) select{font-size:.9em;padding:0 calc(2*var(--u)) 0 calc(4*var(--u))!important;background-position:right calc(4*var(--u)) center}
-:is(#toolLook,.look-pop) input[type=number]{padding:0 calc(5*var(--u));text-align:left}
+:is(#toolLook,.look-pop) input:is([type=number],.num-expr){padding:0 calc(5*var(--u));text-align:left}
 :is(#toolLook,.look-pop) input[type=color]{width:100%;padding:calc(2*var(--u));border:1px solid var(--line);background:var(--bg)}
 :is(#toolLook,.look-pop) .swatch{display:flex;gap:calc(4*var(--u));width:100%;min-width:0}:is(#toolLook,.look-pop) .swatch input[type=color]{flex:1 1 0;width:0;min-width:0}
 :is(#toolLook,.look-pop) .row>.more-button{width:calc(20*var(--u))}
@@ -457,10 +458,10 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 svg.look-row{width:1.2em;height:1.2em;display:block;margin:auto;pointer-events:none}
 .palette-form{--lw:6.4em;--lg:calc(4*var(--u))}
 /* a field is: label text in a fixed-width column, then the control filling the rest, so every control in a palette starts at the same x */
-.palette-form .row label:has(>select,>input[type=number],>input[type=text],>.swatch){display:grid;grid-template-columns:var(--lw) minmax(0,1fr);column-gap:var(--lg);align-items:center}
-.palette-form .row label:has(>input[type=checkbox]):has(>select,>input[type=number],>input[type=text]){grid-template-columns:1.5em calc(var(--lw) - 1.5em - var(--lg)) minmax(0,1fr)}
-.palette-form .row label>select,.palette-form .row label>input[type=number],.palette-form .row label>input[type=text]{width:100%;min-width:0;height:calc(25*var(--u));min-height:calc(25*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));margin:0}
-.palette-form .row>select,.palette-form .row>input[type=number]{height:calc(25*var(--u));min-height:calc(25*var(--u));padding:calc(2*var(--u)) calc(4*var(--u))}
+.palette-form .row label:has(>select,>input:is([type=number],.num-expr),>input[type=text],>.swatch){display:grid;grid-template-columns:var(--lw) minmax(0,1fr);column-gap:var(--lg);align-items:center}
+.palette-form .row label:has(>input[type=checkbox]):has(>select,>input:is([type=number],.num-expr),>input[type=text]){grid-template-columns:1.5em calc(var(--lw) - 1.5em - var(--lg)) minmax(0,1fr)}
+.palette-form .row label>select,.palette-form .row label>input:is([type=number],.num-expr),.palette-form .row label>input[type=text]{width:100%;min-width:0;height:calc(25*var(--u));min-height:calc(25*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));margin:0}
+.palette-form .row>select,.palette-form .row>input:is([type=number],.num-expr){height:calc(25*var(--u));min-height:calc(25*var(--u));padding:calc(2*var(--u)) calc(4*var(--u))}
 .palette-form .row label>.swatch{min-width:0;display:flex;gap:calc(6*var(--u))}.palette-form .row label>.swatch input[type=color]{flex:0 0 calc(30*var(--u));width:calc(30*var(--u))}
 .palette-form .row label>input[type=checkbox]{flex:none;margin:0 calc(2*var(--u)) 0 0}
 .palette-form .row input[type=color]{flex:0 0 calc(27*var(--u));width:calc(27*var(--u));height:calc(23*var(--u));padding:0}
@@ -526,7 +527,7 @@ body.touch #snapPalette{--sn-cell:calc(40*var(--u))}
 .block-buttons button:disabled{opacity:.4;cursor:default}
 .block-options{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(5*var(--u));padding-top:calc(6*var(--u));border-top:1px solid var(--line)}
 .block-options label,.block-popup-card .row label:not(.check-label){display:grid;grid-template-columns:calc(84*var(--u)) minmax(0,1fr);column-gap:calc(8*var(--u));align-items:center;white-space:normal}
-.block-options label input[type=number],.block-options label select,.block-popup-card .row label input[type=number]{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+.block-options label input:is([type=number],.num-expr),.block-options label select,.block-popup-card .row label input:is([type=number],.num-expr){width:100%;max-width:none;min-width:0;box-sizing:border-box}
 .block-checks,.block-options .check-row{display:flex;flex-wrap:wrap;gap:calc(4*var(--u)) calc(14*var(--u));padding:calc(2*var(--u)) 0 calc(6*var(--u))}
 label.check-label{display:flex;align-items:center;gap:calc(5*var(--u));white-space:normal}
 .block-options label.check-label{display:flex}
@@ -554,7 +555,7 @@ body.block-editing #blockEditBar{display:flex}
 body.annotate-active #annotateBar{display:flex}
 .popmenu .popup-menu-separator{height:1px;margin:calc(3*var(--u)) calc(6*var(--u));background:var(--line,rgba(128,128,128,.35))}.popmenu.rich{width:min(calc(237*var(--u)),94vw);max-height:min(80vh,calc(680*var(--u)));overflow:auto}
 .popmenu .popup-menu-close{position:sticky;top:0;float:right;z-index:1;margin:calc(2*var(--u)) calc(2*var(--u)) calc(-24*var(--u)) 0;border:0;background:var(--panel);font-size:.95em;line-height:1;padding:calc(4*var(--u)) calc(8*var(--u));border-radius:calc(6*var(--u))}
-.fillpat{display:grid;gap:calc(6*var(--u));padding:calc(2*var(--u)) 0}.fillpat .fp-head{font-weight:600;font-size:.85em;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-top:calc(4*var(--u));padding-bottom:calc(2*var(--u));border-bottom:1px solid var(--line,#0002)}.fillpat .fp-head:first-child{margin-top:0}.fillpat .fp-row{display:grid;grid-template-columns:calc(64*var(--u)) 1fr;align-items:center;gap:calc(8*var(--u));margin:0}.fillpat .fp-row>span:first-child{color:var(--mute)}.fillpat input[type=number],.fillpat select,.fillpat button{width:100%;min-width:0;box-sizing:border-box;min-height:calc(30*var(--u))}.fillpat .fp-pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(6*var(--u));min-width:0}.fillpat .fp-pair:has(select){grid-template-columns:1fr auto}.fillpat .fp-unit{position:relative;display:block}.fillpat .fp-unit i{position:absolute;right:calc(26*var(--u));top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);pointer-events:none}
+.fillpat{display:grid;gap:calc(6*var(--u));padding:calc(2*var(--u)) 0}.fillpat .fp-head{font-weight:600;font-size:.85em;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-top:calc(4*var(--u));padding-bottom:calc(2*var(--u));border-bottom:1px solid var(--line,#0002)}.fillpat .fp-head:first-child{margin-top:0}.fillpat .fp-row{display:grid;grid-template-columns:calc(64*var(--u)) 1fr;align-items:center;gap:calc(8*var(--u));margin:0}.fillpat .fp-row>span:first-child{color:var(--mute)}.fillpat input:is([type=number],.num-expr),.fillpat select,.fillpat button{width:100%;min-width:0;box-sizing:border-box;min-height:calc(30*var(--u))}.fillpat .fp-pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(6*var(--u));min-width:0}.fillpat .fp-pair:has(select){grid-template-columns:1fr auto}.fillpat .fp-unit{position:relative;display:block}.fillpat .fp-unit i{position:absolute;right:calc(26*var(--u));top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);pointer-events:none}
 .popmenu .popup-menu-close:hover{background:rgba(127,127,127,.25)}
 .popmenu .popup-menu-body{padding:calc(4*var(--u)) calc(12*var(--u)) calc(10*var(--u));border-top:1px solid var(--line,#0002);margin-top:calc(4*var(--u))}
 .popmenu .popup-menu-row{padding:calc(4*var(--u)) calc(10*var(--u))}.popmenu .popup-menu-row select{width:100%;min-height:calc(32*var(--u))}
@@ -600,7 +601,7 @@ body.block-editing #appHeader,body.block-editing #tabs{pointer-events:none;opaci
 .block-dialog .dialog-body{padding-top:calc(10*var(--u))}
 .block-field{display:flex;align-items:center;gap:calc(8*var(--u));margin:calc(7*var(--u)) 0;flex-wrap:wrap}
 .block-field>label{flex:0 0 calc(130*var(--u));white-space:normal}
-.block-field>input[type=text],.block-field>select,.block-field>textarea{flex:1;min-width:calc(140*var(--u))}
+.block-field>input[type=text]:not(.num-expr),.block-field>select,.block-field>textarea{flex:1;min-width:calc(140*var(--u))}
 .block-field textarea{min-height:calc(48*var(--u));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(4*var(--u)) calc(6*var(--u));font:inherit}
 .block-field.field-column{align-items:flex-start;flex-direction:column;gap:calc(3*var(--u))}
 .block-radio{display:flex;flex-wrap:wrap;gap:calc(4*var(--u)) calc(12*var(--u))}
@@ -638,7 +639,7 @@ body.block-editing #appHeader,body.block-editing #tabs{pointer-events:none;opaci
 .block-parameter-header,.block-parameter-row{display:grid;grid-template-columns:1.1fr 1.4fr .9fr .7fr .7fr calc(26*var(--u));gap:calc(4*var(--u));align-items:center}
 .block-parameter-header{color:var(--mute);font-size:calc(11.5*var(--u));padding:0 calc(2*var(--u))}
 .block-local-row{grid-template-columns:1fr auto 3fr calc(26*var(--u))}
-.block-item input[type=text]{width:100%;min-width:0;box-sizing:border-box}
+.block-item input[type=text]:not(.num-expr){width:100%;min-width:0;box-sizing:border-box}
 .block-item button{min-height:0;padding:calc(2*var(--u)) calc(6*var(--u))}
 .block-item{border-radius:calc(6*var(--u));padding:calc(3*var(--u));margin-bottom:calc(3*var(--u))}
 .block-item.bad{outline:1px solid #d33;background:color-mix(in srgb,#d33 7%,transparent)}
@@ -745,7 +746,7 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(36*var(--u))}
 .row-tools{flex:none;display:inline-flex;align-items:center;gap:calc(4*var(--u))}
 .list-row .row-lead button,.row-menu{flex:none;min-width:calc(26*var(--u));min-height:calc(24*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
 .row-menu{font-weight:700;letter-spacing:1px}.list-row .row-lead button:hover,.row-menu:hover,.row-menu[aria-expanded=true]{background:rgba(127,127,127,.22)}
-.list-row input[type=color]{width:calc(24*var(--u));height:calc(20*var(--u));padding:0;border:0;background:none}.row-name input[type=text]{width:100%;box-sizing:border-box;min-width:0}
+.list-row input[type=color]{width:calc(24*var(--u));height:calc(20*var(--u));padding:0;border:0;background:none}.row-name input[type=text]:not(.num-expr){width:100%;box-sizing:border-box;min-width:0}
 .list-row i.swatch{display:inline-block;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:calc(2*var(--u));border:1px solid var(--line)}
 /* the blocks palette in list view: its rows are list rows, not tiles */
 .block-grid.list{display:block}.block-grid.list .list-row{flex-direction:row;align-items:center;gap:calc(6*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));border:0;border-radius:calc(5*var(--u));background:transparent;font-weight:inherit}.block-grid.list .list-row:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.block-grid.list .group-row .row-name{font-weight:600}
@@ -890,6 +891,243 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       },
       count: (eventName) => (byEvent[eventName] || []).length
     };
+  })();
+
+  // core/status.js
+  var msg = (text) => Bus.emit("status", text);
+  var Diagnostics = /* @__PURE__ */ (() => {
+    const log = [];
+    return {
+      add(where, error) {
+        const message = error && error.message ? error.message : String(error);
+        log.push({ at: Date.now(), where, message });
+        if (log.length > 50) log.shift();
+        Bus.emit("diagnostic", { where, message });
+      },
+      recent: () => log.slice()
+    };
+  })();
+  var dbg = (where, error) => {
+    console.debug("[basil]", where, error && error.message ? error.message : error);
+    Diagnostics.add(where, error);
+  };
+  var cloudMsg = (text) => Bus.emit("cloud:msg", text);
+  var renderCloud = () => Bus.emit("cloud:render");
+  var renderDrawings = () => Bus.emit("drawings:render");
+  var setDrawingStatus = (text, bad = false) => Bus.emit("drawings:status", { t: text, bad });
+
+  // core/num-expr.js
+  var NumExpr = (() => {
+    const DEG = Math.PI / 180, FUNCS = {
+      sqrt: Math.sqrt,
+      abs: Math.abs,
+      round: Math.round,
+      floor: Math.floor,
+      ceil: Math.ceil,
+      min: Math.min,
+      max: Math.max,
+      hypot: Math.hypot,
+      sin: (x) => Math.sin(x * DEG),
+      cos: (x) => Math.cos(x * DEG),
+      tan: (x) => Math.tan(x * DEG),
+      asin: (x) => Math.asin(x) / DEG,
+      acos: (x) => Math.acos(x) / DEG,
+      atan: (x) => Math.atan(x) / DEG,
+      atan2: (y, x) => Math.atan2(y, x) / DEG,
+      ln: Math.log,
+      log: Math.log10,
+      exp: Math.exp
+    }, CONSTS = { pi: Math.PI, \u03C0: Math.PI }, SAME = { x: "*", "\xD7": "*", "\xF7": "/", "**": "^" }, PLAIN = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i;
+    function tokens(text) {
+      text = text.trim();
+      const list = [], point = text.includes("(") ? "\\." : "[.,]", number = `\\d+${point}?\\d*(?:e[-+]?\\d+)?|${point}\\d+(?:e[-+]?\\d+)?`, re = new RegExp(`\\s*(?:(${number})|(\\*\\*|[-+*/^%()\xD7\xF7,]|x(?![a-z]))|([a-z\u03C0][a-z0-9]*))`, "iy");
+      let at = 0;
+      while (at < text.length) {
+        re.lastIndex = at;
+        const match = re.exec(text);
+        if (!match) return null;
+        at = re.lastIndex;
+        if (match[1] != null) list.push({ n: +match[1].replace(",", ".") });
+        else if (match[2] != null) list.push({ op: SAME[match[2].toLowerCase()] || match[2] });
+        else list.push({ name: match[3].toLowerCase() });
+      }
+      return list;
+    }
+    function evaluate(text) {
+      if (typeof text == "number") return text;
+      const list = tokens(String(text == null ? "" : text));
+      if (!list || !list.length) return NaN;
+      let i = 0;
+      const peek = () => list[i], isOp = (op) => list[i] && list[i].op == op, fail = () => {
+        throw 0;
+      }, expect = (op) => isOp(op) ? i++ : fail();
+      const startsAtom = (token) => token && (token.n != null || token.name != null || token.op == "(");
+      function sum() {
+        let value = product();
+        while (isOp("+") || isOp("-")) value = list[i++].op == "+" ? value + product() : value - product();
+        return value;
+      }
+      function product() {
+        let value = signed();
+        for (; ; ) {
+          if (isOp("*")) i++, value *= signed();
+          else if (isOp("/")) i++, value /= signed();
+          else if (isOp("%")) i++, value %= signed();
+          else if (startsAtom(peek())) value *= power();
+          else return value;
+        }
+      }
+      function signed() {
+        if (isOp("-")) return i++, -signed();
+        if (isOp("+")) return i++, signed();
+        return power();
+      }
+      function power() {
+        const base = atom();
+        return isOp("^") ? (i++, Math.pow(base, signed())) : base;
+      }
+      function atom() {
+        const token = list[i++] || fail();
+        if (token.n != null) return token.n;
+        if (token.op == "(") {
+          const value = sum();
+          return expect(")"), value;
+        }
+        if (token.name == null) fail();
+        if (Object.prototype.hasOwnProperty.call(CONSTS, token.name)) return CONSTS[token.name];
+        if (!Object.prototype.hasOwnProperty.call(FUNCS, token.name)) fail();
+        expect("(");
+        const args = [sum()];
+        while (isOp(",")) i++, args.push(sum());
+        expect(")");
+        return FUNCS[token.name](...args);
+      }
+      try {
+        const value = sum();
+        return i == list.length && isFinite(value) ? value : NaN;
+      } catch (error) {
+        return NaN;
+      }
+    }
+    const format = (value) => String(+value.toPrecision(12));
+    const isPlain = (text) => text === "" || PLAIN.test(text);
+    if (typeof document == "undefined") return { evaluate, format, isPlain };
+    const before = /* @__PURE__ */ new WeakMap();
+    let spinPress = null, pressed = null, pressX = 0;
+    let measure = null;
+    function caretAt(element, x) {
+      const style = getComputedStyle(element), text = element.value;
+      x += element.scrollLeft - parseFloat(style.paddingLeft);
+      measure = measure || document.createElement("canvas").getContext("2d");
+      measure.font = style.font;
+      for (let i = 0; i < text.length; i++) {
+        const a = measure.measureText(text.slice(0, i)).width, b = measure.measureText(text.slice(0, i + 1)).width;
+        if (x < (a + b) / 2) return i;
+      }
+      return text.length;
+    }
+    const isNumber = (element) => element && element.tagName == "INPUT" && element.type == "number" && !("noExpr" in element.dataset);
+    const isOurs = (element) => element && element.tagName == "INPUT" && element.classList.contains("num-expr");
+    function toText(element) {
+      if (element.readOnly || element.disabled) return;
+      const all = element != pressed, value = element.value;
+      before.set(element, value);
+      element.type = "text";
+      element.classList.add("num-expr");
+      element.spellcheck = false;
+      element.autocomplete = "off";
+      if (element.value !== value) element.value = value;
+      if (all) element.select();
+      else {
+        const at = caretAt(element, pressX);
+        element.setSelectionRange(at, at);
+      }
+    }
+    function toNumber(element) {
+      commit(element);
+      element.classList.remove("num-expr", "num-expr-pending");
+      element.type = "number";
+    }
+    function commit(element) {
+      const text = element.value;
+      element.classList.remove("num-expr-pending");
+      if (isPlain(text)) return;
+      const value = evaluate(text);
+      if (isNaN(value)) {
+        element.value = before.has(element) ? before.get(element) : "";
+        msg('Could not work out "' + text.trim() + '"');
+      } else element.value = format(value);
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    function step(element, direction) {
+      const size = parseFloat(element.getAttribute("step")) || 1, low = parseFloat(element.getAttribute("min")), high = parseFloat(element.getAttribute("max"));
+      let value = (parseFloat(element.value) || 0) + direction * size;
+      if (!isNaN(low)) value = Math.max(low, value);
+      if (!isNaN(high)) value = Math.min(high, value);
+      element.value = format(value);
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    addEventListener(
+      "pointerdown",
+      (event) => {
+        const element = event.target;
+        spinPress = pressed = null;
+        if (!isNumber(element) || document.activeElement == element) return;
+        pressed = element;
+        pressX = event.offsetX;
+        const style = getComputedStyle(element), right = element.clientWidth - parseFloat(style.paddingRight);
+        if (event.offsetX >= right - 18) spinPress = element;
+      },
+      true
+    );
+    addEventListener(
+      "focusin",
+      (event) => {
+        const element = event.target;
+        if (isNumber(element) && element != spinPress) toText(element);
+        spinPress = pressed = null;
+      },
+      true
+    );
+    addEventListener(
+      "focusout",
+      (event) => {
+        if (isOurs(event.target)) toNumber(event.target);
+      },
+      true
+    );
+    addEventListener(
+      "input",
+      (event) => {
+        const element = event.target;
+        if (!isOurs(element) || isPlain(element.value)) return element.classList && element.classList.remove("num-expr-pending");
+        element.classList.add("num-expr-pending");
+        event.stopImmediatePropagation();
+      },
+      true
+    );
+    addEventListener(
+      "change",
+      (event) => {
+        if (isOurs(event.target)) commit(event.target);
+      },
+      true
+    );
+    addEventListener(
+      "keydown",
+      (event) => {
+        const element = event.target;
+        if (!isOurs(element) || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key == "Enter") commit(element);
+        else if ((event.key == "ArrowUp" || event.key == "ArrowDown") && isPlain(element.value)) {
+          event.preventDefault();
+          step(element, event.key == "ArrowUp" ? 1 : -1);
+        }
+      },
+      true
+    );
+    return { evaluate, format, isPlain };
   })();
 
   // core/ui-services.js
@@ -1166,29 +1404,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       if (element && /^(BUTTON|INPUT|SELECT)$/.test(element.tagName)) element.blur();
     }
   };
-
-  // core/status.js
-  var msg = (text) => Bus.emit("status", text);
-  var Diagnostics = /* @__PURE__ */ (() => {
-    const log = [];
-    return {
-      add(where, error) {
-        const message = error && error.message ? error.message : String(error);
-        log.push({ at: Date.now(), where, message });
-        if (log.length > 50) log.shift();
-        Bus.emit("diagnostic", { where, message });
-      },
-      recent: () => log.slice()
-    };
-  })();
-  var dbg = (where, error) => {
-    console.debug("[basil]", where, error && error.message ? error.message : error);
-    Diagnostics.add(where, error);
-  };
-  var cloudMsg = (text) => Bus.emit("cloud:msg", text);
-  var renderCloud = () => Bus.emit("cloud:render");
-  var renderDrawings = () => Bus.emit("drawings:render");
-  var setDrawingStatus = (text, bad = false) => Bus.emit("drawings:status", { t: text, bad });
 
   // core/paint.js
   var Paint = {
@@ -1661,6 +1876,240 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
             }
           }
         };
+      }
+    };
+  })();
+
+  // view/expr-pad.js
+  var ExprPad = (() => {
+    const providers = /* @__PURE__ */ new WeakMap();
+    const SHARED_FUNCS = [
+      "sin",
+      "cos",
+      "tan",
+      "asin",
+      "acos",
+      "atan",
+      "atan2",
+      "sqrt",
+      "abs",
+      "min",
+      "max",
+      "round",
+      "floor",
+      "ceil",
+      "hypot"
+    ];
+    const MODES = {
+      number: { funcs: [...SHARED_FUNCS, "ln", "log", "exp"], ops: ["%"] },
+      formula: {
+        funcs: [...SHARED_FUNCS, "pow", "mod", "clamp", "sign", "if"],
+        ops: ["%", "<", ">", "<=", ">=", "==", "!=", "&&", "||", "!"]
+      }
+    };
+    const KEYPAD = [
+      ["7", "8", "9", "(", ")"],
+      ["4", "5", "6", ["\xD7", "*"], ["\xF7", "/"]],
+      ["1", "2", "3", "+", ["\u2212", "-"]],
+      ["0", ".", ",", "^", ["\u03C0", "pi"]],
+      [
+        ["C", ":clear"],
+        ["\u232B", ":back"],
+        ["\u2190", ":left"],
+        ["\u2192", ":right"],
+        ["=", ":equals"]
+      ]
+    ];
+    const OPERATORS = /^([-+*/^%,<>=!&|]|<=|>=|==|!=|&&|\|\|)$/;
+    let current = null;
+    const modeOf = (field) => field.dataset.expr == "formula" ? "formula" : "number";
+    function eligible(element) {
+      if (!element || element.tagName != "INPUT" || element.readOnly || element.disabled || "noPad" in element.dataset) return false;
+      if (element.closest(".expr-pad")) return false;
+      return element.type == "number" || element.classList.contains("num-expr") || !!element.dataset.expr;
+    }
+    function labelOf(field) {
+      const named = field.getAttribute("aria-label") || "";
+      if (named) return named;
+      const label = field.closest("label");
+      if (label) {
+        const text = [...label.childNodes].filter((node) => node.nodeType == 3 || node.nodeType == 1 && !node.matches("input,select,button,.info-tip")).map((node) => node.textContent).join(" ").replace(/\s+/g, " ").trim();
+        if (text) return text;
+      }
+      return field.title || field.placeholder || "Value";
+    }
+    function providerFor(field) {
+      for (let element = field; element; element = element.parentElement) if (providers.has(element)) return providers.get(element);
+      return null;
+    }
+    const button = (shown, typed, cls) => `<button type="button" class="${cls || ""}" data-type="${esc(typed)}" aria-label="${esc(typed[0] == ":" ? typed.slice(1) : shown)}">${esc(shown)}</button>`;
+    function html(field, mode, names, touch) {
+      const spec = MODES[mode], keys = KEYPAD.map(
+        (row) => row.map((key) => {
+          let [shown, typed] = Array.isArray(key) ? key : [key, key];
+          if (typed == ":equals" && mode == "formula") [shown, typed] = ["%", "%"];
+          return button(shown, typed, typed[0] == ":" ? "expr-pad-action" : /^[0-9.]$/.test(typed) ? "expr-pad-digit" : "expr-pad-op");
+        }).join("")
+      ).join("");
+      return `<div class="dialog-header"><b class="expr-pad-title">${esc(labelOf(field))}</b><button type="button" data-action="cancel" aria-label="Close">\u2715</button></div><div class="dialog-body"><input type="text" class="expr-pad-input" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="${mode == "formula" ? "Formula" : "Sum"}"${touch ? ' inputmode="none"' : ""}><div class="expr-pad-result" role="status" aria-live="polite"></div>` + (names.length ? `<div class="expr-pad-head">Names</div><div class="expr-pad-chips">${names.map((name) => button(name, name, "expr-pad-name")).join("")}</div>` : "") + `<div class="expr-pad-head">Functions</div><div class="expr-pad-chips">` + spec.funcs.map((name) => button(name, name + "(", "expr-pad-func")).join("") + spec.ops.filter((op) => op != "%" || mode == "number").map((op) => button(op, op, "expr-pad-op")).join("") + `</div><div class="expr-pad-keys">${keys}</div></div><div class="dialog-footer">${touch ? '<button type="button" data-action="keyboard" title="Show the keyboard" aria-label="Show the keyboard">\u2328</button>' : ""}<span style="flex:1"></span><button type="button" data-action="cancel">Cancel</button><button type="button" class="on" data-action="ok">OK</button></div>`;
+    }
+    function result(pad) {
+      const text = pad.input.value.trim();
+      if (!text) return { text: "" };
+      if (pad.mode == "number") {
+        if (NumExpr.isPlain(text)) return { text: "" };
+        const value = NumExpr.evaluate(text);
+        return isNaN(value) ? { text: "Not a complete sum yet", bad: true } : { text: "= " + NumExpr.format(value) };
+      }
+      if (!pad.provider || !pad.provider.check) return { text: "" };
+      try {
+        const shown = pad.provider.check(text);
+        return { text: shown == null || shown === "" ? "" : "= " + shown };
+      } catch (error) {
+        return { text: error && error.message ? error.message : "Cannot read this formula", bad: true };
+      }
+    }
+    function showResult(pad) {
+      const box = pad.element.querySelector(".expr-pad-result"), shown = result(pad);
+      box.textContent = shown.text;
+      box.classList.toggle("bad", !!shown.bad);
+    }
+    function insert(pad, typed) {
+      const input = pad.input, value = input.value;
+      let start = input.selectionStart, end = input.selectionEnd;
+      if (start == 0 && end == value.length && value && (OPERATORS.test(typed) || typed == ")")) start = end = value.length;
+      const selected = value.slice(start, end);
+      if (selected && (typed.endsWith("(") && typed.length > 1 || typed == "(")) {
+        input.setRangeText(typed + selected + ")", start, end, "end");
+      } else input.setRangeText(typed, start, end, "end");
+      showResult(pad);
+    }
+    function action(pad, name) {
+      const input = pad.input, value = input.value, start = input.selectionStart, end = input.selectionEnd;
+      if (name == "clear") input.value = "";
+      else if (name == "back") {
+        if (start != end) input.setRangeText("", start, end, "end");
+        else if (start > 0) input.setRangeText("", start - 1, start, "end");
+      } else if (name == "left" || name == "right") {
+        const at = name == "left" ? start != end ? start : Math.max(0, start - 1) : start != end ? end : Math.min(value.length, end + 1);
+        input.setSelectionRange(at, at);
+      } else if (name == "equals") {
+        const worked = NumExpr.evaluate(value);
+        if (isNaN(worked)) return showResult(pad);
+        input.value = NumExpr.format(worked);
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+      showResult(pad);
+    }
+    function close(pad) {
+      if (current != pad) return;
+      current = null;
+      pad.mount.close();
+    }
+    function ok(pad) {
+      const text = pad.input.value.trim();
+      let out = text;
+      if (pad.mode == "number" && text !== "" && !NumExpr.isPlain(text)) {
+        const value = NumExpr.evaluate(text);
+        if (isNaN(value)) {
+          showResult(pad);
+          pad.element.querySelector(".expr-pad-result").classList.add("bad");
+          pad.input.focus();
+          return;
+        }
+        out = NumExpr.format(value);
+      }
+      const field = pad.field;
+      close(pad);
+      if (!field.isConnected) return;
+      field.value = out;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+      if (pad.touch && document.activeElement == field) field.blur();
+    }
+    function open(field, touch) {
+      if (current) close(current);
+      const mode = modeOf(field), provider = providerFor(field), given = provider ? provider(field) || {} : {}, names = (given.names || []).filter((name) => /^[A-Za-z_]\w*$/.test(name)), text = field.value;
+      if (touch && document.activeElement == field) field.blur();
+      const element = document.createElement("div");
+      Modal.fill(element, html(field, mode, names, touch), { w: 420, vw: 96, cls: "expr-pad" });
+      const pad = { element, field, mode, touch, provider: given, input: element.querySelector(".expr-pad-input") };
+      pad.mount = Modal.mount(element, {
+        z: 2200,
+        esc: () => close(pad),
+        key: (event) => {
+          if (event.key != "Enter" || event.target != pad.input) return false;
+          ok(pad);
+          return true;
+        }
+      });
+      current = pad;
+      pad.input.value = text;
+      element.addEventListener("pointerdown", (event) => {
+        if (event.target.closest("button")) event.preventDefault();
+      });
+      element.addEventListener("mousedown", (event) => {
+        if (event.target.closest("button")) event.preventDefault();
+      });
+      element.addEventListener("click", (event) => {
+        const target = event.target.closest("button");
+        if (!target) return;
+        const name = target.dataset.action;
+        if (name == "cancel") return close(pad);
+        if (name == "ok") return ok(pad);
+        if (name == "keyboard") {
+          pad.input.removeAttribute("inputmode");
+          pad.input.blur();
+          return pad.input.focus();
+        }
+        const typed = target.dataset.type;
+        if (typed == null) return;
+        if (typed[0] == ":") action(pad, typed.slice(1));
+        else insert(pad, typed);
+        if (document.activeElement != pad.input) pad.input.focus();
+      });
+      pad.input.addEventListener("input", () => showResult(pad));
+      pad.input.focus();
+      pad.input.select();
+      showResult(pad);
+      return pad;
+    }
+    let tapped = null;
+    addEventListener(
+      "pointerdown",
+      (event) => {
+        tapped = null;
+        if (event.pointerType == "mouse" || !eligible(event.target)) return;
+        tapped = event.target;
+        event.preventDefault();
+      },
+      true
+    );
+    addEventListener(
+      "click",
+      (event) => {
+        const field = tapped;
+        tapped = null;
+        if (!field || event.target != field || !eligible(field)) return;
+        event.preventDefault();
+        open(field, true);
+      },
+      true
+    );
+    addEventListener("dblclick", (event) => {
+      if (eligible(event.target)) {
+        event.preventDefault();
+        open(event.target, false);
+      }
+    });
+    return {
+      open: (field) => open(field, false),
+      close: () => current && close(current),
+      get current() {
+        return current;
+      },
+      provide(container, provider) {
+        providers.set(container, provider);
       }
     };
   })();
@@ -15755,20 +16204,29 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   // controller/command-line.js
   function parseCmd(text) {
     text = text.trim().replace(/\s+/g, "");
-    const last = Input.points.length ? Input.points[Input.points.length - 1] : [0, 0], unitFactor = unitScale();
-    let match;
-    if (match = text.match(/^(@?)(-?[\d.]+)<(-?[\d.]+)$/)) {
-      const distance = +match[2] * unitFactor, angle = +match[3] * Math.PI / 180, value = [distance * Math.cos(angle), distance * Math.sin(angle)];
-      return match[1] ? vecAdd(last, value) : value;
+    const last = Input.points.length ? Input.points[Input.points.length - 1] : [0, 0], unitFactor = unitScale(), relative = text[0] == "@", body = relative ? text.slice(1) : text, comma = (() => {
+      let depth = 0;
+      for (let i = 0; i < body.length; i++) {
+        if (body[i] == "(") depth++;
+        else if (body[i] == ")") depth--;
+        else if (body[i] == "," && !depth) return i;
+      }
+      return -1;
+    })(), num = (part) => part === "" ? NaN : NumExpr.evaluate(part), place = (value) => relative ? vecAdd(last, value) : value;
+    if (body.includes("<")) {
+      const [first, second, extra] = body.split("<"), distance2 = num(first) * unitFactor, angle = num(second) * Math.PI / 180;
+      if (extra != null || isNaN(distance2) || isNaN(angle)) return null;
+      return place([distance2 * Math.cos(angle), distance2 * Math.sin(angle)]);
     }
-    if (match = text.match(/^(@?)(-?[\d.]+),(-?[\d.]+)$/)) {
-      const value = [+match[2] * unitFactor, +match[3] * unitFactor];
-      return match[1] ? vecAdd(last, value) : value;
+    if (comma >= 0) {
+      const x = num(body.slice(0, comma)), y = num(body.slice(comma + 1));
+      return isNaN(x) || isNaN(y) ? null : place([x * unitFactor, y * unitFactor]);
     }
-    if (match = text.match(/^-?[\d.]+$/)) {
+    const distance = relative ? NaN : num(body);
+    if (!isNaN(distance)) {
       Cursor.setRaw(Input.snapped);
       const difference = vecSub(Input.snapped, last);
-      return vecAdd(last, vecScale(vecUnit(difference), +text * unitFactor));
+      return vecAdd(last, vecScale(vecUnit(difference), distance * unitFactor));
     }
     return null;
   }
@@ -40396,7 +40854,8 @@ line 0,D/2, W,D/2`;
       text: () => ({ command: "text", args: ["0", "0", "100"], close: false, text: "Label", repeat: "", condition: "", type: "" })
     };
     const escape = esc;
-    const inp = (attr, value, placeholder, cls) => `<input type="text" ${attr} value="${escape(value)}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}${cls ? ` class="${cls}"` : ""} autocomplete="off" spellcheck="false">`;
+    const EXPR = { ex: ' data-expr="formula"', num: ' data-expr="number"' };
+    const inp = (attr, value, placeholder, cls) => `<input type="text" ${attr} value="${escape(value)}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}${cls ? ` class="${cls}"` : ""}${EXPR[cls] || ""} autocomplete="off" spellcheck="false">`;
     const paramRow = (element, i) => `<div class="block-item block-parameter" data-group="p" data-index="${i}"><div class="block-parameter-row">${inp('data-field="name"', element.name, "Name", "nm")}${inp('data-field="label"', element.label, "Label")}${inp('data-field="value"', element.value, "Default", "num")}${inp('data-field="min"', element.min, "min", "num")}${inp('data-field="max"', element.max, "max", "num")}<button type="button" data-row-action="del" title="Remove" aria-label="Remove parameter">\u2715</button></div>
 <div class="block-error"></div></div>`;
     const letRow = (local, i) => `<div class="block-item block-parameter" data-group="l" data-index="${i}"><div class="block-parameter-row block-local-row">${inp('data-field="name"', local.name, "Name", "nm")}<span>=</span>${inp('data-field="expression"', local.expression, "Formula, e.g. W - 2*T", "ex")}<button type="button" data-row-action="del" title="Remove" aria-label="Remove value">${ActionIcon.remove(14)}</button></div>
@@ -40469,13 +40928,22 @@ line 0,D/2, W,D/2`;
       draw(st);
       return true;
     }
+    const names = (st) => [...st.fromSrc.params.map((param) => param.name), ...st.fromSrc.lets.map((item2) => item2.name)].filter((name) => /^[A-Za-z_]\w*$/.test(name));
     function chips(st) {
-      const element = st.dialog.$c("parametricChips");
+      const element = st.dialog.$c("parametricChips"), list = names(st);
       if (!element) return;
-      const names = [...st.fromSrc.params.map((param) => param.name), ...st.fromSrc.lets.map((item2) => item2.name)].filter(
-        (name) => /^[A-Za-z_]\w*$/.test(name)
-      );
-      element.innerHTML = names.length ? '<span class="block-note">Insert</span>' + names.map((name) => `<button type="button" data-chip="${escape(name)}">${escape(name)}</button>`).join("") : "";
+      element.innerHTML = list.length ? '<span class="block-note">Insert</span>' + list.map((name) => `<button type="button" data-chip="${escape(name)}">${escape(name)}</button>`).join("") : "";
+    }
+    function check(st, text) {
+      const scope = Object.assign(/* @__PURE__ */ Object.create(null), parametric.values(st.source.src, st.values), { i: 0, n: 1 });
+      for (const item2 of st.fromSrc.lets)
+        try {
+          scope[item2.name] = parametric.calc(String(item2.expression), scope);
+        } catch (error) {
+          scope[item2.name] = 0;
+        }
+      const value = parametric.calc(text, scope);
+      return typeof value == "number" ? String(+value.toFixed(4)) : "";
     }
     const isValid = (st) => {
       update(st);
@@ -40630,7 +41098,7 @@ line 0,D/2, W,D/2`;
       list.addEventListener("focusin", (event) => {
         const element = event.target.closest(".block-step-card");
         if (element) select(st, +element.dataset.index);
-        if (event.target.matches("input[type=text]")) st.last = event.target;
+        if (event.target.matches("input[type=text]:not(.num-expr)")) st.last = event.target;
       });
       list.addEventListener("click", (event) => {
         const chip2 = event.target.closest("[data-chip]");
@@ -40708,6 +41176,7 @@ line 0,D/2, W,D/2`;
         ]
       });
       st.list = st.dialog.$c("parametricList");
+      ExprPad.provide(st.list, () => ({ names: names(st), check: (text) => check(st, text) }));
       bindList(st);
       bindPreview(st);
       render2(st);
@@ -40900,7 +41369,7 @@ line 0,D/2, W,D/2`;
       list.addEventListener("focusin", (event) => {
         const element = event.target.closest(".block-step-card");
         if (element) select(st, +element.dataset.index);
-        if (event.target.matches("input[type=text]")) st.last = event.target;
+        if (event.target.matches("input[type=text]:not(.num-expr)")) st.last = event.target;
       });
       list.addEventListener("mousedown", (event) => {
         if (event.target.closest("[data-chip]")) event.preventDefault();
@@ -46516,6 +46985,10 @@ line 0,D/2, W,D/2`;
           }
           event.preventDefault();
           return;
+        }
+        const element = event.target;
+        if (element && element.id == "coordinateEntry" && element.value && event.key.length == 1 && event.key != " ") {
+          if (!Platform.cmd(event) && !Platform.control(event)) return;
         }
         const typing = startsCoordinate(event) && !Platform.cmd(event) && !Platform.control(event);
         const commandId = typing && shapeInProgress() ? null : Shortcuts.commandFor(key);
