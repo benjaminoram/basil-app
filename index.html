@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b467"><meta name="drafter-build" content="b467"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b469"><meta name="drafter-build" content="b469"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-pcOsalLr68j5zNwa0Jeg14nwimHKQv/9XKy+tLTWY24='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-IlPRJH6GyTAJvy2QiP8DOb6XtRxIi/31TmgJ4kaBG8E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -10932,6 +10932,85 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
   };
 
+  // model/grouping.js
+  var Grouping = /* @__PURE__ */ (() => {
+    const outer = (object) => object && object.group && object.group.length ? object.group[0] : null, nextId = () => State.doc.nextGroupId = (State.doc.nextGroupId || 0) + 1;
+    return {
+      outer,
+      members: (id) => State.doc.objects.filter((object) => outer(object) === id),
+      // every object of the outermost groups of these objects (the objects themselves included), as a list of ids
+      expand(ids) {
+        const wanted = /* @__PURE__ */ new Set(), set = new Set(ids);
+        for (const object of State.doc.objects) if (set.has(object.id) && outer(object) !== null) wanted.add(outer(object));
+        return State.doc.objects.filter((object) => set.has(object.id) || outer(object) !== null && wanted.has(outer(object))).map((object) => object.id);
+      },
+      // put the objects in a new group; false when there are fewer than two
+      group(objects) {
+        if (objects.length < 2) return false;
+        const id = nextId();
+        for (const object of objects) object.group = [id, ...object.group || []];
+        return id;
+      },
+      // remove the outermost group of each of the objects (for all its members); returns how many groups went
+      ungroup(objects) {
+        const ids = new Set(objects.map(outer).filter((id) => id !== null));
+        for (const object of State.doc.objects)
+          if (outer(object) !== null && ids.has(outer(object))) {
+            object.group = object.group.slice(1);
+            if (!object.group.length) delete object.group;
+          }
+        return ids.size;
+      },
+      // copies get groups of their own (one new id per old id). A copy is no member of a parametric matrix (model/matrix.js): its group has no recipe;
+      // but a stamped matrix (one copied with its placeholder) keeps its recipe under the new group id, as its copies are drawn from it.
+      // recipes: where the recipes of the copied groups are (the drawing's, or those a clipboard carried from another drawing)
+      regroup(list, recipes) {
+        const map = /* @__PURE__ */ new Map(), all = recipes || State.doc.matrices || {}, stamped = /* @__PURE__ */ new Set();
+        for (const item of list)
+          if (item.kind === "stamp" && item.group) {
+            for (const id of item.group) if (all[id] && all[id].stamp) stamped.add(id);
+          }
+        for (const item of list) {
+          if (!(item.matrix && item.group && item.group.some((id) => stamped.has(id)))) delete item.matrix;
+          if (item.group && item.group.length)
+            item.group = item.group.map((id) => {
+              if (!map.has(id)) map.set(id, nextId());
+              return map.get(id);
+            });
+        }
+        if (stamped.size) State.doc.matrices = State.doc.matrices || {};
+        for (const id of stamped) State.doc.matrices[map.get(id)] = deepClone(all[id]);
+      }
+    };
+  })();
+
+  // model/object-lock.js
+  var ObjLock = /* @__PURE__ */ (() => {
+    const whole = (objects) => {
+      const ids = new Set(Grouping.expand(objects.map((object) => object.id))), instances = new Set(objects.filter((object) => object.blockInstance != null).map((object) => object.blockInstance));
+      return State.doc.objects.filter((object) => ids.has(object.id) || object.blockInstance != null && instances.has(object.blockInstance));
+    };
+    return {
+      is: (object) => !!(object && object.locked),
+      whole,
+      // lock (on) or unlock the objects and their groups; returns the objects changed. The caller records the undo step.
+      set(objects, on) {
+        const changed = whole(objects).filter((object) => !!object.locked != !!on);
+        for (const object of changed) {
+          if (on) object.locked = 1;
+          else delete object.locked;
+        }
+        return changed;
+      },
+      all: () => State.doc.objects.filter((object) => object.locked),
+      // drop locked ids from a list of ids
+      free(ids) {
+        const locked = new Set(State.doc.objects.filter((object) => object.locked).map((object) => object.id));
+        return locked.size ? [...ids].filter((id) => !locked.has(id)) : [...ids];
+      }
+    };
+  })();
+
   // model/layers.js
   var Layers = {
     // raise (+1) / lower (-1) the active layer in the stack
@@ -11100,7 +11179,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       const templateValues = templates.map((template) => Object.fromEntries(crit.map((key) => [key, Similar.val(template, key)])));
       return State.doc.objects.filter((object) => {
         const layer = layerOf(object.layer);
-        if (!layer.visible || layer.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) return false;
+        if (!layer.visible || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) return false;
         return templateValues.some((item) => crit.every((key) => Similar.val(object, key) === item[key]));
       }).map((object) => object.id);
     }
@@ -11227,7 +11306,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         return ids.size;
       },
       select(ids) {
-        Select.set(ids);
+        Select.set(ObjLock.free(ids || []));
         selectionChanged();
       },
       // the box around the selected objects (a copy, null when none has one); worked out again only when the drawing (geomEpoch) or the selection has
@@ -12125,11 +12204,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // controller/hit-test.js
   var GRIP_PX = 3;
-  var objectAtPoint = (point, any, skip) => {
+  var objectAtPoint = (point, any, skip, withLocked) => {
     let best = (UiState.touchUI ? 16 : 8) / DocView.view.z, nearest = null, wallIn = null;
     const pickable = (object) => {
       const layer = layerOf(object.layer);
-      return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && (any || LayerMode.editable(object)) && LayerMode.shown(object) && !(skip && skip(object));
+      return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && ObjLock.is(object) == !!withLocked && (any || LayerMode.editable(object)) && LayerMode.shown(object) && !(skip && skip(object));
     };
     const index = SpatialIndex.get(), list = State.doc.objects, near = Array.from(
       index.query(point[0] - best - NEAR_ZERO, point[1] - best - NEAR_ZERO, point[0] + best + NEAR_ZERO, point[1] + best + NEAR_ZERO),
@@ -12391,7 +12470,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       for (const object of State.doc.objects) {
         const layer = layerOf(object.layer);
         if (only && !only.has(object.id)) continue;
-        if (!layer.visible || layer.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
+        if (!layer.visible || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
         vertexPoints(object).forEach((point, i) => {
           if (rsMovable(object, i) && point[0] >= minX && point[0] <= maxX && point[1] >= minY && point[1] <= maxY) {
             ToolsSt.reshapePoints.push({ id: object.id, i });
@@ -12442,7 +12521,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   }
   function rsWallNode(object, i) {
     const point = vertexPoints(object)[i], ends = Walls.nodeEnds(State.doc.objects, point, object.layer).filter(
-      (end) => !layerOf(end.object.layer).locked && LayerMode.editable(end.object)
+      (end) => !layerOf(end.object.layer).locked && !end.object.locked && LayerMode.editable(end.object)
     );
     if (ends.length < 2) return false;
     ToolsSt.reshapePoints = ends.map((end) => ({ id: end.object.id, i: end.i }));
@@ -13277,58 +13356,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       });
     });
     return { make, click, release, pickPath, set, select };
-  })();
-
-  // model/grouping.js
-  var Grouping = /* @__PURE__ */ (() => {
-    const outer = (object) => object && object.group && object.group.length ? object.group[0] : null, nextId = () => State.doc.nextGroupId = (State.doc.nextGroupId || 0) + 1;
-    return {
-      outer,
-      members: (id) => State.doc.objects.filter((object) => outer(object) === id),
-      // every object of the outermost groups of these objects (the objects themselves included), as a list of ids
-      expand(ids) {
-        const wanted = /* @__PURE__ */ new Set(), set = new Set(ids);
-        for (const object of State.doc.objects) if (set.has(object.id) && outer(object) !== null) wanted.add(outer(object));
-        return State.doc.objects.filter((object) => set.has(object.id) || outer(object) !== null && wanted.has(outer(object))).map((object) => object.id);
-      },
-      // put the objects in a new group; false when there are fewer than two
-      group(objects) {
-        if (objects.length < 2) return false;
-        const id = nextId();
-        for (const object of objects) object.group = [id, ...object.group || []];
-        return id;
-      },
-      // remove the outermost group of each of the objects (for all its members); returns how many groups went
-      ungroup(objects) {
-        const ids = new Set(objects.map(outer).filter((id) => id !== null));
-        for (const object of State.doc.objects)
-          if (outer(object) !== null && ids.has(outer(object))) {
-            object.group = object.group.slice(1);
-            if (!object.group.length) delete object.group;
-          }
-        return ids.size;
-      },
-      // copies get groups of their own (one new id per old id). A copy is no member of a parametric matrix (model/matrix.js): its group has no recipe;
-      // but a stamped matrix (one copied with its placeholder) keeps its recipe under the new group id, as its copies are drawn from it.
-      // recipes: where the recipes of the copied groups are (the drawing's, or those a clipboard carried from another drawing)
-      regroup(list, recipes) {
-        const map = /* @__PURE__ */ new Map(), all = recipes || State.doc.matrices || {}, stamped = /* @__PURE__ */ new Set();
-        for (const item of list)
-          if (item.kind === "stamp" && item.group) {
-            for (const id of item.group) if (all[id] && all[id].stamp) stamped.add(id);
-          }
-        for (const item of list) {
-          if (!(item.matrix && item.group && item.group.some((id) => stamped.has(id)))) delete item.matrix;
-          if (item.group && item.group.length)
-            item.group = item.group.map((id) => {
-              if (!map.has(id)) map.set(id, nextId());
-              return map.get(id);
-            });
-        }
-        if (stamped.size) State.doc.matrices = State.doc.matrices || {};
-        for (const id of stamped) State.doc.matrices[map.get(id)] = deepClone(all[id]);
-      }
-    };
   })();
 
   // model/align.js
@@ -32049,12 +32076,76 @@ ${TabBar.html(
     changesDrawing: () => !!ToolsSt.reshapeGroup
   });
 
+  // controller/context-menu.js
+  var CtxMenu = {
+    item: (commandId) => {
+      const element = Cmd.get(commandId);
+      return { title: element.title, run: () => Cmd.run(commandId), isDisabled: !Cmd.can(commandId) };
+    },
+    // screen point s (canvas pixels), client point [x, y]
+    open(point, [x, y]) {
+      const worldPoint = s2w(point), item = CtxMenu.item, items = [];
+      if (activeSheet()) {
+        const context = Viewports.viewportAt(activeSheet().viewports, worldPoint), hit = context ? SheetAct.vpPick(context, worldPoint) : null;
+        if (context) Place.selectViewport(context.id);
+        if (hit) items.push({ title: `Go to layer \u201C${hit.layer}\u201D`, run: () => SheetAct.goToObject(hit) }, { sep: 1 });
+        if (context)
+          items.push(
+            item("layout.annotate"),
+            item("layout.editBoundary"),
+            item("layout.vpFit"),
+            item("layout.vpModelView"),
+            item("layout.vpDelete"),
+            { sep: 1 }
+          );
+        else items.push(item("layout.addViewport"), { sep: 1 });
+        items.push(item("edit.undo"), item("edit.redo"), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
+        refreshPanels();
+      } else {
+        const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
+        if (locked) items.push({ title: "Unlock", run: () => CtxMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
+        if (object && !DocView.sel.has(object.id)) Model.select([object.id]);
+        if (object) {
+          items.push(item("edit.cut"), item("edit.copy"), item("edit.duplicate"), item("edit.delete"), item("modify.lock"), { sep: 1 });
+          items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
+          items.push(
+            item("edit.selectSimilar"),
+            { title: `Make layer \u201C${object.layer}\u201D current`, run: () => Act.layerSelect({ name: object.layer }) },
+            { sep: 1 }
+          );
+        }
+        items.push(
+          item("edit.paste"),
+          item("edit.pasteInPlace"),
+          { sep: 1 },
+          item("edit.undo"),
+          item("edit.redo"),
+          { sep: 1 },
+          item("edit.selectAll"),
+          item("view.zoomFit")
+        );
+      }
+      UiServices.PopMenu.open(null, { items, at: [x, y] });
+      redraw();
+    },
+    // unlock one locked object (with its group or block instance) and select it
+    unlock(object) {
+      let changed = [];
+      Model.edit(() => Changes.touch(changed = ObjLock.set([object], false)), "selection");
+      Model.select(changed.map((item) => item.id));
+      msg("Unlocked " + changed.length + " object" + (changed.length == 1 ? "" : "s") + ".");
+    }
+  };
+
   // controller/pointer-touch.js
   var pointerScreenPoint = (event) => {
     const rect = CanvasArea.pageRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
   };
   var activePointers = /* @__PURE__ */ new Map();
+  var TWO_TAP_MS = 350;
+  var TWO_TAP_SLOP = 12;
+  var twoFingerTap = null;
   var HeldModifiers = { shift: false, ctrl: false };
   var replayAsMouse = (kind, screenPoint, options = {}) => {
     const rect = CanvasArea.pageRect();
@@ -32131,9 +32222,14 @@ ${TabBar.html(
       abortTouch();
       const [pointA, pointB] = [...activePointers.values()];
       PointerSt.pinchZoom = { startDistance: vecDistance(pointA, pointB) || 1, centre: vecMid(pointA, pointB), startView: { ...DocView.view } };
+      twoFingerTap = { time: performance.now(), starts: new Map(activePointers) };
       return;
     }
-    if (activePointers.size > 2) return;
+    if (activePointers.size > 2) {
+      twoFingerTap = null;
+      return;
+    }
+    twoFingerTap = null;
     const pointerId = event.pointerId;
     PointerSt.touchPoints = {
       id: pointerId,
@@ -32179,6 +32275,8 @@ ${TabBar.html(
     if (event.pointerType != "touch") return;
     const screenPoint = pointerScreenPoint(event);
     activePointers.set(event.pointerId, screenPoint);
+    if (twoFingerTap && twoFingerTap.starts.has(event.pointerId) && vecDistance(screenPoint, twoFingerTap.starts.get(event.pointerId)) > TWO_TAP_SLOP)
+      twoFingerTap = null;
     if (PointerSt.pinchZoom && activePointers.size == 2) {
       const [pointA, pointB] = [...activePointers.values()], distance = vecDistance(pointA, pointB), midpoint = vecMid(pointA, pointB), z = Math.max(5e-4, Math.min(200, PointerSt.pinchZoom.startView.z * distance / PointerSt.pinchZoom.startDistance)), startLocal = Camera.unturn(PointerSt.pinchZoom.startView, PointerSt.pinchZoom.centre), anchorWorld = [
         PointerSt.pinchZoom.startView.x + startLocal[0] / PointerSt.pinchZoom.startView.z,
@@ -32219,6 +32317,7 @@ ${TabBar.html(
     if (event.pointerType != "touch") return;
     activePointers.delete(event.pointerId);
     if (activePointers.size < 2) PointerSt.pinchZoom = null;
+    if (twoFingerTap && twoFingerTap.starts.has(event.pointerId)) twoFingerEnd(event);
     if (!PointerSt.touchPoints || PointerSt.touchPoints.id != event.pointerId) return;
     clearTimeout(PointerSt.touchPoints.timer);
     const touchState = PointerSt.touchPoints, screenPoint = pointerScreenPoint(event);
@@ -32235,6 +32334,18 @@ ${TabBar.html(
       replayAsMouse("mouseup", screenPoint);
     }
     redrawSame();
+  }
+  function twoFingerEnd(event) {
+    const tap = twoFingerTap;
+    if (event.type == "pointercancel" || performance.now() - tap.time > TWO_TAP_MS) {
+      twoFingerTap = null;
+      return;
+    }
+    if (activePointers.size) return;
+    twoFingerTap = null;
+    if (PointerSt.touchPoints) return;
+    const [pointA, pointB] = [...tap.starts.values()], centre = vecMid(pointA, pointB), rect = CanvasArea.pageRect();
+    CtxMenu.open(centre, [centre[0] + rect.left, centre[1] + rect.top]);
   }
   canvasElement.addEventListener("pointerdown", touchPress);
   canvasElement.addEventListener("pointermove", touchDrag);
@@ -35560,6 +35671,7 @@ ${TabBar.html(
       const out = {};
       for (const key of SHOWN) if (object[key] !== void 0) out[key] = ROUND(object[key]);
       if (object.anchor) out.blockAnchor = true;
+      if (object.locked) out.locked = true;
       return out;
     };
     const boxOf = (object) => {
@@ -35572,6 +35684,13 @@ ${TabBar.html(
     };
     const layerNames = () => State.doc.layers.map((layer) => layer.name);
     const typeNames = () => (State.doc.types || []).map((item) => item.name);
+    const noLocked = (found) => {
+      const locked = found.filter(ObjLock.is);
+      if (locked.length)
+        fail(
+          "Object " + locked.slice(0, 5).map((object) => object.id).join(", ") + " is locked; the person must unlock it first."
+        );
+    };
     const byIds = (ids) => {
       if (!Array.isArray(ids) || !ids.length) fail("ids must be a non-empty list of object ids.");
       const want = new Set(ids.map(Number)), found = State.doc.objects.filter((object) => want.has(object.id));
@@ -35751,6 +35870,7 @@ ${TabBar.html(
           if (move !== void 0 && !isPoint(move)) fail("move must be [dx, dy].");
           if (found.some((object) => object.anchor || object.blockInstance != null))
             fail("Block geometry cannot be changed this way (it belongs to a block).");
+          noLocked(found);
           checkLayer(set.layer);
           checkType(set.type);
           if (set.colour !== void 0 && !/^#[0-9a-fA-F]{6}$/.test(set.colour)) fail("colour must look like #rrggbb.");
@@ -35793,6 +35913,7 @@ ${TabBar.html(
           if (found.length > LIMITS.remove) fail("At most " + LIMITS.remove + " objects per call.");
           if (found.some((object) => object.anchor || object.blockInstance != null))
             fail("Block geometry cannot be deleted this way (it belongs to a block).");
+          noLocked(found);
           Model.remove(found.map((object) => object.id));
           return { deleted: found.length };
         }
@@ -37885,6 +38006,8 @@ const passes = (value, test, wanted) => {
       "edit.delete",
       "edit.group",
       "edit.ungroup",
+      "modify.lock",
+      "modify.unlockAll",
       "edit.clearOverrides",
       "modify.front",
       "modify.forward",
@@ -40169,7 +40292,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const byId = new Map(State.doc.objects.map((object) => [object.id, object]));
       for (const id of Grouping.expand([...DocView.sel])) {
         const layer = layerOf(byId.get(id).layer);
-        if (layer.visible && !layer.locked) Select.add(id);
+        if (layer.visible && !layer.locked && !byId.get(id).locked) Select.add(id);
       }
       const bgs = /* @__PURE__ */ new Set();
       for (const object of State.doc.objects) if (DocView.sel.has(object.id) && object.blockInstance != null) bgs.add(object.blockInstance);
@@ -40177,7 +40300,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       for (const object of State.doc.objects)
         if (object.blockInstance != null && bgs.has(object.blockInstance)) {
           const layer = layerOf(object.layer);
-          if (layer.visible && !layer.locked) Select.add(object.id);
+          if (layer.visible && !layer.locked && !object.locked) Select.add(object.id);
         }
     },
     // copies of instances get their own instance ids
@@ -44113,7 +44236,9 @@ line 0,D/2, W,D/2`;
       () => {
         if (!inSheet())
           Model.select(
-            State.doc.objects.filter((object) => layerOf(object.layer).visible && !layerOf(object.layer).locked && LayerMode.editable(object)).map((object) => object.id)
+            State.doc.objects.filter(
+              (object) => layerOf(object.layer).visible && !layerOf(object.layer).locked && !object.locked && LayerMode.editable(object)
+            ).map((object) => object.id)
           );
       },
       { key: "Ctrl+A" }
@@ -44138,6 +44263,36 @@ line 0,D/2, W,D/2`;
         Model.edit(() => Grouping.ungroup(objects));
       },
       { key: "Ctrl+Shift+G", isDisabled: () => inSheet() || !hasSel() }
+    );
+    def(
+      "modify.lock",
+      "Lock",
+      () => {
+        const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+        if (!objects.length) return msg("Select the objects to lock.");
+        let changed = [];
+        Model.edit(() => {
+          changed = ObjLock.set(objects, true);
+          Changes.touch(changed);
+        }, "selection");
+        Model.select([]);
+        msg(
+          "Locked " + changed.length + " object" + (changed.length == 1 ? "" : "s") + ". Right-click one to unlock it, or Modify \u25B8 Unlock all."
+        );
+      },
+      { key: "Ctrl+L", isDisabled: () => inSheet() || !hasSel() }
+    );
+    def(
+      "modify.unlockAll",
+      "Unlock all",
+      () => {
+        const objects = ObjLock.all();
+        if (!objects.length) return msg("Nothing is locked.");
+        Model.edit(() => Changes.touch(ObjLock.set(objects, false)), "selection");
+        Model.select(objects.map((object) => object.id));
+        msg("Unlocked " + objects.length + " object" + (objects.length == 1 ? "" : "s") + "; they are selected.");
+      },
+      { key: "Ctrl+Shift+L", isDisabled: () => inSheet() || !State.doc.objects.some((object) => object.locked) }
     );
     def("edit.selectSimilar", "Select similar objects", () => {
       if (inSheet() || !hasSel()) {
@@ -44794,6 +44949,8 @@ line 0,D/2, W,D/2`;
         "edit.duplicate",
         "edit.group",
         "edit.ungroup",
+        "modify.lock",
+        "modify.unlockAll",
         submenu(
           "Align & distribute",
           toolId("align"),
@@ -47414,59 +47571,6 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("doc:adopted", soon);
   }
 
-  // controller/context-menu.js
-  var CtxMenu = {
-    item: (commandId) => {
-      const element = Cmd.get(commandId);
-      return { title: element.title, run: () => Cmd.run(commandId), isDisabled: !Cmd.can(commandId) };
-    },
-    // screen point s (canvas pixels), client point [x, y]
-    open(point, [x, y]) {
-      const worldPoint = s2w(point), item = CtxMenu.item, items = [];
-      if (activeSheet()) {
-        const context = Viewports.viewportAt(activeSheet().viewports, worldPoint), hit = context ? SheetAct.vpPick(context, worldPoint) : null;
-        if (context) Place.selectViewport(context.id);
-        if (hit) items.push({ title: `Go to layer \u201C${hit.layer}\u201D`, run: () => SheetAct.goToObject(hit) }, { sep: 1 });
-        if (context)
-          items.push(
-            item("layout.annotate"),
-            item("layout.editBoundary"),
-            item("layout.vpFit"),
-            item("layout.vpModelView"),
-            item("layout.vpDelete"),
-            { sep: 1 }
-          );
-        else items.push(item("layout.addViewport"), { sep: 1 });
-        items.push(item("edit.undo"), item("edit.redo"), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
-        refreshPanels();
-      } else {
-        const object = objectAtPoint(worldPoint);
-        if (object && !DocView.sel.has(object.id)) Model.select([object.id]);
-        if (object) {
-          items.push(item("edit.cut"), item("edit.copy"), item("edit.duplicate"), item("edit.delete"), { sep: 1 });
-          items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
-          items.push(
-            item("edit.selectSimilar"),
-            { title: `Make layer \u201C${object.layer}\u201D current`, run: () => Act.layerSelect({ name: object.layer }) },
-            { sep: 1 }
-          );
-        }
-        items.push(
-          item("edit.paste"),
-          item("edit.pasteInPlace"),
-          { sep: 1 },
-          item("edit.undo"),
-          item("edit.redo"),
-          { sep: 1 },
-          item("edit.selectAll"),
-          item("view.zoomFit")
-        );
-      }
-      UiServices.PopMenu.open(null, { items, at: [x, y] });
-      redraw();
-    }
-  };
-
   // controller/pointer.js
   var Pointer = {};
   Bus.subscribe("ui:render", () => {
@@ -47636,7 +47740,7 @@ line 0,D/2, W,D/2`;
         const list = State.doc.objects;
         for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
           const object = list[at], layer = layerOf(object.layer), box = bbox(object);
-          if (!layer.visible || layer.locked || !box || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
+          if (!layer.visible || layer.locked || object.locked || !box || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
           const inside = box[0] >= minX && box[2] <= maxX && box[1] >= minY && box[3] <= maxY, hit = box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY;
           if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
             Select.add(object.id);
@@ -47695,6 +47799,7 @@ line 0,D/2, W,D/2`;
         }
       }
     }
+    if (!hit && objectAtPoint(Input.raw, 1, null, true)) msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
     const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.sel.has(hit.id) && hitDistance(hit, Input.raw) * DocView.view.z >= 16);
     if (hit) DragGesture.start(hit, tapClears, event);
     else BoxGesture.start(event);
