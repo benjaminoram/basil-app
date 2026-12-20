@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b487"><meta name="drafter-build" content="b487"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b488"><meta name="drafter-build" content="b488"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-wQl8UiKB84bZQnSvUNdy85Laaf3/OySf0ee3Ynrn1Fg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-GG9IimZ0uP+eBRnQY+cr+skI16HW8EN3ke/s6s3WZA8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -6022,7 +6022,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           else keynotes.push({ ...item });
         }
       }
-      Bus.emit("doc:changed");
       refreshUI();
     },
     clear() {
@@ -13126,7 +13125,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     let selSig = "";
     const selBox = { epoch: -1, version: -1, sel: null, doc: null, box: null };
     const sig = () => [...DocView.sel].join(",");
-    Bus.subscribe("doc:changed", () => {
+    Bus.subscribe("panels:rendered", () => {
       const signature = sig();
       if (signature !== selSig) {
         selSig = signature;
@@ -14368,12 +14367,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
 
   // controller/refresh.js
-  Bus.subscribe("ui:refresh", (kind) => kind === "selection" ? renderPanels(redrawSame) : refreshPanels());
-  function renderPanels(repaint) {
+  Bus.subscribe("ui:refresh", (kind) => kind === "selection" ? renderPanels(redrawSame, kind) : refreshPanels());
+  function renderPanels(repaint, kind) {
     if (DocView.curSh && !activeSheet()) Place.openSheet(null);
     if (!DocView.curSh) Camera.showModel();
+    if (kind !== "selection") Bus.emit("doc:changed");
     Bus.emit("ui:render");
-    if (!activeSheet()) Bus.emit("doc:changed");
+    Bus.emit("panels:rendered", kind);
     repaint();
   }
   function refreshPanels() {
@@ -16769,6 +16769,45 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return String(+(value / UNIT_MM[unitName]).toFixed(unitName == "mm" ? 1 : unitName == "cm" ? 2 : 3) || 0);
   };
 
+  // controller/derive.js
+  var Derive = (() => {
+    const steps = [];
+    let timer = 0, queuedByUndoOnly = true, running = false;
+    function register(name, rank, step, options = {}) {
+      steps.push({ name, rank, step, afterUndo: options.afterUndo !== false });
+      steps.sort((left, right) => left.rank - right.rank);
+    }
+    function run() {
+      timer = 0;
+      const undoOnly = queuedByUndoOnly;
+      queuedByUndoOnly = true;
+      if (!State.doc) return;
+      let drawing = false, paint = false;
+      running = true;
+      try {
+        for (const item of steps) {
+          if (undoOnly && !item.afterUndo) continue;
+          const result = item.step();
+          if (result === "drawing") drawing = true;
+          else if (result === "paint") paint = true;
+        }
+        if (drawing) drawingChanged();
+        else if (paint) redraw();
+      } finally {
+        running = false;
+      }
+    }
+    const queue = (byUndo) => {
+      if (running) return;
+      if (!byUndo) queuedByUndoOnly = false;
+      if (!timer) timer = setTimeout(run, 0);
+    };
+    Bus.subscribe("doc:changed", () => queue(false));
+    Bus.subscribe("doc:adopted", () => queue(false));
+    Bus.subscribe("doc:restored", () => queue(true));
+    return { register, run };
+  })();
+
   // controller/matrix-run.js
   var MatrixRun = (() => {
     const selected = () => State.doc.objects.filter((object) => DocView.sel.has(object.id));
@@ -16874,22 +16913,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const stampedSay = (spec) => msg(
       "Matrix of " + (Matrix.count(spec) * spec.source.length).toLocaleString() + " objects: the copies are drawn from the first copy rather than stored, so even a big matrix stays light. Editing an object of the first copy changes every copy; Modify \u25B8 Matrix \u25B8 Release writes them out (up to " + Matrix.MAX_OBJECTS.toLocaleString() + " objects)."
     );
-    let timer = 0;
-    const soon = () => {
-      if (!timer) timer = setTimeout(run, 120);
-    };
-    const run = () => {
-      timer = 0;
-      if (!State.doc || !State.doc.matrices) return;
+    Derive.register("matrices", 20, () => {
+      if (!State.doc.matrices) return;
       Matrix.tidy(State.doc);
       if (State.doc.matrices && Matrix.sync(State.doc)) {
         Select.keepIn(State.doc.objects);
-        drawingChanged();
+        return "drawing";
       }
-    };
-    Bus.subscribe("doc:changed", soon);
-    Bus.subscribe("doc:restored", soon);
-    Bus.subscribe("doc:adopted", soon);
+    });
     Bus.subscribe("tool:changed", (tool) => {
       if (tool !== "matrix" || Input.pending || !DocView.sel.size) return;
       queueMicrotask(() => {
@@ -22728,7 +22759,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         window.dispatchEvent(new Event("basil:fit"));
       }
     };
-    ["ui:render", "drawing:applied", "drawing:renamed", "save:done", "doc:changed"].forEach((eventName) => Bus.subscribe(eventName, refresh));
+    ["ui:render", "drawing:applied", "drawing:renamed", "save:done", "panels:rendered"].forEach(
+      (eventName) => Bus.subscribe(eventName, refresh)
+    );
     refresh();
   }
   Bus.subscribe("sync:progress", (percent) => {
@@ -38198,11 +38231,10 @@ ${TabBar.html(
     }
     return { typeFor, typesFor, plan, shapes, place, overlay: overlay2, KIND };
   })();
-  {
-    let timer = 0;
-    const run = () => {
-      timer = 0;
-      if (!State.doc) return;
+  Derive.register(
+    "markers",
+    30,
+    () => {
       const stale = BlockMarkers.stale(State.doc);
       if (!stale.length) return;
       const changed = [];
@@ -38212,14 +38244,10 @@ ${TabBar.html(
       }
       if (!changed.length) return;
       Changes.touch(changed);
-      drawingChanged();
-    };
-    const soon = () => {
-      if (!timer) timer = setTimeout(run, 0);
-    };
-    Bus.subscribe("doc:changed", soon);
-    Bus.subscribe("doc:adopted", soon);
-  }
+      return "drawing";
+    },
+    { afterUndo: false }
+  );
 
   // controller/preview.js
   var Preview = {
@@ -42607,7 +42635,7 @@ line 0,D/2, W,D/2`;
         }
       });
       Bus.subscribe("blocks:changed", () => refresh(true));
-      Bus.subscribe("doc:changed", schedule);
+      Bus.subscribe("panels:rendered", schedule);
       Bus.subscribe("ui:props", (detail) => props(detail.panel, detail.objects));
       BlockStore.load().then(() => {
         if (panelState.libraryKey !== "doc" && panelState.libraryKey !== "all" && panelState.libraryKey !== "builtin" && !BlockStore.get(panelState.libraryKey))
@@ -45498,20 +45526,10 @@ line 0,D/2, W,D/2`;
   }
 
   // controller/rev-clouds-sync.js
-  (() => {
-    let timer = 0;
-    const run = () => {
-      timer = 0;
-      if (RevPreview.active || !State.doc || !(State.doc.sheets || []).some((sheet) => sheet.revBase)) return;
-      if (RevClouds.sync(State.doc)) redraw();
-    };
-    const soon = () => {
-      if (!timer) timer = setTimeout(run, 300);
-    };
-    Bus.subscribe("doc:changed", soon);
-    Bus.subscribe("doc:restored", soon);
-    Bus.subscribe("doc:adopted", soon);
-  })();
+  Derive.register("revision clouds", 40, () => {
+    if (RevPreview.active || !(State.doc.sheets || []).some((sheet) => sheet.revBase)) return;
+    if (RevClouds.sync(State.doc)) return "paint";
+  });
 
   // view/render-view.js
   var activeView = () => Paint.VW || DocView.view;
@@ -49504,25 +49522,21 @@ line 0,D/2, W,D/2`;
       }
     });
   }
-  {
-    let timer = 0;
-    const run = () => {
-      timer = 0;
-      if (!State.doc || activeSheet()) return;
+  Derive.register(
+    "wall hosts",
+    10,
+    () => {
+      if (activeSheet()) return;
       const walls = new Map(State.doc.objects.filter(Walls.is).map((wall) => [wall.id, wall])), wrongLayer = State.doc.objects.filter(
         (object) => object.anchor && walls.has(object.wall) && !Walls.Host.sameLayer(object, walls.get(object.wall))
       ).length, changed = Walls.Host.sync(State.doc);
       if (!changed.length) return;
       Changes.touch(changed);
-      drawingChanged();
       if (wrongLayer) msg(wrongLayer + " hosted block" + (wrongLayer > 1 ? "s were" : " was") + " taken out of a wall on another layer.");
-    };
-    const soon = () => {
-      if (!timer) timer = setTimeout(run, 0);
-    };
-    Bus.subscribe("doc:changed", soon);
-    Bus.subscribe("doc:adopted", soon);
-  }
+      return "drawing";
+    },
+    { afterUndo: false }
+  );
 
   // shell/boot.js
   BlockPalette.init();
