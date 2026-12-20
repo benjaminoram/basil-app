@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b484"><meta name="drafter-build" content="b484"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b485"><meta name="drafter-build" content="b485"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-BNk3g4vvbBmUumUZOL4EuWlM8Nvzl1oIGj8anMhNXQI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-loBorRCkx+l7NNJ18dmyGoK+2Z0wfOe/uMxYGB+Kxok='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -187,6 +187,7 @@ input[type=range]:disabled{opacity:.45;cursor:default}
 .toggle-row{display:flex;gap:calc(6*var(--u));justify-content:flex-start}
 #toolOptionsFields .tool-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:calc(34*var(--u));height:calc(28*var(--u));box-sizing:border-box;border:1px solid var(--line);border-radius:calc(6*var(--u));background:var(--panel);color:var(--ink);cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
 #toolOptionsFields .tool-toggle:hover{border-color:var(--acc)}
+.speck-button{width:auto!important;min-width:calc(50*var(--u));padding:0 calc(7*var(--u));gap:calc(4*var(--u));font:inherit;font-size:.9em;font-variant-numeric:tabular-nums}.speck-button[aria-expanded=true]{border-color:var(--acc)}.speck-store{display:none!important}.speck-pop{display:flex;align-items:center;gap:calc(8*var(--u))}.speck-pop input{width:calc(70*var(--u))}
 .tool-toggle>input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 #toolOptionsFields .tool-toggle:has(>input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
 #toolOptionsFields .tool-toggle:has(>input:focus-visible){outline:calc(2*var(--u)) solid color-mix(in srgb,var(--acc),transparent 55%);outline-offset:calc(1*var(--u))}
@@ -902,11 +903,12 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   <label title="Black and greys, or the picture's own colours (the mean colour of each tone)"><select id="traceColour" aria-label="Colours"><option value="black" selected>Grey colours</option><option value="picture">Picture colours</option></select></label>
   <label title="1 traces black and white; more tones trace nested steps of brightness, spread around the threshold">Tones <input type="number" id="traceTones" value="1" step="1" min="1" max="8"></label>
   <label title="Pixels darker than this are traced (0 black to 255 white)">Thresh. <input type="range" id="traceThreshold" value="128" min="1" max="255" step="1"><output class="range-value" data-for="traceThreshold">128</output></label>
-  <label class="icon-label" title="Specks and pinholes smaller than this many pixels are ignored" aria-label="Specks (px)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="1.4" fill="currentColor"/><circle cx="14" cy="5" r="1" fill="currentColor"/><circle cx="18" cy="11" r="1.6" fill="currentColor"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/><circle cx="4" cy="20" r="1.1" fill="currentColor"/></svg> <input type="number" id="traceSpeckle" value="4" step="1" min="0"></label>
   <label title="How far (in pixels) the outline may stray from the pixel edges: higher gives fewer points">Simpl. <input type="range" id="traceSimplify" value="1" min="0" max="5" step="0.25"><output class="range-value" data-for="traceSimplify">1</output></label>
   <div id="traceToggles" class="toggle-row" role="group" aria-label="Trace toggles" hidden>
-   <label class="tool-toggle" title="Pic. weights: give each traced line the pen weight nearest its thickness in the picture (otherwise the type or default weight)" aria-label="Pic. weights"><input type="checkbox" id="traceWeights" checked><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 19h16" stroke-width="4.5"/></svg></label>
-   <label class="tool-toggle" title="Curves: fit smooth Bezier curves through the outline (sharp turns stay corners)" aria-label="Curves"><input type="checkbox" id="traceCurves" checked><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18C7 18 6 6 12 6s5 12 9 12"/><circle cx="3" cy="18" r="1.3" fill="currentColor"/><circle cx="21" cy="18" r="1.3" fill="currentColor"/></svg></label>
+   <label class="tool-toggle" data-tip="Pic. weights|Give each traced line the pen weight nearest its thickness in the picture (otherwise the type or default weight)" aria-label="Pic. weights"><input type="checkbox" id="traceWeights" checked><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16" stroke-width="1"/><path d="M4 12h16" stroke-width="2.5"/><path d="M4 19h16" stroke-width="4.5"/></svg></label>
+   <label class="tool-toggle" data-tip="Curves|Fit smooth Bezier curves through the outline (sharp turns stay corners)" aria-label="Curves"><input type="checkbox" id="traceCurves" checked><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18C7 18 6 6 12 6s5 12 9 12"/><circle cx="3" cy="18" r="1.3" fill="currentColor"/><circle cx="21" cy="18" r="1.3" fill="currentColor"/></svg></label>
+   <button type="button" id="traceSpeckButton" class="tool-toggle speck-button" data-tip="Specks (px)|Specks and pinholes smaller than this many pixels are ignored. Click to change it." aria-label="Specks (px)" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="1.4" fill="currentColor"/><circle cx="14" cy="5" r="1" fill="currentColor"/><circle cx="18" cy="11" r="1.6" fill="currentColor"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/><circle cx="4" cy="20" r="1.1" fill="currentColor"/></svg><span class="speck-n">4</span></button>
+   <label class="speck-store" aria-hidden="true"><input type="number" id="traceSpeckle" value="4" step="1" min="0"></label>
   </div>
   <label title="Pixels along the longer side of the picture that are traced: more is finer but slower"><select id="traceResolution" aria-label="Resolution"><option value="250">Res. 250 px</option><option value="500">Res. 500 px</option><option value="1000" selected>Res. 1000 px</option><option value="2000">Res. 2000 px</option></select></label>
   <label>Gap size (mm) <input type="number" id="gapSize" value="5" step="any" min="0" title="Fill region treats gaps up to this size as closed"></label>
@@ -19629,6 +19631,207 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   }
   var layoutPals = () => Bus.emit("palettes:layout");
 
+  // view/pop-menu.js
+  var PopMenu = /* @__PURE__ */ (() => {
+    const stack = [];
+    const top = () => stack[stack.length - 1];
+    const shutTop = () => {
+      const entry = stack.pop();
+      if (!entry) return;
+      const element = entry.element;
+      if (element.__for.isConnected) element.__for.setAttribute("aria-expanded", "false");
+      if (element.__tmp) element.__for.remove();
+      element.remove();
+      if (entry.keys) entry.keys();
+      if (!stack.length) {
+        removeEventListener("pointerdown", away, true);
+        removeEventListener("resize", shut);
+      }
+    };
+    const shut = () => {
+      while (stack.length) shutTop();
+    };
+    const shutFrom = (element) => {
+      const at = stack.findIndex((entry) => entry.element === element);
+      while (at >= 0 && stack.length > at) shutTop();
+    };
+    const noteInto = (element, note) => {
+      element.classList.add("info-pop");
+      element.setAttribute("role", "note");
+      const text = document.createElement("div");
+      text.className = "info-pop-text";
+      String(note).split("\n").forEach((line) => text.append(Object.assign(document.createElement("p"), { textContent: line })));
+      element.append(text);
+    };
+    const away = (event) => {
+      if (event.target.closest(".dialog-backdrop") && !(top() && top().element.classList.contains("info-pop"))) return;
+      const at = stack.findIndex((entry) => entry.element.contains(event.target));
+      if (at < 0) shut();
+      else while (stack.length - 1 > at) shutTop();
+    };
+    return {
+      close: shut,
+      // close the menu that holds node and the menus opened from it; a menu it was opened from stays (b439: a list opened from the compact
+      // Appearance pop-up must not take that pop-up, and the controls in it that its choice is applied through, away with it)
+      closeOwn(node) {
+        const entry = stack.find((item) => item.element.contains(node));
+        entry ? shutFrom(entry.element) : shut();
+      },
+      open(anchor, cfg = {}) {
+        let tmp = false;
+        if (cfg.at) {
+          anchor = document.createElement("span");
+          anchor.style.cssText = `position:fixed;left:${cfg.at[0]}px;top:${cfg.at[1]}px;width:0;height:0`;
+          document.body.append(anchor);
+          tmp = true;
+        }
+        const items = cfg.items || [], rich = !cfg.note && !cfg.plain && (!!cfg.body || items.some((item) => item.build)), again = stack.length && top().element.__for === anchor, child = stack.length && top().element.contains(anchor);
+        if (again) return shutTop();
+        if (!child) shut();
+        const element = document.createElement("div");
+        element.className = "popmenu";
+        element.setAttribute("role", "menu");
+        element.__for = anchor;
+        element.__tmp = tmp;
+        anchor.setAttribute("aria-expanded", "true");
+        if (rich) {
+          const x = document.createElement("button");
+          x.className = "popup-menu-close";
+          x.type = "button";
+          x.setAttribute("aria-label", "Close menu");
+          x.title = "Close";
+          x.textContent = "\u2715";
+          x.onclick = (event) => (event.stopPropagation(), shutFrom(element));
+          element.append(x);
+          element.classList.add("rich");
+        }
+        if (cfg.note != null) noteInto(element, cfg.note);
+        items.forEach((item) => {
+          if (item.sep) {
+            const separator = document.createElement("div");
+            separator.className = "popup-menu-separator";
+            element.append(separator);
+            return;
+          }
+          if (item.build) {
+            const row = document.createElement("div");
+            row.className = "popup-menu-row";
+            element.append(row);
+            item.build(row);
+            return;
+          }
+          const button = document.createElement("button");
+          button.className = "menu-item" + (item.danger ? " danger" : "");
+          button.setAttribute("role", "menuitem");
+          button.disabled = !!item.isDisabled;
+          button.textContent = item.title;
+          button.onclick = (event) => {
+            event.stopPropagation();
+            shut();
+            item.run();
+          };
+          element.append(button);
+        });
+        let host = null;
+        if (cfg.body || cfg.title) {
+          host = document.createElement("div");
+          host.className = "popup-menu-body palette-form";
+          if (!stack.length) host.id = "popupMenuBody";
+          if (cfg.bare) host.classList.add("bare");
+          if (cfg.title) host.insertAdjacentHTML("beforeend", `<div class="popup-menu-header">${esc(cfg.title)}</div>`);
+          element.append(host);
+        }
+        document.body.append(element);
+        if (cfg.body) cfg.body(host);
+        const rect = anchor.getBoundingClientRect();
+        if (child) {
+          const parent = top().element.getBoundingClientRect(), right = parent.right + 6;
+          element.style.left = Math.max(4, right + element.offsetWidth + 4 <= innerWidth ? right : parent.left - element.offsetWidth - 6) + "px";
+          element.style.top = Math.max(4, Math.min(rect.top, innerHeight - element.offsetHeight - 4)) + "px";
+        } else {
+          const row = anchor.parentElement && anchor.parentElement.getBoundingClientRect(), leftHalf = !tmp && row && row.width > rect.width * 2 && rect.left + rect.width / 2 < row.left + row.width / 2;
+          element.style.left = Math.max(4, Math.min(tmp || leftHalf ? rect.left : rect.right - element.offsetWidth, innerWidth - element.offsetWidth - 4)) + "px";
+          element.style.top = Math.max(4, Math.min(tmp ? rect.top : rect.bottom + 2, innerHeight - element.offsetHeight - 4)) + "px";
+        }
+        if (!stack.length) {
+          addEventListener("pointerdown", away, true);
+          addEventListener("resize", shut);
+        }
+        stack.push({ element, keys: KeyRouter.push({ esc: shutTop }) });
+      }
+    };
+  })();
+  var EntityMenu = {
+    open(anchor, noun, targets, ops, body) {
+      const many = targets.length > 1;
+      const bin = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.5 6.5v5M9.5 6.5v5"/></svg>';
+      PopMenu.open(anchor, {
+        items: [
+          {
+            build(element) {
+              element.classList.add("popup-menu-operations");
+              const add = (cls, html, title, dis, callback) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = cls;
+                button.innerHTML = html;
+                button.title = button.ariaLabel = title;
+                button.disabled = !!dis;
+                button.onclick = (event) => {
+                  event.stopPropagation();
+                  PopMenu.close();
+                  callback();
+                };
+                element.append(button);
+              };
+              if (ops.apply)
+                add(
+                  "popup-menu-wide",
+                  "Apply this type to selection",
+                  "Give every selected object this type",
+                  many || !ops.apply(true),
+                  () => ops.apply()
+                );
+              add("", "Rename\u2026", "Rename", many, ops.rename);
+              add("", "Duplicate", many ? `Duplicate ${targets.length} ${noun.many}` : "Duplicate", false, () => ops.duplicate(targets));
+              add(
+                "popup-menu-item-icon",
+                bin,
+                many ? `Delete ${targets.length} ${noun.many}` : "Delete",
+                ops.delDis,
+                () => ops.remove(targets)
+              );
+            }
+          }
+        ],
+        body
+      });
+    }
+  };
+  var InfoTip = (() => {
+    const icon = () => ActionIcon.info(14);
+    const html = (text, label = "About this") => `<button type="button" class="info-tip" data-info="${esc(text)}" title="${esc(label)}" aria-label="${esc(label)}" aria-haspopup="dialog" aria-expanded="false">${icon()}</button>`;
+    function button(text, label) {
+      const holder = document.createElement("span");
+      holder.innerHTML = html(text, label);
+      return holder.firstChild;
+    }
+    const open = (element) => PopMenu.open(element, { note: element.dataset.info });
+    document.addEventListener(
+      "click",
+      (event) => {
+        const element = event.target.closest && event.target.closest("button.info-tip");
+        if (!element) return;
+        event.stopPropagation();
+        event.preventDefault();
+        open(element);
+      },
+      true
+    );
+    return { html, button, open };
+  })();
+  UiServices.PopMenu = PopMenu;
+
   // view/tool-options.js
   var TOOLOPT = {
     dline: ["wallWidth"],
@@ -19806,6 +20009,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       queryOne("#traceWeights").closest("label").hidden = !lines;
     }
     syncRanges(queryOne("#toolOptionsFields"));
+    showSpecks();
     queryOne("#toolOptionsFields").hidden = !ids.length;
     ToolSlot.show(ids.length ? UiState.tool : null, from);
   }
@@ -19838,6 +20042,36 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     showRangeValue(key);
     if (key == "traceOutput" && UiState.tool == "trace") showToolOptions();
   });
+  var speckButton = queryOne("#traceSpeckButton");
+  var showSpecks = () => speckButton.querySelector(".speck-n").textContent = String(Opts.traceSpeckle);
+  speckButton.addEventListener(
+    "click",
+    () => PopMenu.open(speckButton, {
+      title: "Specks (px)",
+      body(host) {
+        const row = document.createElement("label"), box = document.createElement("input");
+        row.className = "speck-pop";
+        box.type = "number";
+        box.min = "0";
+        box.step = "1";
+        box.value = String(Opts.traceSpeckle);
+        box.setAttribute("aria-label", "Ignore specks smaller than this many pixels");
+        const apply = () => {
+          const real = queryOne("#traceSpeckle");
+          real.value = box.value;
+          real.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        box.addEventListener("input", apply);
+        box.addEventListener("change", apply);
+        box.addEventListener("keydown", (event) => event.key == "Enter" && PopMenu.close());
+        row.append("Ignore specks under", box, "px");
+        host.append(row);
+        setTimeout(() => (box.focus(), box.select()), 0);
+      }
+    })
+  );
+  Bus.subscribe("opts:changed", ({ key }) => key == "traceSpeckle" && showSpecks());
+  showSpecks();
   var viewAngleInput = queryOne("#viewAngle");
   function showViewAngle() {
     if (document.activeElement !== viewAngleInput)
@@ -21250,207 +21484,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
     return { html, element, select };
   })();
-
-  // view/pop-menu.js
-  var PopMenu = /* @__PURE__ */ (() => {
-    const stack = [];
-    const top = () => stack[stack.length - 1];
-    const shutTop = () => {
-      const entry = stack.pop();
-      if (!entry) return;
-      const element = entry.element;
-      if (element.__for.isConnected) element.__for.setAttribute("aria-expanded", "false");
-      if (element.__tmp) element.__for.remove();
-      element.remove();
-      if (entry.keys) entry.keys();
-      if (!stack.length) {
-        removeEventListener("pointerdown", away, true);
-        removeEventListener("resize", shut);
-      }
-    };
-    const shut = () => {
-      while (stack.length) shutTop();
-    };
-    const shutFrom = (element) => {
-      const at = stack.findIndex((entry) => entry.element === element);
-      while (at >= 0 && stack.length > at) shutTop();
-    };
-    const noteInto = (element, note) => {
-      element.classList.add("info-pop");
-      element.setAttribute("role", "note");
-      const text = document.createElement("div");
-      text.className = "info-pop-text";
-      String(note).split("\n").forEach((line) => text.append(Object.assign(document.createElement("p"), { textContent: line })));
-      element.append(text);
-    };
-    const away = (event) => {
-      if (event.target.closest(".dialog-backdrop") && !(top() && top().element.classList.contains("info-pop"))) return;
-      const at = stack.findIndex((entry) => entry.element.contains(event.target));
-      if (at < 0) shut();
-      else while (stack.length - 1 > at) shutTop();
-    };
-    return {
-      close: shut,
-      // close the menu that holds node and the menus opened from it; a menu it was opened from stays (b439: a list opened from the compact
-      // Appearance pop-up must not take that pop-up, and the controls in it that its choice is applied through, away with it)
-      closeOwn(node) {
-        const entry = stack.find((item) => item.element.contains(node));
-        entry ? shutFrom(entry.element) : shut();
-      },
-      open(anchor, cfg = {}) {
-        let tmp = false;
-        if (cfg.at) {
-          anchor = document.createElement("span");
-          anchor.style.cssText = `position:fixed;left:${cfg.at[0]}px;top:${cfg.at[1]}px;width:0;height:0`;
-          document.body.append(anchor);
-          tmp = true;
-        }
-        const items = cfg.items || [], rich = !cfg.note && !cfg.plain && (!!cfg.body || items.some((item) => item.build)), again = stack.length && top().element.__for === anchor, child = stack.length && top().element.contains(anchor);
-        if (again) return shutTop();
-        if (!child) shut();
-        const element = document.createElement("div");
-        element.className = "popmenu";
-        element.setAttribute("role", "menu");
-        element.__for = anchor;
-        element.__tmp = tmp;
-        anchor.setAttribute("aria-expanded", "true");
-        if (rich) {
-          const x = document.createElement("button");
-          x.className = "popup-menu-close";
-          x.type = "button";
-          x.setAttribute("aria-label", "Close menu");
-          x.title = "Close";
-          x.textContent = "\u2715";
-          x.onclick = (event) => (event.stopPropagation(), shutFrom(element));
-          element.append(x);
-          element.classList.add("rich");
-        }
-        if (cfg.note != null) noteInto(element, cfg.note);
-        items.forEach((item) => {
-          if (item.sep) {
-            const separator = document.createElement("div");
-            separator.className = "popup-menu-separator";
-            element.append(separator);
-            return;
-          }
-          if (item.build) {
-            const row = document.createElement("div");
-            row.className = "popup-menu-row";
-            element.append(row);
-            item.build(row);
-            return;
-          }
-          const button = document.createElement("button");
-          button.className = "menu-item" + (item.danger ? " danger" : "");
-          button.setAttribute("role", "menuitem");
-          button.disabled = !!item.isDisabled;
-          button.textContent = item.title;
-          button.onclick = (event) => {
-            event.stopPropagation();
-            shut();
-            item.run();
-          };
-          element.append(button);
-        });
-        let host = null;
-        if (cfg.body || cfg.title) {
-          host = document.createElement("div");
-          host.className = "popup-menu-body palette-form";
-          if (!stack.length) host.id = "popupMenuBody";
-          if (cfg.bare) host.classList.add("bare");
-          if (cfg.title) host.insertAdjacentHTML("beforeend", `<div class="popup-menu-header">${esc(cfg.title)}</div>`);
-          element.append(host);
-        }
-        document.body.append(element);
-        if (cfg.body) cfg.body(host);
-        const rect = anchor.getBoundingClientRect();
-        if (child) {
-          const parent = top().element.getBoundingClientRect(), right = parent.right + 6;
-          element.style.left = Math.max(4, right + element.offsetWidth + 4 <= innerWidth ? right : parent.left - element.offsetWidth - 6) + "px";
-          element.style.top = Math.max(4, Math.min(rect.top, innerHeight - element.offsetHeight - 4)) + "px";
-        } else {
-          const row = anchor.parentElement && anchor.parentElement.getBoundingClientRect(), leftHalf = !tmp && row && row.width > rect.width * 2 && rect.left + rect.width / 2 < row.left + row.width / 2;
-          element.style.left = Math.max(4, Math.min(tmp || leftHalf ? rect.left : rect.right - element.offsetWidth, innerWidth - element.offsetWidth - 4)) + "px";
-          element.style.top = Math.max(4, Math.min(tmp ? rect.top : rect.bottom + 2, innerHeight - element.offsetHeight - 4)) + "px";
-        }
-        if (!stack.length) {
-          addEventListener("pointerdown", away, true);
-          addEventListener("resize", shut);
-        }
-        stack.push({ element, keys: KeyRouter.push({ esc: shutTop }) });
-      }
-    };
-  })();
-  var EntityMenu = {
-    open(anchor, noun, targets, ops, body) {
-      const many = targets.length > 1;
-      const bin = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.5 6.5v5M9.5 6.5v5"/></svg>';
-      PopMenu.open(anchor, {
-        items: [
-          {
-            build(element) {
-              element.classList.add("popup-menu-operations");
-              const add = (cls, html, title, dis, callback) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = cls;
-                button.innerHTML = html;
-                button.title = button.ariaLabel = title;
-                button.disabled = !!dis;
-                button.onclick = (event) => {
-                  event.stopPropagation();
-                  PopMenu.close();
-                  callback();
-                };
-                element.append(button);
-              };
-              if (ops.apply)
-                add(
-                  "popup-menu-wide",
-                  "Apply this type to selection",
-                  "Give every selected object this type",
-                  many || !ops.apply(true),
-                  () => ops.apply()
-                );
-              add("", "Rename\u2026", "Rename", many, ops.rename);
-              add("", "Duplicate", many ? `Duplicate ${targets.length} ${noun.many}` : "Duplicate", false, () => ops.duplicate(targets));
-              add(
-                "popup-menu-item-icon",
-                bin,
-                many ? `Delete ${targets.length} ${noun.many}` : "Delete",
-                ops.delDis,
-                () => ops.remove(targets)
-              );
-            }
-          }
-        ],
-        body
-      });
-    }
-  };
-  var InfoTip = (() => {
-    const icon = () => ActionIcon.info(14);
-    const html = (text, label = "About this") => `<button type="button" class="info-tip" data-info="${esc(text)}" title="${esc(label)}" aria-label="${esc(label)}" aria-haspopup="dialog" aria-expanded="false">${icon()}</button>`;
-    function button(text, label) {
-      const holder = document.createElement("span");
-      holder.innerHTML = html(text, label);
-      return holder.firstChild;
-    }
-    const open = (element) => PopMenu.open(element, { note: element.dataset.info });
-    document.addEventListener(
-      "click",
-      (event) => {
-        const element = event.target.closest && event.target.closest("button.info-tip");
-        if (!element) return;
-        event.stopPropagation();
-        event.preventDefault();
-        open(element);
-      },
-      true
-    );
-    return { html, button, open };
-  })();
-  UiServices.PopMenu = PopMenu;
 
   // view/row-select.js
   var RowSel = {
