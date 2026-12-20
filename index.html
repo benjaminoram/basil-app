@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b488"><meta name="drafter-build" content="b488"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b489"><meta name="drafter-build" content="b489"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-GG9IimZ0uP+eBRnQY+cr+skI16HW8EN3ke/s6s3WZA8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-GE4Cxp19Id7wujojpCVpFtA2wZshSpxsaQGtxRsDwQc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -929,60 +929,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var deepClone = (value) => JSON.parse(JSON.stringify(value));
   var clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
-  // core/bus.js
-  var Bus = /* @__PURE__ */ (() => {
-    const byEvent = /* @__PURE__ */ Object.create(null);
-    return {
-      subscribe(eventName, handler) {
-        (byEvent[eventName] || (byEvent[eventName] = [])).push(handler);
-        return () => Bus.unsubscribe(eventName, handler);
-      },
-      unsubscribe(eventName, handler) {
-        const handlers = byEvent[eventName];
-        if (handlers) {
-          const i = handlers.indexOf(handler);
-          if (i >= 0) handlers.splice(i, 1);
-        }
-      },
-      // one failing subscriber must never break the others (or the drawing code that emitted)
-      emit(eventName, detail) {
-        const handlers = byEvent[eventName];
-        if (!handlers) return;
-        for (const callback of handlers.slice()) {
-          try {
-            callback(detail);
-          } catch (error) {
-            console.error("Bus", eventName, error);
-          }
-        }
-      },
-      count: (eventName) => (byEvent[eventName] || []).length
-    };
-  })();
-
-  // core/status.js
-  var msg = (text) => Bus.emit("status", text);
-  var Diagnostics = /* @__PURE__ */ (() => {
-    const log = [];
-    return {
-      add(where, error) {
-        const message = error && error.message ? error.message : String(error);
-        log.push({ at: Date.now(), where, message });
-        if (log.length > 50) log.shift();
-        Bus.emit("diagnostic", { where, message });
-      },
-      recent: () => log.slice()
-    };
-  })();
-  var dbg = (where, error) => {
-    console.debug("[basil]", where, error && error.message ? error.message : error);
-    Diagnostics.add(where, error);
-  };
-  var cloudMsg = (text) => Bus.emit("cloud:msg", text);
-  var renderCloud = () => Bus.emit("cloud:render");
-  var renderDrawings = () => Bus.emit("drawings:render");
-  var setDrawingStatus = (text, bad = false) => Bus.emit("drawings:status", { t: text, bad });
-
   // core/num-expr.js
   var NumExpr = (() => {
     const DEG = Math.PI / 180, FUNCS = {
@@ -1080,120 +1026,38 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
     const format = (value) => String(+value.toPrecision(12));
     const isPlain = (text) => text === "" || PLAIN.test(text);
-    if (typeof document == "undefined") return { evaluate, format, isPlain };
-    const before = /* @__PURE__ */ new WeakMap(), delivered = /* @__PURE__ */ new WeakMap(), sent = /* @__PURE__ */ new WeakMap();
-    const isOurs = (element) => element && element.tagName == "INPUT" && element.classList.contains("num-expr");
-    function adopt(element) {
-      if (element.type != "number" || "noExpr" in element.dataset) return;
-      const value = element.value;
-      element.type = "text";
-      element.classList.add("num-expr");
-      element.spellcheck = false;
-      element.autocomplete = "off";
-      if (element.value !== value) element.value = value;
-    }
-    function adoptAll(root) {
-      if (root.nodeType != 1) return;
-      if (root.tagName == "INPUT") adopt(root);
-      else for (const element of root.querySelectorAll("input[type=number]")) adopt(element);
-    }
-    new MutationObserver((records) => {
-      for (const record of records)
-        if (record.type == "attributes") adoptAll(record.target);
-        else for (const node of record.addedNodes) adoptAll(node);
-    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["type"] });
-    adoptAll(document.documentElement);
-    function commit(element) {
-      const text = element.value;
-      element.classList.remove("num-expr-pending");
-      if (isPlain(text)) return;
-      const value = evaluate(text);
-      if (isNaN(value)) {
-        element.value = before.has(element) ? before.get(element) : "";
-        msg('Could not work out "' + text.trim() + '"');
-      } else element.value = format(value);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    function deliver(element) {
-      const value = element.value;
-      if (!before.has(element) || value === before.get(element) || delivered.get(element) === value) return;
-      sent.set(element, value);
-      delivered.set(element, value);
-      element.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    function step(element, direction) {
-      const size = parseFloat(element.getAttribute("step")) || 1, low = parseFloat(element.getAttribute("min")), high = parseFloat(element.getAttribute("max"));
-      let value = (parseFloat(element.value) || 0) + direction * size;
-      if (!isNaN(low)) value = Math.max(low, value);
-      if (!isNaN(high)) value = Math.min(high, value);
-      element.value = format(value);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-      deliver(element);
-    }
-    addEventListener(
-      "focusin",
-      (event) => {
-        const element = event.target;
-        if (!isOurs(element)) return;
-        before.set(element, element.value);
-        delivered.delete(element);
-        sent.delete(element);
+    return { evaluate, format, isPlain, FUNCTIONS: FUNCS };
+  })();
+
+  // core/bus.js
+  var Bus = /* @__PURE__ */ (() => {
+    const byEvent = /* @__PURE__ */ Object.create(null);
+    return {
+      subscribe(eventName, handler) {
+        (byEvent[eventName] || (byEvent[eventName] = [])).push(handler);
+        return () => Bus.unsubscribe(eventName, handler);
       },
-      true
-    );
-    addEventListener(
-      "focusout",
-      (event) => {
-        const element = event.target;
-        if (!isOurs(element)) return;
-        commit(element);
-        deliver(element);
-        before.delete(element);
-      },
-      true
-    );
-    addEventListener(
-      "input",
-      (event) => {
-        const element = event.target;
-        if (!isOurs(element)) return;
-        if (event.isTrusted) sent.delete(element);
-        if (isPlain(element.value)) return element.classList.remove("num-expr-pending");
-        element.classList.add("num-expr-pending");
-        event.stopImmediatePropagation();
-      },
-      true
-    );
-    addEventListener(
-      "change",
-      (event) => {
-        const element = event.target;
-        if (!isOurs(element)) return;
-        if (event.isTrusted && sent.get(element) === element.value) {
-          sent.delete(element);
-          return event.stopImmediatePropagation();
-        }
-        commit(element);
-        delivered.set(element, element.value);
-      },
-      true
-    );
-    addEventListener(
-      "keydown",
-      (event) => {
-        const element = event.target;
-        if (!isOurs(element) || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (event.key == "Enter") {
-          commit(element);
-          deliver(element);
-        } else if ((event.key == "ArrowUp" || event.key == "ArrowDown") && isPlain(element.value)) {
-          event.preventDefault();
-          step(element, event.key == "ArrowUp" ? 1 : -1);
+      unsubscribe(eventName, handler) {
+        const handlers = byEvent[eventName];
+        if (handlers) {
+          const i = handlers.indexOf(handler);
+          if (i >= 0) handlers.splice(i, 1);
         }
       },
-      true
-    );
-    return { evaluate, format, isPlain };
+      // one failing subscriber must never break the others (or the drawing code that emitted)
+      emit(eventName, detail) {
+        const handlers = byEvent[eventName];
+        if (!handlers) return;
+        for (const callback of handlers.slice()) {
+          try {
+            callback(detail);
+          } catch (error) {
+            console.error("Bus", eventName, error);
+          }
+        }
+      },
+      count: (eventName) => (byEvent[eventName] || []).length
+    };
   })();
 
   // core/ui-services.js
@@ -1366,10 +1230,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // core/key-router.js
   var KeyRouter = (() => {
-    const stack = [];
+    const stack = [], first = [];
     addEventListener(
       "keydown",
       (event) => {
+        for (const handler of first) handler(event);
         for (let i = stack.length - 1; i >= 0; i--) {
           const layer = stack[i];
           if (layer.el && layer.el.hidden) continue;
@@ -1388,6 +1253,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       true
     );
     return {
+      beforeLayers(handler) {
+        first.push(handler);
+      },
       push(layer) {
         stack.push(layer);
         return () => {
@@ -1470,6 +1338,29 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       if (element && /^(BUTTON|INPUT|SELECT)$/.test(element.tagName)) element.blur();
     }
   };
+
+  // core/status.js
+  var msg = (text) => Bus.emit("status", text);
+  var Diagnostics = /* @__PURE__ */ (() => {
+    const log = [];
+    return {
+      add(where, error) {
+        const message = error && error.message ? error.message : String(error);
+        log.push({ at: Date.now(), where, message });
+        if (log.length > 50) log.shift();
+        Bus.emit("diagnostic", { where, message });
+      },
+      recent: () => log.slice()
+    };
+  })();
+  var dbg = (where, error) => {
+    console.debug("[basil]", where, error && error.message ? error.message : error);
+    Diagnostics.add(where, error);
+  };
+  var cloudMsg = (text) => Bus.emit("cloud:msg", text);
+  var renderCloud = () => Bus.emit("cloud:render");
+  var renderDrawings = () => Bus.emit("drawings:render");
+  var setDrawingStatus = (text, bad = false) => Bus.emit("drawings:status", { t: text, bad });
 
   // core/paint.js
   var Paint = {
@@ -1945,6 +1836,114 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
     };
   })();
+
+  // view/num-field.js
+  {
+    let adopt = function(element) {
+      if (element.type != "number" || "noExpr" in element.dataset) return;
+      const value = element.value;
+      element.type = "text";
+      element.classList.add("num-expr");
+      element.spellcheck = false;
+      element.autocomplete = "off";
+      if (element.value !== value) element.value = value;
+    }, adoptAll = function(root) {
+      if (root.nodeType != 1) return;
+      if (root.tagName == "INPUT") adopt(root);
+      else for (const element of root.querySelectorAll("input[type=number]")) adopt(element);
+    }, commit = function(element) {
+      const text = element.value;
+      element.classList.remove("num-expr-pending");
+      if (NumExpr.isPlain(text)) return;
+      const value = NumExpr.evaluate(text);
+      if (isNaN(value)) {
+        element.value = before.has(element) ? before.get(element) : "";
+        msg('Could not work out "' + text.trim() + '"');
+      } else element.value = NumExpr.format(value);
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }, deliver = function(element) {
+      const value = element.value;
+      if (!before.has(element) || value === before.get(element) || delivered.get(element) === value) return;
+      sent.set(element, value);
+      delivered.set(element, value);
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+    }, step = function(element, direction) {
+      const size = parseFloat(element.getAttribute("step")) || 1, low = parseFloat(element.getAttribute("min")), high = parseFloat(element.getAttribute("max"));
+      let value = (parseFloat(element.value) || 0) + direction * size;
+      if (!isNaN(low)) value = Math.max(low, value);
+      if (!isNaN(high)) value = Math.min(high, value);
+      element.value = NumExpr.format(value);
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      deliver(element);
+    };
+    const before = /* @__PURE__ */ new WeakMap(), delivered = /* @__PURE__ */ new WeakMap(), sent = /* @__PURE__ */ new WeakMap();
+    const isOurs = (element) => element && element.tagName == "INPUT" && element.classList.contains("num-expr");
+    new MutationObserver((records) => {
+      for (const record of records)
+        if (record.type == "attributes") adoptAll(record.target);
+        else for (const node of record.addedNodes) adoptAll(node);
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["type"] });
+    adoptAll(document.documentElement);
+    addEventListener(
+      "focusin",
+      (event) => {
+        const element = event.target;
+        if (!isOurs(element)) return;
+        before.set(element, element.value);
+        delivered.delete(element);
+        sent.delete(element);
+      },
+      true
+    );
+    addEventListener(
+      "focusout",
+      (event) => {
+        const element = event.target;
+        if (!isOurs(element)) return;
+        commit(element);
+        deliver(element);
+        before.delete(element);
+      },
+      true
+    );
+    addEventListener(
+      "input",
+      (event) => {
+        const element = event.target;
+        if (!isOurs(element)) return;
+        if (event.isTrusted) sent.delete(element);
+        if (NumExpr.isPlain(element.value)) return element.classList.remove("num-expr-pending");
+        element.classList.add("num-expr-pending");
+        event.stopImmediatePropagation();
+      },
+      true
+    );
+    addEventListener(
+      "change",
+      (event) => {
+        const element = event.target;
+        if (!isOurs(element)) return;
+        if (event.isTrusted && sent.get(element) === element.value) {
+          sent.delete(element);
+          return event.stopImmediatePropagation();
+        }
+        commit(element);
+        delivered.set(element, element.value);
+      },
+      true
+    );
+    KeyRouter.beforeLayers((event) => {
+      const element = event.target;
+      if (!isOurs(element) || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key == "Enter") {
+        commit(element);
+        deliver(element);
+      } else if ((event.key == "ArrowUp" || event.key == "ArrowDown") && NumExpr.isPlain(element.value)) {
+        event.preventDefault();
+        step(element, event.key == "ArrowUp" ? 1 : -1);
+      }
+    });
+  }
 
   // view/expr-pad.js
   var ExprPad = (() => {
@@ -6819,24 +6818,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   // model/blocks-param.js
   var BlockParams = (() => {
     const MARKER_FIELDS = ["x", "y", "level", "unit", "id", "sheet", "name", "area"];
-    const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+    const RAD = Math.PI / 180;
+    const SHARED = ["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sqrt", "abs", "min", "max", "round", "floor", "ceil", "hypot"];
     const FUNCTIONS = {
-      sin: (degrees) => Math.sin(degrees * RAD),
-      cos: (degrees) => Math.cos(degrees * RAD),
-      tan: (degrees) => Math.tan(degrees * RAD),
-      asin: (value) => Math.asin(value) * DEG,
-      acos: (value) => Math.acos(value) * DEG,
-      atan: (value) => Math.atan(value) * DEG,
-      atan2: (y, x) => Math.atan2(y, x) * DEG,
-      sqrt: Math.sqrt,
-      abs: Math.abs,
-      min: Math.min,
-      max: Math.max,
-      round: Math.round,
-      floor: Math.floor,
-      ceil: Math.ceil,
+      ...Object.fromEntries(SHARED.map((name) => [name, NumExpr.FUNCTIONS[name]])),
       pow: Math.pow,
-      hypot: Math.hypot,
       sign: Math.sign,
       mod: (first, second) => second ? (first % second + second) % second : NaN,
       clamp: (value, low, high) => Math.min(high, Math.max(low, value)),
