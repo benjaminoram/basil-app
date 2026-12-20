@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b485"><meta name="drafter-build" content="b485"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b486"><meta name="drafter-build" content="b486"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-loBorRCkx+l7NNJ18dmyGoK+2Z0wfOe/uMxYGB+Kxok='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-q9QgbW8RKk6PdcUdrA5/OdIEwXx0ZysZSlqCTFGHXJk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -16619,7 +16619,21 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       anchorY = box[3];
       handleY = box[1];
     }
-    const scaleX = best === null ? 1 : (point[0] - best) / (handleX - best || 1), scaleY = anchorY === null ? 1 : (point[1] - anchorY) / (handleY - anchorY || 1), scalePoint = (point2) => [
+    let scaleX = best === null ? 1 : (point[0] - best) / (handleX - best || 1), scaleY = anchorY === null ? 1 : (point[1] - anchorY) / (handleY - anchorY || 1);
+    if (grip.lock) {
+      if (best !== null && anchorY !== null) {
+        const larger = Math.max(Math.abs(scaleX), Math.abs(scaleY));
+        scaleX = scaleX < 0 ? -larger : larger;
+        scaleY = scaleY < 0 ? -larger : larger;
+      } else if (best === null) {
+        best = (box[0] + box[2]) / 2;
+        scaleX = Math.abs(scaleY);
+      } else {
+        anchorY = (box[1] + box[3]) / 2;
+        scaleY = Math.abs(scaleX);
+      }
+    }
+    const scalePoint = (point2) => [
       best === null ? point2[0] : best + (point2[0] - best) * scaleX,
       anchorY === null ? point2[1] : anchorY + (point2[1] - anchorY) * scaleY
     ];
@@ -47508,6 +47522,462 @@ line 0,D/2, W,D/2`;
     list.forEach(([, renderer]) => Bus.subscribe("ui:render", renderer));
   }
 
+  // controller/pointer.js
+  var Pointer = {};
+  Bus.subscribe("ui:render", () => {
+    Cursor.setHover(null);
+  });
+  var PanGesture = {
+    start(event, point) {
+      Gesture.start("pan", { startScreen: point, startView: { ...DocView.view }, moved: 0, btn: event.button });
+    },
+    move(point) {
+      const deltaX = point[0] - Input.pan.startScreen[0], deltaY = point[1] - Input.pan.startScreen[1];
+      if (Math.abs(deltaX) + Math.abs(deltaY) > 3) Gesture.update("pan", { moved: 1 });
+      Camera.panFrom(Input.pan.startView, deltaX, deltaY, (x, y, z) => Rubber.resist(x, y, z));
+      redrawView();
+    },
+    end(event) {
+      let finished = false;
+      if (Input.pan.btn == 2 && !Input.pan.moved) {
+        if (POLYS.includes(UiState.tool) && Input.points.length) {
+          finished = true;
+          finishPoly();
+        } else if (Input.points.length) {
+          ToolInput.resetPoints();
+          showToolHint();
+        } else CtxMenu.open(Input.pan.startScreen, [event.clientX, event.clientY]);
+      }
+      Gesture.end("pan");
+      Rubber.settle();
+      if (finished) redraw();
+      else redrawSame();
+    }
+  };
+  var SheetGesture = {
+    press(event, point) {
+      if (UiState.tool == "vis") {
+        SheetAct.visClick(s2w(point));
+        redraw();
+        return;
+      }
+      if (UiState.tool == "align") {
+        AlignRun.sheetClick(s2w(point));
+        return;
+      }
+      sheetPointerDown(s2w(point), {
+        add: event.shiftKey || event.ctrlKey || event.metaKey || Input.shift,
+        pan: event.altKey || PointerSt.vpPan
+      });
+      redraw();
+    },
+    move(point) {
+      const worldPoint = s2w(point);
+      Bus.emit("readout", worldPoint[0].toFixed(1) + ", " + worldPoint[1].toFixed(1) + " mm on paper");
+      if (Input.box) Gesture.update("box", { end: worldPoint });
+      else sheetPointerDrag(worldPoint);
+      redraw();
+    },
+    // the box that selects viewports
+    endBox() {
+      const box = Input.box;
+      Gesture.end("box");
+      sheetPointerBox(box);
+      redraw();
+    },
+    // viewports (or a crop) being moved
+    endDrag() {
+      sheetPointerUp();
+      const pushed2 = PointerSt.sheetDrag.pushed;
+      PointerSt.sheetDrag = null;
+      vpSnapCue(null);
+      if (pushed2) Model.changed();
+      redraw();
+    }
+  };
+  var LegendDragGesture = {
+    start(handle) {
+      Gesture.start("legendDrag", { legend: handle.legend, from: handle.i, to: handle.i });
+      Bus.emit("cursor", "grabbing");
+      redraw();
+    },
+    move() {
+      Gesture.update("legendDrag", { to: Legends.slotAt(Input.legendDrag.legend, Input.legendDrag.from, Input.raw[1]) });
+      redraw();
+    },
+    end() {
+      const drag = Input.legendDrag;
+      Gesture.end("legendDrag");
+      Legends.move(drag.legend, drag.from, drag.to);
+      redraw();
+    }
+  };
+  var GripGesture = {
+    start(grip) {
+      Gesture.start("grip", { ...grip, origAll: State.doc.objects.map((object) => deepClone(object)), pushed: 0 });
+    },
+    // shift: Shift held, which keeps the proportions (pressing or releasing it mid-drag re-runs this through Pointer.gripShift)
+    move(shift) {
+      if (!Input.grip.pushed) {
+        Model.undoStep();
+        Gesture.update("grip", { pushed: 1 });
+      }
+      Gesture.update("grip", { shift: !!shift });
+      Model.setObjs(Input.grip.origAll.map((item) => item));
+      resizeSelected({ ...Input.grip, lock: !!shift }, Input.snapped);
+      redraw();
+    },
+    end() {
+      Gesture.end("grip");
+      Model.changed();
+      redraw();
+    }
+  };
+  var DragGesture = {
+    start(hit, tapClears, event) {
+      if (!tapClears) Blocks.Grp.pick(hit, event);
+      selectionChanged();
+      const dynamicSnap = dragSnapOn();
+      Gesture.start("drag", {
+        start: dynamicSnap ? dsBase(Input.raw) : Input.snapped,
+        dynamicSnap,
+        original: null,
+        // copied at the first move (dragMove): a tap that never moves does not copy the selection (14,400 copies on each tap of a big matrix)
+        tapClears,
+        pushed: 0
+      });
+    },
+    move: (event) => dragMove(event),
+    // true when the drag moved the selection (pushed: the undo step a moving drag records); a press that never moved changed only the selection
+    end() {
+      const changed = !!Input.drag.pushed;
+      if (Input.drag.tapClears && !changed) Select.clear();
+      if (changed && Input.drag.deferred) moveDragged(Input.drag.delta || [0, 0]);
+      if (changed) MoveBy.record(Input.drag.delta);
+      const droppedOnWall = changed && !activeSheet() && !State.doc.annotationViewport ? dropOnWalls() : 0;
+      Gesture.end("drag");
+      SnapEngineSt.snapCache = null;
+      if (droppedOnWall) msg("Placed in the wall: it cuts the wall and moves with it.");
+      if (changed) Model.changed();
+      else selectionChanged();
+      return changed;
+    }
+  };
+  var BoxGesture = {
+    start(event) {
+      if (!event.shiftKey) Select.clear();
+      Gesture.start("box", { start: Input.raw, end: Input.raw });
+      selectionChanged();
+    },
+    move() {
+      Gesture.update("box", { end: Input.raw });
+    },
+    // the box's corners as minX, minY, maxX, maxY
+    bounds: (box) => [
+      Math.min(box.start[0], box.end[0]),
+      Math.min(box.start[1], box.end[1]),
+      Math.max(box.start[0], box.end[0]),
+      Math.max(box.start[1], box.end[1])
+    ],
+    // the Reshape tool's marquee: the control points inside it are picked
+    endControlPoints() {
+      const box = Input.box;
+      Gesture.end("box");
+      controlPointBoxEnd(...BoxGesture.bounds(box), box.only);
+      redraw();
+    },
+    // a selection box: drawn left to right it picks what lies wholly inside; right to left (crossing) also what it touches
+    end() {
+      const [minX, minY, maxX, maxY] = BoxGesture.bounds(Input.box), cross = Input.box.end[0] < Input.box.start[0];
+      if (maxX - minX > 2 / DocView.view.z) {
+        const list = State.doc.objects;
+        for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
+          const object = list[at], layer = layerOf(object.layer), box = bbox(object);
+          if (!layer.visible || layer.locked || object.locked || !box || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
+          const inside = box[0] >= minX && box[2] <= maxX && box[1] >= minY && box[3] <= maxY, hit = box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY;
+          if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
+            Select.add(object.id);
+        }
+      }
+      Gesture.end("box");
+      Blocks.Grp.expand();
+      selectionChanged();
+    }
+  };
+  Pointer.down = (event) => {
+    const point = pointerScreenPoint(event);
+    canvasElement.focus();
+    if (Input.spaceDown) Gesture.setSpaceTap(false);
+    if (event.button == 1 || event.button == 2 || event.button == 0 && Input.spaceDown) return PanGesture.start(event, point);
+    if (event.button) return;
+    if (activeSheet()) return SheetGesture.press(event, point);
+    Cursor.setRaw(s2w(point));
+    Cursor.setSnapped(doSnap(Input.raw, event.shiftKey));
+    if (UiState.tool == "select" && pressSelectHandle()) return;
+    if (UiState.tool != "select") return pressWithTool(event, point);
+    pressWithSelect(event);
+    redrawSame();
+  };
+  function pressSelectHandle() {
+    if (bzGripDown()) return true;
+    const legendHandle = Legends.gripAt(Input.raw);
+    if (legendHandle) {
+      LegendDragGesture.start(legendHandle);
+      return true;
+    }
+    const grip = gripAt(Input.raw);
+    if (grip === -1) return false;
+    GripGesture.start(grip);
+    return true;
+  }
+  function pressWithTool(event, point) {
+    if (dynInputActive()) return dynCommit();
+    if (toolGestureDown(event, point)) return;
+    Gesture.setShift(event.shiftKey);
+    toolClick(Input.snapped);
+    redraw();
+  }
+  function pressWithSelect(event) {
+    let hit = objectAtPoint(Input.raw);
+    if (!hit) {
+      const belowHit = objectAtPoint(Input.raw, 1);
+      if (belowHit && belowHit.layer !== State.doc.currentLayer) {
+        const layer = layerOf(belowHit.layer);
+        if (layer && !layer.locked) {
+          Model.setCur(belowHit.layer);
+          Act.pruneSelection();
+          refreshPanels();
+          msg("Switched to layer " + belowHit.layer);
+          hit = objectAtPoint(Input.raw);
+        }
+      }
+    }
+    if (!hit && objectAtPoint(Input.raw, 1, null, true)) msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
+    const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.sel.has(hit.id) && hitDistance(hit, Input.raw) * DocView.view.z >= 16);
+    if (hit) DragGesture.start(hit, tapClears, event);
+    else BoxGesture.start(event);
+  }
+  function dragMove(event) {
+    if (!Input.drag.original)
+      Gesture.update("drag", { original: State.doc.objects.filter((object) => DocView.sel.has(object.id)).map((object) => deepClone(object)) });
+    let difference = vecSub(Input.snapped, Input.drag.start);
+    if (!Input.drag.pushed && vecLength(difference) > 0) {
+      Model.undoStep("selection");
+      Gesture.update("drag", { pushed: 1 });
+      if (event.altKey || HeldModifiers.ctrl) {
+        Gesture.update("drag", { original: Model.cloneSelection(), copy: 1, snapData: null });
+      }
+    }
+    if (Input.drag.dynamicSnap) {
+      try {
+        if (!Input.drag.snapData) dragSnapInit();
+        if (event.shiftKey) {
+          difference = Math.abs(difference[0]) >= Math.abs(difference[1]) ? [difference[0], 0] : [0, difference[1]];
+          SnapEngineSt.snapCache = null;
+        } else {
+          const snapped = dragSnap(difference);
+          if (snapped && snapped.delta && isFinite(snapped.delta[0]) && isFinite(snapped.delta[1])) {
+            difference = snapped.delta;
+            SnapEngineSt.snapCache = snapped.cue;
+          } else SnapEngineSt.snapCache = null;
+        }
+      } catch (err) {
+        Gesture.update("drag", { dynamicSnap: 0 });
+        SnapEngineSt.snapCache = null;
+        if (!Input.drag.warned) {
+          Gesture.update("drag", { warned: 1 });
+          msg("Drag snapping failed (" + err.message + ") \u2014 moving without it.");
+        }
+      }
+    }
+    if (!isFinite(difference[0]) || !isFinite(difference[1])) difference = [0, 0];
+    Gesture.update("drag", { delta: difference });
+    if (Input.drag.copy) Bus.emit("cursor", "copy");
+    if (!Input.drag.deferred && Input.drag.original.length >= DRAG_DEFER_MIN && !State.doc.annotationViewport && !activeSheet())
+      Gesture.update("drag", { deferred: 1 });
+    if (!Input.drag.deferred) moveDragged(difference);
+  }
+  var DRAG_DEFER_MIN = 300;
+  function dropOnWalls() {
+    const tol = 10 / DocView.view.z;
+    let count = 0;
+    for (const id of [...DocView.sel]) {
+      const anchor = State.doc.objects.find((object) => object.id === id && object.anchor && object.wall == null);
+      if (anchor && Walls.Host.drop(State.doc, anchor, tol)) count++;
+    }
+    return count;
+  }
+  function moveDragged(difference) {
+    const originals = originalsById(Input.drag.original);
+    Model.mapObjs((object) => {
+      const found = originals.get(String(object.id));
+      return found ? transformObject(found, (vertex) => vecAdd(vertex, difference), 1, 1) : object;
+    });
+  }
+  Pointer.gripShift = (held) => {
+    if (!Input.grip || !Input.grip.pushed || !!Input.grip.shift == held) return false;
+    GripGesture.move(held);
+    return true;
+  };
+  SaveHooks.guards.push(() => !!(Input.drag && Input.drag.pushed || Input.grip && Input.grip.pushed));
+  var dragOriginals = /* @__PURE__ */ new WeakMap();
+  function originalsById(list) {
+    let byId = dragOriginals.get(list);
+    if (!byId) {
+      byId = /* @__PURE__ */ new Map();
+      for (const item of list) if (!byId.has(String(item.id))) byId.set(String(item.id), item);
+      dragOriginals.set(list, byId);
+    }
+    return byId;
+  }
+  Pointer.move = (event) => {
+    if (!Input.pan && !Input.drag && !Input.box && event.target.closest && event.target.closest("#snapPalette")) return;
+    const point = pointerScreenPoint(event);
+    if (Input.pan) return PanGesture.move(point);
+    if (activeSheet()) return SheetGesture.move(point);
+    Cursor.setRaw(s2w(point));
+    Cursor.setSnapped(doSnap(Input.raw, event.shiftKey));
+    PointerSt.mouseScreen = point;
+    if (Input.legendDrag) return LegendDragGesture.move();
+    if (Input.grip) return GripGesture.move(event.shiftKey);
+    if (Input.dynamicEntry) dynMove();
+    hoverAt(event);
+    if (Input.drag) DragGesture.move(event);
+    if (Input.box) BoxGesture.move();
+    ToolGestures.move(event);
+    Bus.emit("readout", fmt(Input.snapped[0]) + ",  " + fmt(Input.snapped[1]));
+    if (!activeSheet()) Bus.emit("cursor:world", Input.snapped);
+    const drawingStillOrDraggedOriginal = !Input.drag || Input.drag.original;
+    if (drawingStillOrDraggedOriginal && !Input.grip && !ToolGestures.changesDrawing()) redrawOverlay();
+    else redraw();
+  };
+  function hoverAt(event) {
+    const looking = UiState.tool == "select" && event.target === canvasElement && !Input.drag && !Input.box && !UiState.touchUI;
+    Cursor.setHover(looking ? objectAtPoint(Input.raw) : null);
+    Gesture.setLegendHover(looking && Input.hover !== void 0 ? Legends.gripAt(Input.raw) : null);
+    if (Input.legendHover) Cursor.setHover(Input.legendHover.legend);
+    Bus.emit(
+      "cursor",
+      Input.legendHover ? "grab" : UiState.tool == "select" ? Input.hover ? "pointer" : "default" : UiState.tool == "pan" ? "grab" : "crosshair"
+    );
+  }
+  function boxTouches(object, minX, minY, maxX, maxY) {
+    const clip = (first, second) => {
+      let t0 = 0, t1 = 1;
+      const dx = second[0] - first[0], dy = second[1] - first[1];
+      for (const [p, q] of [
+        [-dx, first[0] - minX],
+        [dx, maxX - first[0]],
+        [-dy, first[1] - minY],
+        [dy, maxY - first[1]]
+      ]) {
+        if (p === 0) {
+          if (q < 0) return false;
+        } else {
+          const r = q / p;
+          if (p < 0) {
+            if (r > t1) return false;
+            if (r > t0) t0 = r;
+          } else {
+            if (r < t0) return false;
+            if (r < t1) t1 = r;
+          }
+        }
+      }
+      return true;
+    };
+    if (object.kind == "circle") {
+      const cx = Math.max(minX, Math.min(object.centre[0], maxX)), cy = Math.max(minY, Math.min(object.centre[1], maxY)), near = Math.hypot(object.centre[0] - cx, object.centre[1] - cy), far = Math.max(
+        ...[
+          [minX, minY],
+          [maxX, minY],
+          [minX, maxY],
+          [maxX, maxY]
+        ].map((corner2) => vecDistance(object.centre, corner2))
+      );
+      return near <= object.radius && far >= object.radius;
+    }
+    const lines = noLeader(object) ? [] : segmentsOf(object);
+    if (!lines.length && !(object.callout && TextLayout.has(object))) return true;
+    if (lines.some((item) => clip(item[0], item[1]))) return true;
+    if (object.callout && TextLayout.has(object)) {
+      const box = TextLayout.box(object);
+      if (box && box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY) return true;
+    }
+    return false;
+  }
+  Pointer.release = (event) => {
+    if (Input.pan) return PanGesture.end(event);
+    if (Input.legendDrag) return LegendDragGesture.end();
+    if (Input.grip) return GripGesture.end();
+    if (ToolGestures.up(event)) return;
+    if (activeSheet() && Input.box) return SheetGesture.endBox();
+    if (PointerSt.sheetDrag) return SheetGesture.endDrag();
+    const changed = Input.drag ? DragGesture.end() : false;
+    if (Input.box && Input.box.controlPoints) return BoxGesture.endControlPoints();
+    if (Input.box) BoxGesture.end();
+    if (changed) redraw();
+    else redrawSame();
+  };
+  var stampTouches = (object, minX, minY, maxX, maxY) => {
+    const held = Matrix.isStamp(object) && Matrix.kit(object);
+    return !!held && held.copies.some((copy) => copy.box && copy.box[0] <= maxX && copy.box[2] >= minX && copy.box[1] <= maxY && copy.box[3] >= minY);
+  };
+  Pointer.dbl = (event) => {
+    if (activeSheet()) {
+      const worldPoint2 = s2w(pointerScreenPoint(event)), sheet = activeSheet(), tol = 6 / DocView.view.z;
+      const found = [...sheet.paperViewport && sheet.paperViewport.annotations || []].reverse().find((object2) => hitDistance(object2, worldPoint2) < tol), value = Viewports.viewportAt(sheet.viewports, worldPoint2);
+      if (found || value) {
+        annEnter(found ? paperVp(sheet) : value);
+        if (found) Select.set([found.id]);
+        redraw();
+      }
+      return;
+    }
+    const worldPoint = s2w(pointerScreenPoint(event)), object = objectAtPoint(worldPoint);
+    if (object && object.callout) {
+      const box = TextLayout.box(object), inTxt = box && worldPoint[0] >= box[0] && worldPoint[0] <= box[2] && worldPoint[1] >= box[1] && worldPoint[1] <= box[3];
+      Select.set([object.id]);
+      if (UiState.tool == "reshape" && inTxt) {
+        Model.changed();
+        editTextObject(object);
+        return;
+      }
+      if (UiState.tool == "select" || UiState.tool == "reshape") {
+        if (UiState.tool != "reshape") setTool("reshape");
+        drawingChanged();
+        msg(
+          "Callout points: drag the tip, the shoulder, the landing end, or the text-width handle. Double-click the text to edit it. Esc or Select to finish."
+        );
+        return;
+      }
+    }
+    if (object && object.kind == "text") {
+      Select.set([object.id]);
+      Model.changed();
+      editTextObject(object);
+      return;
+    }
+    if (POLYS.includes(UiState.tool)) finishPoly();
+  };
+  Pointer.wheel = (event) => {
+    event.preventDefault();
+    const point = pointerScreenPoint(event), worldPoint = s2w(point), exponent = Math.exp(-event.deltaY * 15e-4);
+    Camera.anchor(worldPoint, point, Math.max(5e-4, Math.min(200, DocView.view.z * exponent)));
+    redrawView();
+  };
+  canvasElement.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvasElement.addEventListener("mousedown", Pointer.down);
+  addEventListener("mousemove", Pointer.move);
+  addEventListener("mouseup", Pointer.release);
+  canvasElement.addEventListener("dblclick", Pointer.dbl);
+  canvasElement.addEventListener("wheel", Pointer.wheel, { passive: false });
+  canvasElement.addEventListener("mouseleave", () => {
+    Cursor.setHover(null);
+    Bus.emit("readout", "");
+    redrawSame();
+  });
+
   // controller/keys.js
   var defCommand = (commandId, title, run, extra = {}) => Cmd.def(commandId, { title, run, ...extra });
   defCommand(
@@ -47602,7 +48072,7 @@ line 0,D/2, W,D/2`;
     true
   );
   addEventListener("keydown", (event) => {
-    if (event.key == "Shift" && !event.repeat) SnapShift.down();
+    if (event.key == "Shift" && !event.repeat && !Pointer.gripShift(true)) SnapShift.down();
     if (!ownsKeys(event.target)) Keys.dispatch(event);
   });
   function releaseHeldKeys() {
@@ -47611,7 +48081,7 @@ line 0,D/2, W,D/2`;
   }
   addEventListener("blur", releaseHeldKeys);
   addEventListener("keyup", (event) => {
-    if (event.key == "Shift") SnapShift.up();
+    if (event.key == "Shift" && !Pointer.gripShift(false)) SnapShift.up();
     if (event.key == "Meta") releaseHeldKeys();
     if (event.key == " ") {
       Gesture.setSpaceDown(false);
@@ -48981,455 +49451,6 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("doc:changed", soon);
     Bus.subscribe("doc:adopted", soon);
   }
-
-  // controller/pointer.js
-  var Pointer = {};
-  Bus.subscribe("ui:render", () => {
-    Cursor.setHover(null);
-  });
-  var PanGesture = {
-    start(event, point) {
-      Gesture.start("pan", { startScreen: point, startView: { ...DocView.view }, moved: 0, btn: event.button });
-    },
-    move(point) {
-      const deltaX = point[0] - Input.pan.startScreen[0], deltaY = point[1] - Input.pan.startScreen[1];
-      if (Math.abs(deltaX) + Math.abs(deltaY) > 3) Gesture.update("pan", { moved: 1 });
-      Camera.panFrom(Input.pan.startView, deltaX, deltaY, (x, y, z) => Rubber.resist(x, y, z));
-      redrawView();
-    },
-    end(event) {
-      let finished = false;
-      if (Input.pan.btn == 2 && !Input.pan.moved) {
-        if (POLYS.includes(UiState.tool) && Input.points.length) {
-          finished = true;
-          finishPoly();
-        } else if (Input.points.length) {
-          ToolInput.resetPoints();
-          showToolHint();
-        } else CtxMenu.open(Input.pan.startScreen, [event.clientX, event.clientY]);
-      }
-      Gesture.end("pan");
-      Rubber.settle();
-      if (finished) redraw();
-      else redrawSame();
-    }
-  };
-  var SheetGesture = {
-    press(event, point) {
-      if (UiState.tool == "vis") {
-        SheetAct.visClick(s2w(point));
-        redraw();
-        return;
-      }
-      if (UiState.tool == "align") {
-        AlignRun.sheetClick(s2w(point));
-        return;
-      }
-      sheetPointerDown(s2w(point), {
-        add: event.shiftKey || event.ctrlKey || event.metaKey || Input.shift,
-        pan: event.altKey || PointerSt.vpPan
-      });
-      redraw();
-    },
-    move(point) {
-      const worldPoint = s2w(point);
-      Bus.emit("readout", worldPoint[0].toFixed(1) + ", " + worldPoint[1].toFixed(1) + " mm on paper");
-      if (Input.box) Gesture.update("box", { end: worldPoint });
-      else sheetPointerDrag(worldPoint);
-      redraw();
-    },
-    // the box that selects viewports
-    endBox() {
-      const box = Input.box;
-      Gesture.end("box");
-      sheetPointerBox(box);
-      redraw();
-    },
-    // viewports (or a crop) being moved
-    endDrag() {
-      sheetPointerUp();
-      const pushed2 = PointerSt.sheetDrag.pushed;
-      PointerSt.sheetDrag = null;
-      vpSnapCue(null);
-      if (pushed2) Model.changed();
-      redraw();
-    }
-  };
-  var LegendDragGesture = {
-    start(handle) {
-      Gesture.start("legendDrag", { legend: handle.legend, from: handle.i, to: handle.i });
-      Bus.emit("cursor", "grabbing");
-      redraw();
-    },
-    move() {
-      Gesture.update("legendDrag", { to: Legends.slotAt(Input.legendDrag.legend, Input.legendDrag.from, Input.raw[1]) });
-      redraw();
-    },
-    end() {
-      const drag = Input.legendDrag;
-      Gesture.end("legendDrag");
-      Legends.move(drag.legend, drag.from, drag.to);
-      redraw();
-    }
-  };
-  var GripGesture = {
-    start(grip) {
-      Gesture.start("grip", { ...grip, origAll: State.doc.objects.map((object) => deepClone(object)), pushed: 0 });
-    },
-    move() {
-      if (!Input.grip.pushed) {
-        Model.undoStep();
-        Gesture.update("grip", { pushed: 1 });
-      }
-      Model.setObjs(Input.grip.origAll.map((item) => item));
-      resizeSelected(Input.grip, Input.snapped);
-      redraw();
-    },
-    end() {
-      Gesture.end("grip");
-      Model.changed();
-      redraw();
-    }
-  };
-  var DragGesture = {
-    start(hit, tapClears, event) {
-      if (!tapClears) Blocks.Grp.pick(hit, event);
-      selectionChanged();
-      const dynamicSnap = dragSnapOn();
-      Gesture.start("drag", {
-        start: dynamicSnap ? dsBase(Input.raw) : Input.snapped,
-        dynamicSnap,
-        original: null,
-        // copied at the first move (dragMove): a tap that never moves does not copy the selection (14,400 copies on each tap of a big matrix)
-        tapClears,
-        pushed: 0
-      });
-    },
-    move: (event) => dragMove(event),
-    // true when the drag moved the selection (pushed: the undo step a moving drag records); a press that never moved changed only the selection
-    end() {
-      const changed = !!Input.drag.pushed;
-      if (Input.drag.tapClears && !changed) Select.clear();
-      if (changed && Input.drag.deferred) moveDragged(Input.drag.delta || [0, 0]);
-      if (changed) MoveBy.record(Input.drag.delta);
-      const droppedOnWall = changed && !activeSheet() && !State.doc.annotationViewport ? dropOnWalls() : 0;
-      Gesture.end("drag");
-      SnapEngineSt.snapCache = null;
-      if (droppedOnWall) msg("Placed in the wall: it cuts the wall and moves with it.");
-      if (changed) Model.changed();
-      else selectionChanged();
-      return changed;
-    }
-  };
-  var BoxGesture = {
-    start(event) {
-      if (!event.shiftKey) Select.clear();
-      Gesture.start("box", { start: Input.raw, end: Input.raw });
-      selectionChanged();
-    },
-    move() {
-      Gesture.update("box", { end: Input.raw });
-    },
-    // the box's corners as minX, minY, maxX, maxY
-    bounds: (box) => [
-      Math.min(box.start[0], box.end[0]),
-      Math.min(box.start[1], box.end[1]),
-      Math.max(box.start[0], box.end[0]),
-      Math.max(box.start[1], box.end[1])
-    ],
-    // the Reshape tool's marquee: the control points inside it are picked
-    endControlPoints() {
-      const box = Input.box;
-      Gesture.end("box");
-      controlPointBoxEnd(...BoxGesture.bounds(box), box.only);
-      redraw();
-    },
-    // a selection box: drawn left to right it picks what lies wholly inside; right to left (crossing) also what it touches
-    end() {
-      const [minX, minY, maxX, maxY] = BoxGesture.bounds(Input.box), cross = Input.box.end[0] < Input.box.start[0];
-      if (maxX - minX > 2 / DocView.view.z) {
-        const list = State.doc.objects;
-        for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
-          const object = list[at], layer = layerOf(object.layer), box = bbox(object);
-          if (!layer.visible || layer.locked || object.locked || !box || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
-          const inside = box[0] >= minX && box[2] <= maxX && box[1] >= minY && box[3] <= maxY, hit = box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY;
-          if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
-            Select.add(object.id);
-        }
-      }
-      Gesture.end("box");
-      Blocks.Grp.expand();
-      selectionChanged();
-    }
-  };
-  Pointer.down = (event) => {
-    const point = pointerScreenPoint(event);
-    canvasElement.focus();
-    if (Input.spaceDown) Gesture.setSpaceTap(false);
-    if (event.button == 1 || event.button == 2 || event.button == 0 && Input.spaceDown) return PanGesture.start(event, point);
-    if (event.button) return;
-    if (activeSheet()) return SheetGesture.press(event, point);
-    Cursor.setRaw(s2w(point));
-    Cursor.setSnapped(doSnap(Input.raw, event.shiftKey));
-    if (UiState.tool == "select" && pressSelectHandle()) return;
-    if (UiState.tool != "select") return pressWithTool(event, point);
-    pressWithSelect(event);
-    redrawSame();
-  };
-  function pressSelectHandle() {
-    if (bzGripDown()) return true;
-    const legendHandle = Legends.gripAt(Input.raw);
-    if (legendHandle) {
-      LegendDragGesture.start(legendHandle);
-      return true;
-    }
-    const grip = gripAt(Input.raw);
-    if (grip === -1) return false;
-    GripGesture.start(grip);
-    return true;
-  }
-  function pressWithTool(event, point) {
-    if (dynInputActive()) return dynCommit();
-    if (toolGestureDown(event, point)) return;
-    Gesture.setShift(event.shiftKey);
-    toolClick(Input.snapped);
-    redraw();
-  }
-  function pressWithSelect(event) {
-    let hit = objectAtPoint(Input.raw);
-    if (!hit) {
-      const belowHit = objectAtPoint(Input.raw, 1);
-      if (belowHit && belowHit.layer !== State.doc.currentLayer) {
-        const layer = layerOf(belowHit.layer);
-        if (layer && !layer.locked) {
-          Model.setCur(belowHit.layer);
-          Act.pruneSelection();
-          refreshPanels();
-          msg("Switched to layer " + belowHit.layer);
-          hit = objectAtPoint(Input.raw);
-        }
-      }
-    }
-    if (!hit && objectAtPoint(Input.raw, 1, null, true)) msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
-    const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.sel.has(hit.id) && hitDistance(hit, Input.raw) * DocView.view.z >= 16);
-    if (hit) DragGesture.start(hit, tapClears, event);
-    else BoxGesture.start(event);
-  }
-  function dragMove(event) {
-    if (!Input.drag.original)
-      Gesture.update("drag", { original: State.doc.objects.filter((object) => DocView.sel.has(object.id)).map((object) => deepClone(object)) });
-    let difference = vecSub(Input.snapped, Input.drag.start);
-    if (!Input.drag.pushed && vecLength(difference) > 0) {
-      Model.undoStep("selection");
-      Gesture.update("drag", { pushed: 1 });
-      if (event.altKey || HeldModifiers.ctrl) {
-        Gesture.update("drag", { original: Model.cloneSelection(), copy: 1, snapData: null });
-      }
-    }
-    if (Input.drag.dynamicSnap) {
-      try {
-        if (!Input.drag.snapData) dragSnapInit();
-        if (event.shiftKey) {
-          difference = Math.abs(difference[0]) >= Math.abs(difference[1]) ? [difference[0], 0] : [0, difference[1]];
-          SnapEngineSt.snapCache = null;
-        } else {
-          const snapped = dragSnap(difference);
-          if (snapped && snapped.delta && isFinite(snapped.delta[0]) && isFinite(snapped.delta[1])) {
-            difference = snapped.delta;
-            SnapEngineSt.snapCache = snapped.cue;
-          } else SnapEngineSt.snapCache = null;
-        }
-      } catch (err) {
-        Gesture.update("drag", { dynamicSnap: 0 });
-        SnapEngineSt.snapCache = null;
-        if (!Input.drag.warned) {
-          Gesture.update("drag", { warned: 1 });
-          msg("Drag snapping failed (" + err.message + ") \u2014 moving without it.");
-        }
-      }
-    }
-    if (!isFinite(difference[0]) || !isFinite(difference[1])) difference = [0, 0];
-    Gesture.update("drag", { delta: difference });
-    if (Input.drag.copy) Bus.emit("cursor", "copy");
-    if (!Input.drag.deferred && Input.drag.original.length >= DRAG_DEFER_MIN && !State.doc.annotationViewport && !activeSheet())
-      Gesture.update("drag", { deferred: 1 });
-    if (!Input.drag.deferred) moveDragged(difference);
-  }
-  var DRAG_DEFER_MIN = 300;
-  function dropOnWalls() {
-    const tol = 10 / DocView.view.z;
-    let count = 0;
-    for (const id of [...DocView.sel]) {
-      const anchor = State.doc.objects.find((object) => object.id === id && object.anchor && object.wall == null);
-      if (anchor && Walls.Host.drop(State.doc, anchor, tol)) count++;
-    }
-    return count;
-  }
-  function moveDragged(difference) {
-    const originals = originalsById(Input.drag.original);
-    Model.mapObjs((object) => {
-      const found = originals.get(String(object.id));
-      return found ? transformObject(found, (vertex) => vecAdd(vertex, difference), 1, 1) : object;
-    });
-  }
-  SaveHooks.guards.push(() => !!(Input.drag && Input.drag.pushed || Input.grip && Input.grip.pushed));
-  var dragOriginals = /* @__PURE__ */ new WeakMap();
-  function originalsById(list) {
-    let byId = dragOriginals.get(list);
-    if (!byId) {
-      byId = /* @__PURE__ */ new Map();
-      for (const item of list) if (!byId.has(String(item.id))) byId.set(String(item.id), item);
-      dragOriginals.set(list, byId);
-    }
-    return byId;
-  }
-  Pointer.move = (event) => {
-    if (!Input.pan && !Input.drag && !Input.box && event.target.closest && event.target.closest("#snapPalette")) return;
-    const point = pointerScreenPoint(event);
-    if (Input.pan) return PanGesture.move(point);
-    if (activeSheet()) return SheetGesture.move(point);
-    Cursor.setRaw(s2w(point));
-    Cursor.setSnapped(doSnap(Input.raw, event.shiftKey));
-    PointerSt.mouseScreen = point;
-    if (Input.legendDrag) return LegendDragGesture.move();
-    if (Input.grip) return GripGesture.move();
-    if (Input.dynamicEntry) dynMove();
-    hoverAt(event);
-    if (Input.drag) DragGesture.move(event);
-    if (Input.box) BoxGesture.move();
-    ToolGestures.move(event);
-    Bus.emit("readout", fmt(Input.snapped[0]) + ",  " + fmt(Input.snapped[1]));
-    if (!activeSheet()) Bus.emit("cursor:world", Input.snapped);
-    const drawingStillOrDraggedOriginal = !Input.drag || Input.drag.original;
-    if (drawingStillOrDraggedOriginal && !Input.grip && !ToolGestures.changesDrawing()) redrawOverlay();
-    else redraw();
-  };
-  function hoverAt(event) {
-    const looking = UiState.tool == "select" && event.target === canvasElement && !Input.drag && !Input.box && !UiState.touchUI;
-    Cursor.setHover(looking ? objectAtPoint(Input.raw) : null);
-    Gesture.setLegendHover(looking && Input.hover !== void 0 ? Legends.gripAt(Input.raw) : null);
-    if (Input.legendHover) Cursor.setHover(Input.legendHover.legend);
-    Bus.emit(
-      "cursor",
-      Input.legendHover ? "grab" : UiState.tool == "select" ? Input.hover ? "pointer" : "default" : UiState.tool == "pan" ? "grab" : "crosshair"
-    );
-  }
-  function boxTouches(object, minX, minY, maxX, maxY) {
-    const clip = (first, second) => {
-      let t0 = 0, t1 = 1;
-      const dx = second[0] - first[0], dy = second[1] - first[1];
-      for (const [p, q] of [
-        [-dx, first[0] - minX],
-        [dx, maxX - first[0]],
-        [-dy, first[1] - minY],
-        [dy, maxY - first[1]]
-      ]) {
-        if (p === 0) {
-          if (q < 0) return false;
-        } else {
-          const r = q / p;
-          if (p < 0) {
-            if (r > t1) return false;
-            if (r > t0) t0 = r;
-          } else {
-            if (r < t0) return false;
-            if (r < t1) t1 = r;
-          }
-        }
-      }
-      return true;
-    };
-    if (object.kind == "circle") {
-      const cx = Math.max(minX, Math.min(object.centre[0], maxX)), cy = Math.max(minY, Math.min(object.centre[1], maxY)), near = Math.hypot(object.centre[0] - cx, object.centre[1] - cy), far = Math.max(
-        ...[
-          [minX, minY],
-          [maxX, minY],
-          [minX, maxY],
-          [maxX, maxY]
-        ].map((corner2) => vecDistance(object.centre, corner2))
-      );
-      return near <= object.radius && far >= object.radius;
-    }
-    const lines = noLeader(object) ? [] : segmentsOf(object);
-    if (!lines.length && !(object.callout && TextLayout.has(object))) return true;
-    if (lines.some((item) => clip(item[0], item[1]))) return true;
-    if (object.callout && TextLayout.has(object)) {
-      const box = TextLayout.box(object);
-      if (box && box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY) return true;
-    }
-    return false;
-  }
-  Pointer.release = (event) => {
-    if (Input.pan) return PanGesture.end(event);
-    if (Input.legendDrag) return LegendDragGesture.end();
-    if (Input.grip) return GripGesture.end();
-    if (ToolGestures.up(event)) return;
-    if (activeSheet() && Input.box) return SheetGesture.endBox();
-    if (PointerSt.sheetDrag) return SheetGesture.endDrag();
-    const changed = Input.drag ? DragGesture.end() : false;
-    if (Input.box && Input.box.controlPoints) return BoxGesture.endControlPoints();
-    if (Input.box) BoxGesture.end();
-    if (changed) redraw();
-    else redrawSame();
-  };
-  var stampTouches = (object, minX, minY, maxX, maxY) => {
-    const held = Matrix.isStamp(object) && Matrix.kit(object);
-    return !!held && held.copies.some((copy) => copy.box && copy.box[0] <= maxX && copy.box[2] >= minX && copy.box[1] <= maxY && copy.box[3] >= minY);
-  };
-  Pointer.dbl = (event) => {
-    if (activeSheet()) {
-      const worldPoint2 = s2w(pointerScreenPoint(event)), sheet = activeSheet(), tol = 6 / DocView.view.z;
-      const found = [...sheet.paperViewport && sheet.paperViewport.annotations || []].reverse().find((object2) => hitDistance(object2, worldPoint2) < tol), value = Viewports.viewportAt(sheet.viewports, worldPoint2);
-      if (found || value) {
-        annEnter(found ? paperVp(sheet) : value);
-        if (found) Select.set([found.id]);
-        redraw();
-      }
-      return;
-    }
-    const worldPoint = s2w(pointerScreenPoint(event)), object = objectAtPoint(worldPoint);
-    if (object && object.callout) {
-      const box = TextLayout.box(object), inTxt = box && worldPoint[0] >= box[0] && worldPoint[0] <= box[2] && worldPoint[1] >= box[1] && worldPoint[1] <= box[3];
-      Select.set([object.id]);
-      if (UiState.tool == "reshape" && inTxt) {
-        Model.changed();
-        editTextObject(object);
-        return;
-      }
-      if (UiState.tool == "select" || UiState.tool == "reshape") {
-        if (UiState.tool != "reshape") setTool("reshape");
-        drawingChanged();
-        msg(
-          "Callout points: drag the tip, the shoulder, the landing end, or the text-width handle. Double-click the text to edit it. Esc or Select to finish."
-        );
-        return;
-      }
-    }
-    if (object && object.kind == "text") {
-      Select.set([object.id]);
-      Model.changed();
-      editTextObject(object);
-      return;
-    }
-    if (POLYS.includes(UiState.tool)) finishPoly();
-  };
-  Pointer.wheel = (event) => {
-    event.preventDefault();
-    const point = pointerScreenPoint(event), worldPoint = s2w(point), exponent = Math.exp(-event.deltaY * 15e-4);
-    Camera.anchor(worldPoint, point, Math.max(5e-4, Math.min(200, DocView.view.z * exponent)));
-    redrawView();
-  };
-  canvasElement.addEventListener("contextmenu", (event) => event.preventDefault());
-  canvasElement.addEventListener("mousedown", Pointer.down);
-  addEventListener("mousemove", Pointer.move);
-  addEventListener("mouseup", Pointer.release);
-  canvasElement.addEventListener("dblclick", Pointer.dbl);
-  canvasElement.addEventListener("wheel", Pointer.wheel, { passive: false });
-  canvasElement.addEventListener("mouseleave", () => {
-    Cursor.setHover(null);
-    Bus.emit("readout", "");
-    redrawSame();
-  });
 
   // shell/boot.js
   addEventListener("resize", () => {
