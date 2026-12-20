@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b489"><meta name="drafter-build" content="b489"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b490"><meta name="drafter-build" content="b490"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-GE4Cxp19Id7wujojpCVpFtA2wZshSpxsaQGtxRsDwQc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-jEYstk5VYDZH5aGrlwBBFtlBrSRCQOdMyCCmI7sj8w4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1616,10 +1616,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     nextId: 1,
     sheets: [],
     schemaVersion: SCHEMA,
-    // key vocabulary: 1 = the compact keys of builds up to b207, 2 = readable keys, 3 = fully spelled-out keys,
-    // 4 = block insertion options and instance layer mode (b212; FileFmt.upgradeCompact and keysV3 convert older ones),
-    // 5 = grid keys, 6 = revision author and image opacity, 7 = description for desc, 8 = kind and type (b457: were type and class)
-    keyVersion: 8
+    // The shape of the working document has one number, SCHEMA (model/doc-migrations.js lists each step). keyVersion is written beside it with
+    // the same value for builds before b490, which read it; this build reads it only for drawings whose two numbers disagree (see migrateDoc).
+    // Its old meaning: 1 = the compact keys of builds up to b207, 2 = readable keys, 3 to 8 = the key renames of migrations 3 to 8.
+    keyVersion: SCHEMA
   });
   State.doc = newDoc();
   var ANN_LAYER_NAME = "ann";
@@ -3860,7 +3860,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
       return "data:" + kind + ";base64," + btoa(text);
     };
-    const FORMAT_VERSION = 8, KV_READABLE = 2;
+    const KV_READABLE = 2;
+    const keyVersionOfFile = (version) => version >= 10 ? 8 : version >= 3 ? Math.min(7, version) : KV_READABLE;
     const looksCompact = (drawing) => isObj(drawing) && (Array.isArray(drawing.objs) || Array.isArray(drawing.layers) && drawing.layers.some((layer) => isObj(layer) && "n" in layer && !("name" in layer)));
     function upgradeCompact(drawing) {
       versionKeys(drawing);
@@ -4223,7 +4224,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       delete doc.schema;
       if (!Array.isArray(doc.objects) || !Array.isArray(doc.layers)) throw Error("That drawing file has no objects or layers.");
       if (schema) doc.schemaVersion = schema;
-      doc.keyVersion = value >= 10 ? FORMAT_VERSION : value >= 7 ? 7 : value >= 6 ? 6 : value >= 5 ? 5 : value >= 4 ? 4 : value >= 3 ? 3 : KV_READABLE;
+      doc.keyVersion = keyVersionOfFile(value);
       if (value >= 3 && value < 10) keysV8(doc);
       if (isObj(doc.assetData)) {
         walkImg(doc, (image) => {
@@ -4262,7 +4263,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return {
       FORMAT,
       VERSION,
-      KV: FORMAT_VERSION,
+      KV: SCHEMA,
       versionKeys,
       keysV3,
       keysV4,
@@ -4306,27 +4307,32 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     {
       to: 3,
       why: "b209: every key that was still short is spelled out (callouts, viewports, dimensions, legends, bezier nodes, parametrics, hatch, rich text, sheets, block definitions)",
+      keys: true,
       run: (drawing) => FileFmt.keysV3(drawing)
     },
     {
       to: 4,
       why: "b212: a block instance keeps its layer mode as layerMode, and a block definition its insertion defaults as insertion",
+      keys: true,
       run: (drawing) => FileFmt.keysV4(drawing)
     },
-    { to: 5, why: "b214: the grid (doc.grid) uses spelled-out keys", run: (value) => FileFmt.keysV5(value) },
+    { to: 5, why: "b214: the grid (doc.grid) uses spelled-out keys", keys: true, run: (value) => FileFmt.keysV5(value) },
     {
       to: 6,
       why: "b215: a revision record keeps its author as author (was by) and an image its opacity as opacity (was op)",
+      keys: true,
       run: (value) => FileFmt.keysV6(value)
     },
     {
       to: 7,
       why: "b215: revision records and block definitions keep their description as description (was desc)",
+      keys: true,
       run: (value) => FileFmt.keysV7(value)
     },
     {
       to: 8,
       why: "b457: an object's geometry kind is kind (was type) and its type is type (was class); the other class names and the drawing's other type keys follow",
+      keys: true,
       run: (value) => FileFmt.keysV8(value)
     }
   ];
@@ -4467,24 +4473,20 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   }
   function migrateDoc(doc) {
     FileFmt.versionKeys(doc);
-    const version = +doc.schemaVersion || (doc.capP ? 1 : 0);
-    let value = version;
-    for (const item of MIGRATIONS)
-      if (value < item.to) {
-        item.run(doc);
-        value = item.to;
-      }
+    FileFmt.upgradeCompact(doc);
+    const schemaAt = +doc.schemaVersion || (doc.capP ? 1 : 0), keysAt = +doc.keyVersion || 0;
+    for (const item of MIGRATIONS) if ((item.keys ? keysAt : schemaAt) < item.to) item.run(doc);
     delete doc.capP;
-    FileFmt.keysV8(doc);
-    doc.schemaVersion = Math.max(value, +doc.schemaVersion || 0);
+    doc.schemaVersion = Math.max(SCHEMA, schemaAt);
+    doc.keyVersion = Math.max(doc.schemaVersion, keysAt);
   }
   var isDocObject = (value) => value && typeof value == "object" && !Array.isArray(value);
   function upgradedDoc(drawing0) {
     if (isDocObject(drawing0) && ("kv" in drawing0 || "sv" in drawing0)) drawing0 = FileFmt.versionKeys(deepClone(drawing0));
-    if (!isDocObject(drawing0) || (+drawing0.keyVersion || 0) >= FileFmt.KV) return drawing0;
-    const drawing = FileFmt.upgradeCompact(deepClone(drawing0));
+    if (!isDocObject(drawing0) || (+drawing0.keyVersion || 0) >= SCHEMA && (+drawing0.schemaVersion || 0) >= SCHEMA) return drawing0;
+    const drawing = deepClone(drawing0);
     migrateDoc(drawing);
-    return FileFmt.keysV8(FileFmt.keysV7(FileFmt.keysV6(FileFmt.keysV5(FileFmt.keysV4(FileFmt.keysV3(drawing))))));
+    return drawing;
   }
 
   // model/grid.js
