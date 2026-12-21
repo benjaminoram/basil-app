@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b507"><meta name="drafter-build" content="b507"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b508"><meta name="drafter-build" content="b508"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-EaaK2Am/ENoNPhSYzaSfRobdjVBKOjsbVLHRI7+IDik=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-GwDzTFCBhF3VQvXs+UcPK04vEi2B13b/d2iOX0WzMek=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -18372,8 +18372,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           minWord: Math.min(100, ...words.map((word) => word.confidence)),
           box: box && [box.x0 / w, box.y0 / h, box.x1 / w, box.y1 / h],
           // where the letters stand and how tall a row of them is, when Tesseract says (a line's box can take in a frame it touches)
-          ...line.baseline && isFinite(line.baseline.y0) ? { base: (line.baseline.y0 + line.baseline.y1) / 2 / h } : {},
-          ...line.rowAttributes && line.rowAttributes.row_height > 0 ? { size: line.rowAttributes.row_height / h } : {}
+          ...line.baseline && isFinite(line.baseline.y0) ? {
+            base: (line.baseline.y0 + line.baseline.y1) / 2 / h,
+            baseline: [line.baseline.x0 / w, line.baseline.y0 / h, line.baseline.x1 / w, line.baseline.y1 / h]
+          } : {},
+          ...line.rowAttributes && line.rowAttributes.row_height > 0 ? { size: line.rowAttributes.row_height / h } : {},
+          // the words and where each lies, so the text can follow the gaps in the line (columns of a table, a label and its value)
+          words: (line.words || []).filter((word) => word.bbox && String(word.text || "").trim()).map((word) => ({ text: String(word.text).trim(), box: [word.bbox.x0 / w, word.bbox.y0 / h, word.bbox.x1 / w, word.bbox.y1 / h] }))
         };
       }).filter((line) => line.text && line.box);
     }
@@ -18512,19 +18517,38 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return boxes.map((box) => [box[0] / W, box[1] / H, (box[2] + 1) / W, (box[3] + 1) / H]);
     }
+    function parts(line) {
+      const words = line.words || [], tall = line.size > 0 ? line.size : line.box[3] - line.box[1];
+      if (!words.length || words.map((word) => word.text).join(" ") !== line.text) return [{ text: line.text, box: line.box }];
+      const out = [];
+      for (const word of words) {
+        const last = out[out.length - 1];
+        if (last && word.box[0] - last.box[2] <= tall * 1.5) {
+          last.text += " " + word.text;
+          last.box = [last.box[0], Math.min(last.box[1], word.box[1]), word.box[2], Math.max(last.box[3], word.box[3])];
+        } else out.push({ text: word.text, box: word.box.slice() });
+      }
+      return out;
+    }
     function texts(found, frame, options) {
       const along = Math.hypot(frame.across[0], frame.across[1]), downLength = Math.hypot(frame.down[0], frame.down[1]), rotation = Math.atan2(frame.across[1], frame.across[0]) * 180 / Math.PI, at = (u, v) => [frame.origin[0] + u * frame.across[0] + v * frame.down[0], frame.origin[1] + u * frame.across[1] + v * frame.down[1]];
-      return found.filter((line) => line.text).map((line) => {
-        const [x0, y0, , y1] = line.box, tall = (line.size > 0 ? Math.min(line.size, (y1 - y0) * 1.5) : y1 - y0) * downLength, base = line.base > y0 && line.base <= y1 ? line.base : y1 - (y1 - y0) * 0.2, height = options.matchHeight || !(options.height > 0) ? Math.max(tall, along * 2e-3) : options.height, template = {
-          kind: "text",
-          position: at(x0, base),
-          text: line.text,
-          height: Math.round(height * 1e3) / 1e3,
-          font: "sans"
-        };
-        if (Math.abs(rotation) > 1e-6) template.rotation = (rotation % 360 + 360) % 360;
-        return template;
-      });
+      const out = [];
+      for (const line of found) {
+        if (!line.text) continue;
+        const [, y0, , y1] = line.box, row = (line.size > 0 ? Math.min(line.size, (y1 - y0) * 1.5) : y1 - y0) * downLength, b = line.baseline, baseAt = (x) => b && b[2] !== b[0] && b[1] > y0 && b[1] <= y1 + (y1 - y0) * 0.1 ? b[1] + (b[3] - b[1]) * (x - b[0]) / (b[2] - b[0]) : line.base > y0 && line.base <= y1 ? line.base : y1 - (y1 - y0) * 0.2;
+        for (const part of parts(line)) {
+          const wide = (part.box[2] - part.box[0]) * along, unit2 = TextWidth.measure(part.text, { height: 1, font: "sans" }), fitted = unit2 > 0 ? clamp(wide / unit2, row * 0.7, row * 1.4) : row, height = options.matchHeight || !(options.height > 0) ? Math.max(fitted, along * 2e-3) : options.height, template = {
+            kind: "text",
+            position: at(part.box[0], baseAt(part.box[0])),
+            text: part.text,
+            height: Math.round(height * 1e3) / 1e3,
+            font: "sans"
+          };
+          if (Math.abs(rotation) > 1e-6) template.rotation = (rotation % 360 + 360) % 360;
+          out.push(template);
+        }
+      }
+      return out;
     }
     function covered(points, boxes) {
       if (!points.length) return false;
@@ -18579,7 +18603,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return out;
     }
-    return { normalise, editDistance, similarity, vote, lines, doubtful, noise, grey, inkRegions, texts, covered, crop, chunks, AGREE };
+    return { normalise, editDistance, similarity, vote, lines, doubtful, noise, grey, inkRegions, texts, covered, crop, chunks, parts, AGREE };
   })();
 
   // infra/trace-jobs.js
@@ -19042,7 +19066,9 @@ self.onmessage = async ({data: job}) => {
           text: line.text,
           box: line.box,
           base: line.base,
+          baseline: line.baseline,
           size: line.size,
+          words: line.words,
           agreed: line.agreed,
           how: line.how,
           readers: line.readers
@@ -19140,7 +19166,7 @@ self.onmessage = async ({data: job}) => {
 
   // controller/trace-run.js
   var TraceRun = (() => {
-    let target = null, result = null, world = null, worldLines = null, keptFor = null, timer = 0, loading = 0, job = null;
+    let target = null, result = null, world = null, worldLines = null, wordTexts = null, keptFor = null, timer = 0, loading = 0, job = null;
     const current = () => ({
       threshold: Opts.traceThreshold,
       tones: Opts.traceTones,
@@ -19159,7 +19185,7 @@ self.onmessage = async ({data: job}) => {
       clearTimeout(timer);
       timer = 0;
       stop();
-      target = result = world = worldLines = null;
+      target = result = world = worldLines = wordTexts = null;
       Bus.emit("ocr:adding", false);
     }
     function stop() {
@@ -19246,7 +19272,16 @@ self.onmessage = async ({data: job}) => {
       keptFor = { result, words, how, out };
       return out;
     }
+    const textOptions = () => ({
+      matchHeight: Opts.ocrMatchHeight,
+      height: State.doc.objectDefaults && State.doc.objectDefaults.textHeight || textHeightModel()
+    });
+    const placeWords = () => {
+      const words = target ? reading() : null;
+      wordTexts = words ? words.flatMap((word) => OcrMath.texts([word], target.frame, textOptions()).map((text) => ({ ...text, agreed: word.agreed }))) : null;
+    };
     function mapWorld() {
+      placeWords();
       const trace = kept();
       world = trace ? Trace.worldShapes(trace, target.frame) : null;
       worldLines = trace ? Trace.worldLines(trace, target.frame) : null;
@@ -19317,10 +19352,7 @@ self.onmessage = async ({data: job}) => {
       }
       const trace = kept(), words = adding(), templates = [
         ...trace ? Trace.objects(trace, target.frame) : [],
-        ...words ? OcrMath.texts(words, target.frame, {
-          matchHeight: Opts.ocrMatchHeight,
-          height: State.doc.objectDefaults && State.doc.objectDefaults.textHeight || textHeightModel()
-        }) : []
+        ...words ? OcrMath.texts(words, target.frame, textOptions()) : []
       ];
       let made = [];
       Model.edit((drawing) => {
@@ -19339,13 +19371,16 @@ self.onmessage = async ({data: job}) => {
     const rewords = () => {
       if (!target) return;
       if (result) mapWorld();
-      else Bus.emit("ocr:adding", !!adding());
+      else {
+        placeWords();
+        Bus.emit("ocr:adding", !!adding());
+      }
       Bus.emit("trace:changed");
       redraw();
     };
     Bus.subscribe("ocr:changed", rewords);
     Bus.subscribe("opts:changed", ({ key }) => {
-      if ((key === "ocrAdd" || key === "ocrResult") && target) return rewords();
+      if ((key === "ocrAdd" || key === "ocrResult" || key === "ocrMatchHeight") && target) return rewords();
       if (!/^trace/.test(key) || !target) return;
       if (key == "traceResolution") {
         if (resolution() === target.resolution) return;
@@ -19398,7 +19433,7 @@ self.onmessage = async ({data: job}) => {
       busy: () => !!(job || timer),
       // the live preview for the canvas: {shapes: [{colour, rings, filled}], lines: [{points, width, closed, colour, marks}] in drawing mm, frame} or null
       // words: the lines of text read in the picture [{text, box, agreed}] (boxes: fractions of the picture), or null
-      view: () => target && (world || reading()) ? { shapes: world || [], lines: worldLines || [], frame: target.frame, words: reading(), adding: !!adding() } : null,
+      view: () => target && (world || reading()) ? { shapes: world || [], lines: worldLines || [], frame: target.frame, words: reading(), texts: wordTexts || [], adding: !!adding() } : null,
       // the picture the tool is on: {id, frame}, or null
       picture: () => target ? { id: target.id, frame: target.frame } : null
     };
@@ -47209,6 +47244,31 @@ line 0,D/2, W,D/2`;
     });
     canvasContext.restore();
   }
+  function traceWords(view, origin, across, down) {
+    const at = (u, v) => w2v([origin[0] + u * across[0] + v * down[0], origin[1] + u * across[1] + v * down[1]]), zoomed = activeView().z;
+    canvasContext.globalAlpha = view.adding ? 1 : 0.45;
+    for (const word of view.words || []) {
+      const [x0, y0, x1, y1] = word.box, box = [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
+      canvasContext.fillStyle = word.agreed ? "rgba(38,128,63,0.12)" : "rgba(224,123,0,0.18)";
+      canvasContext.strokeStyle = word.agreed ? "#26803f" : "#e07b00";
+      canvasContext.lineWidth = 1.25;
+      canvasContext.beginPath();
+      box.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+      canvasContext.closePath();
+      canvasContext.fill();
+      canvasContext.stroke();
+    }
+    for (const text of view.texts || []) {
+      const base = w2v(text.position);
+      canvasContext.save();
+      canvasContext.translate(base[0], base[1]);
+      canvasContext.rotate(-(text.rotation || 0) * Math.PI / 180);
+      canvasContext.font = Math.max(1, text.height * zoomed) + 'px system-ui,"Segoe UI",Helvetica,Arial,sans-serif';
+      canvasContext.fillStyle = text.agreed ? "#1d6b33" : "#c06400";
+      canvasContext.fillText(text.text, 0, 0);
+      canvasContext.restore();
+    }
+  }
   var ToolOverlay = {
     // the trace over its picture (veiled): the shapes and lines as they will be added (edges and centre lines in the accent colour), and the picture's frame dashed
     trace() {
@@ -47224,8 +47284,8 @@ line 0,D/2, W,D/2`;
       const pathOf = (points, closed) => {
         const path = new Path2D();
         points.forEach((point, i) => {
-          const at2 = w2v(point);
-          i ? path.lineTo(at2[0], at2[1]) : path.moveTo(at2[0], at2[1]);
+          const at = w2v(point);
+          i ? path.lineTo(at[0], at[1]) : path.moveTo(at[0], at[1]);
         });
         if (closed) path.closePath();
         return path;
@@ -47272,26 +47332,7 @@ line 0,D/2, W,D/2`;
         canvasContext.lineWidth = 1;
         canvasContext.stroke(path);
       }
-      const at = (u, v) => w2v([origin[0] + u * across[0] + v * down[0], origin[1] + u * across[1] + v * down[1]]);
-      for (const word of view.words || []) {
-        const [x0, y0, x1, y1] = word.box, box = [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], colour = word.agreed ? "#26803f" : "#e07b00", base = at(x0, word.base > y0 && word.base <= y1 ? word.base : y1 - (y1 - y0) * 0.2), tall = Math.hypot(box[3][0] - box[0][0], box[3][1] - box[0][1]) * (word.size > 0 ? Math.min(1.5, word.size / (y1 - y0)) : 1);
-        canvasContext.globalAlpha = view.adding ? 1 : 0.45;
-        canvasContext.fillStyle = word.agreed ? "rgba(38,128,63,0.12)" : "rgba(224,123,0,0.18)";
-        canvasContext.strokeStyle = colour;
-        canvasContext.lineWidth = 1.25;
-        canvasContext.beginPath();
-        box.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
-        canvasContext.closePath();
-        canvasContext.fill();
-        canvasContext.stroke();
-        canvasContext.save();
-        canvasContext.translate(base[0], base[1]);
-        canvasContext.rotate(Math.atan2(box[1][1] - box[0][1], box[1][0] - box[0][0]));
-        canvasContext.font = Math.max(6, tall) + "px sans-serif";
-        canvasContext.fillStyle = colour;
-        canvasContext.fillText(word.text, 0, 0);
-        canvasContext.restore();
-      }
+      traceWords(view, origin, across, down);
       canvasContext.globalAlpha = 1;
       canvasContext.setLineDash([6, 4]);
       canvasContext.strokeStyle = "#2f6fed";
