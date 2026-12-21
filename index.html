@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b494"><meta name="drafter-build" content="b494"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b495"><meta name="drafter-build" content="b495"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-zI5rgPctqCi1NqEiTLAOFUbLGzrTxiRIAo6ukX5QcxY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-XiCvNhRTGnwYgfGVsQRlFjiPCr46kO4I4RcexW7GJsg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -21069,8 +21069,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       waiting.splice(0).forEach(take);
     };
     let shown = null;
-    const show = (state) => {
-      shown = state;
+    const show = (tie) => {
+      shown = tie;
       Bus.emit("file:state");
     };
     const title = (drawingName) => {
@@ -21216,103 +21216,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { open, close, peers: () => peers, cursors, colorOf };
   })();
 
-  // view/prompt-dialog.js
-  function wireModal(element, done, enterOnButton) {
-    const mount = Modal.mount(element, {
-      esc: () => done(0),
-      key: (event) => {
-        if (event.key == "Enter" && (enterOnButton || event.target.tagName != "BUTTON")) {
-          done(1);
-          return true;
-        }
-        return false;
-      }
-    });
-    element.addEventListener("click", (event) => {
-      const element2 = event.target.closest("button");
-      if (element2) done(element2.dataset.action == "ok");
-    });
-    return () => mount.close();
-  }
-  function askDialog(html, focus, read) {
-    return new Promise((res) => {
-      const element = document.createElement("div");
-      Modal.fill(element, `${html}`, { w: 420, vw: 92, z: 2e3 });
-      document.body.append(element);
-      let off = () => {
-      };
-      const done = (value) => {
-        off();
-        element.remove();
-        res(value ? read(element) : null);
-      };
-      off = wireModal(element, done);
-      const focusElement = element.querySelector(focus);
-      focusElement.focus();
-      if (focusElement.select) focusElement.select();
-    });
-  }
-  var okButton = (label, cls = "on") => {
-    const symbol = { Rename: ActionIcon.rename(18), Delete: ActionIcon.remove(18), OK: ActionIcon.done(18) }[label || "OK"];
-    return symbol ? `<button data-action="ok" class="${cls}" title="${label || "OK"}" aria-label="${label || "OK"}">${symbol}</button>` : `<button data-action="ok" class="${cls}">${esc(label)}</button>`;
-  };
-  function askText(title, value, options) {
-    options = options || {};
-    return askDialog(
-      `<div class="dialog-header"><b>${esc(title)}</b><button data-action="no" aria-label="Cancel">\u2715</button></div><div class="dialog-body"><div class="dialog-row"><input type="text" class="ask-in" value="${esc(value || "")}" ${options.label ? `aria-label="${esc(options.label)}" placeholder="${esc(options.label)}"` : ""} autocomplete="off" spellcheck="false" style="flex:1;width:100%"></div>
-</div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel)}</div>`,
-      ".ask-in",
-      (element) => element.querySelector(".ask-in").value
-    );
-  }
-  function askYes(message, options) {
-    options = options || {};
-    return askDialog(
-      `<div class="dialog-body"><p style="white-space:pre-line;margin:0">${esc(message)}</p></div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel, options.danger ? "warn" : "on")}</div>`,
-      "[data-action=ok]",
-      () => true
-    ).then((value) => !!value);
-  }
-  function askPick(message, label, opts, options) {
-    options = options || {};
-    return askDialog(
-      `<div class="dialog-body"><p style="white-space:pre-line;margin:0 0 10px">${esc(message)}</p><div class="dialog-row"><label>${esc(label)}</label><select data-control="pick">${opts}</select></div>
-</div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel, options.danger ? "warn" : "on")}</div>`,
-      '[data-control="pick"]',
-      (element) => element.querySelector('[data-control="pick"]').value
-    );
-  }
-  function askChoice(message, choices, options) {
-    options = options || {};
-    return new Promise((res) => {
-      const element = document.createElement("div");
-      Modal.fill(
-        element,
-        `${options.title ? `<div class="dialog-header"><b>${esc(options.title)}</b></div>` : ""}<div class="dialog-body"><p style="white-space:pre-line;margin:0">${esc(message)}</p></div>
-<div class="dialog-footer" style="flex-wrap:wrap">${options.noCancel ? "" : `<button data-control="" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>`}${choices.map((choice, i) => `<button data-control="${i + 1}" class="${choice.danger ? "warn" : "on"}">${esc(choice.label)}</button>`).join("")}</div>`,
-        { w: 460, vw: 92, z: 2e3 }
-      );
-      document.body.append(element);
-      let off = () => {
-      };
-      const done = (value) => {
-        off();
-        element.remove();
-        res(value);
-      };
-      const mount = Modal.mount(element, { esc: () => done(null) });
-      off = () => mount.close();
-      element.addEventListener("click", (event) => {
-        const element2 = event.target.closest("button[data-control]");
-        if (element2) done(element2.dataset.control ? choices[+element2.dataset.control - 1].value : null);
-      });
-    });
-  }
-  var Prompts = { yes: askYes, text: askText, choice: askChoice };
-  UiServices.askYes = (...args) => Prompts.yes(...args);
-  UiServices.askChoice = (...args) => Prompts.choice(...args);
-  UiServices.askText = (...args) => Prompts.text(...args);
-
   // infra/doc-tabs.js
   var Tabs = (() => {
     const live = !window.BASIL_SOLO, REG = "basilOpenDrawings", SEEN = "basilWinSeen", FOCUS = "basilFocus", STALE = 7e3, me = window.BASIL_WINKEY || "main";
@@ -21376,11 +21279,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       } catch (error) {
         dbg("tabs:open", error);
       }
-      if (!win)
-        tell(
-          standalone() ? "A home-screen web app has a single window. Open Basil in Safari to use several windows." : "The browser blocked the new window. Allow pop-ups for this site and try again, or open this page in a new browser tab yourself."
-        );
-      else
+      if (win)
         try {
           win.opener = null;
         } catch (error) {
@@ -21388,18 +21287,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
       return !!win;
     }
-    const tell = (text) => askChoice(text, [{ label: "OK", value: null }]);
     const standalone = () => !!(navigator.standalone || window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-    async function showList() {
-      const others = windows().filter((item) => !item.me), note2 = standalone() ? "\n\nA home-screen web app (iPhone) has a single window. To use several windows, open Basil in Safari." : "";
-      if (!others.length) return tell("This is the only Basil window open." + note2);
-      const pick = await askChoice(
-        "Open Basil windows. Choose one to bring it forward (the browser may only let you switch to it yourself)." + note2,
-        [...others.map((item) => ({ label: item.title, value: item.key })), { label: "Cancel", value: null }],
-        { title: "Open windows" }
-      );
-      if (pick) ping({ focus: pick, from: me });
-    }
+    const blockedText = () => standalone() ? "A home-screen web app has a single window. Open Basil in Safari to use several windows." : "The browser blocked the new window. Allow pop-ups for this site and try again, or open this page in a new browser tab yourself.";
+    const bringForward = (key) => ping({ focus: key, from: me });
     async function closeWindow() {
       try {
         await saveCurrentProject();
@@ -21407,11 +21297,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         dbg("tabs:close", error);
       }
       window.close();
-      setTimeout(() => {
-        tell(
-          "The browser did not close this window (it only closes windows that Basil opened). Your drawing is saved: close the window or tab yourself."
-        );
-      }, 600);
+      return new Promise((done) => setTimeout(() => done(false), 600));
     }
     const isFocused = () => {
       if (!live) return true;
@@ -21615,8 +21501,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       reveal,
       newWindow,
       closeWindow,
-      showList,
       windows,
+      standalone,
+      blockedText,
+      bringForward,
       isFocused,
       saved,
       mergeBeforeSave: (stored) => live && !!stored && mergeIn(stored),
@@ -21770,124 +21658,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       licence = { version, title: (page.title || "Licence agreement").trim(), html: page.body.innerHTML };
       return licence;
     }
-    let overlay2 = null;
-    const trap = (event) => {
-      if (overlay2 && !overlay2.contains(event.target)) {
-        event.stopPropagation();
-        event.preventDefault();
-      }
-    };
-    const still = () => !window.Element || !Element.prototype.animate || window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let revealAt = null;
-    function ripple(from) {
-      if (!overlay2 || still()) return Promise.resolve();
-      const area = overlay2.getBoundingClientRect(), box = from ? from.getBoundingClientRect() : null, x = box ? box.left + box.width / 2 - area.left : area.width / 2, y = box ? box.top + box.height / 2 - area.top : area.height / 2, size = Math.hypot(Math.max(x, area.width - x), Math.max(y, area.height - y)) * 2, wave = document.createElement("div");
-      wave.className = "gate-ripple";
-      Object.assign(wave.style, { left: x - size / 2 + "px", top: y - size / 2 + "px", width: size + "px", height: size + "px" });
-      overlay2.classList.add("gate-leaving");
-      overlay2.appendChild(wave);
-      revealAt = [x, y];
-      return new Promise((done) => {
-        const end = () => {
-          wave.remove();
-          done();
-        };
-        wave.addEventListener("animationend", end, { once: true });
-        setTimeout(end, 900);
-      });
-    }
-    function shake() {
-      const cardElement = overlay2 && overlay2.querySelector(".gate-card");
-      if (!cardElement || still()) return;
-      cardElement.classList.remove("gate-shake");
-      void cardElement.offsetWidth;
-      cardElement.classList.add("gate-shake");
-    }
-    function show(build) {
-      if (!overlay2) {
-        overlay2 = document.createElement("div");
-        overlay2.id = "accessGate";
-        overlay2.setAttribute("role", "dialog");
-        overlay2.setAttribute("aria-modal", "true");
-        document.body.appendChild(overlay2);
-        [...document.body.children].forEach((node) => node !== overlay2 && (node.inert = true));
-        addEventListener("keydown", trap, true);
-        addEventListener("keypress", trap, true);
-      }
-      return new Promise((done) => {
-        overlay2.innerHTML = "";
-        overlay2.classList.remove("gate-leaving");
-        build(overlay2, () => done());
-        if (revealAt && !still()) {
-          overlay2.style.setProperty("--rx", revealAt[0] + "px");
-          overlay2.style.setProperty("--ry", revealAt[1] + "px");
-          const cardElement = overlay2.querySelector(".gate-card");
-          if (cardElement) {
-            cardElement.classList.add("gate-reveal");
-            cardElement.addEventListener("animationend", () => cardElement.classList.remove("gate-reveal"), { once: true });
-          }
-        }
-        revealAt = null;
-      });
-    }
-    function hide() {
-      if (!overlay2) return;
-      removeEventListener("keydown", trap, true);
-      removeEventListener("keypress", trap, true);
-      overlay2.remove();
-      overlay2 = null;
-      [...document.body.children].forEach((node) => node.inert = false);
-    }
-    const card = (root, title) => {
-      root.innerHTML = '<div class="gate-card"><h1></h1><div class="gate-body"></div></div>';
-      root.querySelector("h1").textContent = title;
-      return root.querySelector(".gate-body");
-    };
-    const askPassword = () => show((root, finish) => {
-      const body = card(root, "Basil");
-      body.innerHTML = '<p>Enter the access password to continue.</p><form class="gate-form"><input type="password" name="pw" autocomplete="current-password" aria-label="Password" autofocus><button type="submit" class="on">Continue</button></form><p class="gate-note" role="alert"></p>';
-      const input = body.querySelector("input"), note = body.querySelector(".gate-note");
-      setTimeout(() => input.focus(), 0);
-      let tries = 0;
-      body.querySelector("form").onsubmit = async (event) => {
-        event.preventDefault();
-        const submit = body.querySelector("button");
-        submit.disabled = input.disabled = true;
-        note.textContent = "Checking\u2026";
-        const ok = await passwordOk(input.value);
-        if (ok) {
-          setCookie(C_PASS, PW.hash, 30 * DAYS);
-          note.textContent = "";
-          await ripple(submit);
-          return finish();
-        }
-        shake();
-        tries++;
-        await new Promise((done) => setTimeout(done, Math.min(4e3, 400 * tries)));
-        note.textContent = "That password is not right.";
-        input.value = "";
-        submit.disabled = input.disabled = false;
-        input.focus();
-      };
-    });
-    const askLicence = (text) => show((root, finish) => {
-      const body = card(root, text.title);
-      body.innerHTML = '<div class="gate-version"></div><div class="gate-text" tabindex="0"></div><p class="gate-note" role="alert"></p><div class="gate-actions"><button type="button" class="on gate-agree">I agree to these terms</button></div>';
-      body.querySelector(".gate-version").textContent = "Version " + text.version;
-      body.querySelector(".gate-text").innerHTML = text.html;
-      body.querySelector(".gate-agree").onclick = async (event) => {
-        body.querySelector(".gate-agree").disabled = true;
-        await ripple(event.currentTarget);
-        finish();
-      };
-      body.querySelector(".gate-agree").focus();
-    });
-    const showError = (message, retry) => show((root, finish) => {
-      const body = card(root, "Licence agreement");
-      body.innerHTML = '<p></p><div class="gate-actions"><button type="button" class="on">Try again</button></div>';
-      body.querySelector("p").textContent = message;
-      body.querySelector("button").onclick = finish;
-    }).then(retry);
     const signedIn = () => !!(BASIL_CLOUD.client && BASIL_CLOUD.user);
     async function readRecord() {
       const { data, error } = await BASIL_CLOUD.client.from(CLOUD_TABLE).select("id,document,updated_at,owner_id").eq("document->>_basil_type", "license").order("updated_at", { ascending: false });
@@ -21910,68 +21680,60 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (error) throw error;
       Store.setText(LS_ID, id);
     }
-    let running = null;
-    async function passwordStage() {
-      if (getCookie(C_PASS) === PW.hash) return;
-      await askPassword();
+    const passwordNeeded = () => getCookie(C_PASS) !== PW.hash;
+    async function acceptPassword(text) {
+      const ok = await passwordOk(text);
+      if (ok) setCookie(C_PASS, PW.hash, 30 * DAYS);
+      return ok;
     }
-    async function licenceStage() {
-      for (; ; ) {
-        let text;
-        try {
-          text = await loadLicence();
-        } catch (error) {
-          if (agreedHere()) return;
-          await showError(
-            "The licence agreement could not be loaded (" + (error.message || error) + "). Check the connection and try again.",
-            () => {
-            }
-          );
-          continue;
-        }
-        let agreed = agreedHere(), record = null, needed = !agreed || compare(agreed.version, text.version) < 0;
-        if (signedIn()) {
-          try {
-            record = await readRecord();
-            const cloud = record && record.document.version;
-            if (cloud && compare(cloud, text.version) >= 0) {
-              if (!agreed || compare(agreed.version, cloud) < 0) rememberHere(cloud, record.document.agreedAt || (/* @__PURE__ */ new Date()).toISOString());
-              return;
-            }
-            if (agreed && compare(agreed.version, text.version) >= 0) {
-              await writeAgreement(agreed.version, agreed.at || (/* @__PURE__ */ new Date()).toISOString(), record && record.id);
-              return;
-            }
-            needed = true;
-          } catch {
-          }
-        }
-        if (!needed) return;
-        await askLicence(text);
-        const at = (/* @__PURE__ */ new Date()).toISOString();
-        rememberHere(text.version, at);
-        if (signedIn()) await writeAgreement(text.version, at, record && record.id).catch(() => {
-        });
-        return;
+    async function licenceDecision() {
+      let text;
+      try {
+        text = await loadLicence();
+      } catch (error) {
+        if (agreedHere()) return { needed: false };
+        return { error: "The licence agreement could not be loaded (" + (error.message || error) + "). Check the connection and try again." };
       }
+      let agreed = agreedHere(), record = null, needed = !agreed || compare(agreed.version, text.version) < 0;
+      if (signedIn()) {
+        try {
+          record = await readRecord();
+          const cloud = record && record.document.version;
+          if (cloud && compare(cloud, text.version) >= 0) {
+            if (!agreed || compare(agreed.version, cloud) < 0) rememberHere(cloud, record.document.agreedAt || (/* @__PURE__ */ new Date()).toISOString());
+            return { needed: false };
+          }
+          if (agreed && compare(agreed.version, text.version) >= 0) {
+            await writeAgreement(agreed.version, agreed.at || (/* @__PURE__ */ new Date()).toISOString(), record && record.id);
+            return { needed: false };
+          }
+          needed = true;
+        } catch {
+        }
+      }
+      return needed ? { needed: true, text, recordId: record && record.id } : { needed: false };
     }
-    async function start() {
-      if (!on) return;
-      if (running) return running;
-      running = (async () => {
-        await passwordStage();
-        await licenceStage();
-        hide();
-      })().finally(() => running = null);
-      return running;
+    async function agree(version, recordId) {
+      const at = (/* @__PURE__ */ new Date()).toISOString();
+      rememberHere(version, at);
+      if (signedIn()) await writeAgreement(version, at, recordId).catch(() => {
+      });
     }
-    const account = async () => {
-      if (!on || !signedIn()) return;
-      if (running) await running;
-      return start();
+    const account = () => {
+      if (on && signedIn()) Bus.emit("gate:account");
     };
-    start();
-    return { start, account, compare, agreed: agreedHere, passwordOk, version: () => licence && licence.version };
+    return {
+      on,
+      passwordNeeded,
+      acceptPassword,
+      licenceDecision,
+      agree,
+      account,
+      compare,
+      agreed: agreedHere,
+      passwordOk,
+      version: () => licence && licence.version
+    };
   })();
 
   // controller/drawing-library.js
@@ -25555,6 +25317,103 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   });
   addEventListener("pointerup", () => LayerVisibility.end());
   addEventListener("pointercancel", () => LayerVisibility.cancel());
+
+  // view/prompt-dialog.js
+  function wireModal(element, done, enterOnButton) {
+    const mount = Modal.mount(element, {
+      esc: () => done(0),
+      key: (event) => {
+        if (event.key == "Enter" && (enterOnButton || event.target.tagName != "BUTTON")) {
+          done(1);
+          return true;
+        }
+        return false;
+      }
+    });
+    element.addEventListener("click", (event) => {
+      const element2 = event.target.closest("button");
+      if (element2) done(element2.dataset.action == "ok");
+    });
+    return () => mount.close();
+  }
+  function askDialog(html, focus, read) {
+    return new Promise((res) => {
+      const element = document.createElement("div");
+      Modal.fill(element, `${html}`, { w: 420, vw: 92, z: 2e3 });
+      document.body.append(element);
+      let off = () => {
+      };
+      const done = (value) => {
+        off();
+        element.remove();
+        res(value ? read(element) : null);
+      };
+      off = wireModal(element, done);
+      const focusElement = element.querySelector(focus);
+      focusElement.focus();
+      if (focusElement.select) focusElement.select();
+    });
+  }
+  var okButton = (label, cls = "on") => {
+    const symbol = { Rename: ActionIcon.rename(18), Delete: ActionIcon.remove(18), OK: ActionIcon.done(18) }[label || "OK"];
+    return symbol ? `<button data-action="ok" class="${cls}" title="${label || "OK"}" aria-label="${label || "OK"}">${symbol}</button>` : `<button data-action="ok" class="${cls}">${esc(label)}</button>`;
+  };
+  function askText(title, value, options) {
+    options = options || {};
+    return askDialog(
+      `<div class="dialog-header"><b>${esc(title)}</b><button data-action="no" aria-label="Cancel">\u2715</button></div><div class="dialog-body"><div class="dialog-row"><input type="text" class="ask-in" value="${esc(value || "")}" ${options.label ? `aria-label="${esc(options.label)}" placeholder="${esc(options.label)}"` : ""} autocomplete="off" spellcheck="false" style="flex:1;width:100%"></div>
+</div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel)}</div>`,
+      ".ask-in",
+      (element) => element.querySelector(".ask-in").value
+    );
+  }
+  function askYes(message, options) {
+    options = options || {};
+    return askDialog(
+      `<div class="dialog-body"><p style="white-space:pre-line;margin:0">${esc(message)}</p></div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel, options.danger ? "warn" : "on")}</div>`,
+      "[data-action=ok]",
+      () => true
+    ).then((value) => !!value);
+  }
+  function askPick(message, label, opts, options) {
+    options = options || {};
+    return askDialog(
+      `<div class="dialog-body"><p style="white-space:pre-line;margin:0 0 10px">${esc(message)}</p><div class="dialog-row"><label>${esc(label)}</label><select data-control="pick">${opts}</select></div>
+</div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel, options.danger ? "warn" : "on")}</div>`,
+      '[data-control="pick"]',
+      (element) => element.querySelector('[data-control="pick"]').value
+    );
+  }
+  function askChoice(message, choices, options) {
+    options = options || {};
+    return new Promise((res) => {
+      const element = document.createElement("div");
+      Modal.fill(
+        element,
+        `${options.title ? `<div class="dialog-header"><b>${esc(options.title)}</b></div>` : ""}<div class="dialog-body"><p style="white-space:pre-line;margin:0">${esc(message)}</p></div>
+<div class="dialog-footer" style="flex-wrap:wrap">${options.noCancel ? "" : `<button data-control="" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>`}${choices.map((choice, i) => `<button data-control="${i + 1}" class="${choice.danger ? "warn" : "on"}">${esc(choice.label)}</button>`).join("")}</div>`,
+        { w: 460, vw: 92, z: 2e3 }
+      );
+      document.body.append(element);
+      let off = () => {
+      };
+      const done = (value) => {
+        off();
+        element.remove();
+        res(value);
+      };
+      const mount = Modal.mount(element, { esc: () => done(null) });
+      off = () => mount.close();
+      element.addEventListener("click", (event) => {
+        const element2 = event.target.closest("button[data-control]");
+        if (element2) done(element2.dataset.control ? choices[+element2.dataset.control - 1].value : null);
+      });
+    });
+  }
+  var Prompts = { yes: askYes, text: askText, choice: askChoice };
+  UiServices.askYes = (...args) => Prompts.yes(...args);
+  UiServices.askChoice = (...args) => Prompts.choice(...args);
+  UiServices.askText = (...args) => Prompts.text(...args);
 
   // view/type-list.js
   var TYPE_SORT_KEY = "basilTypeSort";
@@ -38784,31 +38643,16 @@ ${TabBar.html(
       })));
       return out;
     }
-    async function run() {
-      if (!await askYes(
-        "Force refresh?\n\nThis clears the cached app files and reloads the whole app from the server. Your drawings, block libraries and settings are kept.",
-        { confirmLabel: "Refresh" }
-      ))
-        return;
+    async function reload() {
       try {
         if (typeof saveNow === "function") saveNow();
       } catch (error) {
-        dbg("refresh:44", error);
-      }
-      try {
-        msg("Refreshing from the server\u2026");
-      } catch (error) {
-        dbg("refresh:47", error);
-      }
-      const element2 = document.getElementById("bRefresh");
-      if (element2) {
-        element2.disabled = true;
-        (element2.querySelector(".menu-label") || element2).textContent = "Refreshing\u2026";
+        dbg("refresh:save", error);
       }
       try {
         await flush();
       } catch (error) {
-        dbg("refresh:55", error);
+        dbg("refresh:flush", error);
       }
       const url = new URL(location.href);
       url.searchParams.set(KEY, Date.now());
@@ -38856,10 +38700,10 @@ ${TabBar.html(
           reg.update().catch(() => {
           });
           reg.addEventListener("updatefound", () => {
-            const element2 = reg.installing;
-            if (element2)
-              element2.addEventListener("statechange", () => {
-                if (element2.state === "installed" && navigator.serviceWorker.controller) element2.postMessage("skipWaiting");
+            const element = reg.installing;
+            if (element)
+              element.addEventListener("statechange", () => {
+                if (element.state === "installed" && navigator.serviceWorker.controller) element.postMessage("skipWaiting");
               });
           });
         }).catch((error) => console.warn("Service worker registration failed", error));
@@ -38879,13 +38723,7 @@ ${TabBar.html(
     } catch (error) {
       dbg("refresh:118", error);
     }
-    const element = document.getElementById("bRefresh");
-    if (element)
-      element.onclick = () => {
-        closeMenu();
-        Cmd.run("app.forceRefresh");
-      };
-    return { run, flush, check, register, BUILD };
+    return { reload, flush, check, register, BUILD };
   })();
   Refresh.register();
 
@@ -39036,6 +38874,8 @@ ${TabBar.html(
       }
     };
   })();
+
+  // view/claude-pill.js
   (() => {
     const top = queryOne("#appHeader"), pill = document.createElement("span");
     pill.id = "claudePill";
@@ -39857,6 +39697,158 @@ const passes = (value, test, wanted) => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState == "hidden") saveNow(true);
   });
+
+  // view/access-gate-screen.js
+  var GateScreen = (() => {
+    let overlay2 = null;
+    const trap = (event) => {
+      if (overlay2 && !overlay2.contains(event.target)) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    };
+    const still = () => !window.Element || !Element.prototype.animate || window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let revealAt = null;
+    function ripple(from) {
+      if (!overlay2 || still()) return Promise.resolve();
+      const area = overlay2.getBoundingClientRect(), box = from ? from.getBoundingClientRect() : null, x = box ? box.left + box.width / 2 - area.left : area.width / 2, y = box ? box.top + box.height / 2 - area.top : area.height / 2, size = Math.hypot(Math.max(x, area.width - x), Math.max(y, area.height - y)) * 2, wave = document.createElement("div");
+      wave.className = "gate-ripple";
+      Object.assign(wave.style, { left: x - size / 2 + "px", top: y - size / 2 + "px", width: size + "px", height: size + "px" });
+      overlay2.classList.add("gate-leaving");
+      overlay2.appendChild(wave);
+      revealAt = [x, y];
+      return new Promise((done) => {
+        const end = () => {
+          wave.remove();
+          done();
+        };
+        wave.addEventListener("animationend", end, { once: true });
+        setTimeout(end, 900);
+      });
+    }
+    function shake() {
+      const cardElement = overlay2 && overlay2.querySelector(".gate-card");
+      if (!cardElement || still()) return;
+      cardElement.classList.remove("gate-shake");
+      void cardElement.offsetWidth;
+      cardElement.classList.add("gate-shake");
+    }
+    function show(build) {
+      if (!overlay2) {
+        overlay2 = document.createElement("div");
+        overlay2.id = "accessGate";
+        overlay2.setAttribute("role", "dialog");
+        overlay2.setAttribute("aria-modal", "true");
+        document.body.appendChild(overlay2);
+        [...document.body.children].forEach((node) => node !== overlay2 && (node.inert = true));
+        addEventListener("keydown", trap, true);
+        addEventListener("keypress", trap, true);
+      }
+      return new Promise((done) => {
+        overlay2.innerHTML = "";
+        overlay2.classList.remove("gate-leaving");
+        build(overlay2, () => done());
+        if (revealAt && !still()) {
+          overlay2.style.setProperty("--rx", revealAt[0] + "px");
+          overlay2.style.setProperty("--ry", revealAt[1] + "px");
+          const cardElement = overlay2.querySelector(".gate-card");
+          if (cardElement) {
+            cardElement.classList.add("gate-reveal");
+            cardElement.addEventListener("animationend", () => cardElement.classList.remove("gate-reveal"), { once: true });
+          }
+        }
+        revealAt = null;
+      });
+    }
+    function hide() {
+      if (!overlay2) return;
+      removeEventListener("keydown", trap, true);
+      removeEventListener("keypress", trap, true);
+      overlay2.remove();
+      overlay2 = null;
+      [...document.body.children].forEach((node) => node.inert = false);
+    }
+    const card = (root, title) => {
+      root.innerHTML = '<div class="gate-card"><h1></h1><div class="gate-body"></div></div>';
+      root.querySelector("h1").textContent = title;
+      return root.querySelector(".gate-body");
+    };
+    const askPassword = () => show((root, finish) => {
+      const body = card(root, "Basil");
+      body.innerHTML = '<p>Enter the access password to continue.</p><form class="gate-form"><input type="password" name="pw" autocomplete="current-password" aria-label="Password" autofocus><button type="submit" class="on">Continue</button></form><p class="gate-note" role="alert"></p>';
+      const input = body.querySelector("input"), note = body.querySelector(".gate-note");
+      setTimeout(() => input.focus(), 0);
+      let tries = 0;
+      body.querySelector("form").onsubmit = async (event) => {
+        event.preventDefault();
+        const submit = body.querySelector("button");
+        submit.disabled = input.disabled = true;
+        note.textContent = "Checking\u2026";
+        const ok = await AccessGate.acceptPassword(input.value);
+        if (ok) {
+          note.textContent = "";
+          await ripple(submit);
+          return finish();
+        }
+        shake();
+        tries++;
+        await new Promise((done) => setTimeout(done, Math.min(4e3, 400 * tries)));
+        note.textContent = "That password is not right.";
+        input.value = "";
+        submit.disabled = input.disabled = false;
+        input.focus();
+      };
+    });
+    const askLicence = (text) => show((root, finish) => {
+      const body = card(root, text.title);
+      body.innerHTML = '<div class="gate-version"></div><div class="gate-text" tabindex="0"></div><p class="gate-note" role="alert"></p><div class="gate-actions"><button type="button" class="on gate-agree">I agree to these terms</button></div>';
+      body.querySelector(".gate-version").textContent = "Version " + text.version;
+      body.querySelector(".gate-text").innerHTML = text.html;
+      body.querySelector(".gate-agree").onclick = async (event) => {
+        body.querySelector(".gate-agree").disabled = true;
+        await ripple(event.currentTarget);
+        finish();
+      };
+      body.querySelector(".gate-agree").focus();
+    });
+    const showError = (message, retry) => show((root, finish) => {
+      const body = card(root, "Licence agreement");
+      body.innerHTML = '<p></p><div class="gate-actions"><button type="button" class="on">Try again</button></div>';
+      body.querySelector("p").textContent = message;
+      body.querySelector("button").onclick = finish;
+    }).then(retry);
+    let running = null;
+    async function licenceStage() {
+      for (; ; ) {
+        const decision = await AccessGate.licenceDecision();
+        if (decision.error) {
+          await showError(decision.error, () => {
+          });
+          continue;
+        }
+        if (!decision.needed) return;
+        await askLicence(decision.text);
+        await AccessGate.agree(decision.text.version, decision.recordId);
+        return;
+      }
+    }
+    function run() {
+      if (!AccessGate.on) return;
+      if (running) return running;
+      running = (async () => {
+        if (AccessGate.passwordNeeded()) await askPassword();
+        await licenceStage();
+        hide();
+      })().finally(() => running = null);
+      return running;
+    }
+    Bus.subscribe("gate:account", async () => {
+      if (running) await running;
+      run();
+    });
+    run();
+    return { run };
+  })();
 
   // infra/record-jobs.js
   var RecordJobs = (() => {
@@ -44986,10 +44978,25 @@ line 0,D/2, W,D/2`;
     def("blocks.libraries", "Block libraries\u2026", () => UiServices.BlockManager.open());
     def("blocks.libraryNew", "New block library\u2026", () => UiServices.BlockManager.create());
     def("blocks.palette", "Items palette", () => UiServices.BlockPalette.toggle(), { isOn: () => !UiServices.BlockPalette.hidden() });
-    def("window.new", "New window", () => Tabs.newWindow());
-    def("window.duplicate", "Open this drawing in a new window", () => Tabs.newWindow(BASIL_CLOUD.currentId));
-    def("window.close", "Close window", () => Tabs.closeWindow());
-    def("window.list", "Open windows\u2026", () => Tabs.showList());
+    const tell = (text) => UiServices.askChoice(text, [{ label: "OK", value: null }]), newWindow = (open) => Tabs.newWindow(open) || tell(Tabs.blockedText()), singleNote = () => Tabs.standalone() ? "\n\nA home-screen web app (iPhone) has a single window. To use several windows, open Basil in Safari." : "";
+    def("window.new", "New window", () => void newWindow());
+    def("window.duplicate", "Open this drawing in a new window", () => void newWindow(BASIL_CLOUD.currentId));
+    def("window.close", "Close window", () => {
+      Tabs.closeWindow().then(
+        (closed) => closed || tell(
+          "The browser did not close this window (it only closes windows that Basil opened). Your drawing is saved: close the window or tab yourself."
+        )
+      );
+    });
+    def("window.list", "Open windows\u2026", () => {
+      const others = Tabs.windows().filter((item) => !item.me);
+      if (!others.length) return void tell("This is the only Basil window open." + singleNote());
+      UiServices.askChoice(
+        "Open Basil windows. Choose one to bring it forward (the browser may only let you switch to it yourself)." + singleNote(),
+        [...others.map((item) => ({ label: item.title, value: item.key })), { label: "Cancel", value: null }],
+        { title: "Open windows" }
+      ).then((pick) => pick && Tabs.bringForward(pick));
+    });
     def("drawing.new", "New drawing\u2026", () => UiServices.PageActions.newDrawing());
     def("drawing.open", "Open drawing\u2026", () => UiServices.showDrawings());
     def("drawing.newFolder", "New folder\u2026", () => UiServices.PageActions.newFolder());
@@ -45127,7 +45134,16 @@ line 0,D/2, W,D/2`;
     def("app.shortcuts", "Keyboard shortcuts\u2026", () => UiServices.ShortcutsDialog.show(), { palette: true });
     def("app.syncNow", "Sync now", () => syncCloud(true), { isDisabled: () => !signedIn() });
     def("app.about", "About Basil\u2026", () => UiServices.AboutDialog.show());
-    def("app.forceRefresh", "Force refresh (clear cache)", () => Refresh.run());
+    def("app.forceRefresh", "Force refresh (clear cache)", () => {
+      UiServices.askYes(
+        "Force refresh?\n\nThis clears the cached app files and reloads the whole app from the server. Your drawings, block libraries and settings are kept.",
+        { confirmLabel: "Refresh" }
+      ).then((ok) => {
+        if (!ok) return;
+        msg("Refreshing from the server\u2026");
+        Refresh.reload();
+      });
+    });
     def("app.interface", "Interface settings\u2026", () => UiServices.openSettingsDialog(), { key: "Ctrl+," });
     const interfaceDark = () => UiPrefs.theme == "dark" || UiPrefs.theme != "light" && !!window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
     def("app.theme", "Dark interface", () => Settings.set("theme", interfaceDark() ? "light" : "dark"), { isOn: interfaceDark });
