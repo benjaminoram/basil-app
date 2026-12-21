@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b495"><meta name="drafter-build" content="b495"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b496"><meta name="drafter-build" content="b496"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-XiCvNhRTGnwYgfGVsQRlFjiPCr46kO4I4RcexW7GJsg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-6frr1w861PDayP8xuHJnd30LjkbtxKz0kqDRp44UqNE=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-H0pOQWw9ITSgd8M12Kd1pd3ZBmrAJDDleb3vdrIcK3U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1120,10 +1120,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // core/ui-state.js
   var DocView = {
-    view: { x: -500, y: 2500, z: 0.25 },
-    mview: null,
-    sel: /* @__PURE__ */ new Set(),
-    curSh: null,
+    camera: { x: -500, y: 2500, z: 0.25 },
+    modelCamera: null,
+    selection: /* @__PURE__ */ new Set(),
+    sheetId: null,
     soleVpId: null,
     selectedVpIds: []
   };
@@ -1137,20 +1137,20 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var bumpSelect = (change) => (SelectSt.version++, change);
   var leaving = (ids) => (Changes.touchIds(ids), ids);
   var Select = {
-    set: (ids) => void bumpSelect((leaving(DocView.sel), DocView.sel = new Set(ids || []))),
-    clear: () => void bumpSelect((leaving(DocView.sel), DocView.sel = /* @__PURE__ */ new Set())),
-    add: (id) => void bumpSelect(DocView.sel.add(id)),
-    addAll: (ids) => void bumpSelect(ids.forEach((id) => DocView.sel.add(id))),
-    remove: (id) => void bumpSelect((leaving([id]), DocView.sel.delete(id))),
-    toggle: (id) => void bumpSelect(DocView.sel.has(id) ? (leaving([id]), DocView.sel.delete(id)) : DocView.sel.add(id)),
-    keepOnly: (ids) => void bumpSelect((leaving(DocView.sel), [...DocView.sel].forEach((id) => ids.has(id) || DocView.sel.delete(id)))),
-    keep: (predicate) => void bumpSelect((leaving(DocView.sel), DocView.sel = new Set([...DocView.sel].filter(predicate)))),
+    set: (ids) => void bumpSelect((leaving(DocView.selection), DocView.selection = new Set(ids || []))),
+    clear: () => void bumpSelect((leaving(DocView.selection), DocView.selection = /* @__PURE__ */ new Set())),
+    add: (id) => void bumpSelect(DocView.selection.add(id)),
+    addAll: (ids) => void bumpSelect(ids.forEach((id) => DocView.selection.add(id))),
+    remove: (id) => void bumpSelect((leaving([id]), DocView.selection.delete(id))),
+    toggle: (id) => void bumpSelect(DocView.selection.has(id) ? (leaving([id]), DocView.selection.delete(id)) : DocView.selection.add(id)),
+    keepOnly: (ids) => void bumpSelect((leaving(DocView.selection), [...DocView.selection].forEach((id) => ids.has(id) || DocView.selection.delete(id)))),
+    keep: (predicate) => void bumpSelect((leaving(DocView.selection), DocView.selection = new Set([...DocView.selection].filter(predicate)))),
     keepIn: (objects) => {
       const live = /* @__PURE__ */ new Set();
       for (const object of objects || []) if (object) live.add(String(object.id));
       Select.keep((id) => live.has(String(id)));
     },
-    adopt: (set) => void bumpSelect((leaving(DocView.sel), DocView.sel = set)),
+    adopt: (set) => void bumpSelect((leaving(DocView.selection), DocView.selection = set)),
     version: () => SelectSt.version
   };
   var Camera = {
@@ -1165,35 +1165,35 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return t ? [t[0] * screen[0] + t[1] * screen[1], t[0] * screen[1] - t[1] * screen[0]] : screen;
     },
     anchor(world, screen, z) {
-      const current = DocView.view, local = Camera.unturn(current, screen);
+      const current = DocView.camera, local = Camera.unturn(current, screen);
       current.z = z;
       current.x = world[0] - local[0] / z;
       current.y = world[1] + local[1] / z;
     },
     rotate(r, screen) {
-      const current = DocView.view, local = Camera.unturn(current, screen), world = [local[0] / current.z + current.x, current.y - local[1] / current.z];
+      const current = DocView.camera, local = Camera.unturn(current, screen), world = [local[0] / current.z + current.x, current.y - local[1] / current.z];
       r = ((+r || 0) % 360 + 540) % 360 - 180;
       if (Math.abs(r) < 1e-9) delete current.r;
       else current.r = r;
       Camera.anchor(world, screen, current.z);
     },
     panFrom(start, dx, dy, limit) {
-      const current = DocView.view;
+      const current = DocView.camera;
       [dx, dy] = Camera.unturn(current, [dx, dy]);
       let x = start.x - dx / current.z, y = start.y + dy / current.z;
       if (limit) [x, y] = limit(x, y, current.z);
       current.x = x;
       current.y = y;
     },
-    use: (view) => void (DocView.view = view),
-    showModel: () => void (DocView.view = DocView.mview),
-    rememberModel: () => void (DocView.mview = DocView.view),
-    setModel: (view) => void (DocView.mview = view),
-    showNewModel: (view) => void (DocView.view = DocView.mview = view),
-    restore: (saved) => void Object.assign(DocView.view, saved)
+    use: (view) => void (DocView.camera = view),
+    showModel: () => void (DocView.camera = DocView.modelCamera),
+    rememberModel: () => void (DocView.modelCamera = DocView.camera),
+    setModel: (view) => void (DocView.modelCamera = view),
+    showNewModel: (view) => void (DocView.camera = DocView.modelCamera = view),
+    restore: (saved) => void Object.assign(DocView.camera, saved)
   };
   var Place = {
-    openSheet: (id) => void (DocView.curSh = id),
+    openSheet: (id) => void (DocView.sheetId = id),
     selectViewport: (id) => void (DocView.soleVpId = id, DocView.selectedVpIds = id == null ? [] : [id]),
     // several viewports of the open sheet (pick order: the first is the Align key); one of them alone also gets the crop handles
     pickViewports: (ids) => void (DocView.selectedVpIds = [...ids || []], DocView.soleVpId = DocView.selectedVpIds.length == 1 ? DocView.selectedVpIds[0] : null)
@@ -1632,19 +1632,22 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var ANN_LAYER_NAME = "ann";
   var ANN_LAYER = newLayer(ANN_LAYER_NAME);
   var StateSt = {
-    dirty: 0,
-    viewOnly: 1,
+    paintQueued: false,
+    // a frame has been asked for and not yet painted
+    viewOnly: true,
+    // every repaint asked for since the last frame was for the view, the overlay or the same drawing (none for a change to it)
     geometryEpoch: 0,
     // bumped whenever a repaint may follow a change to the drawing itself; pan / zoom repaints (redrawView()) leave it, so painted-geometry caches survive them
-    sceneStale: 1
+    sceneStale: true
+    // the painted drawing (view/render.js) must be made again
   };
   var layerOf = (name) => name === ANN_LAYER_NAME ? ANN_LAYER : State.doc.layers.find((layer) => layer.name == name) || State.doc.layers[0];
   var w2s = (point) => {
-    const view = DocView.view, x = (point[0] - view.x) * view.z, y = (view.y - point[1]) * view.z, t = view.r ? Camera.turn(view) : null;
+    const view = DocView.camera, x = (point[0] - view.x) * view.z, y = (view.y - point[1]) * view.z, t = view.r ? Camera.turn(view) : null;
     return t ? [t[0] * x - t[1] * y, t[1] * x + t[0] * y] : [x, y];
   };
   var s2w = (point) => {
-    const view = DocView.view, local = view.r ? Camera.unturn(view, point) : point;
+    const view = DocView.camera, local = view.r ? Camera.unturn(view, point) : point;
     return [local[0] / view.z + view.x, view.y - local[1] / view.z];
   };
   var refreshUI = () => {
@@ -1655,19 +1658,19 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var REDRAW_OVERLAY = 2;
   var REDRAW_SAME = 3;
   var geometryEpoch = () => StateSt.geometryEpoch;
-  var sceneIsStale = () => !!StateSt.sceneStale;
+  var sceneIsStale = () => StateSt.sceneStale;
   var sceneMade = () => {
-    StateSt.sceneStale = 0;
+    StateSt.sceneStale = false;
   };
   var redraw = (kind) => {
-    if (kind !== REDRAW_VIEW && kind !== REDRAW_OVERLAY && kind !== REDRAW_SAME) StateSt.viewOnly = 0;
-    if (kind !== REDRAW_OVERLAY) StateSt.sceneStale = 1;
-    if (!StateSt.dirty) {
-      StateSt.dirty = 1;
+    if (kind !== REDRAW_VIEW && kind !== REDRAW_OVERLAY && kind !== REDRAW_SAME) StateSt.viewOnly = false;
+    if (kind !== REDRAW_OVERLAY) StateSt.sceneStale = true;
+    if (!StateSt.paintQueued) {
+      StateSt.paintQueued = true;
       requestAnimationFrame(() => {
-        StateSt.dirty = 0;
+        StateSt.paintQueued = false;
         if (!StateSt.viewOnly) StateSt.geometryEpoch++;
-        StateSt.viewOnly = 1;
+        StateSt.viewOnly = true;
         Bus.emit("view:paint");
       });
     }
@@ -3097,7 +3100,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         return false;
     }
   }
-  var skippable = (object, seen, at) => !DocView.sel.has(object.id) && !DocView.sel.has(String(object.id)) && Changes.unchanged(object, seen, at);
+  var skippable = (object, seen, at) => !DocView.selection.has(object.id) && !DocView.selection.has(String(object.id)) && Changes.unchanged(object, seen, at);
   var keptCopy = (object, copy, where) => {
     if (!Changes.checking() || sameAsSnapshot(object, copy)) return true;
     Changes.missed(object, where);
@@ -5099,7 +5102,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var PAGE_LIMITS = { min: 50, max: 5e3 };
   var SHEET_SCALES = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 500, 1e3, 2e3, 5e3];
   Camera.rememberModel();
-  var activeSheet = () => DocView.curSh && State.doc.sheets.find((sheet) => sheet.id == DocView.curSh) || null;
+  var activeSheet = () => DocView.sheetId && State.doc.sheets.find((sheet) => sheet.id == DocView.sheetId) || null;
   var shDims = (sheet) => {
     const [first, second] = sheet.paperSize == "Custom" && sheet.customSize || PAPER_SIZES[sheet.paperSize] || PAPER_SIZES.A3;
     return sheet.orientation == "p" ? { width: Math.min(first, second), height: Math.max(first, second) } : { width: Math.max(first, second), height: Math.min(first, second) };
@@ -5871,8 +5874,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     drawing.currentLayer = ANN_LAYER_NAME;
     Paint.annScaleDen = viewport.scale;
     AnnotationsSt.annSheet = sheet.id;
-    AnnotationsSt.annPrev = DocView.mview;
-    const cam = DocView.view;
+    AnnotationsSt.annPrev = DocView.modelCamera;
+    const cam = DocView.camera;
     Place.openSheet(null);
     Place.selectViewport(null);
     Select.clear();
@@ -5891,7 +5894,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     annHeal(drawing);
     Paint.annScaleDen = 0;
     Select.clear();
-    const annPrev = AnnotationsSt.annPrev, cam = DocView.view;
+    const annPrev = AnnotationsSt.annPrev, cam = DocView.camera;
     AnnotationsSt.annPrev = null;
     if (drawing.sheets.some((sheet) => sheet.id == sid)) {
       Place.openSheet(null);
@@ -5937,7 +5940,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       Paint.annScaleDen = found.viewport.scale;
       if (activeSheet() || !AnnotationsSt.annSheet) {
         AnnotationsSt.annSheet = found.sheet.id;
-        if (!activeSheet()) AnnotationsSt.annPrev = AnnotationsSt.annPrev || DocView.mview;
+        if (!activeSheet()) AnnotationsSt.annPrev = AnnotationsSt.annPrev || DocView.modelCamera;
         Place.openSheet(null);
         Bus.emit("ann:frame", { viewport: found.viewport });
       }
@@ -6250,7 +6253,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     },
     // the legend entry whose grip is under world point p (legends in the current model space only)
     gripAt(point) {
-      const z = DocView.view.z, gripWidth = Legends.GRIP_WIDTH / z;
+      const z = DocView.camera.z, gripWidth = Legends.GRIP_WIDTH / z;
       for (const object of Legends.all()) {
         if (!State.doc.objects.includes(object) || !layerOf(object.layer).visible) continue;
         if (point[0] < object.frame[0] - gripWidth || point[0] > object.frame[0]) continue;
@@ -7427,12 +7430,12 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
     function frame(object, kind) {
       const list = edges(object, kind), vector = vecSub(object.end, object.start), length = Math.hypot(vector[0], vector[1]) || 1e-9, d = [vector[0] / length, vector[1] / length];
-      return { S: object.start, d, n: [-d[1], d[0]], len: length, edges: list, lo: Math.min(...list), hi: Math.max(...list) };
+      return { start: object.start, dir: d, normal: [-d[1], d[0]], len: length, edges: list, lo: Math.min(...list), hi: Math.max(...list) };
     }
-    const at = (f, t, e) => [f.S[0] + f.d[0] * t + f.n[0] * e, f.S[1] + f.d[1] * t + f.n[1] * e];
+    const at = (f, t, e) => [f.start[0] + f.dir[0] * t + f.normal[0] * e, f.start[1] + f.dir[1] * t + f.normal[1] * e];
     const local = (f, point) => {
-      const v = vecSub(point, f.S);
-      return { t: vecDot(v, f.d), e: vecDot(v, f.n) };
+      const v = vecSub(point, f.start);
+      return { t: vecDot(v, f.dir), e: vecDot(v, f.normal) };
     };
     function hit(object, point) {
       const f = frame(object), { t, e } = local(f, point), dt = t < 0 ? -t : t > f.len ? t - f.len : 0, de = e < f.lo ? f.lo - e : e > f.hi ? e - f.hi : 0;
@@ -7893,15 +7896,15 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const found = object.type && typeByName(object.type);
       return found && found.name !== object.type ? { ...object, type: found.name } : object;
     };
-    const cls = (options) => options && options.type === "-" ? {} : options && options.type ? { type: options.type } : State.doc.currentType ? { type: State.doc.currentType } : {};
+    const typeFields = (options) => options && options.type === "-" ? {} : options && options.type ? { type: options.type } : State.doc.currentType ? { type: State.doc.currentType } : {};
     function insert(def, point, context) {
       const matrix = Geom.mat(context.rotation, context.scale, context.scale, context.mirror), instance = context.explode ? null : nextBg();
       const values = BlockParams.is(def) ? BlockParams.diff(def, context.paramValues) : null, out = Geom.place(BlockParams.objs(def, values), matrix, point, [0, 0]).map(canon).map((object) => {
-        const result = instance != null ? { ...object, id: State.doc.nextId++, layer: layerFor(def, object, context.layerMode) } : { ...cls(context), ...object, id: State.doc.nextId++, layer: layerFor(def, object, context.layerMode) };
+        const result = instance != null ? { ...object, id: State.doc.nextId++, layer: layerFor(def, object, context.layerMode) } : { ...typeFields(context), ...object, id: State.doc.nextId++, layer: layerFor(def, object, context.layerMode) };
         if (instance != null) {
           result.blockInstance = instance;
           result.blockName = def.name;
-          if (cls(context).type) result.blockType = cls(context).type;
+          if (typeFields(context).type) result.blockType = typeFields(context).type;
         }
         return result;
       });
@@ -7912,7 +7915,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
             ...context.stretchParameter && BlockParams.is(def) ? { stretchParameter: 1 } : {},
             ...context.paperScale > 0 ? { paperScale: +context.paperScale } : {}
           }),
-          ...cls(context),
+          ...typeFields(context),
           id: State.doc.nextId++,
           layer: State.doc.currentLayer,
           blockInstance: instance,
@@ -7977,7 +7980,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       State.doc.objects = State.doc.objects.filter((object) => !old.has(object.id));
       pushAll(State.doc.objects, out);
       Walls.Host.hold(State.doc, anchor.blockInstance);
-      if ([...old].some((i) => DocView.sel.has(i))) {
+      if ([...old].some((i) => DocView.selection.has(i))) {
         Select.keep((i) => !old.has(i));
         out.forEach((object) => Select.add(object.id));
       }
@@ -9956,14 +9959,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     },
     // set (val !== undefined) or clear one override of a type
-    setKey(set, cls, key, val) {
-      const override = set.overrides[cls] || (set.overrides[cls] = {});
+    setKey(set, typeName, key, val) {
+      const override = set.overrides[typeName] || (set.overrides[typeName] = {});
       if (val === void 0) delete override[key];
       else {
         override[key] = val;
         delete override.passThrough;
       }
-      if (!Object.keys(override).length) delete set.overrides[cls];
+      if (!Object.keys(override).length) delete set.overrides[typeName];
     },
     dropTypes(names) {
       for (const item of ApSet.list()) names.forEach((name) => delete item.overrides[name]);
@@ -10581,10 +10584,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return keepSnap(FileEnc.recordJSON(doc), epoch, doc, author);
   };
   var modelCamera = () => {
-    const cam = State.doc.annotationViewport && annPreviousCamera() || (activeSheet() || State.doc.annotationViewport ? DocView.mview : DocView.view);
+    const cam = State.doc.annotationViewport && annPreviousCamera() || (activeSheet() || State.doc.annotationViewport ? DocView.modelCamera : DocView.camera);
     return cam.r ? { x: cam.x, y: cam.y, z: cam.z, r: cam.r } : { x: cam.x, y: cam.y, z: cam.z };
   };
-  var currentSheetId = () => DocView.curSh || State.doc.annotationViewport && State.doc.annotationSheet || null;
+  var currentSheetId = () => DocView.sheetId || State.doc.annotationViewport && State.doc.annotationSheet || null;
 
   // model/persistence.js
   var UiPrefs = {
@@ -10764,7 +10767,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   function writeRecord(json, sync, force) {
     const currentView = modelCamera();
-    const key = JSON.stringify(currentView) + currentSheetId() + JSON.stringify(activeSheet() ? activeSheet().view : 0) + [...DocView.sel].join();
+    const key = JSON.stringify(currentView) + currentSheetId() + JSON.stringify(activeSheet() ? activeSheet().view : 0) + [...DocView.selection].join();
     if (key === PersistenceSt.lastSaveKey && json === PersistenceSt.lastSavedJson && !force) return;
     PersistenceSt.lastSavedJson = json.length > KeepText.max ? null : json;
     if (json.length > KeepText.max && PersistenceSt.json === json) PersistenceSt.json = null;
@@ -10772,7 +10775,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       drawing: json,
       modelView: currentView,
       currentSheet: currentSheetId(),
-      selection: [...DocView.sel],
+      selection: [...DocView.selection],
       savedAt: Date.now(),
       drawingId: BASIL_CLOUD.currentId || ""
     };
@@ -10794,9 +10797,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/snap-basic.js
   var snapAperturePx = () => UiState.touchUI ? Math.max(18, UiPrefs.snapAperture * 1.8) : UiPrefs.snapAperture;
-  function legacySnap(worldPoint, shift) {
+  function basicSnap(worldPoint, shift) {
     let snapped = worldPoint, found = null;
-    const tol = snapAperturePx() / DocView.view.z;
+    const tol = snapAperturePx() / DocView.camera.z;
     if (Opts.snapObjects) {
       let best = tol;
       for (const object of State.doc.objects) {
@@ -12048,7 +12051,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   };
   var lockKey = () => UiState.tool + "|" + Input.points.length + "|" + (Input.points.length ? Input.points[Input.points.length - 1].join() : "");
   function smartCtx(world, shift) {
-    const z = DocView.view.z, tol = snapAperturePx() / z, tolL = tol * 0.75, objOn = Opts.snapObjects, gridOn = Opts.snapGrid, last = Input.points.length && UiState.tool != "select" ? Input.points[Input.points.length - 1] : null, allow = LOCI_T.has(UiState.tool), cand = [], items = [], auto = [];
+    const z = DocView.camera.z, tol = snapAperturePx() / z, tolL = tol * 0.75, objOn = Opts.snapObjects, gridOn = Opts.snapGrid, last = Input.points.length && UiState.tool != "select" ? Input.points[Input.points.length - 1] : null, allow = LOCI_T.has(UiState.tool), cand = [], items = [], auto = [];
     const result = { world, shift, z, tol, tolL, objOn, gridOn, last, allow, cand, items, auto };
     result.addPoint = (point, key, txt) => {
       if (!SnapEngineSt.snapModes[key == "pt" ? "endpoint" : key]) return;
@@ -12904,7 +12907,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
     },
     current() {
-      const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+      const objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
       if (!objects.length || objects.some((item) => item.blockInstance == null)) return null;
       const instanceIds = new Set(objects.map((item) => item.blockInstance));
       if (instanceIds.size !== 1) return null;
@@ -13125,17 +13128,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var Model = (() => {
     let selSig = "";
     const selBox = { epoch: -1, version: -1, sel: null, doc: null, box: null };
-    const sig = () => [...DocView.sel].join(",");
+    const sig = () => [...DocView.selection].join(",");
     Bus.subscribe("panels:rendered", () => {
       const signature = sig();
       if (signature !== selSig) {
         selSig = signature;
-        Bus.emit("selection:changed", [...DocView.sel]);
+        Bus.emit("selection:changed", [...DocView.selection]);
       }
     });
     return {
       get selection() {
-        return [...DocView.sel];
+        return [...DocView.selection];
       },
       get inSheet() {
         return !!activeSheet();
@@ -13176,9 +13179,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         drawingChanged();
       },
       duplicate() {
-        if (!DocView.sel.size) return;
+        if (!DocView.selection.size) return;
         Undo.step("selection");
-        const gridStep = gridMM() * 2, copies = State.doc.objects.filter((object) => DocView.sel.has(object.id)).map((object) => ({ ...transformObject(object, (vertex) => vecAdd(vertex, [gridStep, -gridStep]), 1, 1), id: State.doc.nextId++ }));
+        const gridStep = gridMM() * 2, copies = State.doc.objects.filter((object) => DocView.selection.has(object.id)).map((object) => ({ ...transformObject(object, (vertex) => vecAdd(vertex, [gridStep, -gridStep]), 1, 1), id: State.doc.nextId++ }));
         BlockInstances.regroup(copies);
         State.doc.objects.push(...copies);
         Select.set(copies.map((object) => object.id));
@@ -13186,8 +13189,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       // move the selected objects in the stacking order of their layer (see StackOrder); returns false when nothing changed
       stack(mode) {
-        if (!DocView.sel.size) return false;
-        const next = StackOrder.apply(State.doc.objects, DocView.sel, mode);
+        if (!DocView.selection.size) return false;
+        const next = StackOrder.apply(State.doc.objects, DocView.selection, mode);
         if (next.every((item, i) => item === State.doc.objects[i])) return false;
         Undo.step("selection");
         State.doc.objects = next;
@@ -13197,7 +13200,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       // drag-to-copy: add a copy of every selected object (new ids, same place), select the copies and return their data.
       // No undo step of its own: the caller has recorded one (Model.undoStep).
       cloneSelection() {
-        const copies = State.doc.objects.filter((object) => DocView.sel.has(object.id)).map((object) => ({ ...deepClone(object), id: State.doc.nextId++ }));
+        const copies = State.doc.objects.filter((object) => DocView.selection.has(object.id)).map((object) => ({ ...deepClone(object), id: State.doc.nextId++ }));
         BlockInstances.regroup(copies);
         State.doc.objects.push(...copies);
         Select.set(copies.map((object) => object.id));
@@ -13208,7 +13211,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       selectSimilar(templates, add) {
         const crit = Similar.KEYS.filter((text) => Opts["similar" + text[0].toUpperCase() + text.slice(1)]), ids = new Set(Similar.find(templates, crit));
         templates.forEach((template) => ids.add(template.id));
-        if (add) DocView.sel.forEach((i) => ids.add(i));
+        if (add) DocView.selection.forEach((i) => ids.add(i));
         Model.select([...ids]);
         return ids.size;
       },
@@ -13219,14 +13222,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       // the box around the selected objects (a copy, null when none has one); worked out again only when the drawing (geomEpoch) or the selection has
       // changed, not on every repaint and panel refresh (14,400 boxes each time slowed a big matrix selection)
       selectionBox() {
-        if (selBox.epoch !== geometryEpoch() || selBox.version !== Select.version() || selBox.sel !== DocView.sel || selBox.doc !== State.doc || drawingRepaintPending())
+        if (selBox.epoch !== geometryEpoch() || selBox.version !== Select.version() || selBox.sel !== DocView.selection || selBox.doc !== State.doc || drawingRepaintPending())
           Object.assign(selBox, {
             epoch: geometryEpoch(),
             version: Select.version(),
-            sel: DocView.sel,
+            sel: DocView.selection,
             doc: State.doc,
             box: unionBox(
-              State.doc.objects.filter((object) => DocView.sel.has(object.id)),
+              State.doc.objects.filter((object) => DocView.selection.has(object.id)),
               true
             )
           });
@@ -13615,7 +13618,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   function combine() {
     const lines = State.doc.objects.filter(
-      (object) => DocView.sel.has(object.id) && (object.kind == "line" || object.kind == "poly" && !object.closed)
+      (object) => DocView.selection.has(object.id) && (object.kind == "line" || object.kind == "poly" && !object.closed)
     ), chains = lines.map((object) => object.kind == "line" ? [object.start, object.end] : [...object.points]);
     if (chains.length < 2) {
       return "combineNeedsLines";
@@ -13650,7 +13653,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     Model.changed();
   }
   function toBezier() {
-    const polylines = State.doc.objects.filter((object) => DocView.sel.has(object.id) && object.kind == "poly" && !object.nodes);
+    const polylines = State.doc.objects.filter((object) => DocView.selection.has(object.id) && object.kind == "poly" && !object.nodes);
     if (!polylines.length) {
       return "bezierNeedsPolylines";
     }
@@ -13676,7 +13679,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var kname = (key) => key == "box" ? BOUNDS_LABEL : SNAP_LABELS[key] || key;
   var DRAG_SNAP_SAMPLE = 400;
   function dragSnapInit() {
-    const z = DocView.view.z, original = Input.drag.original, ids = new Set(original.map((object) => object.id)), moving = { points: [], segments: [], circles: [] }, sampled = original.length > DRAG_SNAP_SAMPLE;
+    const z = DocView.camera.z, original = Input.drag.original, ids = new Set(original.map((object) => object.id)), moving = { points: [], segments: [], circles: [] }, sampled = original.length > DRAG_SNAP_SAMPLE;
     let bounds = [1e18, 1e18, -1e18, -1e18];
     for (const object of sampled ? evenSample(original, DRAG_SNAP_SAMPLE) : original) {
       const features = snapFeatures(object, z);
@@ -13741,7 +13744,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var EE_PARALLEL = Math.sin(D2R);
   var EE_MIN_PX = 8;
   function dsEdgeEdge(context) {
-    const { drag, moving, tol, offset, translate, take } = context, shortest = EE_MIN_PX / DocView.view.z, movedBounds = [
+    const { drag, moving, tol, offset, translate, take } = context, shortest = EE_MIN_PX / DocView.camera.z, movedBounds = [
       drag.bounds[0] + offset[0] - tol,
       drag.bounds[1] + offset[1] - tol,
       drag.bounds[2] + offset[0] + tol,
@@ -13945,7 +13948,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const drag = Input.drag.snapData, context = {
       drag,
       moving: drag.moving,
-      tol: snapAperturePx() / DocView.view.z,
+      tol: snapAperturePx() / DocView.camera.z,
       offset,
       translate: (point) => [point[0] + offset[0], point[1] + offset[1]],
       best: null
@@ -13989,7 +13992,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     if (Input.dynamicEntry || !SnapEngineSt.snapModes.enabled) {
       SnapEngineSt.snapCache = null;
-      return legacySnap(worldPoint, shift);
+      return basicSnap(worldPoint, shift);
     }
     return smartSnap(worldPoint, shift);
   }
@@ -14125,7 +14128,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (SHEET_OK.includes(toolName)) {
       } else annEnter(paperVp(activeSheet()), { keepView: true, attach: DocView.soleVpId || "auto" });
     }
-    if (MODIFY_TOOLS.includes(toolName) && !DocView.sel.size) {
+    if (MODIFY_TOOLS.includes(toolName) && !DocView.selection.size) {
       msg("Select objects first, then choose " + toolName + ".");
       toolName = "select";
     }
@@ -14159,7 +14162,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     textEditDone: null
   };
   function textEditBox(object, isCo, frame, value) {
-    const view = DocView.view, levelScreen = (point) => [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z], turned = (box) => {
+    const view = DocView.camera, levelScreen = (point) => [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z], turned = (box) => {
       const t = Camera.turn(view);
       if (!t) return box;
       const corner2 = [box.x, box.y];
@@ -14171,7 +14174,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       columns: 0,
       rotation: 0,
       ...isCo ? { callout: { ...object.callout, text: value || " " } } : { text: value || " " }
-    }), style = targetPalette.style, z = DocView.view.z, firstLine = targetPalette.lines[0], top = levelScreen([0, firstLine.y + style.height * 0.965])[1];
+    }), style = targetPalette.style, z = DocView.camera.z, firstLine = targetPalette.lines[0], top = levelScreen([0, firstLine.y + style.height * 0.965])[1];
     let x, width, rightAligned = false;
     if (frame) {
       const screenPoint = levelScreen([object.frame[0], object.frame[3]]), corner2 = levelScreen([object.frame[2], object.frame[1]]);
@@ -14309,7 +14312,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // controller/hit-test.js
   var GRIP_PX = 3;
   var objectAtPoint = (point, any, skip, withLocked) => {
-    let best = (UiState.touchUI ? 16 : 8) / DocView.view.z, nearest = null, wallIn = null;
+    let best = (UiState.touchUI ? 16 : 8) / DocView.camera.z, nearest = null, wallIn = null;
     const pickable = (object) => {
       const layer = layerOf(object.layer);
       return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && ObjLock.is(object) == !!withLocked && (any || LayerMode.editable(object)) && LayerMode.shown(object) && !(skip && skip(object));
@@ -14330,8 +14333,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         nearest = object;
       }
     }
-    if (wallIn && !(nearest && best <= GRIP_PX / DocView.view.z)) return hostedAt(wallIn, point, pickable) || wallIn;
-    const edgeOverFill = nearest && best > GRIP_PX / DocView.view.z && effectiveObject(nearest).fill && !inFill(nearest, point);
+    if (wallIn && !(nearest && best <= GRIP_PX / DocView.camera.z)) return hostedAt(wallIn, point, pickable) || wallIn;
+    const edgeOverFill = nearest && best > GRIP_PX / DocView.camera.z && effectiveObject(nearest).fill && !inFill(nearest, point);
     if (!nearest || edgeOverFill) {
       const near2 = Array.from(index.query(point[0], point[1], point[0], point[1]), (at) => list[at]);
       for (let i = near2.length - 1; i >= 0; i--) {
@@ -14370,8 +14373,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // controller/refresh.js
   Bus.subscribe("ui:refresh", (kind) => kind === "selection" ? renderPanels(redrawSame, kind) : refreshPanels());
   function renderPanels(repaint, kind) {
-    if (DocView.curSh && !activeSheet()) Place.openSheet(null);
-    if (!DocView.curSh) Camera.showModel();
+    if (DocView.sheetId && !activeSheet()) Place.openSheet(null);
+    if (!DocView.sheetId) Camera.showModel();
     if (kind !== "selection") Bus.emit("doc:changed");
     Bus.emit("ui:render");
     Bus.emit("panels:rendered", kind);
@@ -14958,7 +14961,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // the annotate bar's choice: what new objects attach to, and (consistently with the Attached to row of the properties) the selected annotations too
     annAttach(mode) {
       annAttachSet(mode);
-      const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id) && object.layer === ANN_LAYER_NAME && !object.anchor);
+      const objects = State.doc.objects.filter(
+        (object) => DocView.selection.has(object.id) && object.layer === ANN_LAYER_NAME && !object.anchor
+      );
       if (!objects.length) return;
       if (mode == "auto") {
         Act.tweak(objects, (x) => delete x.attachedViewport);
@@ -14988,7 +14993,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Model.duplicate();
     },
     remove() {
-      Model.remove([...DocView.sel]);
+      Model.remove([...DocView.selection]);
     }
   };
   Bus.subscribe("layermode:changed", () => {
@@ -15261,7 +15266,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     },
     refit(sheet) {
       delete sheet.view;
-      if (sheet.id == DocView.curSh) {
+      if (sheet.id == DocView.sheetId) {
         fitSheet(sheet);
         Camera.use(sheet.view);
       }
@@ -15297,7 +15302,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // (Opts.visibilityTarget / Opts.visibilityInViewport); click empty space inside a viewport to show everything in it again.
     // the geometry that shows in viewport v at sheet point w (null when none)
     vpPick(context, point) {
-      const model = Viewports.toModel(context, point), view = DocView.view;
+      const model = Viewports.toModel(context, point), view = DocView.camera;
       Camera.use({ ...view, z: view.z / context.scale });
       try {
         return objectAtPoint(model, 1, (x) => VpVis.hides(context, x));
@@ -15345,7 +15350,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     },
     vpModelView(value) {
       SheetAct.edit(() => {
-        const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), camera = DocView.mview, z = camera.z, corners = [
+        const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), camera = DocView.modelCamera, z = camera.z, corners = [
           [0, canvasTop],
           [width, canvasTop],
           [0, canvasTop + height],
@@ -15452,7 +15457,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     redrawView();
   }
   function viewAxes(box) {
-    const t = Camera.turn(DocView.view);
+    const t = Camera.turn(DocView.camera);
     if (!t) return box;
     const corners = [
       [box[0], box[1]],
@@ -15468,7 +15473,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ];
   }
   function fromViewAxes(point) {
-    const t = Camera.turn(DocView.view);
+    const t = Camera.turn(DocView.camera);
     return t ? [point[0] * t[0] - point[1] * t[1], point[0] * t[1] + point[1] * t[0]] : point;
   }
   function zoomSelection() {
@@ -15478,7 +15483,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const boxes = [];
     for (const object of State.doc.objects)
-      if (DocView.sel.has(object.id)) {
+      if (DocView.selection.has(object.id)) {
         let bounds;
         try {
           bounds = bbox(object);
@@ -15558,7 +15563,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   function zoomBy(factor) {
     const [width, height] = CanvasArea.visibleSize(), worldPoint = s2w([width / 2, CanvasArea.visibleTop() + height / 2]);
-    Camera.anchor(worldPoint, [width / 2, CanvasArea.visibleTop() + height / 2], Math.max(5e-4, Math.min(200, DocView.view.z * factor)));
+    Camera.anchor(worldPoint, [width / 2, CanvasArea.visibleTop() + height / 2], Math.max(5e-4, Math.min(200, DocView.camera.z * factor)));
     redrawView();
   }
   Bus.subscribe("ann:frame", ({ viewport, focus }) => {
@@ -15656,19 +15661,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const grp = hit.blockInstance != null && !Platform.cmd(event), ids = grp ? State.doc.objects.filter((object) => object.blockInstance === hit.blockInstance).map((object) => object.id) : [hit.id];
       if (!Platform.cmd(event)) ids.splice(0, ids.length, ...Grouping.expand(ids));
       if (event.shiftKey) {
-        const has = DocView.sel.has(hit.id);
+        const has = DocView.selection.has(hit.id);
         ids.forEach((i) => has ? Select.remove(i) : Select.add(i));
-      } else if (!DocView.sel.has(hit.id)) Select.set(ids);
+      } else if (!DocView.selection.has(hit.id)) Select.set(ids);
     },
     // after a box selection: complete every instance that was only partly selected
     expand() {
       const byId = new Map(State.doc.objects.map((object) => [object.id, object]));
-      for (const id of Grouping.expand([...DocView.sel])) {
+      for (const id of Grouping.expand([...DocView.selection])) {
         const layer = layerOf(byId.get(id).layer);
         if (layer.visible && !layer.locked && !byId.get(id).locked) Select.add(id);
       }
       const bgs = /* @__PURE__ */ new Set();
-      for (const object of State.doc.objects) if (DocView.sel.has(object.id) && object.blockInstance != null) bgs.add(object.blockInstance);
+      for (const object of State.doc.objects)
+        if (DocView.selection.has(object.id) && object.blockInstance != null) bgs.add(object.blockInstance);
       if (!bgs.size) return;
       for (const object of State.doc.objects)
         if (object.blockInstance != null && bgs.has(object.blockInstance)) {
@@ -15740,8 +15746,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         isNew: !src,
         state: {
           objs: State.doc.objects,
-          sel: DocView.sel,
-          view: { ...DocView.view },
+          sel: DocView.selection,
+          view: { ...DocView.camera },
           cur: State.doc.currentLayer,
           curK: State.doc.currentType,
           ...Model.history(),
@@ -15894,7 +15900,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const HOST_PX = 10;
     const hostAt = (point) => {
       if (context.explode || !point) return null;
-      const tol = HOST_PX / DocView.view.z, objects = State.doc.objects;
+      const tol = HOST_PX / DocView.camera.z, objects = State.doc.objects;
       const layer = State.doc.currentLayer;
       return Walls.Host.fit(point, objects, 0, layer) || Walls.Host.fit(point, objects, tol, layer) || Input.raw && Walls.Host.fit(Input.raw, objects, tol, layer);
     };
@@ -16218,7 +16224,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   function controlPointBoxEnd(minX, minY, maxX, maxY, only) {
     ToolsSt.reshapePoints = [];
     Select.clear();
-    if (maxX - minX > 2 / DocView.view.z || maxY - minY > 2 / DocView.view.z)
+    if (maxX - minX > 2 / DocView.camera.z || maxY - minY > 2 / DocView.camera.z)
       for (const object of State.doc.objects) {
         const layer = layerOf(object.layer);
         if (only && !only.has(object.id)) continue;
@@ -16344,7 +16350,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     redraw();
   }
   function reshapeDown() {
-    const tol = (UiState.touchUI ? 18 : 10) / DocView.view.z, objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+    const tol = (UiState.touchUI ? 18 : 10) / DocView.camera.z, objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
     if (reshapeGrab(objects, tol)) return;
     for (const object of objects) {
       if (object.nodes) {
@@ -16363,21 +16369,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Select.set([hit.id]);
       refreshPanels();
     } else {
-      Gesture.start("box", { start: Input.raw, end: Input.raw, controlPoints: true, only: DocView.sel.size ? new Set(DocView.sel) : null });
+      Gesture.start("box", {
+        start: Input.raw,
+        end: Input.raw,
+        controlPoints: true,
+        only: DocView.selection.size ? new Set(DocView.selection) : null
+      });
       Select.clear();
       refreshPanels();
     }
   }
   function bzGripDown() {
-    if (DocView.sel.size > 20) return false;
-    const tol = (UiState.touchUI ? 18 : 10) / DocView.view.z;
+    if (DocView.selection.size > 20) return false;
+    const tol = (UiState.touchUI ? 18 : 10) / DocView.camera.z;
     for (const object of State.doc.objects) {
-      if (object.kind == "dim" && DocView.sel.has(object.id) && dimTextHit(object, Input.raw, tol)) {
+      if (object.kind == "dim" && DocView.selection.has(object.id) && dimTextHit(object, Input.raw, tol)) {
         Model.undoStep();
         ToolsSt.reshapeHandle = { object, i: 3, grab: vecSub(Input.raw, dimTextAt(object)) };
         return true;
       }
-      if (!object.nodes || !DocView.sel.has(object.id)) continue;
+      if (!object.nodes || !DocView.selection.has(object.id)) continue;
       const vertices = vertexPoints(object);
       for (let i = 0; i < vertices.length; i++)
         if (vecDistance(vertices[i], Input.raw) < tol && (i % 3 == 0 || vecDistance(vertices[i], vertices[i - i % 3]) > NEAR_ZERO)) {
@@ -16408,16 +16419,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     if (object.kind == "circle") object.radius = Math.max(COINCIDENT, vecDistance(object.centre, Input.snapped));
     else if (object.kind == "rdim" && ToolsSt.reshapeHandle.i == 1) {
-      if (vecDistance(Input.snapped, rdimShoulderDefault(object)) < 6 / DocView.view.z) delete object.shoulder;
+      if (vecDistance(Input.snapped, rdimShoulderDefault(object)) < 6 / DocView.camera.z) delete object.shoulder;
       else object.shoulder = [Input.snapped[0], Input.snapped[1]];
     } else if (object.kind == "dim" && ToolsSt.reshapeHandle.i >= 4) {
       const end = ToolsSt.reshapeHandle.i == 4 ? "extensionStart" : "extensionEnd", first = ToolsSt.reshapeHandle.i == 4 ? object.start : object.end, geometry = dimGeometry(object), length = vecDot(vecSub(Input.snapped, first), geometry.normal) * (Math.sign(geometry.off) || 1);
-      if (vecDistance(Input.snapped, dimExt({ ...object, [end]: void 0 }, textHeightModel() * 0.4)[ToolsSt.reshapeHandle.i - 4][1]) < 6 / DocView.view.z)
+      if (vecDistance(Input.snapped, dimExt({ ...object, [end]: void 0 }, textHeightModel() * 0.4)[ToolsSt.reshapeHandle.i - 4][1]) < 6 / DocView.camera.z)
         delete object[end];
       else object[end] = Math.max(0, length);
     } else if (object.kind == "dim" && ToolsSt.reshapeHandle.i == 3) {
       const shift = dimTextShift(object, vecSub(Input.raw, ToolsSt.reshapeHandle.grab || [0, 0]));
-      if (Math.abs(shift.textOffset) < 6 / DocView.view.z) shift.textOffset = 0;
+      if (Math.abs(shift.textOffset) < 6 / DocView.camera.z) shift.textOffset = 0;
       shift.textAlong ? object.textAlong = shift.textAlong : delete object.textAlong;
       shift.textOffset ? object.textOffset = shift.textOffset : delete object.textOffset;
     } else {
@@ -16811,7 +16822,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/matrix-run.js
   var MatrixRun = (() => {
-    const selected = () => State.doc.objects.filter((object) => DocView.sel.has(object.id));
+    const selected = () => State.doc.objects.filter((object) => DocView.selection.has(object.id));
     const blocked = () => {
       if (State.doc.annotationViewport) return "Matrix: arrange objects in the drawing, not in an annotation session.";
       if (activeSheet()) return "Matrix: arrange objects in the drawing, not on a sheet.";
@@ -16888,7 +16899,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         msg("Matrix selected: change its layout in Properties.");
         return;
       }
-      make(DocView.sel.has(object.id) ? selected() : [object]);
+      make(DocView.selection.has(object.id) ? selected() : [object]);
       setTool("select");
     }
     function release() {
@@ -16923,7 +16934,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     });
     Bus.subscribe("tool:changed", (tool) => {
-      if (tool !== "matrix" || Input.pending || !DocView.sel.size) return;
+      if (tool !== "matrix" || Input.pending || !DocView.selection.size) return;
       queueMicrotask(() => {
         if (UiState.tool !== "matrix" || Input.pending) return;
         const list = selected();
@@ -17011,7 +17022,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function modelUnits() {
       const byId = new Map(State.doc.objects.map((object) => [object.id, object])), units = /* @__PURE__ */ new Map();
-      for (const id of DocView.sel) {
+      for (const id of DocView.selection) {
         const object = byId.get(id);
         if (!object) continue;
         const key = Grouping.outer(object) !== null ? "g" + Grouping.outer(object) : "o" + id;
@@ -17085,7 +17096,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         Select.clear();
         msg("Selection cleared. Click objects to align: the first one is the key object.");
       } else {
-        const ids = Grouping.expand([object.id]), all = ids.every((id) => DocView.sel.has(id));
+        const ids = Grouping.expand([object.id]), all = ids.every((id) => DocView.selection.has(id));
         ids.forEach((id) => all ? Select.remove(id) : Select.add(id));
         msg(modelUnits().length + " picked. Choose an alignment in Tool options.");
       }
@@ -18579,7 +18590,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (direction && isFinite(direction[0]) && isFinite(direction[1]) && Math.hypot(direction[0], direction[1]) > NEAR_ZERO)
         MoveBy.last = [direction[0], direction[1]];
     },
-    canMove: () => !activeSheet() && DocView.sel.size > 0,
+    canMove: () => !activeSheet() && DocView.selection.size > 0,
     apply(direction, copy) {
       if (!MoveBy.canMove()) {
         msg("Select the objects to move first.");
@@ -18592,7 +18603,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Model.edit((doc) => {
         const out = [];
         doc.objects = doc.objects.map((object) => {
-          if (!DocView.sel.has(object.id)) return object;
+          if (!DocView.selection.has(object.id)) return object;
           const moved = transformObject(object, (vertex) => vecAdd(vertex, direction), 1, 1);
           if (!copy) return moved;
           moved.id = doc.nextId++;
@@ -18626,9 +18637,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/mesh-tool.js
   var MeshTool = (() => {
-    const meshObjects = () => State.doc.objects.filter((object) => DocView.sel.has(object.id) && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh));
+    const meshObjects = () => State.doc.objects.filter((object) => DocView.selection.has(object.id) && object.fillMode == "mesh" && MeshFill.valid(object.fillMesh));
     const nodeAt = (point) => {
-      const tolerance = (UiState.touchUI ? 18 : 10) / DocView.view.z;
+      const tolerance = (UiState.touchUI ? 18 : 10) / DocView.camera.z;
       let best = null;
       for (const object of meshObjects())
         for (let i = 0; i < object.fillMesh.colours.length; i++) {
@@ -18799,15 +18810,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (points.length > 2) {
       const smoothed = [points[0]];
       points.forEach((item) => {
-        if (vecDistance(item, smoothed[smoothed.length - 1]) > 3 / DocView.view.z) smoothed.push(item);
+        if (vecDistance(item, smoothed[smoothed.length - 1]) > 3 / DocView.camera.z) smoothed.push(item);
       });
       smoothed.push(points[points.length - 1]);
-      addObj(bezierPoly(simplifyPolyline(smoothed, 3 / DocView.view.z), 0));
+      addObj(bezierPoly(simplifyPolyline(smoothed, 3 / DocView.camera.z), 0));
     }
     redraw();
   }
   function bezierToolDown() {
-    if (ToolsSt.bezierNodes.length > 2 && vecDistance(Input.snapped, ToolsSt.bezierNodes[0].point) < (UiState.touchUI ? 18 : 10) / DocView.view.z) {
+    if (ToolsSt.bezierNodes.length > 2 && vecDistance(Input.snapped, ToolsSt.bezierNodes[0].point) < (UiState.touchUI ? 18 : 10) / DocView.camera.z) {
       finishBz(1);
       return;
     }
@@ -18939,7 +18950,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         Model.edit((drawing) => {
           const out = [];
           drawing.objects = drawing.objects.map((object) => {
-            if (!DocView.sel.has(object.id)) return object;
+            if (!DocView.selection.has(object.id)) return object;
             const moved = transformObject(object, xform.transform, xform.scale, xform.keep);
             if (copy) {
               moved.id = drawing.nextId++;
@@ -18959,7 +18970,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       // move the text junction (landing end) of every selected callout onto the line a-b; a horizontal line moves the whole landing level instead
       alignCallouts(pointA, second) {
         const callouts = State.doc.objects.filter(
-          (object) => DocView.sel.has(object.id) && object.kind == "poly" && object.callout && object.points.length == 3
+          (object) => DocView.selection.has(object.id) && object.kind == "poly" && object.callout && object.points.length == 3
         ), difference = vecSub(second, pointA);
         setTool("select");
         if (!callouts.length || !(vecLength(difference) > 0)) return;
@@ -18980,7 +18991,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         Model.edit((drawing) => {
           const out = [];
           for (const object of drawing.objects) {
-            if (!DocView.sel.has(object.id)) {
+            if (!DocView.selection.has(object.id)) {
               out.push(object);
               continue;
             }
@@ -19039,7 +19050,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     });
     api.def(POLYS, {
       click(point) {
-        if (Input.points.length > 2 && vecDistance(point, Input.points[0]) < (UiState.touchUI ? 18 : 10) / DocView.view.z) {
+        if (Input.points.length > 2 && vecDistance(point, Input.points[0]) < (UiState.touchUI ? 18 : 10) / DocView.camera.z) {
           api.commitPoly([...Input.points], 1);
           ToolInput.resetPoints();
           showToolHint();
@@ -20007,7 +20018,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return !(anchor && (anchor.scaleUnlocked || anchor.stretchParameter));
   }
   function selectionScalable() {
-    return State.doc.objects.some((object) => DocView.sel.has(object.id) && !blockRigid(object));
+    return State.doc.objects.some((object) => DocView.selection.has(object.id) && !blockRigid(object));
   }
   var boundsOf = (objects) => {
     const boxes = objects.map(resizeBox).filter(Boolean);
@@ -20029,13 +20040,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       box = Model.selectionBox();
     }
     if (!box) return null;
-    if (box[2] - box[0] < 8 / DocView.view.z) {
-      box[0] -= 4 / DocView.view.z;
-      box[2] += 4 / DocView.view.z;
+    if (box[2] - box[0] < 8 / DocView.camera.z) {
+      box[0] -= 4 / DocView.camera.z;
+      box[2] += 4 / DocView.camera.z;
     }
-    if (box[3] - box[1] < 8 / DocView.view.z) {
-      box[1] -= 4 / DocView.view.z;
-      box[3] += 4 / DocView.view.z;
+    if (box[3] - box[1] < 8 / DocView.camera.z) {
+      box[1] -= 4 / DocView.camera.z;
+      box[3] += 4 / DocView.camera.z;
     }
     return box;
   }
@@ -20050,10 +20061,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     [box[0], (box[1] + box[3]) / 2]
   ];
   function gripAt(point) {
-    if (UiState.tool != "select" || !DocView.sel.size || !selectionScalable()) return -1;
+    if (UiState.tool != "select" || !DocView.selection.size || !selectionScalable()) return -1;
     const bounds = selectionBounds();
     if (!bounds) return -1;
-    const tol = (UiState.touchUI ? 17 : 10) / DocView.view.z;
+    const tol = (UiState.touchUI ? 17 : 10) / DocView.camera.z;
     let bestIndex = -1, bestDistance = tol;
     gripPoints(bounds).forEach((item, i) => {
       const z = vecDistance(point, item);
@@ -20101,7 +20112,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ];
     const done = /* @__PURE__ */ new Set();
     for (const anchor of State.doc.objects.filter((object) => object.anchor && object.stretchParameter && object.blockInstance != null)) {
-      if (!BlockDoc.members(anchor.blockInstance).some((object) => DocView.sel.has(object.id))) continue;
+      if (!BlockDoc.members(anchor.blockInstance).some((object) => DocView.selection.has(object.id))) continue;
       const def = BlockDoc.table()[anchor.blockName];
       if (!def || !BlockParams.is(def)) continue;
       BlockDoc.members(anchor.blockInstance).forEach((object) => Select.add(object.id));
@@ -20115,7 +20126,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Select.keepOnly(ids);
     }
     Model.mapObjs((object) => {
-      if (!DocView.sel.has(object.id) || object.blockInstance != null && done.has(object.blockInstance) || blockRigid(object))
+      if (!DocView.selection.has(object.id) || object.blockInstance != null && done.has(object.blockInstance) || blockRigid(object))
         return object;
       if (object.kind == "circle" && Math.abs(Math.abs(scaleX) - Math.abs(scaleY)) > COINCIDENT) {
         const pts = arcPts(object.centre, object.radius, 0, 2 * Math.PI).slice(0, -1).map(scalePoint);
@@ -20124,7 +20135,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return transformObject(object, scalePoint, Math.max(COINCIDENT, Math.abs(scaleY)), 1);
     });
     const hosted = new Set(
-      State.doc.objects.filter((object) => DocView.sel.has(object.id) && object.anchor && object.wall != null).map((object) => object.blockInstance)
+      State.doc.objects.filter((object) => DocView.selection.has(object.id) && object.anchor && object.wall != null).map((object) => object.blockInstance)
     );
     hosted.forEach((instance) => Walls.Host.hold(State.doc, instance));
   }
@@ -20226,7 +20237,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   });
   function vpSnap(value, box) {
     if (!SnapEngineSt.snapModes.enabled) return { delta: [0, 0], snapCache: null };
-    const result = VpSnap.move(activeSheet(), value, box, snapAperturePx() / DocView.view.z, vpSnapOn());
+    const result = VpSnap.move(activeSheet(), value, box, snapAperturePx() / DocView.camera.z, vpSnapOn());
     if (!result.cue) return { delta: [0, 0], snapCache: null };
     const cue = result.cue;
     return {
@@ -20243,7 +20254,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   function vpSnapEdge(value, box, handles, direction) {
     SnapEngineSt.snapCache = null;
     if (!SnapEngineSt.snapModes.enabled || !SnapEngineSt.snapModes.align) return direction;
-    const tol = snapAperturePx() / DocView.view.z, out = [direction[0], direction[1]];
+    const tol = snapAperturePx() / DocView.camera.z, out = [direction[0], direction[1]];
     let cue = null;
     for (const axis of [0, 1]) {
       if (!handles[axis]) continue;
@@ -20376,7 +20387,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       drawing: drawing || recordSnap(),
       modelView: modelCamera(),
       currentSheet: currentSheetId(),
-      selection: [...DocView.sel],
+      selection: [...DocView.selection],
       updated_at: cloudNow(),
       dirty: true,
       owner_id: BASIL_CLOUD.user?.id || null
@@ -20450,7 +20461,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         record.modelView && isFinite(record.modelView.z) && record.modelView.z > 0 ? { ...record.modelView } : { x: -500, y: 2500, z: 0.25 }
       );
       Camera.rememberModel();
-      if (DocView.curSh) {
+      if (DocView.sheetId) {
         const sheet = activeSheet();
         if (!sheet.view || !(sheet.view.z > 0)) fitSheet(sheet);
         Camera.use(sheet.view);
@@ -20480,7 +20491,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       State.hist = [];
       State.redo = [];
     }
-    if (DocView.curSh && !State.doc.sheets.some((sheet) => sheet.id == DocView.curSh)) Place.openSheet(null);
+    if (DocView.sheetId && !State.doc.sheets.some((sheet) => sheet.id == DocView.sheetId)) Place.openSheet(null);
     Select.keepIn(State.doc.objects);
     PersistenceSt.lastSaveKey = "";
     Bus.emit("doc:restored");
@@ -23337,7 +23348,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var viewAngleInput = queryOne("#viewAngle");
   function showViewAngle() {
     if (document.activeElement !== viewAngleInput)
-      viewAngleInput.value = String(Math.round((activeSheet() ? 0 : +DocView.view.r || 0) * 1e3) / 1e3);
+      viewAngleInput.value = String(Math.round((activeSheet() ? 0 : +DocView.camera.r || 0) * 1e3) / 1e3);
   }
   viewAngleInput.addEventListener("change", () => {
     const angle = parseFloat(String(viewAngleInput.value).replace(",", "."));
@@ -25610,7 +25621,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const count = targets.reduce((total, x) => total + PanelData.layerObjCount(x), 0), rest = ChoiceList.layers().filter((item) => !targets.some((x) => x.name == item.n));
     if (!count) return Promise.resolve(Layers.deleteMany(targets));
     if (!rest.length) return Promise.resolve();
-    const text = State.doc.layers, i = text.indexOf(targets[0]), def = (text.slice(i + 1).concat(text.slice(0, i).reverse()).find((item) => !targets.includes(item)) || {}).name, what = targets.length > 1 ? `${targets.length} layers` : `layer \u201C${targets[0].name}\u201D`;
+    const layers = State.doc.layers, i = layers.indexOf(targets[0]), def = (layers.slice(i + 1).concat(layers.slice(0, i).reverse()).find((item) => !targets.includes(item)) || {}).name, what = targets.length > 1 ? `${targets.length} layers` : `layer \u201C${targets[0].name}\u201D`;
     return askPick(
       `Delete ${what}? ${count} object${count > 1 ? "s are" : " is"} on ${targets.length > 1 ? "them" : "it"}.`,
       "Move the objects to",
@@ -26833,7 +26844,7 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
             duplicate: (selected) => Types.duplicateMany(selected),
             remove: typeDeleteAsk,
             apply: (probe) => {
-              const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+              const objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
               if (probe) return objects.length > 0;
               typeChangeAsk(objects, name, (value) => Act.setType(objects, value));
             }
@@ -26912,9 +26923,9 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     });
   }
   UiServices.typeDeleteAsk = typeDeleteAsk;
-  var BULK_CLASS_CHANGE = 10;
+  var BULK_TYPE_CHANGE = 10;
   function typeChangeAsk(objects, value, run) {
-    if (objects.length <= BULK_CLASS_CHANGE) return run(value);
+    if (objects.length <= BULK_TYPE_CHANGE) return run(value);
     return Prompts.yes(value ? `Give ${objects.length} objects the type \u201C${value}\u201D?` : `Remove the type from ${objects.length} objects?`, {
       confirmLabel: value ? "Change type" : "Remove type",
       danger: value ? 0 : 1
@@ -27039,9 +27050,9 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
     // kept until the drawing, the selection, the type filter or the unit changes: every panel refresh summed 14,400 outlines of a selected matrix
     multiInfo(allObjects, objects) {
       const key = [geometryEpoch(), Select.version(), PropertiesPanelSt.propsKind, unit(), objects.length, allObjects.length].join("|"), memo = PropertiesPanelSt.infoMemo;
-      if (memo && memo.key === key && memo.doc === State.doc && memo.sel === DocView.sel && !drawingRepaintPending()) return memo.html;
+      if (memo && memo.key === key && memo.doc === State.doc && memo.sel === DocView.selection && !drawingRepaintPending()) return memo.html;
       const html = PropsView.multiInfoHTML(allObjects, objects);
-      PropertiesPanelSt.infoMemo = { key, doc: State.doc, sel: DocView.sel, html };
+      PropertiesPanelSt.infoMemo = { key, doc: State.doc, sel: DocView.selection, html };
       return html;
     },
     multiInfoHTML(allObjects, objects) {
@@ -27295,7 +27306,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         ["oval", "Oval"]
       ].map(([key, label]) => `<option value="${key}"${(settings.frameShape || "") == key ? " selected" : ""}>${label}</option>`).join("")}</select></label></div>`;
     },
-    union: (objects) => objects.length === DocView.sel.size ? Model.selectionBox() : unionBox(objects, true),
+    union: (objects) => objects.length === DocView.selection.size ? Model.selectionBox() : unionBox(objects, true),
     // the whole selection: its kept box
     // text / callout settings shared by every text or callout in a multiple selection
     multiHTML(objects) {
@@ -27523,7 +27534,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     }
   };
   function propsView() {
-    const element = queryOne("#props"), allObjects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+    const element = queryOne("#props"), allObjects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
     if (activeSheet()) {
       element.innerHTML = '<div class="text-muted">The sheet and viewport settings are in the Sheets &amp; viewports palette.</div>';
       Bus.emit("ui:props", { panel: element, objects: [], all: [], sheet: true });
@@ -30974,7 +30985,7 @@ ${xref}
     isImage: (file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type) || /\.(png|jpe?g|gif|webp)$/i.test(file.name),
     // a size and bottom-left corner that put a picture of pw × ph pixels in the middle of the view
     fitInView(pixelWidth, pixelHeight) {
-      const [width, height] = CanvasArea.visibleSize(), view = DocView.view, [cxw, cyw] = s2w([width / 2, CanvasArea.visibleTop() + height / 2]), boxWidth = Math.max(1e-3, width / view.z * 0.4), boxHeight = boxWidth * pixelHeight / pixelWidth;
+      const [width, height] = CanvasArea.visibleSize(), view = DocView.camera, [cxw, cyw] = s2w([width / 2, CanvasArea.visibleTop() + height / 2]), boxWidth = Math.max(1e-3, width / view.z * 0.4), boxHeight = boxWidth * pixelHeight / pixelWidth;
       return { position: [cxw - boxWidth / 2, cyw - boxHeight / 2], width: boxWidth, height: boxHeight };
     },
     place(file) {
@@ -33440,7 +33451,7 @@ ${xref}
             cls: "sheet-manager-sheet",
             group: true,
             picked: managerState.sheets.has(String(sheet.id)),
-            current: sheet.id == DocView.curSh,
+            current: sheet.id == DocView.sheetId,
             data: { key: "s", name: String(sheet.id) },
             twisty: sheet.viewports.length ? {
               open: !shut,
@@ -33471,7 +33482,7 @@ ${xref}
                 depth: 1,
                 twisty: "leaf",
                 picked: managerState.viewports.has(rowKey),
-                current: viewport.id == DocView.soleVpId && sheet.id == DocView.curSh,
+                current: viewport.id == DocView.soleVpId && sheet.id == DocView.sheetId,
                 data: { key: "v", name: rowKey },
                 lead: kind("Viewport"),
                 name: viewport.title || "Viewport " + (i + 1),
@@ -33773,7 +33784,7 @@ ${field(
     const full = () => ({
       ...opts,
       layer: State.doc.currentLayer,
-      selection: new Set(DocView.sel),
+      selection: new Set(DocView.selection),
       groups: Object.fromEntries(Object.keys(TextSearch.GROUPS).map((group) => [group, opts.groups[group] !== false]))
     });
     function close() {
@@ -33855,7 +33866,7 @@ ${field(
         element.classList.add("find-replace");
         modal = Modal.mount(element, { z: 1500, esc: close, backdropClose: false });
         build();
-        const fill = State.doc.objects.find((object) => DocView.sel.has(object.id) && object.kind == "text");
+        const fill = State.doc.objects.find((object) => DocView.selection.has(object.id) && object.kind == "text");
         if (fill && !opts.query) opts.query = fill.text.split("\n")[0].slice(0, 80);
         element.querySelector("[data-field=query]").value = opts.query;
         const input = element.querySelector("[data-field=query]");
@@ -34635,7 +34646,7 @@ ${TabBar.html(
     limit(x, y, z) {
       const box = this.bounds(), [width, height] = CanvasArea.visibleSize(), screenX = width / 2, screenY = CanvasArea.visibleTop() + height / 2;
       if (!box) return { x, y, over: [0, 0], screenX, screenY, width, height };
-      const local = Camera.unturn(DocView.view, [screenX, screenY]), centreX = x + local[0] / z, centreY = y - local[1] / z, padX = width / z / 2, padY = height / z / 2, fitX = Math.max(box[0] - padX, Math.min(box[2] + padX, centreX)), fitY = Math.max(box[1] - padY, Math.min(box[3] + padY, centreY));
+      const local = Camera.unturn(DocView.camera, [screenX, screenY]), centreX = x + local[0] / z, centreY = y - local[1] / z, padX = width / z / 2, padY = height / z / 2, fitX = Math.max(box[0] - padX, Math.min(box[2] + padX, centreX)), fitY = Math.max(box[1] - padY, Math.min(box[3] + padY, centreY));
       return { x: fitX - local[0] / z, y: fitY + local[1] / z, over: [centreX - fitX, centreY - fitY], screenX, screenY, width, height };
     },
     resist(x, y, z) {
@@ -34649,7 +34660,7 @@ ${TabBar.html(
     },
     // the pan ended: slide back inside the limits
     settle() {
-      const view = DocView.view, at = this.limit(view.x, view.y, view.z);
+      const view = DocView.camera, at = this.limit(view.x, view.y, view.z);
       this.box = void 0;
       this.stop();
       if (!at.over[0] && !at.over[1]) return false;
@@ -34660,7 +34671,7 @@ ${TabBar.html(
       }
       const from = { x: view.x, y: view.y }, began = performance.now(), step = (now) => {
         const t = Math.min(1, (now - began) / 380), ease = 1 - Math.pow(1 - t, 3);
-        if (DocView.view !== view) return void (this.frame = 0);
+        if (DocView.camera !== view) return void (this.frame = 0);
         Camera.restore({ x: from.x + (at.x - from.x) * ease, y: from.y + (at.y - from.y) * ease });
         redrawView();
         this.frame = t < 1 ? requestAnimationFrame(step) : 0;
@@ -34706,7 +34717,7 @@ ${TabBar.html(
   });
   ToolGestures.register({
     tool: "pan",
-    down: (event, screenPoint) => Gesture.start("pan", { startScreen: screenPoint, startView: { ...DocView.view }, moved: 0, btn: 0 })
+    down: (event, screenPoint) => Gesture.start("pan", { startScreen: screenPoint, startView: { ...DocView.camera }, moved: 0, btn: 0 })
   });
   function endZoom() {
     const z = ToolsSt.zoomBox;
@@ -34718,8 +34729,8 @@ ${TabBar.html(
       Math.max(z.start[0], z.end[0]),
       Math.max(z.start[1], z.end[1])
     ]), magnitude = shown[2] - shown[0], deltaY = shown[3] - shown[1], clamp2 = (key) => Math.max(5e-4, Math.min(200, key));
-    if (magnitude * DocView.view.z < 6 && deltaY * DocView.view.z < 6) {
-      Camera.anchor(z.start, z.screen, clamp2(DocView.view.z * (z.out ? 0.5 : 2)));
+    if (magnitude * DocView.camera.z < 6 && deltaY * DocView.camera.z < 6) {
+      Camera.anchor(z.start, z.screen, clamp2(DocView.camera.z * (z.out ? 0.5 : 2)));
     } else {
       Camera.anchor(vecMid(z.start, z.end), [width / 2, canvasTop + height / 2], clamp2(Math.min(width / magnitude, height / deltaY) * 0.95));
     }
@@ -34739,7 +34750,7 @@ ${TabBar.html(
     down: () => ToolsSt.freehand = [Input.raw],
     active: () => !!ToolsSt.freehand,
     move() {
-      if (vecDistance(Input.raw, ToolsSt.freehand[ToolsSt.freehand.length - 1]) > 3 / DocView.view.z) ToolsSt.freehand.push(Input.raw);
+      if (vecDistance(Input.raw, ToolsSt.freehand[ToolsSt.freehand.length - 1]) > 3 / DocView.camera.z) ToolsSt.freehand.push(Input.raw);
     },
     up: () => endFree()
   });
@@ -34803,7 +34814,7 @@ ${TabBar.html(
       } else {
         const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
         if (locked) items.push({ title: "Unlock", run: () => CtxMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
-        if (object && !DocView.sel.has(object.id)) Model.select([object.id]);
+        if (object && !DocView.selection.has(object.id)) Model.select([object.id]);
         if (object) {
           items.push(item("edit.cut"), item("edit.copy"), item("edit.duplicate"), item("edit.delete"), item("modify.lock"), { sep: 1 });
           items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
@@ -34882,7 +34893,7 @@ ${TabBar.html(
     if (UiState.tool != "select") return false;
     if (gripAt(worldPoint) !== -1) return true;
     const object = objectAtPoint(worldPoint);
-    return !!object && DocView.sel.has(object.id);
+    return !!object && DocView.selection.has(object.id);
   }
   function abortTouch() {
     if (PointerSt.touchPoints) {
@@ -34920,7 +34931,7 @@ ${TabBar.html(
     if (activePointers.size == 2) {
       abortTouch();
       const [pointA, pointB] = [...activePointers.values()];
-      PointerSt.pinchZoom = { startDistance: vecDistance(pointA, pointB) || 1, centre: vecMid(pointA, pointB), startView: { ...DocView.view } };
+      PointerSt.pinchZoom = { startDistance: vecDistance(pointA, pointB) || 1, centre: vecMid(pointA, pointB), startView: { ...DocView.camera } };
       twoFingerTap = { time: performance.now(), starts: new Map(activePointers) };
       return;
     }
@@ -34936,7 +34947,7 @@ ${TabBar.html(
       point: screenPoint,
       mode: "wait",
       prec: false,
-      startView: { ...DocView.view }
+      startView: { ...DocView.camera }
     };
     if (!activeSheet() && UiState.tool == "mesh" && MeshTool.nodeNear(s2w(screenPoint))) {
       startFwd(PointerSt.touchPoints);
@@ -35264,7 +35275,7 @@ ${TabBar.html(
   };
   function syncZoom() {
     syncViewAngle();
-    const element = queryOne("#zoomPercent"), z = DocView.view.z, sig = z + "|" + (element ? document.activeElement === element : "x");
+    const element = queryOne("#zoomPercent"), z = DocView.camera.z, sig = z + "|" + (element ? document.activeElement === element : "x");
     if (sig === ZoomControlsSt.signature) return;
     ZoomControlsSt.signature = sig;
     const hint = "Zoom: type 50, 50% or a scale such as 1:100  (currently about 1:" + Math.round(ZPX / z) + ")";
@@ -35278,7 +35289,7 @@ ${TabBar.html(
   function syncViewAngle() {
     const element = queryOne("#viewAngleButton");
     if (!element) return;
-    const angle = activeSheet() ? 0 : +DocView.view.r || 0, text = angle ? String(Math.round(angle * 100) / 100) + "\xB0" : "";
+    const angle = activeSheet() ? 0 : +DocView.camera.r || 0, text = angle ? String(Math.round(angle * 100) / 100) + "\xB0" : "";
     if (element.dataset.angle === text) return;
     element.dataset.angle = text;
     element.hidden = !angle;
@@ -35293,7 +35304,7 @@ ${TabBar.html(
   function zoomField(host) {
     host.innerHTML = `<label class="zoom-field">Zoom <input id="zoomPercent" type="text" list="zoomPresets" autocomplete="off" spellcheck="false"><datalist id="zoomPresets">${ZOOM_PRESETS.map((value) => `<option value="${value}">`).join("")}</datalist></label>`;
     const element = host.querySelector("#zoomPercent");
-    element.value = fmtZoom(DocView.view.z);
+    element.value = fmtZoom(DocView.camera.z);
     const apply = () => {
       const z = parseZoom(element.value);
       if (z) FabAct.zoomTo(z);
@@ -35361,7 +35372,7 @@ ${TabBar.html(
             Camera.showModel();
           }
           Place.openSheet(rec.currentSheet && State.doc.sheets.some((sheet) => sheet.id == rec.currentSheet) ? rec.currentSheet : null);
-          if (DocView.curSh) {
+          if (DocView.sheetId) {
             const sheet = activeSheet();
             if (!sheet.view) fitSheet(sheet);
             Camera.use(sheet.view);
@@ -36002,10 +36013,10 @@ ${TabBar.html(
       if (State.doc.annotationViewport) annExit();
       S.live = {
         held: holdLive(),
-        sel: DocView.sel,
-        curSh: DocView.curSh,
-        view: DocView.view,
-        mview: DocView.mview,
+        selection: DocView.selection,
+        sheetId: DocView.sheetId,
+        camera: DocView.camera,
+        modelCamera: DocView.modelCamera,
         soleVpId: DocView.soleVpId,
         tool: UiState.tool
       };
@@ -36020,10 +36031,10 @@ ${TabBar.html(
       S.shown = null;
       S.loading = null;
       releaseLive(live.held);
-      Select.adopt(live.sel);
-      Place.openSheet(live.curSh);
-      Camera.use(live.view);
-      Camera.setModel(live.mview);
+      Select.adopt(live.selection);
+      Place.openSheet(live.sheetId);
+      Camera.use(live.camera);
+      Camera.setModel(live.modelCamera);
       Place.selectViewport(live.soleVpId);
       setTool(live.tool);
       Bus.emit("doc:restored");
@@ -36032,16 +36043,16 @@ ${TabBar.html(
       return true;
     }
     function swap(json) {
-      const was = { curSh: DocView.curSh, view: { ...DocView.view }, mview: { ...DocView.mview } }, doc = normDoc(upgradedDoc(JSON.parse(json)));
+      const was = { sheetId: DocView.sheetId, camera: { ...DocView.camera }, modelCamera: { ...DocView.modelCamera } }, doc = normDoc(upgradedDoc(JSON.parse(json)));
       doc.sheets = doc.sheets || [];
       showDoc(doc);
       Select.clear();
       Place.selectViewport(null);
-      Camera.setModel(was.curSh ? was.mview : was.view);
-      const sheet = was.curSh && doc.sheets.find((item) => item.id == was.curSh);
+      Camera.setModel(was.sheetId ? was.modelCamera : was.camera);
+      const sheet = was.sheetId && doc.sheets.find((item) => item.id == was.sheetId);
       if (sheet) {
         Place.openSheet(sheet.id);
-        sheet.view = was.view;
+        sheet.view = was.camera;
         Camera.use(sheet.view);
       } else {
         Place.openSheet(null);
@@ -36443,9 +36454,9 @@ ${TabBar.html(
     },
     // tracing-paper rules: objects that can no longer be edited (other layer, mode != modify) leave the selection
     pruneSelection() {
-      if (LayerMode.mode == "modify" || !DocView.sel.size) return;
-      const keep = State.doc.objects.filter((object) => DocView.sel.has(object.id) && LayerMode.editable(object)).map((object) => object.id);
-      if (keep.length != DocView.sel.size) Model.select(keep);
+      if (LayerMode.mode == "modify" || !DocView.selection.size) return;
+      const keep = State.doc.objects.filter((object) => DocView.selection.has(object.id) && LayerMode.editable(object)).map((object) => object.id);
+      if (keep.length != DocView.selection.size) Model.select(keep);
     },
     layerMode(key, value) {
       LayerMode.set(key, value);
@@ -36483,9 +36494,9 @@ ${TabBar.html(
     hatchSave: (name, fams) => (Model.undoStep(), Fill.savePattern(name, fams)),
     hatchDel: (name) => (Model.undoStep(), Fill.deletePattern(name)),
     imageFillApply(src) {
-      if (!DocView.sel.size) return msg("Select the objects to fill first.");
+      if (!DocView.selection.size) return msg("Select the objects to fill first.");
       Model.edit(
-        () => State.doc.objects.filter((object) => DocView.sel.has(object.id)).forEach((object) => Object.assign(object, { fill: object.fill || "#ffffff", fillMode: "image", fillImage: src, fillOpacity: 1 }))
+        () => State.doc.objects.filter((object) => DocView.selection.has(object.id)).forEach((object) => Object.assign(object, { fill: object.fill || "#ffffff", fillMode: "image", fillImage: src, fillOpacity: 1 }))
       );
     },
     gradSave: (name, gradient) => (Model.undoStep(), Fill.saveGradient(name, gradient)),
@@ -37417,19 +37428,28 @@ ${TabBar.html(
     let cache = null;
     const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
     function endOf(wall, which, f) {
-      const u = which ? [-f.d[0], -f.d[1]] : f.d;
-      return { wall, which, f, p: which ? wall.end : wall.start, u, m: [-u[1], u[0]], lo: which ? -f.hi : f.lo, hi: which ? -f.lo : f.hi };
+      const u = which ? [-f.dir[0], -f.dir[1]] : f.dir;
+      return {
+        wall,
+        which,
+        f,
+        point: which ? wall.end : wall.start,
+        inward: u,
+        left: [-u[1], u[0]],
+        lo: which ? -f.hi : f.lo,
+        hi: which ? -f.lo : f.hi
+      };
     }
     function meet(a, e, b, eb) {
-      const den = cross(a.u, b.u);
+      const den = cross(a.inward, b.inward);
       if (Math.abs(den) < 1e-6) return 0;
-      const w = [b.p[0] + eb * b.m[0] - a.p[0] - e * a.m[0], b.p[1] + eb * b.m[1] - a.p[1] - e * a.m[1]], s = cross(w, b.u) / den, limit = 4 * (a.hi - a.lo + b.hi - b.lo);
+      const w = [b.point[0] + eb * b.left[0] - a.point[0] - e * a.left[0], b.point[1] + eb * b.left[1] - a.point[1] - e * a.left[1]], s = cross(w, b.inward) / den, limit = 4 * (a.hi - a.lo + b.hi - b.lo);
       return Math.max(-limit, Math.min(s, a.f.len));
     }
     function toFace(a, e, face) {
-      const den = vecDot(a.u, face.N);
+      const den = vecDot(a.inward, face.normal);
       if (Math.abs(den) < 0.05) return 0;
-      const s = (vecDot(vecSub(face.Q, a.p), face.N) - e * vecDot(a.m, face.N)) / den;
+      const s = (vecDot(vecSub(face.point, a.point), face.normal) - e * vecDot(a.left, face.normal)) / den;
       return Math.max(-4 * (a.hi - a.lo) - 1e3, Math.min(s, a.f.len));
     }
     const straightCap = (a, sLo, sHi) => ({
@@ -37440,15 +37460,15 @@ ${TabBar.html(
       line: false
     });
     function faceOf(b, a, which) {
-      const left = vecDot(a.u, b.m) > 0, offset = which == "near" == left ? b.hi : b.lo;
-      return { Q: vecAdd(b.p, vecScale(b.m, offset)), N: b.m };
+      const left = vecDot(a.inward, b.left) > 0, offset = which == "near" == left ? b.hi : b.lo;
+      return { point: vecAdd(b.point, vecScale(b.left, offset)), normal: b.left };
     }
     function wallFace(f, a) {
-      const left = vecDot(a.u, f.n) > 0;
-      return { Q: Walls.at(f, 0, left ? f.hi : f.lo), N: f.n, side: left ? "hi" : "lo" };
+      const left = vecDot(a.inward, f.normal) > 0;
+      return { point: Walls.at(f, 0, left ? f.hi : f.lo), normal: f.normal, side: left ? "hi" : "lo" };
     }
     function gapFor(info, a, cap) {
-      const t = cap.pts.map(([e, s]) => Walls.local(info.f, vecAdd(a.p, vecAdd(vecScale(a.m, e), vecScale(a.u, s)))).t), left = vecDot(a.u, info.f.n) > 0;
+      const t = cap.pts.map(([e, s]) => Walls.local(info.f, vecAdd(a.point, vecAdd(vecScale(a.left, e), vecScale(a.inward, s)))).t), left = vecDot(a.inward, info.f.normal) > 0;
       info.gaps.push([left ? "hi" : "lo", Math.min(...t), Math.max(...t)]);
     }
     function butt(a, faceLine) {
@@ -37461,10 +37481,10 @@ ${TabBar.html(
       };
     }
     function mitreRound(ends, node, data) {
-      const k = ends.length, sorted = [...ends].sort((x, y) => Math.atan2(x.u[1], x.u[0]) - Math.atan2(y.u[1], y.u[0]));
+      const k = ends.length, sorted = [...ends].sort((x, y) => Math.atan2(x.inward[1], x.inward[0]) - Math.atan2(y.inward[1], y.inward[0]));
       sorted.forEach((a, i) => {
         const next = sorted[(i + 1) % k], prev = sorted[(i - 1 + k) % k], sHi = meet(a, a.hi, next, next.lo), sLo = meet(a, a.lo, prev, prev.hi), cap = straightCap(a, sLo, sHi);
-        if (k > 2 && a.lo < 0 && a.hi > 0) cap.pts.splice(1, 0, [0, vecDot(vecSub(node, a.p), a.u)]);
+        if (k > 2 && a.lo < 0 && a.hi > 0) cap.pts.splice(1, 0, [0, vecDot(vecSub(node, a.point), a.inward)]);
         if (k == 2) cap.line = Walls.kindOf(a.wall).id !== Walls.kindOf(next.wall).id;
         data.set(a, cap);
       });
@@ -37488,7 +37508,8 @@ ${TabBar.html(
       let pair = null;
       if (!live.some((a) => kind(a) == "mitre")) {
         for (const a of live)
-          for (const b of live) if (!pair && a !== b && kind(a) != "butt" && kind(b) != "butt" && vecDot(a.u, b.u) < -0.9998) pair = [a, b];
+          for (const b of live)
+            if (!pair && a !== b && kind(a) != "butt" && kind(b) != "butt" && vecDot(a.inward, b.inward) < -0.9998) pair = [a, b];
       }
       if (!pair) {
         mitreRound(live, node, data);
@@ -37507,14 +37528,14 @@ ${TabBar.html(
     function nodesOf(ends) {
       const grid = /* @__PURE__ */ new Map(), nodes = [], key = (x, y) => x + "," + y;
       for (const a of ends) {
-        const cx = Math.round(a.p[0] / Walls.TOL), cy = Math.round(a.p[1] / Walls.TOL);
+        const cx = Math.round(a.point[0] / Walls.TOL), cy = Math.round(a.point[1] / Walls.TOL);
         let found = null;
         for (let dx = -1; dx <= 1 && !found; dx++)
           for (let dy = -1; dy <= 1 && !found; dy++)
             for (const node of grid.get(key(cx + dx, cy + dy)) || [])
-              if (node.layer === a.wall.layer && vecDistance(node.p, a.p) <= Walls.TOL) found = node;
+              if (node.layer === a.wall.layer && vecDistance(node.point, a.point) <= Walls.TOL) found = node;
         if (!found) {
-          found = { p: a.p, layer: a.wall.layer, ends: [] };
+          found = { point: a.point, layer: a.wall.layer, ends: [] };
           nodes.push(found);
           const cell = key(cx, cy);
           grid.set(cell, [...grid.get(cell) || [], found]);
@@ -37533,14 +37554,14 @@ ${TabBar.html(
     }
     function teeInto(a, wall, info, data) {
       const record = info.get(wall);
-      if (Walls.joinOf(a.wall, a.which) == "none" || Math.abs(vecDot(a.u, record.f.d)) > 0.9998) return;
+      if (Walls.joinOf(a.wall, a.which) == "none" || Math.abs(vecDot(a.inward, record.f.dir)) > 0.9998) return;
       const cap = butt(a, wallFace(record.f, a));
       data.set(a, cap);
       gapFor(record, a, cap);
     }
     function tees(lone, walls, info, data) {
       for (const a of lone) {
-        const wall = Walls.joinOf(a.wall, a.which) == "none" ? null : throughWall(a.p, a.wall.layer, [a.wall], walls, info);
+        const wall = Walls.joinOf(a.wall, a.which) == "none" ? null : throughWall(a.point, a.wall.layer, [a.wall], walls, info);
         if (wall) teeInto(a, wall, info, data);
       }
     }
@@ -37571,14 +37592,14 @@ ${TabBar.html(
       const lone = [];
       for (const node of nodesOf(ends)) {
         const through = node.ends.length > 1 ? throughWall(
-          node.p,
+          node.point,
           node.layer,
           node.ends.map((a) => a.wall),
           walls,
           info
         ) : null;
         if (through) node.ends.forEach((a) => teeInto(a, through, info, data));
-        else pushAll(lone, node.ends.length == 1 ? node.ends : joinNode(node.ends, node.p, info, data));
+        else pushAll(lone, node.ends.length == 1 ? node.ends : joinNode(node.ends, node.point, info, data));
       }
       tees(lone, walls, info, data);
       openings(objects, info);
@@ -37780,7 +37801,7 @@ ${TabBar.html(
       return {
         wall,
         point: Walls.at(f, t, middle(f)),
-        rotation: Math.atan2(f.d[1], f.d[0]) * 180 / Math.PI,
+        rotation: Math.atan2(f.dir[1], f.dir[0]) * 180 / Math.PI,
         side: e >= middle(f) ? 1 : -1
       };
     }
@@ -37793,7 +37814,7 @@ ${TabBar.html(
     const release = (anchor) => KEYS.filter((key) => key != "wallCut").forEach((key) => delete anchor[key]);
     const frameOfRef = (ref) => {
       const vector = [ref[2] - ref[0], ref[3] - ref[1]], length = Math.hypot(vector[0], vector[1]) || 1e-9, d = [vector[0] / length, vector[1] / length];
-      return { S: [ref[0], ref[1]], d, n: [-d[1], d[0]] };
+      return { start: [ref[0], ref[1]], dir: d, normal: [-d[1], d[0]] };
     };
     const near = (a, b, tol) => Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol;
     function moveInstance(doc, anchor, map, keep) {
@@ -37837,7 +37858,7 @@ ${TabBar.html(
         return [anchor];
       }
       if (Math.abs(now.e - at[1]) > tol) {
-        const shift = vecScale(f.n, at[1] - now.e), done = moveInstance(doc, anchor, (point) => vecAdd(point, shift), 1);
+        const shift = vecScale(f.normal, at[1] - now.e), done = moveInstance(doc, anchor, (point) => vecAdd(point, shift), 1);
         done.anchor.wallAt = [now.t, at[1]];
         done.anchor.wallRef = lineOf(wall);
         return done.news;
@@ -37932,7 +37953,7 @@ ${TabBar.html(
         if (issue.kind == "overhang") {
           const wall = walls.get(anchor.wall);
           if (!wall) continue;
-          const f = Walls.frame(wall), by = overhang(doc, anchor, f), done = moveInstance(doc, anchor, (point) => vecAdd(point, vecScale(f.d, by)), 1);
+          const f = Walls.frame(wall), by = overhang(doc, anchor, f), done = moveInstance(doc, anchor, (point) => vecAdd(point, vecScale(f.dir, by)), 1);
           done.anchor.wallAt = [(anchor.wallAt ? anchor.wallAt[0] : 0) + by, anchor.wallAt ? anchor.wallAt[1] : 0];
           done.anchor.wallRef = lineOf(wall);
           pushAll(out, done.news);
@@ -38050,7 +38071,7 @@ ${TabBar.html(
           if (vecDistance(point, points[0]) > COINCIDENT) closeOutline([points[0], point]);
           return;
         }
-        if (points.length > 2 && vecDistance(point, points[0]) < (UiState.touchUI ? 18 : 10) / DocView.view.z) {
+        if (points.length > 2 && vecDistance(point, points[0]) < (UiState.touchUI ? 18 : 10) / DocView.camera.z) {
           closeOutline(points);
           return;
         }
@@ -38079,7 +38100,7 @@ ${TabBar.html(
         const drag = state.drag;
         state.drag = null;
         if (!drag) return;
-        if (vecDistance(drag.start, Input.snapped) * DocView.view.z > 6) closeOutline([drag.start, Input.snapped]);
+        if (vecDistance(drag.start, Input.snapped) * DocView.camera.z > 6) closeOutline([drag.start, Input.snapped]);
         else toolClick(drag.start);
         redraw();
       }
@@ -38452,10 +38473,10 @@ ${TabBar.html(
             drawing: (BASIL_CLOUD.projects.find((project) => project.id === BASIL_CLOUD.currentId) || {}).name || "Untitled drawing",
             units: Opts.get("unit"),
             showing: sheet ? "sheet \u201C" + sheet.name + "\u201D" : "model",
-            view: { left: ROUND(DocView.view.x), top: ROUND(DocView.view.y), zoom: ROUND(DocView.view.z) },
+            view: { left: ROUND(DocView.camera.x), top: ROUND(DocView.camera.y), zoom: ROUND(DocView.camera.z) },
             tool: UiState.tool,
-            selection: [...DocView.sel].slice(0, LIMITS.select),
-            selectionCount: DocView.sel.size,
+            selection: [...DocView.selection].slice(0, LIMITS.select),
+            selectionCount: DocView.selection.size,
             objectCount: State.doc.objects.length,
             objectsByKind: counts,
             currentLayer: State.doc.currentLayer,
@@ -38472,7 +38493,7 @@ ${TabBar.html(
             if (args.layer !== void 0 && object.layer !== args.layer) return false;
             if (args.type !== void 0 && (object.type || "") !== args.type) return false;
             if (args.kind !== void 0 && object.kind !== args.kind) return false;
-            if (args.selected && !DocView.sel.has(object.id)) return false;
+            if (args.selected && !DocView.selection.has(object.id)) return false;
             if (ids && !ids.has(object.id)) return false;
             if (box) {
               const found = boxOf(object);
@@ -38519,7 +38540,7 @@ ${TabBar.html(
             Math.max(5e-4, Math.min(200, Math.min(width / (box[2] - box[0] || 1), height / (box[3] - box[1] || 1)) * 0.85))
           );
           redraw();
-          return { zoom: ROUND(DocView.view.z) };
+          return { zoom: ROUND(DocView.camera.z) };
         }
       },
       // ----- changing (each one undo step) -----
@@ -40765,7 +40786,7 @@ const passes = (value, test, wanted) => {
       count: () => (adopt(), data ? data.objs.length : 0),
       // copy the selection; returns how many objects were copied
       copy() {
-        const objs = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+        const objs = State.doc.objects.filter((object) => DocView.selection.has(object.id));
         if (!objs.length) return 0;
         const types = new Set(objs.map((item) => item.type).filter(Boolean)), blocks = new Set(objs.map((item) => item.blockName).filter(Boolean)), blockTable = State.doc.blocks = State.doc.blocks || {};
         data = {
@@ -41526,7 +41547,7 @@ line 0,D/2, W,D/2`;
 <div class="block-error"></div></div>`;
     const letRow = (local, i) => `<div class="block-item block-parameter" data-group="l" data-index="${i}"><div class="block-parameter-row block-local-row">${inp('data-field="name"', local.name, "Name", "nm")}<span>=</span>${inp('data-field="expression"', local.expression, "Formula, e.g. W - 2*T", "ex")}<button type="button" data-row-action="del" title="Remove" aria-label="Remove value">${ActionIcon.remove(14)}</button></div>
 <div class="block-error"></div></div>`;
-    function clsOpts(cur) {
+    function typeOptions(cur) {
       const known = ChoiceList.types().some((item2) => item2.n === cur);
       return `<option value="">(as placed)</option>` + ChoiceList.options(ChoiceList.types(), cur || null) + (cur && !known ? `<option value="${escape(cur)}" selected>${escape(cur)} (not in this drawing)</option>` : "");
     }
@@ -41546,7 +41567,7 @@ line 0,D/2, W,D/2`;
         ].map(([value, label]) => `<option value="${value}"${(shape.align || "") === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>` : ""}</div>`;
       return `<div class="block-item block-step-card" data-group="s" data-index="${i}"><div class="block-step-header"><b>${KIND[shape.command]}</b><span class="block-step-buttons"><button type="button" data-row-action="up" title="Move up" aria-label="Move up">\u2191</button><button type="button" data-row-action="dn" title="Move down" aria-label="Move down">\u2193</button><button type="button" data-row-action="dup" title="Duplicate" aria-label="Duplicate">${ActionIcon.duplicate(14)}</button><button type="button" data-row-action="del" title="Remove" aria-label="Remove shape">${ActionIcon.remove(14)}</button></span></div>${body}
    <div class="block-step-actions"><label>Repeat ${inp('data-field="repeat"', shape.repeat, "1 copy", "ex")}</label><label>Only if ${inp('data-field="condition"', shape.condition, "always", "ex")}</label></div>
-   <div class="block-step-actions"><label>Type <select data-field="type" aria-label="Type of this shape">${clsOpts(shape.type)}</select></label></div><div class="block-error"></div></div>`;
+   <div class="block-step-actions"><label>Type <select data-field="type" aria-label="Type of this shape">${typeOptions(shape.type)}</select></label></div><div class="block-error"></div></div>`;
     }
     const DIALOG_HTML = `<div class="block-parameters">
     <div class="block-parameter-columns">
@@ -42327,7 +42348,7 @@ line 0,D/2, W,D/2`;
       msg((move ? "Moved" : "Copied") + " \u201C" + def.name + "\u201D to " + BlockSource.label(target) + ".");
     }
     function fromSelection() {
-      const objs = State.doc.objects.filter((object) => DocView.sel.has(object.id) && !object.anchor);
+      const objs = State.doc.objects.filter((object) => DocView.selection.has(object.id) && !object.anchor);
       if (activeSheet()) {
         msg("Switch to the Model tab to create blocks.");
         return;
@@ -44138,7 +44159,7 @@ line 0,D/2, W,D/2`;
     run(kind) {
       const kindDef = Bool.KINDS[kind], drawing = State.doc, annotation = annFind(drawing), holes = !!(annotation && AnnKinds.forViewport(annotation.viewport).holes);
       if (!kindDef) return;
-      const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), sel = [...DocView.sel].map((objectId) => byId.get(String(objectId))).filter((object) => object && (!drawing.annotationViewport || object.layer === ANN_LAYER_NAME)), shapes = Bool.byStack(drawing.objects, sel).sorted.map((object) => ({
+      const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), sel = [...DocView.selection].map((objectId) => byId.get(String(objectId))).filter((object) => object && (!drawing.annotationViewport || object.layer === ANN_LAYER_NAME)), shapes = Bool.byStack(drawing.objects, sel).sorted.map((object) => ({
         object,
         ring: ViewportBounds.ringOf(object)
       })).filter((item) => item.ring);
@@ -44192,7 +44213,7 @@ line 0,D/2, W,D/2`;
       if (drawing.annotationViewport) return msg(def[0] + ": compound shapes are made in the drawing, not in an annotation session.");
       const byId = new Map(drawing.objects.map((object) => [String(object.id), object])), objects = Bool.byStack(
         drawing.objects,
-        [...DocView.sel].map((id) => byId.get(String(id))).filter((object) => object && ViewportBounds.ringOf(object))
+        [...DocView.selection].map((id) => byId.get(String(id))).filter((object) => object && ViewportBounds.ringOf(object))
       ).sorted;
       if (objects.length < (op == "union" ? 1 : 2))
         return msg(
@@ -44217,7 +44238,7 @@ line 0,D/2, W,D/2`;
     },
     // the selected compounds give their parts back
     expand() {
-      const chosen = State.doc.objects.filter((object) => DocView.sel.has(object.id) && Compound.valid(object));
+      const chosen = State.doc.objects.filter((object) => DocView.selection.has(object.id) && Compound.valid(object));
       if (!chosen.length) return msg("Select a compound shape first.");
       Model.edit((doc) => {
         const gone = new Set(chosen.map((object) => object.id)), parts = [], seen = /* @__PURE__ */ new Set();
@@ -44233,7 +44254,7 @@ line 0,D/2, W,D/2`;
     },
     // keep the outline only
     release() {
-      const chosen = State.doc.objects.filter((object) => DocView.sel.has(object.id) && object.compound);
+      const chosen = State.doc.objects.filter((object) => DocView.selection.has(object.id) && object.compound);
       if (!chosen.length) return msg("Select a compound shape first.");
       Model.edit(() => chosen.forEach((object) => delete object.compound));
     }
@@ -44385,7 +44406,7 @@ line 0,D/2, W,D/2`;
         const middle = SavedViewCam.middle();
         Camera.rotate(+view.rotation || 0, middle);
         Camera.anchor(view.centre, middle, zClamp(+view.zoom));
-        Bus.emit("view:turned", { angle: +DocView.view.r || 0 });
+        Bus.emit("view:turned", { angle: +DocView.camera.r || 0 });
       }
       redrawSame();
       msg("View \u201C" + view.name + "\u201D.");
@@ -44433,7 +44454,7 @@ line 0,D/2, W,D/2`;
 
   // controller/view-turn.js
   var ViewTurn = {
-    angle: () => activeSheet() ? 0 : +DocView.view.r || 0,
+    angle: () => activeSheet() ? 0 : +DocView.camera.r || 0,
     // the angle the view is at, or is swinging round to
     goal: () => ViewTurn.run ? (ViewTurn.run.angle % 360 + 540) % 360 - 180 || 0 : ViewTurn.angle(),
     middle() {
@@ -44455,10 +44476,10 @@ line 0,D/2, W,D/2`;
         redrawView();
         return true;
       }
-      const view = DocView.view, began = performance.now(), run = { angle, at, view, frame: 0 };
+      const view = DocView.camera, began = performance.now(), run = { angle, at, view, frame: 0 };
       const step = (now) => {
         if (ViewTurn.run !== run) return;
-        if (DocView.view !== view) return void (ViewTurn.run = null);
+        if (DocView.camera !== view) return void (ViewTurn.run = null);
         const t = Math.min(1, (now - began) / VIEW_TURN_MS), ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         if (t >= 1) return void ViewTurn.finish();
         Camera.rotate(from + sweep * ease, at);
@@ -44476,7 +44497,7 @@ line 0,D/2, W,D/2`;
       if (!run) return;
       ViewTurn.run = null;
       cancelAnimationFrame(run.frame);
-      if (DocView.view !== run.view) return;
+      if (DocView.camera !== run.view) return;
       Camera.rotate(run.angle, run.at);
       Bus.emit("view:turned", { angle: ViewTurn.angle() });
       redrawView();
@@ -44545,7 +44566,7 @@ line 0,D/2, W,D/2`;
       },
       { isOn: () => Opts[key], ...extra }
     );
-    const rnd = () => "#" + Math.floor(Math.random() * 7829367 + 2236962).toString(16);
+    const randomColour = () => "#" + Math.floor(Math.random() * 7829367 + 2236962).toString(16);
     def(
       "file.open",
       "Open file\u2026",
@@ -44604,7 +44625,7 @@ line 0,D/2, W,D/2`;
       "edit.group",
       "Group",
       () => {
-        const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+        const objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
         if (objects.length < 2) return msg("Select two or more objects to group.");
         Model.edit(() => Grouping.group(objects));
         msg("Grouped " + objects.length + " objects. " + Platform.cmdName() + "+click picks one member; Ungroup undoes it.");
@@ -44615,7 +44636,7 @@ line 0,D/2, W,D/2`;
       "edit.ungroup",
       "Ungroup",
       () => {
-        const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+        const objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
         if (!objects.some((object) => Grouping.outer(object) !== null)) return msg("Nothing selected is grouped.");
         Model.edit(() => Grouping.ungroup(objects));
       },
@@ -44625,7 +44646,7 @@ line 0,D/2, W,D/2`;
       "modify.lock",
       "Lock",
       () => {
-        const objects = State.doc.objects.filter((object) => DocView.sel.has(object.id));
+        const objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
         if (!objects.length) return msg("Select the objects to lock.");
         let changed = [];
         Model.edit(() => {
@@ -44656,7 +44677,7 @@ line 0,D/2, W,D/2`;
         Cmd.run("tool.similar");
         return;
       }
-      const templates = State.doc.objects.filter((object) => DocView.sel.has(object.id)), count = Model.selectSimilar(templates, false);
+      const templates = State.doc.objects.filter((object) => DocView.selection.has(object.id)), count = Model.selectSimilar(templates, false);
       msg(
         count + " similar object" + (count == 1 ? "" : "s") + " selected (choose what counts as similar with the Select similar tool's options)."
       );
@@ -44781,7 +44802,7 @@ line 0,D/2, W,D/2`;
       "Convert to plain polyline",
       () => Model.edit((drawing) => {
         drawing.objects.forEach((object) => {
-          if (DocView.sel.has(object.id)) {
+          if (DocView.selection.has(object.id)) {
             delete object.parametric;
             delete object.cloud;
             delete object.round;
@@ -44814,7 +44835,7 @@ line 0,D/2, W,D/2`;
           if (text && !(State.doc.types || []).some((item) => item.name == text))
             Model.edit((doc) => {
               doc.types = doc.types || [];
-              doc.types.push({ name: text, visible: 1, locked: 0, appearance: { colour: rnd() } });
+              doc.types.push({ name: text, visible: 1, locked: 0, appearance: { colour: randomColour() } });
               doc.currentType = text;
             });
           else if (text) msg("A type named \u201C" + text + "\u201D already exists.");
@@ -44925,7 +44946,7 @@ line 0,D/2, W,D/2`;
       "edit.alignCallouts",
       "Align callout text to a line\u2026",
       () => {
-        if (!State.doc.objects.some((object) => DocView.sel.has(object.id) && object.kind == "poly" && object.callout)) {
+        if (!State.doc.objects.some((object) => DocView.selection.has(object.id) && object.kind == "poly" && object.callout)) {
           msg("Select the callouts first, then choose this command and draw the line to align them to.");
           return;
         }
@@ -45075,7 +45096,7 @@ line 0,D/2, W,D/2`;
     def(
       "edit.clearOverrides",
       "Clear style overrides",
-      () => ObjProps.clearOverrides(State.doc.objects.filter((object) => DocView.sel.has(object.id))),
+      () => ObjProps.clearOverrides(State.doc.objects.filter((object) => DocView.selection.has(object.id))),
       { isDisabled: () => inSheet() || !hasSel() }
     );
     def("keynote.import", "Import keynotes from CSV\u2026", () => UiServices.KeynotesDialog.importCsv(false));
@@ -45083,7 +45104,7 @@ line 0,D/2, W,D/2`;
     def("keynote.export", "Export keynotes as CSV", () => UiServices.downloadFile("keynotes.csv", Keynotes.toCSV(), "text/csv"), {
       isDisabled: () => !Keynotes.list().length
     });
-    const curS = () => inSheet() ? State.doc.sheets.find((sheet) => sheet.id == DocView.curSh) : null, liveDynamicValues2 = () => {
+    const curS = () => inSheet() ? State.doc.sheets.find((sheet) => sheet.id == DocView.sheetId) : null, liveDynamicValues2 = () => {
       const sheet = curS();
       return sheet && DocView.soleVpId ? sheet.viewports.find((viewport) => viewport.id == DocView.soleVpId) : null;
     };
@@ -45160,7 +45181,7 @@ line 0,D/2, W,D/2`;
       () => (Settings.set("paletteAutoCollapse", UiPrefs.paletteAutoCollapse ? 0 : 1), Bus.emit("palettes:layout")),
       { isOn: () => !!UiPrefs.paletteAutoCollapse }
     );
-    const sheets = () => State.doc.sheets.map((sheet) => UiServices.menuItem(sheet.name, () => goSheet(sheet.id), "", { isOn: () => sheet.id == DocView.curSh }));
+    const sheets = () => State.doc.sheets.map((sheet) => UiServices.menuItem(sheet.name, () => goSheet(sheet.id), "", { isOn: () => sheet.id == DocView.sheetId }));
     const submenu = (title, ...items) => ({ sub: title, items }), toolId = (x) => "tool." + x;
     const MENU = {
       File: [
@@ -45588,15 +45609,15 @@ line 0,D/2, W,D/2`;
   });
 
   // view/render-view.js
-  var activeView = () => Paint.VW || DocView.view;
+  var activeView = () => Paint.VW || DocView.camera;
   var w2v = (point) => {
     const view = activeView();
     if (view.r && !Paint.turned && !Paint.VW) return w2s(point);
     return [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z];
   };
-  var viewTurned = () => !!(DocView.view.r && !Paint.turned && !Paint.VW && !activeSheet());
+  var viewTurned = () => !!(DocView.camera.r && !Paint.turned && !Paint.VW && !activeSheet());
   function turnedPaint(callback, context = canvasContext) {
-    const t = viewTurned() && Camera.turn(DocView.view);
+    const t = viewTurned() && Camera.turn(DocView.camera);
     if (!t) return callback();
     const m = context.getTransform();
     context.save();
@@ -45768,7 +45789,7 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
   }
   function drawObject(original, highlight, tiny) {
-    if (DocView.view.r && viewTurned()) return turnedPaint(() => drawObject(original, highlight, tiny));
+    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawObject(original, highlight, tiny));
     if (typeHid(original) || original.anchor && !highlight) return;
     if (original.wall && original.kind == "line") return drawWall(original, highlight);
     if (original.revCloud && original.revCloud.hidden && !highlight) return drawGhost(original);
@@ -45813,7 +45834,7 @@ line 0,D/2, W,D/2`;
     circle: (object) => drawCircle(object),
     text(object, original, effective, highlight) {
       drawPrims(extrasOf(effective, original), highlight);
-      if (highlight || DocView.sel.has(object.id) && (object.frame || object.rotation)) frameBox(object);
+      if (highlight || DocView.selection.has(object.id) && (object.frame || object.rotation)) frameBox(object);
     },
     loc: (object) => drawLoc(object),
     img: (object, original, effective, highlight) => drawImg(object, highlight),
@@ -45856,7 +45877,7 @@ line 0,D/2, W,D/2`;
   }
   function drawMvpFrame(object, highlight) {
     if (object.frame === 0) {
-      if (!highlight && !DocView.sel.has(object.id)) return;
+      if (!highlight && !DocView.selection.has(object.id)) return;
       canvasContext.setLineDash([4, 3]);
       canvasContext.lineWidth = 1;
     }
@@ -46368,15 +46389,15 @@ line 0,D/2, W,D/2`;
       }
     },
     select() {
-      if (!Preview.grip && DocView.sel.size <= 20)
+      if (!Preview.grip && DocView.selection.size <= 20)
         State.doc.objects.forEach((object) => {
-          if (object.nodes && DocView.sel.has(object.id)) bzMarks(object.nodes);
-          if (object.kind == "dim" && DocView.sel.has(object.id)) dimTextMark(object);
+          if (object.nodes && DocView.selection.has(object.id)) bzMarks(object.nodes);
+          if (object.kind == "dim" && DocView.selection.has(object.id)) dimTextMark(object);
         });
     },
     mesh() {
       State.doc.objects.forEach((object) => {
-        if (!DocView.sel.has(object.id) || object.fillMode != "mesh" || !MeshFill.valid(object.fillMesh)) return;
+        if (!DocView.selection.has(object.id) || object.fillMode != "mesh" || !MeshFill.valid(object.fillMesh)) return;
         const mesh = object.fillMesh, at = (r, c) => w2v(MeshFill.world(object, r * (mesh.cols + 1) + c));
         canvasContext.save();
         canvasContext.setLineDash([]);
@@ -46427,7 +46448,7 @@ line 0,D/2, W,D/2`;
     },
     reshape() {
       State.doc.objects.forEach((object) => {
-        if (object.nodes && DocView.sel.has(object.id)) {
+        if (object.nodes && DocView.selection.has(object.id)) {
           canvasContext.strokeStyle = "#e0148c";
           canvasContext.lineWidth = 1;
           canvasContext.setLineDash([]);
@@ -46441,7 +46462,7 @@ line 0,D/2, W,D/2`;
             });
           });
         }
-        if (DocView.sel.has(object.id))
+        if (DocView.selection.has(object.id))
           Preview.verts(object).forEach((vertex, i) => {
             const point = w2v(vertex);
             canvasContext.fillStyle = Preview.rsSel(object, i) ? "#e0148c" : "#fff";
@@ -46524,7 +46545,7 @@ line 0,D/2, W,D/2`;
     canvasContext.closePath();
   }
   function drawSelectionHandles() {
-    if (UiState.tool != "select" || !DocView.sel.size || activeSheet() || Preview.grip || !Preview.selectionScalable()) return;
+    if (UiState.tool != "select" || !DocView.selection.size || activeSheet() || Preview.grip || !Preview.selectionScalable()) return;
     const box = Preview.selectionBounds();
     if (!box) return;
     const screenPoints = Preview.gripPoints(box).map(w2s);
@@ -46555,7 +46576,7 @@ line 0,D/2, W,D/2`;
     if (lgDrag) shown.add(lgDrag.legend);
     else {
       if (Preview.hover && Preview.hover.legend) shown.add(Preview.hover);
-      for (const object of State.doc.objects) if (object.legend && DocView.sel.has(object.id)) shown.add(object);
+      for (const object of State.doc.objects) if (object.legend && DocView.selection.has(object.id)) shown.add(object);
     }
     for (const item of shown) {
       if (!State.doc.objects.includes(item)) continue;
@@ -46813,7 +46834,7 @@ line 0,D/2, W,D/2`;
     DeleteSmoke.on = () => !!UiPrefs.deleteSmoke && !reduced() && !activeSheet();
     DeleteSmoke.add = (objects) => {
       if (!DeleteSmoke.on() || !objects || !objects.length) return;
-      const view = DocView.view, zoom = view.z, width = canvasElement.clientWidth, height = canvasElement.clientHeight, margin = 40;
+      const view = DocView.camera, zoom = view.z, width = canvasElement.clientWidth, height = canvasElement.clientHeight, margin = 40;
       const onScreen = (point) => {
         const [x, y] = w2s(point);
         return x > -margin && y > -margin && x < width + margin && y < height + margin;
@@ -46955,7 +46976,7 @@ line 0,D/2, W,D/2`;
     return sprite;
   }
   function drawStamp(proxy, highlight, visibleBox, eps, show) {
-    if (DocView.view.r && viewTurned()) return turnedPaint(() => drawStamp(proxy, highlight, visibleBox, eps, show));
+    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawStamp(proxy, highlight, visibleBox, eps, show));
     const held = Matrix.kit(proxy);
     if (!held || !held.box) return;
     flushStroke();
@@ -46984,7 +47005,7 @@ line 0,D/2, W,D/2`;
 
   // view/render-mvp.js
   function drawModelViewport(object, highlight, tiny, chain) {
-    if (DocView.view.r && viewTurned()) return turnedPaint(() => drawModelViewport(object, highlight, tiny, chain));
+    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawModelViewport(object, highlight, tiny, chain));
     flushStroke();
     const outer = chain || /* @__PURE__ */ new Set();
     if (!tiny && outer.size < ModelVp.MAX_DEPTH) drawModelViewportContent(object, /* @__PURE__ */ new Set([...outer, object.layer]));
@@ -47316,7 +47337,7 @@ line 0,D/2, W,D/2`;
     if (moving && only) candidates = State.doc.objects.filter((object) => moving.has(object.id));
     else {
       const index = SpatialIndex.get(), margin = 2 / activeView().z, found = new Set(index.query(visibleBox[0] - margin, visibleBox[1] - margin, visibleBox[2] + margin, visibleBox[3] + margin));
-      for (const id of DocView.sel) {
+      for (const id of DocView.selection) {
         const at = index.indexOfId(id);
         if (at >= 0) found.add(at);
       }
@@ -47337,7 +47358,7 @@ line 0,D/2, W,D/2`;
           for (const object of bucket) {
             if (!LayerMode.shown(object) || annotationViewport && VpVis.hides(annotationViewport, object)) continue;
             if (moving && moving.has(object.id) !== !!only) continue;
-            const selected = DocView.sel.has(object.id);
+            const selected = DocView.selection.has(object.id);
             if (Matrix.isStamp(object)) {
               Paint.fadeAlpha = (LayerMode.dimmed(object) || VpVis.grey(annotationViewport, object)) && !selected ? 0.3 : 1;
               canvasContext.globalAlpha = Paint.fadeAlpha;
@@ -47369,10 +47390,10 @@ line 0,D/2, W,D/2`;
     const xform = Preview.xform();
     if (xform) {
       for (const object of State.doc.objects)
-        if (DocView.sel.has(object.id))
+        if (DocView.selection.has(object.id))
           drawObject({ ...transformObject(object, xform.transform, xform.scale, xform.keep), lineStyle: 1, weight: 1 }, "#2f6fed");
     }
-    if (Preview.hover && !DocView.sel.has(Preview.hover.id) && State.doc.objects.includes(Preview.hover)) hovDraw(Preview.hover);
+    if (Preview.hover && !DocView.selection.has(Preview.hover.id) && State.doc.objects.includes(Preview.hover)) hovDraw(Preview.hover);
     drawToolOverlays();
     drawSelectionHandles();
     drawLegendGrips();
@@ -47437,7 +47458,7 @@ line 0,D/2, W,D/2`;
     State.doc.annotatingPaper ? 1 : 0
   ].join();
   function render() {
-    const view = DocView.view;
+    const view = DocView.camera;
     if (RenderCache.frameMs > 10 && !RenderCache.force && RenderCache.renderedView && RenderCache.ref === view && RenderCache.doc === State.doc && RenderCache.key === canvasStateKey() && !view.r && // b430: a turned camera always repaints (the moved picture would have to turn too)
     !RenderCache.renderedView.r && (view.x !== RenderCache.lastView.x || view.y !== RenderCache.lastView.y || view.z !== RenderCache.lastView.z)) {
       paintMoved(view);
@@ -47482,19 +47503,19 @@ line 0,D/2, W,D/2`;
   }
   var selectionSig = () => {
     let sum = 0, mix = 0;
-    for (const id of DocView.sel) {
+    for (const id of DocView.selection) {
       sum = sum + (+id || 0) | 0;
       mix ^= Math.imul(+id || 0, 2654435761);
     }
-    return DocView.sel.size + ":" + sum + ":" + mix;
+    return DocView.selection.size + ":" + sum + ":" + mix;
   };
   var sceneKey = (moving) => [
     moving ? "drag" + moving.size : "",
     canvasStateKey(),
-    DocView.view.x,
-    DocView.view.y,
-    DocView.view.z,
-    DocView.view.r || 0,
+    DocView.camera.x,
+    DocView.camera.y,
+    DocView.camera.z,
+    DocView.camera.r || 0,
     selectionSig(),
     State.doc.objects.length
   ].join("|");
@@ -47578,7 +47599,7 @@ line 0,D/2, W,D/2`;
       if (moving && offset && viewTurned()) {
         DragLayer.canvas = null;
         turnedPaint(() => {
-          canvasContext.translate(offset[0] * DocView.view.z, -offset[1] * DocView.view.z);
+          canvasContext.translate(offset[0] * DocView.camera.z, -offset[1] * DocView.camera.z);
           drawObjects(width, height, moving, 1, offset, 0);
         });
       } else if (moving && offset) dragLayerPaint(dpr, width, height, moving, offset);
@@ -47623,7 +47644,7 @@ line 0,D/2, W,D/2`;
   });
   var PanGesture = {
     start(event, point) {
-      Gesture.start("pan", { startScreen: point, startView: { ...DocView.view }, moved: 0, btn: event.button });
+      Gesture.start("pan", { startScreen: point, startView: { ...DocView.camera }, moved: 0, btn: event.button });
     },
     move(point) {
       const deltaX = point[0] - Input.pan.startScreen[0], deltaY = point[1] - Input.pan.startScreen[1];
@@ -47783,7 +47804,7 @@ line 0,D/2, W,D/2`;
     // a selection box: drawn left to right it picks what lies wholly inside; right to left (crossing) also what it touches
     end() {
       const [minX, minY, maxX, maxY] = BoxGesture.bounds(Input.box), cross = Input.box.end[0] < Input.box.start[0];
-      if (maxX - minX > 2 / DocView.view.z) {
+      if (maxX - minX > 2 / DocView.camera.z) {
         const list = State.doc.objects;
         for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
           const object = list[at], layer = layerOf(object.layer), box = bbox(object);
@@ -47847,13 +47868,15 @@ line 0,D/2, W,D/2`;
       }
     }
     if (!hit && objectAtPoint(Input.raw, 1, null, true)) msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
-    const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.sel.has(hit.id) && hitDistance(hit, Input.raw) * DocView.view.z >= 16);
+    const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.selection.has(hit.id) && hitDistance(hit, Input.raw) * DocView.camera.z >= 16);
     if (hit) DragGesture.start(hit, tapClears, event);
     else BoxGesture.start(event);
   }
   function dragMove(event) {
     if (!Input.drag.original)
-      Gesture.update("drag", { original: State.doc.objects.filter((object) => DocView.sel.has(object.id)).map((object) => deepClone(object)) });
+      Gesture.update("drag", {
+        original: State.doc.objects.filter((object) => DocView.selection.has(object.id)).map((object) => deepClone(object))
+      });
     let difference = vecSub(Input.snapped, Input.drag.start);
     if (!Input.drag.pushed && vecLength(difference) > 0) {
       Model.undoStep("selection");
@@ -47893,9 +47916,9 @@ line 0,D/2, W,D/2`;
   }
   var DRAG_DEFER_MIN = 300;
   function dropOnWalls() {
-    const tol = 10 / DocView.view.z;
+    const tol = 10 / DocView.camera.z;
     let count = 0;
-    for (const id of [...DocView.sel]) {
+    for (const id of [...DocView.selection]) {
       const anchor = State.doc.objects.find((object) => object.id === id && object.anchor && object.wall == null);
       if (anchor && Walls.Host.drop(State.doc, anchor, tol)) count++;
     }
@@ -48019,7 +48042,7 @@ line 0,D/2, W,D/2`;
   };
   Pointer.dbl = (event) => {
     if (activeSheet()) {
-      const worldPoint2 = s2w(pointerScreenPoint(event)), sheet = activeSheet(), tol = 6 / DocView.view.z;
+      const worldPoint2 = s2w(pointerScreenPoint(event)), sheet = activeSheet(), tol = 6 / DocView.camera.z;
       const found = [...sheet.paperViewport && sheet.paperViewport.annotations || []].reverse().find((object2) => hitDistance(object2, worldPoint2) < tol), value = Viewports.viewportAt(sheet.viewports, worldPoint2);
       if (found || value) {
         annEnter(found ? paperVp(sheet) : value);
@@ -48057,7 +48080,7 @@ line 0,D/2, W,D/2`;
   Pointer.wheel = (event) => {
     event.preventDefault();
     const point = pointerScreenPoint(event), worldPoint = s2w(point), exponent = Math.exp(-event.deltaY * 15e-4);
-    Camera.anchor(worldPoint, point, Math.max(5e-4, Math.min(200, DocView.view.z * exponent)));
+    Camera.anchor(worldPoint, point, Math.max(5e-4, Math.min(200, DocView.camera.z * exponent)));
     redrawView();
   };
   canvasElement.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -48106,11 +48129,11 @@ line 0,D/2, W,D/2`;
     "modify.nudge",
     "Nudge selection",
     (request) => {
-      if (!request || !request.dir || !!activeSheet() || !DocView.sel.size) return false;
+      if (!request || !request.dir || !!activeSheet() || !DocView.selection.size) return false;
       Model.edit((drawing) => {
         const step = gridMM() * (request.shift ? 10 : 1), value = request.dir == "arrowleft" ? [-step, 0] : request.dir == "arrowright" ? [step, 0] : request.dir == "arrowup" ? [0, step] : [0, -step];
         drawing.objects = drawing.objects.map(
-          (object) => DocView.sel.has(object.id) ? transformObject(object, (vertex) => vecAdd(vertex, value), 1, 1) : object
+          (object) => DocView.selection.has(object.id) ? transformObject(object, (vertex) => vecAdd(vertex, value), 1, 1) : object
         );
       });
       return true;
@@ -49373,7 +49396,7 @@ line 0,D/2, W,D/2`;
 
   // controller/walls-run.js
   var WallAct = /* @__PURE__ */ (() => {
-    const selectedWalls = () => State.doc.objects.filter((object) => DocView.sel.has(object.id) && Walls.is(object));
+    const selectedWalls = () => State.doc.objects.filter((object) => DocView.selection.has(object.id) && Walls.is(object));
     const ids = (list) => new Set(list || selectedWalls().map((object) => object.id));
     const currentKind = () => {
       const id = Opts.wallKind;
@@ -49385,7 +49408,7 @@ line 0,D/2, W,D/2`;
       setTool("wall");
     }
     function change(list, fn, what) {
-      const wanted = ids(list), all = [...wanted].every((id) => DocView.sel.has(id));
+      const wanted = ids(list), all = [...wanted].every((id) => DocView.selection.has(id));
       let count = 0;
       Model.edit(
         (doc) => {
