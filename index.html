@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b513"><meta name="drafter-build" content="b513"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b514"><meta name="drafter-build" content="b514"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-w+YYzguhSXDs/5mba2xbrYu3SEQ/CuAmuZ37lP0Jn0c=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mUrvS4BauLqMsdNhpVo5bf3TQa7i9z03NOZoU9WvB9k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1430,11 +1430,13 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var isColor = (text) => typeof text === "string" && COLOR_RE.test(text.trim());
   var safeColor = (text, second) => isColor(text) ? text.trim() : second === void 0 ? "#000000" : second;
   var onIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform == "MacIntel" && navigator.maxTouchPoints > 1;
-  var chooseFile = (accept, onFile) => {
+  var chooseFile = (accept, onFile) => chooseFiles(accept, (files) => onFile(files[0]), false);
+  var chooseFiles = (accept, onFiles, multiple = true) => {
     const input = document.createElement("input");
     input.type = "file";
+    input.multiple = multiple;
     if (!onIOS) input.accept = accept;
-    input.onchange = () => input.files[0] && onFile(input.files[0]);
+    input.onchange = () => input.files.length && onFiles([...input.files]);
     input.click();
   };
   var esc = (text) => String(text == null ? "" : text).replace(/[<>&"]/g, (character) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[character]);
@@ -3268,9 +3270,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         live.set(object.id, object);
       }
     }
-    const shell = JSON.stringify({ ...doc, objects: 0 });
+    const shell = JSON.stringify({ ...doc, objects: 0, fonts: void 0 });
     const entry = {
       shell,
+      fonts: doc.fonts,
       objects: copies,
       size: shell.length + HistSt.bytes,
       get length() {
@@ -3287,6 +3290,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   };
   function histDoc(entry, live) {
     const doc = JSON.parse(entry.shell), now = /* @__PURE__ */ new Map();
+    if (entry.fonts) doc.fonts = entry.fonts;
     if (live) {
       for (const object of live) if (object && object.id !== void 0) now.set(object.id, object);
     }
@@ -10142,6 +10146,211 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
   };
 
+  // model/font-book.js
+  var FontBook = (() => {
+    const KEY = "fonts", CHANGED = "basilFontsT", FACES = ["regular", "bold", "italic", "bolditalic"], LABELS = { sans: "Sans", serif: "Serif", mono: "Mono" }, STACKS = { ...FONTS }, ID = /^[a-z0-9-]{1,20}$/, WOFF_DATA = /^d09GR[A-Za-z0-9+/]+={0,2}$/, MAX_DATA = 16e6;
+    let library = [], seen = { fonts: null, library: null };
+    const checked = /* @__PURE__ */ new WeakSet(), families = /* @__PURE__ */ new WeakMap();
+    const builtIn = (id) => Object.prototype.hasOwnProperty.call(LABELS, id);
+    const docFonts = () => State.doc && State.doc.fonts || [];
+    const tidyName = (name) => String(name == null ? "" : name).replace(/["\\<>&;{}\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    function idOf(name) {
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (slug && slug.length <= 20 && !builtIn(slug) && !(slug in {}) && !/[^\x20-\x7e]/.test(name)) return slug;
+      return (slug.slice(0, 11).replace(/-$/, "") || "font") + "-" + RecordText.hashText(name.toLowerCase()).slice(0, 8);
+    }
+    const likeOf = (name) => /mono|courier|consol|corpus|typewriter/i.test(name) ? "mono" : /times|georgia|garamond|palatino|bembo|goudy|trinity|roman\b/i.test(name) || /serif/i.test(name) && !/sans/i.test(name) ? "serif" : "sans";
+    function clean(list) {
+      if (!Array.isArray(list)) return [];
+      if (checked.has(list)) return list;
+      const out = [];
+      for (const font of list) {
+        if (!font || typeof font !== "object" || !ID.test(font.id) || builtIn(font.id) || out.some((other) => other.id === font.id)) continue;
+        const faces = (Array.isArray(font.faces) ? font.faces : []).filter(
+          (face) => face && FACES.includes(face.name) && typeof face.data === "string" && face.data.length <= MAX_DATA && WOFF_DATA.test(face.data)
+        );
+        out.push({
+          id: font.id,
+          name: tidyName(font.name) || font.id,
+          like: builtIn(font.like) ? font.like : "sans",
+          faces: faces.map((face) => ({ name: face.name, data: face.data }))
+        });
+      }
+      checked.add(out);
+      return out;
+    }
+    const record = (name, like2) => {
+      const tidy = tidyName(name) || "Font";
+      return { id: idOf(tidy), name: tidy, like: like2 || likeOf(tidy), faces: [] };
+    };
+    const hasFaces = (font) => !!font && font.faces.length > 0;
+    function find(id) {
+      const own = docFonts().find((font) => font.id === id);
+      return hasFaces(own) ? own : library.find((font) => font.id === id) || own || null;
+    }
+    function family(font) {
+      if (!families.has(font))
+        families.set(font, `basil-${font.id}-${RecordText.hashText(font.faces.map((face) => face.name + face.data).join()).slice(0, 8)}`);
+      return families.get(font);
+    }
+    const stack = (font) => (hasFaces(font) ? `"${family(font)}",` : "") + `"${font.name}",` + STACKS[font.like];
+    function sync() {
+      const fonts = State.doc ? State.doc.fonts : null;
+      if (seen.fonts === fonts && seen.library === library) return;
+      seen = { fonts, library };
+      for (const id of Object.keys(FONTS)) if (!builtIn(id)) delete FONTS[id];
+      for (const font of [...docFonts(), ...library]) if (!FONTS[font.id]) FONTS[font.id] = stack(find(font.id));
+      Bus.emit("fonts:changed");
+    }
+    async function load() {
+      library = clean(await keyValueStore.get(KEY));
+      sync();
+    }
+    Store.watch(CHANGED, () => load().catch((error) => dbg("fonts:load", error)));
+    async function update(change) {
+      library = clean(change(clean(await keyValueStore.get(KEY))));
+      sync();
+      const saved = await keyValueStore.set(KEY, library);
+      Store.setText(CHANGED, Date.now() + "-" + Math.random());
+      if (!saved) msg("Browser storage is full or unavailable, so the font is kept only in drawings that use it.");
+    }
+    const put = (list, font) => [...list.filter((other) => other.id !== font.id), font];
+    async function add(faces) {
+      const ids = [];
+      await update((list) => {
+        for (const { name, face, data } of faces) {
+          const fresh = record(name), known = list.find((font) => font.id === fresh.id) || fresh, kept = known.faces.filter((other) => other.name !== face);
+          list = put(list, { ...known, faces: [...kept, { name: face, data }] });
+          if (!ids.includes(fresh.id)) ids.push(fresh.id);
+        }
+        return list;
+      });
+      return ids;
+    }
+    const forget = (id) => update((list) => list.filter((font) => font.id !== id));
+    function eachIn(object, visit) {
+      if (!object || typeof object !== "object") return;
+      if (object.kind === "text") {
+        visit(object, false);
+        if (Array.isArray(object.runs)) {
+          for (const run of object.runs) if (run && run.font) visit(run, true);
+        }
+      } else if (object.callout) visit(object.callout, false);
+    }
+    function usage(doc) {
+      const counts = /* @__PURE__ */ new Map();
+      FileEnc.eachObject(doc, (object) => {
+        const ids = /* @__PURE__ */ new Set();
+        eachIn(object, (holder) => ids.add(holder.font || "sans"));
+        for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1);
+      });
+      return counts;
+    }
+    function replace(doc, from, to) {
+      let changed = 0;
+      if (from === to) return 0;
+      FileEnc.eachObject(doc, (object) => {
+        let hit = false;
+        eachIn(object, (holder) => {
+          if ((holder.font || "sans") !== from) return;
+          holder.font = to;
+          hit = true;
+        });
+        if (hit) changed++;
+      });
+      if (doc.objectDefaults && doc.objectDefaults.font === from) doc.objectDefaults.font = to;
+      if (!builtIn(from) && doc.fonts)
+        setList(
+          doc,
+          doc.fonts.filter((font) => font.id !== from)
+        );
+      return changed;
+    }
+    function setList(doc, list) {
+      if (list.length) doc.fonts = clean(list);
+      else delete doc.fonts;
+      sync();
+    }
+    function adoptUsed() {
+      const own = docFonts(), offered = library.filter((font) => hasFaces(font) && !hasFaces(own.find((other) => other.id === font.id)));
+      if (!offered.length) return false;
+      const wanted = new Set(offered.map((font) => font.id)), used = /* @__PURE__ */ new Set(), note = (holder) => wanted.has(holder.font) && used.add(holder.font);
+      FileEnc.eachObject(State.doc, (object) => eachIn(object, note));
+      if (!used.size) return false;
+      setList(State.doc, offered.filter((font) => used.has(font.id)).reduce(put, own));
+      return true;
+    }
+    function keepUsed(objects) {
+      const used = /* @__PURE__ */ new Set();
+      for (const object of objects) eachIn(object, (holder) => used.add(holder.font));
+      const fresh = docFonts().filter((font) => used.has(font.id) && hasFaces(font) && !library.some((other) => other.id === font.id));
+      if (fresh.length) update((list) => fresh.reduce(put, list)).catch((error) => dbg("fonts:keep", error));
+    }
+    function setFaces(doc, id) {
+      const own = (doc.fonts || []).find((font) => font.id === id), mine = library.find((font) => font.id === id);
+      if (!own || !mine) return;
+      const kept = own.faces.filter((face) => !mine.faces.some((other) => other.name === face.name));
+      setList(doc, put(doc.fonts, { ...own, faces: [...kept, ...mine.faces] }));
+    }
+    function dropFaces(doc, id) {
+      const rest = (doc.fonts || []).filter((font) => font.id !== id), own = find(id);
+      setList(doc, own && usage(doc).has(id) ? [...rest, { ...own, faces: [] }] : rest);
+    }
+    const label = (id) => builtIn(id) ? LABELS[id] : (find(id) || { name: id }).name;
+    const like = (id) => builtIn(id) ? id : (find(id) || { like: "sans" }).like;
+    const choices = () => [
+      ...Object.entries(LABELS),
+      ...Object.keys(FONTS).filter((id) => !builtIn(id)).map((id) => [id, label(id)]).sort((left, right) => left[1].localeCompare(right[1]))
+    ];
+    const missing = (doc) => [...usage(doc).keys()].filter((id) => !builtIn(id) && !hasFaces((doc.fonts || []).find((font) => font.id === id)) && !hasFaces(find(id))).map(label);
+    const usedIn = (svg) => [.../* @__PURE__ */ new Set([...docFonts(), ...library])].filter((font) => hasFaces(font) && svg.includes(family(font)));
+    function embed(svg) {
+      const rules = usedIn(svg).flatMap(
+        (font) => font.faces.map(
+          (face) => `@font-face{font-family:"${family(font)}";font-weight:${/bold/.test(face.name) ? 700 : 400};font-style:${/italic/.test(face.name) ? "italic" : "normal"};src:url(data:font/woff;base64,${face.data}) format("woff")}`
+        )
+      );
+      return rules.length ? svg.replace("<defs>", () => `<defs><style>${rules.join("")}</style>`) : svg;
+    }
+    const bytesOf = (data) => Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+    const dataOf = (bytes) => {
+      let text = "";
+      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      return btoa(text);
+    };
+    Bus.subscribe("ui:refresh", sync);
+    return {
+      MAX_DATA,
+      load,
+      add,
+      forget,
+      keepUsed,
+      sync,
+      clean,
+      record,
+      builtIn,
+      find,
+      hasFaces,
+      family,
+      usage,
+      replace,
+      adoptUsed,
+      setFaces,
+      dropFaces,
+      label,
+      like,
+      choices,
+      missing,
+      usedIn,
+      embed,
+      bytesOf,
+      dataOf,
+      get library() {
+        return library;
+      }
+    };
+  })();
+
   // model/doc-merge.js
   var DocMerge = /* @__PURE__ */ (() => {
     const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentType"]);
@@ -10434,6 +10643,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ["appearance sets", (drawing) => ApSet.clean(drawing)],
     ["grid", (drawing) => Grid.clean(drawing)],
     [
+      "fonts",
+      (drawing) => {
+        if (drawing.fonts === void 0) return;
+        drawing.fonts = FontBook.clean(drawing.fonts);
+        if (!drawing.fonts.length) delete drawing.fonts;
+      }
+    ],
+    [
       "layers",
       (drawing) => {
         if (!Array.isArray(drawing.layers)) drawing.layers = [];
@@ -10606,15 +10823,24 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/drawing-snapshot.js
   var authorEmail = () => BASIL_CLOUD.user && BASIL_CLOUD.user.email || "";
   var KeepText = { max: 32e6 };
-  var SnapCache = { text: null, epoch: -1, doc: null, author: "", objects: null, count: -1, shell: "" };
-  var snapShell = (doc) => JSON.stringify({ ...doc, objects: 0 });
+  var SnapCache = { text: null, epoch: -1, doc: null, author: "", objects: null, count: -1, shell: "", fonts: void 0 };
+  var snapShell = (doc) => JSON.stringify({ ...doc, objects: 0, fonts: 0 });
   Bus.subscribe("doc:before", () => void (SnapCache.text = null));
-  var snapCurrent = () => SnapCache.text !== null && SnapCache.epoch === geometryEpoch() && SnapCache.doc === State.doc && SnapCache.author === authorEmail() && !drawingRepaintPending() && SnapCache.objects === State.doc.objects && SnapCache.count === State.doc.objects.length && SnapCache.shell === snapShell(State.doc);
+  var snapCurrent = () => SnapCache.text !== null && SnapCache.epoch === geometryEpoch() && SnapCache.doc === State.doc && SnapCache.author === authorEmail() && !drawingRepaintPending() && SnapCache.objects === State.doc.objects && SnapCache.count === State.doc.objects.length && SnapCache.fonts === State.doc.fonts && SnapCache.shell === snapShell(State.doc);
   var recordSnapCurrent = () => snapCurrent();
   var keepSnap = (text, epoch, doc, author) => {
     if (text.length > KeepText.max) SnapCache.text = null;
     else if (epoch === geometryEpoch() && doc === State.doc && !drawingRepaintPending())
-      Object.assign(SnapCache, { text, epoch, doc, author, objects: doc.objects, count: doc.objects.length, shell: snapShell(doc) });
+      Object.assign(SnapCache, {
+        text,
+        epoch,
+        doc,
+        author,
+        objects: doc.objects,
+        count: doc.objects.length,
+        shell: snapShell(doc),
+        fonts: doc.fonts
+      });
     return text;
   };
   var RecordOffload = /* @__PURE__ */ (() => {
@@ -13423,6 +13649,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         Bus.emit("doc:adopted");
         State.doc = normDoc(drawing, { notes });
         State.doc.sheets = State.doc.sheets || [];
+        FontBook.sync();
       },
       addSheet(sheet) {
         State.doc.sheets.push(sheet);
@@ -13474,6 +13701,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       // an empty drawing with fresh history and camera (a new drawing; state only, the caller refreshes the UI)
       blank() {
         State.doc = newDoc();
+        FontBook.sync();
         State.hist = [];
         State.redo = [];
         Select.clear();
@@ -13485,6 +13713,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       replace(drawing, { v: value, cur, ids } = {}) {
         State.doc = normDoc(drawing);
         State.doc.sheets = State.doc.sheets || [];
+        FontBook.sync();
         State.hist = [];
         State.redo = [];
         Select.set(ids);
@@ -27052,6 +27281,47 @@ ${note ? `<div class="keynote-note" style="margin:calc(4*var(--u)) 0">${esc(note
   })();
   UiServices.KeynotesDialog = KeynotesDialog;
 
+  // view/font-faces.js
+  var FontFaces = (() => {
+    const loads = /* @__PURE__ */ new Map();
+    async function register(font, family) {
+      const faces = await Promise.all(
+        font.faces.map(
+          (face) => new FontFace(family, FontBook.bytesOf(face.data), {
+            weight: /bold/.test(face.name) ? "700" : "400",
+            style: /italic/.test(face.name) ? "italic" : "normal"
+          }).load().catch((error) => dbg("font-faces:" + font.name, error))
+        )
+      );
+      const good = faces.filter(Boolean);
+      good.forEach((face) => document.fonts.add(face));
+      if (!good.length) return msg("The browser could not use the font " + font.name + ".");
+      Bus.emit("fonts:loaded");
+      if ((State.doc.fonts || []).some((own) => own.id === font.id)) drawingChanged();
+    }
+    function load(id) {
+      const font = FontBook.builtIn(id) ? null : FontBook.find(id);
+      if (!FontBook.hasFaces(font)) return Promise.resolve();
+      const family = FontBook.family(font);
+      if (!loads.has(family)) loads.set(family, register(font, family));
+      return loads.get(family);
+    }
+    Bus.subscribe("fonts:changed", () => (State.doc.fonts || []).forEach((font) => load(font.id)));
+    return {
+      load,
+      ready: () => Promise.all(loads.values()),
+      stack(id) {
+        load(id);
+        return FONTS[id] || FONTS.sans;
+      }
+    };
+  })();
+  function fontOptions(selected) {
+    const list = FontBook.choices();
+    if (selected != null && !list.some(([id]) => id === selected)) list.push([selected, FontBook.label(selected)]);
+    return list.map(([id, label]) => `<option value="${esc(id)}"${id === selected ? " selected" : ""}>${esc(label)}</option>`).join("");
+  }
+
   // view/dash-editor.js
   var LineStyleUI = {
     options(sel) {
@@ -28450,9 +28720,7 @@ ${Legends.viewportOf(object) ? `<div class="row"><label>Lists ${sel(
       const style = TextLayout.style(object), checkbox = (key, label) => `<label class="properties-check"><input type="checkbox" data-text-field="${key}"${style[key] ? " checked" : ""}>${label}</label>`;
       return `<div class="properties-head">${isCallout ? "Callout" : "Text"}</div><div class="row"><label>Text <textarea data-control="propText" rows="2" spellcheck="false"${isCallout && object.callout.keynote !== void 0 ? ' disabled title="Text comes from the keynote"' : ""}>${esc(isCallout ? object.callout.keynote !== void 0 ? KeynoteText.text(object.callout) : object.callout.text : object.runs ? Rich.toMarkup(object.runs) : object.text)}</textarea></label></div>${isCallout ? PropsView.keynoteHTML(object) : ""}
 <div class="row"><label>Size${Paint.annScaleDen ? " (printed mm)" : ""} <input type="number" step="any" min="0.1" data-text-field="height" value="${+(style.height / displayUnitScale()).toFixed(3)}"></label></div>
-<div class="row"><label>Font <select data-text-field="font">${Object.keys(FONTS).map(
-        (key) => `<option value="${key}"${(style.font || "sans") == key ? " selected" : ""}>${key[0].toUpperCase() + key.slice(1)}</option>`
-      ).join("")}</select></label></div>
+<div class="row"><label>Font <select data-text-field="font">${fontOptions(style.font || "sans")}</select></label></div>
 ${object.kind === "text" ? `<div class="row"><label class="properties-check"><input type="checkbox" data-text-field="rich"${object.runs ? " checked" : ""}>Rich text (markup: [b] [i] [u] [c=#rrggbb] [f=serif] [s=1.5])</label></div><div class="row"><label>Rotation <input type="number" step="any" data-text-field="rotation" value="${+(object.rotation || 0).toFixed(3)}">\xB0</label></div>${object.frame ? `<div class="row"><label>Columns <input type="number" step="1" min="1" max="12" data-text-field="columns" value="${object.columns || 1}"></label></div>${object.columns > 1 ? `<div class="row"><label>Gutter${Paint.annScaleDen ? " (printed mm)" : ""} <input type="number" step="any" min="0" data-text-field="gutter" value="${+((object.gutter >= 0 ? object.gutter : object.textHeight) / displayUnitScale()).toFixed(3)}"></label></div>` : ""}` : ""}` : ""}
 <div class="row">${checkbox("bold", "Bold")}${checkbox("italic", "Italic")}${checkbox("underline", "Underline")}</div>
 ${object.frame ? `<div class="row"><label>Align <select data-text-field="align">${[
@@ -28501,9 +28769,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         const styles = texts.map(TextLayout.style), allMatch = (field) => styles.every((x) => String(x[field] || "") == String(styles[0][field] || "")), checkbox = (key, label) => `<label class="properties-check"><input type="checkbox" data-text-multi="${key}"${allMatch(key) && styles[0][key] ? " checked" : ""}${allMatch(key) ? "" : ' data-mixed="1"'}>${label}</label>`;
         text += `<div class="properties-head">Text <span style="font-weight:400;color:var(--mute)">${texts.length} text objects</span></div>
 <div class="row"><label>Size${Paint.annScaleDen ? " (printed mm)" : ""} <input type="number" step="any" min="0.1" data-text-multi="height" placeholder="Varies" value="${allMatch("height") ? +(styles[0].height / displayUnitScale()).toFixed(3) : ""}"></label></div>
-<div class="row"><label>Font <select data-text-multi="font">${allMatch("font") ? "" : PropsView.mixOpt}${Object.keys(FONTS).map(
-          (key) => `<option value="${key}"${allMatch("font") && (styles[0].font || "sans") == key ? " selected" : ""}>${key[0].toUpperCase() + key.slice(1)}</option>`
-        ).join("")}</select></label></div>
+<div class="row"><label>Font <select data-text-multi="font">${allMatch("font") ? "" : PropsView.mixOpt}${fontOptions(allMatch("font") ? styles[0].font || "sans" : null)}</select></label></div>
 <div class="row">${checkbox("bold", "Bold")}${checkbox("italic", "Italic")}${checkbox("underline", "Underline")}</div>`;
         const plain = texts.filter((object) => object.kind === "text"), framed = plain.filter((object) => object.frame), calloutTexts = texts.filter((object) => object.kind === "poly"), same = (list, callback) => list.every((x) => String(callback(x)) == String(callback(list[0])));
         if (plain.length)
@@ -29049,11 +29315,18 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
           button(
             "lc-dd lc-font",
             `<span style="font-family:${esc(FONTS[font] || FONTS.sans)}">Aa</span>`,
-            "Font: " + font,
+            "Font: " + FontBook.label(font),
             (anchor) => openList(anchor, "Font", (host) => {
               host.insertAdjacentHTML("beforeend", head("Font"));
-              for (const key of Object.keys(FONTS))
-                host.append(item(`<span>${key[0].toUpperCase() + key.slice(1)}</span>`, key == font, () => act.textApply({ font: key })));
+              for (const [key, label] of FontBook.choices())
+                host.append(
+                  item(
+                    `<span style="font-family:${esc(FontFaces.stack(key))}">${esc(label)}</span>`,
+                    key == font,
+                    () => act.textApply({ font: key })
+                  )
+                );
+              host.append(item("<span>Fonts\u2026</span>", false, () => Bus.emit("fonts:open")));
             }),
             off
           ),
@@ -29699,6 +29972,228 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     }
   };
 
+  // model/font-file.js
+  var FontFile = /* @__PURE__ */ (() => {
+    const VARIABLE = /* @__PURE__ */ new Set(["fvar", "gvar", "avar", "cvar", "HVAR", "VVAR", "MVAR", "STAT", "DSIG"]), PDF_TABLES = ["head", "hhea", "hmtx", "maxp", "cvt ", "fpgm", "prep", "loca", "glyf"], WOFF = 2001684038, WOFF2 = 2001684018, COLLECTION = 1953784678, CFF = 1330926671, TRUETYPE = [65536, 1953658213];
+    const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.length), align = (length) => length + 3 & ~3, tagAt = (view, offset) => String.fromCharCode(...[0, 1, 2, 3].map((i) => view.getUint8(offset + i)));
+    const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+    const deflate = (bytes) => through(bytes, new CompressionStream("deflate")), inflate = (bytes) => through(bytes, new DecompressionStream("deflate"));
+    function readTables(bytes, offset) {
+      const view = viewOf(bytes), tables = /* @__PURE__ */ new Map(), count = view.getUint16(offset + 4);
+      for (let i = 0; i < count; i++) {
+        const at = offset + 12 + i * 16, start = view.getUint32(at + 8), length = view.getUint32(at + 12);
+        if (start + length > bytes.length) throw Error("This font file is cut short.");
+        tables.set(tagAt(view, at), bytes.subarray(start, start + length));
+      }
+      return { flavour: view.getUint32(offset), tables };
+    }
+    async function readWoff(bytes) {
+      const view = viewOf(bytes), tables = /* @__PURE__ */ new Map(), count = view.getUint16(12);
+      for (let i = 0; i < count; i++) {
+        const at = 44 + i * 20, start = view.getUint32(at + 4), packed = view.getUint32(at + 8), length = view.getUint32(at + 12), data = bytes.subarray(start, start + packed);
+        tables.set(tagAt(view, at), packed < length ? await inflate(data) : data);
+      }
+      return { flavour: view.getUint32(4), tables };
+    }
+    function check(sfnt) {
+      const has = (tag) => sfnt.tables.has(tag);
+      if (!["head", "hhea", "hmtx", "maxp", "cmap"].every(has)) throw Error("This font file is damaged or incomplete.");
+      if (!(has("glyf") && has("loca")) && !has("CFF ")) throw Error("This font has no outlines Basil can use (a bitmap or CFF2 font).");
+      return sfnt;
+    }
+    async function open(bytes) {
+      try {
+        const view = viewOf(bytes), magic = bytes.length > 12 ? view.getUint32(0) : 0;
+        if (magic === WOFF2) throw Error("WOFF2 fonts cannot be read. Use the TTF or OTF file of the font.");
+        if (magic === WOFF) return [check(await readWoff(bytes))];
+        if (magic === COLLECTION) {
+          const count = Math.min(64, view.getUint32(8));
+          return Array.from({ length: count }, (_, i) => check(readTables(bytes, view.getUint32(12 + i * 4))));
+        }
+        if (magic === CFF || TRUETYPE.includes(magic)) return [check(readTables(bytes, 0))];
+      } catch (error) {
+        if (error instanceof RangeError || error instanceof TypeError) throw Error("This font file is damaged.", { cause: error });
+        throw error;
+      }
+      throw Error("This is not a TTF, OTF or WOFF font.");
+    }
+    function nameText(sfnt, id) {
+      const bytes = sfnt.tables.get("name");
+      if (!bytes) return "";
+      const view = viewOf(bytes), count = view.getUint16(2), base = view.getUint16(4);
+      let best = "", rank = 0;
+      for (let i = 0; i < count; i++) {
+        const at = 6 + i * 12;
+        if (view.getUint16(at + 6) !== id) continue;
+        const platform = view.getUint16(at), score = platform === 3 ? view.getUint16(at + 4) === 1033 ? 3 : 2 : platform === 0 ? 2 : 1;
+        if (score <= rank) continue;
+        const start = base + view.getUint16(at + 10), data = bytes.subarray(start, start + view.getUint16(at + 8));
+        best = new TextDecoder(platform === 1 ? "macintosh" : "utf-16be").decode(data);
+        rank = score;
+      }
+      return best.replace(/\s+/g, " ").trim();
+    }
+    function defaultWeight(sfnt) {
+      const bytes = sfnt.tables.get("fvar");
+      if (!bytes) return 0;
+      const view = viewOf(bytes), start = view.getUint16(4), count = view.getUint16(8), size = view.getUint16(10);
+      for (let i = 0; i < count; i++)
+        if (tagAt(view, start + i * size) === "wght") return Math.round(view.getInt32(start + i * size + 8) / 65536);
+      return 0;
+    }
+    function describe(sfnt) {
+      const os2 = sfnt.tables.get("OS/2"), style = nameText(sfnt, 2), flags = os2 && os2.length > 63 ? viewOf(os2).getUint16(62) : 0, mac = viewOf(sfnt.tables.get("head")).getUint16(44), weight = defaultWeight(sfnt);
+      return {
+        name: nameText(sfnt, 1),
+        bold: !!(flags & 32 || mac & 1) || /\bbold\b/i.test(style),
+        italic: !!(flags & 1 || mac & 2) || /italic|oblique/i.test(style),
+        weight: weight && weight !== 400 && weight !== 700 ? weight : 0
+      };
+    }
+    function checksum(bytes) {
+      let sum = 0;
+      for (let i = 0; i < bytes.length; i += 4)
+        sum = sum + ((bytes[i] << 24 | bytes[i + 1] << 16 | bytes[i + 2] << 8 | bytes[i + 3]) >>> 0) >>> 0;
+      return sum;
+    }
+    const searchFields = (count) => {
+      const power = Math.floor(Math.log2(count));
+      return [16 << power, power, count * 16 - (16 << power)];
+    };
+    async function pack(sfnt) {
+      const list = [...sfnt.tables].filter(([tag]) => !VARIABLE.has(tag)).sort(([left], [right]) => left < right ? -1 : 1), parts = [];
+      let offset = 44 + list.length * 20, total = 12 + list.length * 16;
+      for (const [tag, bytes] of list) {
+        const small = await deflate(bytes), data = small.length < bytes.length ? small : bytes;
+        parts.push({ tag, bytes, data, offset });
+        offset += align(data.length);
+        total += align(bytes.length);
+      }
+      const out = new Uint8Array(offset), view = viewOf(out);
+      view.setUint32(0, WOFF);
+      view.setUint32(4, sfnt.flavour);
+      view.setUint32(8, out.length);
+      view.setUint16(12, list.length);
+      view.setUint32(16, total);
+      view.setUint16(20, 1);
+      parts.forEach((part, i) => {
+        const at = 44 + i * 20;
+        for (let j = 0; j < 4; j++) out[at + j] = part.tag.charCodeAt(j);
+        view.setUint32(at + 4, part.offset);
+        view.setUint32(at + 8, part.data.length);
+        view.setUint32(at + 12, part.bytes.length);
+        view.setUint32(at + 16, checksum(part.bytes));
+        out.set(part.data, part.offset);
+      });
+      return out;
+    }
+    function writeSfnt(flavour, list) {
+      let offset = 12 + list.length * 16;
+      const out = new Uint8Array(offset + list.reduce((sum, [, bytes]) => sum + align(bytes.length), 0)), view = viewOf(out);
+      view.setUint32(0, flavour);
+      view.setUint16(4, list.length);
+      searchFields(list.length).forEach((value, i) => view.setUint16(6 + i * 2, value));
+      list.forEach(([tag, bytes], i) => {
+        const at = 12 + i * 16;
+        for (let j = 0; j < 4; j++) out[at + j] = tag.charCodeAt(j);
+        view.setUint32(at + 4, checksum(bytes));
+        view.setUint32(at + 8, offset);
+        view.setUint32(at + 12, bytes.length);
+        out.set(bytes, offset);
+        offset += align(bytes.length);
+      });
+      return out;
+    }
+    function characterMap(sfnt) {
+      const bytes = sfnt.tables.get("cmap"), view = viewOf(bytes), count = view.getUint16(2);
+      let best = 0, rank = 0, symbol = false;
+      for (let i = 0; i < count; i++) {
+        const at = 4 + i * 8, platform = view.getUint16(at), encoding = view.getUint16(at + 2), offset = view.getUint32(at + 4), format = view.getUint16(offset), unicode = platform === 0 || platform === 3 && (encoding === 1 || encoding === 10), score = format === 12 && unicode ? 3 : format === 4 && unicode ? 2 : format === 4 && platform === 3 ? 1 : 0;
+        if (score > rank) [best, rank, symbol] = [offset, score, score === 1];
+      }
+      if (!rank) return () => 0;
+      if (rank === 3) {
+        const groups = view.getUint32(best + 12);
+        return (code) => {
+          let low = 0, high = groups - 1;
+          while (low <= high) {
+            const middle = low + high >> 1, at = best + 16 + middle * 12;
+            if (code < view.getUint32(at)) high = middle - 1;
+            else if (code > view.getUint32(at + 4)) low = middle + 1;
+            else return view.getUint32(at + 8) + code - view.getUint32(at);
+          }
+          return 0;
+        };
+      }
+      const segments = view.getUint16(best + 6) / 2, ends = best + 14, starts = ends + segments * 2 + 2, deltas = starts + segments * 2, ranges = deltas + segments * 2;
+      const find = (code) => {
+        for (let i = 0; i < segments; i++) {
+          if (code > view.getUint16(ends + i * 2)) continue;
+          const start = view.getUint16(starts + i * 2);
+          if (code < start) return 0;
+          const delta = view.getUint16(deltas + i * 2), range = view.getUint16(ranges + i * 2);
+          if (!range) return code + delta & 65535;
+          const glyph = view.getUint16(ranges + i * 2 + range + (code - start) * 2);
+          return glyph ? glyph + delta & 65535 : 0;
+        }
+        return 0;
+      };
+      return (code) => code > 65535 ? 0 : find(code) || (symbol && code < 256 ? find(61440 + code) : 0);
+    }
+    function glyphOffsets(sfnt, count) {
+      const view = viewOf(sfnt.tables.get("loca")), long = viewOf(sfnt.tables.get("head")).getInt16(50) === 1;
+      return Array.from({ length: count + 1 }, (_, i) => long ? view.getUint32(i * 4) : view.getUint16(i * 2) * 2);
+    }
+    function components(glyf, start, end) {
+      const view = viewOf(glyf), out = [];
+      if (end - start < 10 || view.getInt16(start) >= 0) return out;
+      let at = start + 10, flags;
+      do {
+        flags = view.getUint16(at);
+        out.push(view.getUint16(at + 2));
+        at += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 64 ? 4 : flags & 128 ? 8 : 0);
+      } while (flags & 32);
+      return out;
+    }
+    function subset(sfnt, glyphs, count) {
+      const glyf = sfnt.tables.get("glyf"), offsets = glyphOffsets(sfnt, count), wanted = /* @__PURE__ */ new Set([0]), queue = [...glyphs];
+      while (queue.length) {
+        const glyph = queue.pop();
+        if (wanted.has(glyph) || glyph >= count) continue;
+        wanted.add(glyph);
+        queue.push(...components(glyf, offsets[glyph], offsets[glyph + 1]));
+      }
+      const sizes = offsets.slice(0, count).map((start, i) => wanted.has(i) ? align(offsets[i + 1] - start) : 0), outlines2 = new Uint8Array(sizes.reduce((sum, size) => sum + size, 0)), loca = new Uint8Array((count + 1) * 4), head = sfnt.tables.get("head").slice(), locaView = viewOf(loca);
+      let offset = 0;
+      for (let i = 0; i < count; i++) {
+        locaView.setUint32(i * 4, offset);
+        if (sizes[i]) outlines2.set(glyf.subarray(offsets[i], offsets[i + 1]), offset);
+        offset += sizes[i];
+      }
+      locaView.setUint32(count * 4, offset);
+      viewOf(head).setInt16(50, 1);
+      const made = { glyf: outlines2, loca, head };
+      return writeSfnt(
+        65536,
+        PDF_TABLES.filter((tag) => sfnt.tables.has(tag)).sort().map((tag) => [tag, made[tag] || sfnt.tables.get(tag)])
+      );
+    }
+    function outlines(sfnt) {
+      const head = viewOf(sfnt.tables.get("head")), hhea = viewOf(sfnt.tables.get("hhea")), hmtx = viewOf(sfnt.tables.get("hmtx")), count = viewOf(sfnt.tables.get("maxp")).getUint16(4), measured = hhea.getUint16(34), cff = sfnt.tables.has("CFF ");
+      return {
+        cff,
+        unitsPerEm: head.getUint16(18),
+        box: [36, 38, 40, 42].map((offset) => head.getInt16(offset)),
+        ascent: hhea.getInt16(4),
+        descent: hhea.getInt16(6),
+        glyph: characterMap(sfnt),
+        advance: (glyph) => hmtx.getUint16(Math.min(glyph, measured - 1) * 4),
+        program: (glyphs) => cff ? sfnt.tables.get("CFF ") : subset(sfnt, glyphs, count)
+      };
+    }
+    return { open, describe, pack, outlines };
+  })();
+
   // view/pdf.js
   var PdfOut = (() => {
     const POINTS_PER_MM = 72 / 25.4, enc = (text) => new TextEncoder().encode(text), format = (value) => Math.abs(value) < NEAR_ZERO ? "0" : (+value.toFixed(4)).toString(), mul = (first, second) => [
@@ -29760,6 +30255,95 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
       }
       return text;
     };
+    const hex4 = (value) => value.toString(16).padStart(4, "0");
+    function pickFace(faces, bold, italic) {
+      const want = [
+        (bold ? "bold" : "") + (italic ? "italic" : "") || "regular",
+        italic ? "italic" : "regular",
+        italic ? "bolditalic" : "bold"
+      ], other = [bold ? "bold" : "regular", "regular", "bold", bold ? "bolditalic" : "italic", "italic", "bolditalic"], name = [...want, ...other].find((key) => faces[key]);
+      return { name, face: faces[name], embolden: bold && !/bold/.test(name), slant: italic && !/italic/.test(name) };
+    }
+    function textPieces(text, face, css, size) {
+      measureContext.font = css;
+      const at = (length) => measureContext.measureText(text.slice(0, length)).width * size / 100, pieces = [];
+      let index = 0;
+      for (const character of text) {
+        const glyph = face.glyph(character.codePointAt(0)), last = pieces[pieces.length - 1], entry = { character, glyph, x: at(index) };
+        if (last && !!last.own === !!glyph) last.items.push(entry);
+        else pieces.push({ own: !!glyph, items: [entry] });
+        index += character.length;
+      }
+      return { pieces, width: at(text.length) };
+    }
+    function addedFontText(txt, faces, style, page) {
+      const { family, bold, italic, size, stroke } = style, picked = pickFace(faces, bold, italic), { face } = picked, css = `${italic ? "italic " : ""}${bold ? "600 " : ""}100px "${family}", ${CSS.sans}`, { pieces, width } = textPieces(txt, face, css, size);
+      const draw = (x, y) => pieces.map((piece) => {
+        const start = piece.items[0].x;
+        if (!piece.own)
+          return `/${page.resources.fontName("sans", bold, italic)} ${format(size)} Tf 0 Tr 1 0 0 -1 ${format(x + start)} ${format(y)} Tm (${winAnsi(piece.items.map((item) => item.character).join(""))}) Tj `;
+        const name = page.resources.addedFont(family + "-" + picked.name, face, piece.items);
+        let codes = "";
+        piece.items.forEach((item, i) => {
+          codes += `<${hex4(item.glyph)}>`;
+          const next = piece.items[i + 1];
+          if (!next) return;
+          const kern = Math.round((face.advance(item.glyph) / face.unitsPerEm - (next.x - item.x) / size) * 1e3);
+          if (kern) codes += ` ${kern} `;
+        });
+        return `/${name} ${format(size)} Tf ${picked.embolden ? `2 Tr ${format(size / 30)} w [] 0 d ${stroke} RG` : "0 Tr"} 1 0 ${picked.slant ? "0.25" : "0"} -1 ${format(x + start)} ${format(y)} Tm [${codes}] TJ `;
+      }).join("");
+      return { width, draw };
+    }
+    function describeFont({ face, used, name, ids, fill }) {
+      const scale = (value) => Math.round(value * 1e3 / face.unitsPerEm), glyphs = [...used.keys()].sort((left, right) => left - right), program = face.program(glyphs), base = "BASILF+" + name.replace(/[^A-Za-z0-9-]/g, ""), utf16 = (text) => [...Array(text.length)].map((_, i) => hex4(text.charCodeAt(i))).join(""), maps = [];
+      for (let i = 0; i < glyphs.length; i += 100) {
+        const part = glyphs.slice(i, i + 100);
+        maps.push(`${part.length} beginbfchar
+${part.map((glyph) => `<${hex4(glyph)}> <${utf16(used.get(glyph))}>`).join("\n")}
+endbfchar`);
+      }
+      fill(
+        ids.font,
+        `<< /Type /Font /Subtype /Type0 /BaseFont /${base} /Encoding /Identity-H /DescendantFonts [${ids.descendant} 0 R] /ToUnicode ${ids.unicode} 0 R >>`
+      );
+      fill(
+        ids.descendant,
+        `<< /Type /Font /Subtype /CIDFontType${face.cff ? 0 : 2} /BaseFont /${base} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${ids.descriptor} 0 R /DW 0 /W [${glyphs.map((glyph) => `${glyph} [${scale(face.advance(glyph))}]`).join(" ")}]${face.cff ? "" : " /CIDToGIDMap /Identity"} >>`
+      );
+      fill(
+        ids.descriptor,
+        `<< /Type /FontDescriptor /FontName /${base} /Flags 4 /FontBBox [${face.box.map(scale).join(" ")}] /ItalicAngle 0 /Ascent ${scale(face.ascent)} /Descent ${scale(face.descent)} /CapHeight ${scale(face.ascent)} /StemV 80 /FontFile${face.cff ? 3 : 2} ${ids.program} 0 R >>`
+      );
+      fill(ids.program, face.cff ? "<< /Subtype /CIDFontType0C /Length 0 >>" : `<< /Length1 ${program.length} /Length 0 >>`, program);
+      fill(
+        ids.unicode,
+        "<< /Length 0 >>",
+        `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Basil def /CMapType 2 def
+1 begincodespacerange <0000> <ffff> endcodespacerange
+${maps.join("\n")}
+endcmap CMapName currentdict /CMap defineresource pop end end`
+      );
+    }
+    function addedFonts(objs, addObj2, res) {
+      const added = /* @__PURE__ */ new Map();
+      const addedFont = (key, face, items) => {
+        if (!added.has(key)) {
+          const ids = {};
+          for (const part of ["font", "descendant", "descriptor", "program", "unicode"]) ids[part] = addObj2("");
+          added.set(key, { face, used: /* @__PURE__ */ new Map(), name: key.replace(/^basil-/, ""), ids });
+          res.font[key] = ids.font;
+        }
+        const { used } = added.get(key);
+        for (const item of items) if (!used.has(item.glyph)) used.set(item.glyph, item.character);
+        return "F" + key.replace(/\W/g, "");
+      };
+      const finishFonts = () => {
+        const fill = (id, body, stream) => Object.assign(objs[id - 5], { body, stream, compress: stream != null });
+        for (const font of added.values()) describeFont({ ...font, fill });
+      };
+      return { addedFont, finishFonts };
+    }
     function pathData(data) {
       const tokens = (data || "").match(/[a-zA-Z]|-?[\d.]+(?:e-?\d+)?/g) || [];
       let text = "", i = 0, command = "", x = 0, y = 0, startX = 0, startY = 0;
@@ -29846,6 +30430,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         if (!res.font[key]) res.font[key] = addObj2(`<< /Type /Font /Subtype /Type1 /BaseFont /${key} /Encoding /WinAnsiEncoding >>`);
         return "F" + key.replace(/\W/g, "");
       };
+      const { addedFont, finishFonts } = addedFonts(objs, addObj2, res);
       function picturePattern(patternName, box) {
         const key = "M" + patternName.replace(/\W/g, "") + "_" + box.map((value) => Math.round(value * 100)).join("_");
         if (res.pat[key]) return key;
@@ -29900,7 +30485,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         return null;
       };
       const dictionary = () => resourceDictionary(res);
-      return { objs, gsName, fontName, patFor, dictionary };
+      return { objs, gsName, fontName, addedFont, finishFonts, patFor, dictionary };
     }
     const paint = (context2, box, resources, defs) => {
       let fillColour = col(context2.fill), strokeColour = col(context2.stroke);
@@ -29962,20 +30547,23 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
       } else if (name == "text") {
         const fam = FAM(context2["font-family"]), bold = +context2["font-weight"] >= 600 || context2["font-weight"] == "bold", italic = context2["font-style"] == "italic", fontSize = parseFloat(context2["font-size"]) || 3, txt = element.textContent, fillColour = col(context2.fill);
         if (!fillColour || !txt) return;
-        const width = textWidth(txt, fam, bold, italic, fontSize), anc = context2["text-anchor"], x = number("x") - (anc == "middle" ? width / 2 : anc == "end" ? width : 0), y = number("y") + number("dy"), transform = xform(element.getAttribute("transform")), fillOpacity = context2.opacity * (context2.fillOpacity == null ? 1 : context2.fillOpacity);
-        page.out += `q ${transform.map(format).join(" ")} cm /${page.resources.gsName(context2.opacity, fillOpacity)} gs ${colourOps(fillColour)} rg BT /${page.resources.fontName(fam, bold, italic)} ${format(fontSize)} Tf 1 0 0 -1 ${format(x)} ${format(y)} Tm (${winAnsi(txt)}) Tj ET `;
+        const family = (/^"(basil-[^"]+)"/.exec(context2["font-family"] || "") || [])[1], faces = family && page.fonts[family], own = faces && addedFontText(txt, faces, { family, bold, italic, size: fontSize, stroke: colourOps(fillColour) }, page);
+        const width = own ? own.width : textWidth(txt, fam, bold, italic, fontSize), anc = context2["text-anchor"], x = number("x") - (anc == "middle" ? width / 2 : anc == "end" ? width : 0), y = number("y") + number("dy"), transform = xform(element.getAttribute("transform")), fillOpacity = context2.opacity * (context2.fillOpacity == null ? 1 : context2.fillOpacity);
+        const shown = own ? own.draw(x, y) : `/${page.resources.fontName(fam, bold, italic)} ${format(fontSize)} Tf 1 0 0 -1 ${format(x)} ${format(y)} Tm (${winAnsi(txt)}) Tj `;
+        page.out += `q ${transform.map(format).join(" ")} cm /${page.resources.gsName(context2.opacity, fillOpacity)} gs ${colourOps(fillColour)} rg BT ${shown}ET `;
         if (/underline/.test(context2["text-decoration"] || ""))
           page.out += `${colourOps(fillColour)} RG ${format(fontSize * 0.06)} w ${format(x)} ${format(y + fontSize * 0.12)} m ${format(x + width)} ${format(y + fontSize * 0.12)} l S `;
         page.out += "Q\n";
       }
     }
-    function convert(svg, widthMm, heightMm, pictures) {
+    function convert(svg, widthMm, heightMm, { pictures, fonts }) {
       const doc = new DOMParser().parseFromString(svg, "image/svg+xml"), root = doc.documentElement;
       if (root.nodeName == "parsererror" || doc.querySelector("parsererror")) throw new Error("svg parse");
       const defs = {};
       doc.querySelectorAll("[id]").forEach((element) => defs[element.getAttribute("id")] = element);
-      const toPage = [POINTS_PER_MM, 0, 0, -POINTS_PER_MM, 0, heightMm * POINTS_PER_MM], page = { out: "", defs, resources: pdfResources(defs, toPage, pictures) };
+      const toPage = [POINTS_PER_MM, 0, 0, -POINTS_PER_MM, 0, heightMm * POINTS_PER_MM], page = { out: "", defs, fonts, resources: pdfResources(defs, toPage, pictures) };
       walkSvg(root, { fill: "#000", stroke: "none", opacity: 1, fillOpacity: null }, IDENTITY, page);
+      page.resources.finishFonts();
       return {
         content: `q ${format(POINTS_PER_MM)} 0 0 ${format(-POINTS_PER_MM)} 0 ${format(heightMm * POINTS_PER_MM)} cm
 ${page.out}Q`,
@@ -30074,7 +30662,22 @@ ${xref}
       }
       return found;
     };
-    const fromSvg = async (svg, wMm, hMm) => pack(convert(svg, wMm, hMm, await decodePictures(svg)));
+    const decodeFonts = async (svg) => {
+      const found = {};
+      for (const font of FontBook.usedIn(svg)) {
+        const faces = {};
+        for (const { name, data } of font.faces)
+          try {
+            faces[name] = FontFile.outlines((await FontFile.open(FontBook.bytesOf(data)))[0]);
+          } catch (error) {
+            dbg("pdf:font", error);
+          }
+        if (Object.keys(faces).length) found[FontBook.family(font)] = faces;
+        await FontFaces.load(font.id);
+      }
+      return found;
+    };
+    const fromSvg = async (svg, wMm, hMm) => pack(convert(svg, wMm, hMm, { pictures: await decodePictures(svg), fonts: await decodeFonts(svg) }));
     return { fromSvg };
   })();
 
@@ -30229,6 +30832,33 @@ ${xref}
   function dxfTxt(text) {
     return text.replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))).replace(/\\P/g, " ").replace(/\\~/g, " ").replace(/\\S([^;^\\\/#]*)[\/^#]([^;]*);/g, "$1/$2").replace(/\\[A-Za-z][^;]*;/g, "").replace(/\\\\/g, "\\").replace(/[{}]/g, "").replace(/%%[cC]/g, "\xD8").replace(/%%[dD]/g, "\xB0").replace(/%%[pP]/g, "\xB1").replace(/%%[uUoO]/g, "");
   }
+  var DXF_FONT_FILES = {
+    arial: "Arial",
+    arialn: "Arial Narrow",
+    calibri: "Calibri",
+    times: "Times New Roman",
+    cour: "Courier New",
+    verdana: "Verdana",
+    tahoma: "Tahoma",
+    georgia: "Georgia",
+    isocpeur: "ISOCPEUR",
+    isocteur: "ISOCTEUR"
+  };
+  function dxfStyleFont(record) {
+    const typeface = dxfValue(record, 1e3, ""), flags = dxfNumber(record, 1071);
+    if (typeface) return { name: typeface, bold: !!(flags & 33554432), italic: !!(flags & 16777216) };
+    const file = dxfValue(record, 3, "").split(/[\\/]/).pop().replace(/\.(shx|ttf|otf|ttc|pfb)$/i, ""), key = file.toLowerCase(), styled = /^(.+?)(bd|bi|i|b|z)$/.exec(key);
+    if (!key || key === "txt") return null;
+    if (DXF_FONT_FILES[key]) return { name: DXF_FONT_FILES[key] };
+    if (styled && DXF_FONT_FILES[styled[1]])
+      return { name: DXF_FONT_FILES[styled[1]], bold: /^b|z/.test(styled[2]), italic: /i|z/.test(styled[2]) };
+    return { name: file[0].toUpperCase() + file.slice(1) };
+  }
+  function dxfTextFont(state, record, text) {
+    const inline = record.kind === "MTEXT" && /^(?:[{\s]|\\[A-EG-Za-eg-z][^;\\]*;)*\\[fF]([^;|]+)((?:\|[^;|]*)*);/.exec(text);
+    if (!inline) return state.styles.get(dxfValue(record, 7, "standard").toLowerCase()) || null;
+    return { name: inline[1].replace(/\.(shx|ttf)$/i, ""), bold: /\|b1/.test(inline[2]), italic: /\|i1/.test(inline[2]) };
+  }
   function dxfState(drawing, unitFactor) {
     const state = {
       source: drawing,
@@ -30238,7 +30868,19 @@ ${xref}
       cnt: 0,
       bad: 0,
       capped: false,
-      layIdx: /* @__PURE__ */ new Map()
+      layIdx: /* @__PURE__ */ new Map(),
+      styles: /* @__PURE__ */ new Map()
+      // text style name in lower case -> {name, bold, italic} of its font, or null
+    };
+    state.setFont = (object, font) => {
+      if (!font) return object;
+      const record = FontBook.record(font.name);
+      state.doc.fonts = state.doc.fonts || [];
+      if (!state.doc.fonts.some((other) => other.id === record.id)) state.doc.fonts.push(record);
+      object.font = record.id;
+      if (font.bold) object.bold = 1;
+      if (font.italic) object.italic = 1;
+      return object;
     };
     state.addL = (name, colour, vis) => {
       if (!state.layIdx.has(name)) {
@@ -30545,6 +31187,7 @@ ${xref}
       const { state, record, kind, mirrored, context: ctx, point: readPoint, scaleY } = request;
       if (kind === "ATTRIB" && dxfNumber(record, 70) & 1) return;
       let text = record.data.filter((point) => point[0] == 3).map((point) => point[1]).join("") + dxfValue(record, 1, "");
+      const font = dxfTextFont(state, record, text);
       text = dxfTxt(text);
       if (!text.trim()) return;
       const height = dxfNumber(record, 40, 2.5) || 2.5, horizontalAlign = dxfNumber(record, 72), verticalAlign = dxfNumber(record, 73), aligned = kind !== "MTEXT" && (horizontalAlign || verticalAlign) && dxfValue(record, 11) !== void 0, width = text.length * height * 0.55;
@@ -30562,7 +31205,8 @@ ${xref}
         ];
       }
       const position = dxfTp(mirrored, anchor);
-      if (dxfFin(position)) state.put(record, { kind: "text", position, text, height: height * scaleY }, ctx);
+      if (dxfFin(position))
+        state.put(record, state.setFont({ kind: "text", position, text, height: height * scaleY }, font), ctx);
     },
     INSERT(request) {
       const {
@@ -30719,7 +31363,7 @@ ${xref}
     return { codes, values };
   }
   function dxfParse(pairs) {
-    const { codes, values } = pairs, drawing = { insertUnits: 0, layers: [], blocks: {}, entities: [] }, blocks = [];
+    const { codes, values } = pairs, drawing = { insertUnits: 0, layers: [], styles: [], blocks: {}, entities: [] }, blocks = [];
     let sec = "", cur = null, list = null;
     for (let i = 0; i < codes.length; i++) {
       const code = codes[i], value = values[i];
@@ -30739,6 +31383,9 @@ ${xref}
           if (value == "LAYER") {
             cur = { kind: value, data: [] };
             drawing.layers.push(cur);
+          } else if (value === "STYLE") {
+            cur = { kind: value, data: [] };
+            drawing.styles.push(cur);
           }
           continue;
         }
@@ -30800,6 +31447,7 @@ ${xref}
         aci < 0 || dxfNumber(layer, 70) & 1 ? 0 : 1
       );
     }
+    for (const style of drawing.styles) state.styles.set(dxfValue(style, 2, "").toLowerCase(), dxfStyleFont(style));
     if (opts && opts.collect)
       return opts.collect({
         source: drawing,
@@ -31019,6 +31667,15 @@ ${xref}
       return ((number & 255) << 24 | (number >> 8 & 255) << 16 | (number >> 16 & 255) << 8) >>> 0;
     };
     const ffOf = (name) => /trinity|times|serif|bembo|goudy|garamond|palatino/i.test(name) ? "serif" : /corpus|courier|mono|system/i.test(name) ? "mono" : "sans";
+    const STANDARD = /^(homerton|trinity|corpus|system)?$/i;
+    const fontKey = (cv, name) => {
+      const family = name.split(".")[0].replace(/^\\F/, "").trim();
+      if (STANDARD.test(family)) return ffOf(name);
+      const record = FontBook.record(family, ffOf(name));
+      cv.doc.fonts = cv.doc.fonts || [];
+      if (!cv.doc.fonts.some((font) => font.id === record.id)) cv.doc.fonts.push(record);
+      return record.id;
+    };
     const C1_RANGE = "\u20AC\u0174\u0175\u25F0\uFFFD\u0176\u0177\uFFFD\u21E6\u21E8\u21E9\u21E7\u2026\u2122\u2030\u2022\u2018\u2019\u2039\u203A\u201C\u201D\u201E\u2013\u2014\u2212\u0152\u0153\u2020\u2021\uFB01\uFB02";
     const dec = (bytes) => {
       let text = "";
@@ -31455,7 +32112,7 @@ ${xref}
         position: toMillimetres(x, y),
         text: object.text,
         height: +(baseHeight * scale).toFixed(3) || 3,
-        font: ffOf(name),
+        font: fontKey(cv, name),
         align: "l"
       };
       if (/bold|heavy|black/i.test(name)) textObject.bold = 1;
@@ -31479,7 +32136,7 @@ ${xref}
       const base = parsed.fonts[0] || parsed.runs[0] || { name: "", size: 12 }, baseSize = base.size || 12, name = parsed.fonts[0] ? base.name : parsed.runs[0].name, runs = Rich.merge(
         parsed.runs.map((layer) => {
           const result = { text: layer.text };
-          if (ffOf(layer.name) !== ffOf(name)) result.font = ffOf(layer.name);
+          if (fontKey(cv, layer.name) !== fontKey(cv, name)) result.font = fontKey(cv, layer.name);
           const sizeRatio = (layer.size || baseSize) / baseSize;
           if (Math.abs(sizeRatio - 1) > 0.01) result.heightScale = +sizeRatio.toFixed(3);
           if (/bold|heavy|black/i.test(layer.name)) result.bold = 1;
@@ -31498,7 +32155,7 @@ ${xref}
         position: [pointA[0], z[1]],
         text: Rich.plain(runs),
         height: +(baseSize * 25.4 / 72).toFixed(3),
-        font: ffOf(name),
+        font: fontKey(cv, name),
         align: parsed.align,
         frame: [pointA[0], pointA[1], z[0], z[1]]
       };
@@ -31649,7 +32306,7 @@ ${xref}
     }
     function textObj(fonts, text, x, y, hmm, colour, family, bold, italic, angle) {
       if (!text) return null;
-      const face = family == "serif" ? "Trinity" : family == "mono" ? "Corpus" : "Homerton", font = face + "." + (bold && italic ? "Bold.Italic" : bold ? "Bold" : italic ? "Medium.Italic" : "Medium");
+      const kind = FontBook.like(family), face = kind == "serif" ? "Trinity" : kind == "mono" ? "Corpus" : "Homerton", font = face + "." + (bold && italic ? "Bold.Italic" : bold ? "Bold" : italic ? "Medium.Italic" : "Medium");
       if (!fonts.has(font)) fonts.set(font, fonts.size + 1);
       const size = Math.round(hmm / 25.4 * 72 * 640), codes = enc(text);
       codes.push(0);
@@ -32018,6 +32675,79 @@ ${xref}
       }).catch((err) => msg(err && err.message || "Could not place that picture."));
     }
   };
+
+  // controller/fonts.js
+  var Fonts = (() => {
+    const ACCEPT = ".ttf,.otf,.ttc,.otc,.woff,.woff2", NAME = /\.(ttf|otf|ttc|otc|woff2?)$/i, STYLES = { regular: "Regular", bold: "Bold", italic: "Italic", bolditalic: "Bold italic" };
+    const isFont = (file) => NAME.test(file.name);
+    async function read(file) {
+      const faces = [];
+      for (const sfnt of await FontFile.open(new Uint8Array(await file.arrayBuffer()))) {
+        const about = FontFile.describe(sfnt), data = FontBook.dataOf(await FontFile.pack(sfnt));
+        if (data.length > FontBook.MAX_DATA) throw Error("This font is too large to keep in a drawing (12 MB at most).");
+        faces.push({
+          name: about.name || file.name.replace(NAME, ""),
+          face: (about.bold ? "bold" : "") + (about.italic ? "italic" : "") || "regular",
+          weight: about.weight,
+          data
+        });
+      }
+      return faces;
+    }
+    async function add(files) {
+      const faces = [], problems = [];
+      msg("Reading " + (files.length === 1 ? files[0].name : files.length + " fonts") + "\u2026");
+      for (const file of files)
+        try {
+          faces.push(...await read(file));
+        } catch (error) {
+          dbg("fonts:read", error);
+          problems.push(file.name + ": " + (error && error.message || error));
+        }
+      if (faces.length) {
+        const ids = await FontBook.add(faces), update = ids.filter((id) => (State.doc.fonts || []).some((font) => font.id === id && FontBook.hasFaces(font)));
+        if (update.length) Model.edit((doc) => update.forEach((id) => FontBook.setFaces(doc, id)));
+        else drawingChanged();
+        const thin = faces.find((face) => face.weight);
+        msg(
+          "Added " + ids.map((id) => {
+            const label = FontBook.label(id), styles = faces.filter((face) => FontBook.record(face.name).id === id).map((face) => STYLES[face.face]);
+            return label + " (" + [...new Set(styles)].join(", ") + ")";
+          }).join(", ") + ". Choose it under Font." + (thin ? ` ${thin.name} is a variable font, used at its default weight (${thin.weight}); add its static Regular file for the normal weight.` : "") + (problems.length ? " Not added: " + problems.join(" ") : "")
+        );
+      } else msg("No font added. " + problems.join(" "));
+    }
+    function replace(from, to) {
+      const before = FontBook.label(from);
+      let changed = 0;
+      Model.edit((doc) => {
+        changed = FontBook.replace(doc, from, to);
+      });
+      msg(`Replaced ${before} with ${FontBook.label(to)} in ${changed} text${changed === 1 ? "" : "s"}.`);
+    }
+    async function remove(id) {
+      const label = FontBook.label(id), count = FontBook.usage(State.doc).get(id) || 0, sure = await UiServices.askYes(
+        `Remove ${label} from this browser${(State.doc.fonts || []).some((font) => font.id === id) ? " and this drawing" : ""}?` + (count ? `
+
+${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${FontBook.label(FontBook.like(id))}. Other drawings keep their copy.` : "\n\nOther drawings that use it keep their copy."),
+        { confirmLabel: "Remove", danger: true }
+      );
+      if (!sure) return;
+      await FontBook.forget(id);
+      if ((State.doc.fonts || []).some((font) => font.id === id)) Model.edit((doc) => FontBook.dropFaces(doc, id));
+      msg("Removed " + label + ".");
+    }
+    function missingNote() {
+      const names = FontBook.missing(State.doc);
+      return names.length ? ` No font file for ${names.slice(0, 4).join(", ")}${names.length > 4 ? " and " + (names.length - 4) + " more" : ""}: add or replace ${names.length === 1 ? "it" : "them"} in Edit \u25B8 Fonts\u2026.` : "";
+    }
+    const pick = () => chooseFiles(ACCEPT, (files) => add(files).catch((error) => msg("Could not add the font: " + error.message)));
+    const open = () => UiServices.FontsDialog.open({ add: pick, replace, remove });
+    Bus.subscribe("fonts:open", open);
+    Derive.register("fonts", 5, () => FontBook.adoptUsed() ? "drawing" : void 0);
+    FontBook.load().then(() => FontBook.library.length && drawingChanged()).catch((error) => dbg("fonts:load", error));
+    return { isFont, add, pick, open, replace, remove, missingNote };
+  })();
 
   // model/bundle-history.js
   var BundleHistory = (() => {
@@ -32502,7 +33232,7 @@ ${xref}
     Select.clear();
     refreshPanels();
     zoomToFit();
-    msg("Opened " + name + "." + (warnings.length ? " " + warnings.join(" ") : ""));
+    msg("Opened " + name + "." + (warnings.length ? " " + warnings.join(" ") : "") + Fonts.missingNote());
     return true;
   }
   async function addHistoryFrom(file) {
@@ -32584,7 +33314,7 @@ ${xref}
       msg("Nothing to export.");
       return;
     }
-    UiServices.downloadFile(downloadName(".svg"), data, "image/svg+xml");
+    UiServices.downloadFile(downloadName(".svg"), FontBook.embed(data), "image/svg+xml");
   };
   var exportDXF = () => {
     const data = dxfText();
@@ -32614,7 +33344,7 @@ ${xref}
     refreshPanels();
     const out = zoomToFit(true), text = ((performance.now() - imported.t0) / 1e3).toFixed(1);
     msg(
-      `Imported ${imported.cnt.toLocaleString()} objects in ${text}s (units: ${DXF_UNIT_NAMES[imported.insertUnits] || "not specified, assumed mm"}).` + (imported.sks ? " Skipped unsupported: " + imported.sks + "." : "") + (imported.capped ? " Stopped at the " + imported.max.toLocaleString() + "-object limit." : "") + (out ? ` ${out} stray object${out > 1 ? "s" : ""} far from the drawing ${out > 1 ? "are" : "is"} outside the view (View \u25B8 Zoom to all shows ${out > 1 ? "them" : "it"}).` : "")
+      `Imported ${imported.cnt.toLocaleString()} objects in ${text}s (units: ${DXF_UNIT_NAMES[imported.insertUnits] || "not specified, assumed mm"}).` + (imported.sks ? " Skipped unsupported: " + imported.sks + "." : "") + (imported.capped ? " Stopped at the " + imported.max.toLocaleString() + "-object limit." : "") + (out ? ` ${out} stray object${out > 1 ? "s" : ""} far from the drawing ${out > 1 ? "are" : "is"} outside the view (View \u25B8 Zoom to all shows ${out > 1 ? "them" : "it"}).` : "") + Fonts.missingNote()
     );
   }
   var exportDraw = async () => {
@@ -32656,9 +33386,15 @@ ${xref}
     refreshPanels();
     zoomToFit(true);
     const text = Object.entries(converted.skipped).map(([reason, count]) => count + " " + reason).join(", ");
-    msg("Imported " + converted.cnt.toLocaleString() + " objects from " + name + "." + (text ? " Skipped: " + text + "." : ""));
+    msg(
+      "Imported " + converted.cnt.toLocaleString() + " objects from " + name + "." + (text ? " Skipped: " + text + "." : "") + Fonts.missingNote()
+    );
   }
-  function importFile(file) {
+  function importFile(file, others = [file]) {
+    if (Fonts.isFont(file)) {
+      Fonts.add(others.filter(Fonts.isFont));
+      return;
+    }
     if (ImageActions.isImage(file)) {
       ImageActions.place(file);
       return;
@@ -33350,7 +34086,7 @@ ${xref}
         msg("PDF downloaded.");
       },
       () => {
-        downloadFile(sheet.name + ".svg", sheetSVG(sheet), "image/svg+xml");
+        downloadFile(sheet.name + ".svg", FontBook.embed(sheetSVG(sheet)), "image/svg+xml");
         msg("PDF could not be made, so the sheet was saved as SVG instead.");
       }
     );
@@ -34914,6 +35650,81 @@ ${field(
   })();
   UiServices.FindReplace = FindReplace;
 
+  // view/fonts-dialog.js
+  var FontsDialog = (() => {
+    const STYLES = { regular: "Regular", bold: "Bold", italic: "Italic", bolditalic: "Bold italic" };
+    let element = null, mount = null, actions = null;
+    const size = (font) => {
+      const bytes = font.faces.reduce((sum, face) => sum + face.data.length * 0.75, 0);
+      return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1e3)) + " kB";
+    };
+    const about = (id, font) => FontBook.builtIn(id) ? "Built in" : FontBook.hasFaces(font) ? Object.keys(STYLES).filter((name) => font.faces.some((face) => face.name === name)).map((name) => STYLES[name]).join(", ") + " \xB7 " + size(font) : `No font file: shown like ${FontBook.label(FontBook.like(id))} unless this computer has it`;
+    const row = (id, count) => {
+      const font = FontBook.find(id), label = FontBook.label(id), others = FontBook.choices().filter(([other]) => other !== id);
+      return {
+        id,
+        cls: "font-row",
+        name: { html: `<span style="font-family:${esc(FontFaces.stack(id))}">${esc(label)}</span>` },
+        sub: about(id, font),
+        meta: count ? count + (count === 1 ? " text" : " texts") : "",
+        tools: {
+          html: (count ? `<select data-replace="${esc(id)}" aria-label="Replace ${esc(label)} with"><option value="">Replace with\u2026</option>${others.map(([other, name]) => `<option value="${esc(other)}">${esc(name)}</option>`).join("")}</select>` : "") + (FontBook.hasFaces(font) ? `<button type="button" data-remove="${esc(id)}" title="Remove ${esc(label)}" aria-label="Remove ${esc(label)}">${ActionIcon.remove(16)}</button>` : "")
+        }
+      };
+    };
+    function render2() {
+      if (!element) return;
+      const usage = FontBook.usage(State.doc), byLabel = (left, right) => FontBook.label(left).localeCompare(FontBook.label(right)), used = [...usage.keys()].sort(byLabel), rest = FontBook.choices().map(([id]) => id).filter((id) => !usage.has(id) && !FontBook.builtIn(id));
+      ItemList.render(element.querySelector(".fonts-used"), {
+        cls: "fonts-used",
+        items: used,
+        row: (id) => row(id, usage.get(id)),
+        empty: "This drawing has no text yet."
+      });
+      ItemList.render(element.querySelector(".fonts-other"), {
+        cls: "fonts-other",
+        items: rest,
+        row: (id) => row(id, 0),
+        empty: "No other fonts added."
+      });
+    }
+    function close() {
+      if (mount) mount.close();
+      mount = element = null;
+    }
+    ["fonts:changed", "fonts:loaded", "panels:rendered"].forEach((name) => Bus.subscribe(name, () => element && render2()));
+    return {
+      open(options) {
+        actions = options;
+        if (element) return render2();
+        element = document.createElement("div");
+        Modal.fill(
+          element,
+          `<div class="dialog-header"><b>Fonts</b><button type="button" data-action="close" aria-label="Close">\u2715</button></div><div class="dialog-body"><div class="dialog-row"><button type="button" data-action="add">Add font files\u2026</button><span class="text-muted">TTF, OTF or WOFF</span></div><div class="list-section">In this drawing</div><div class="fonts-used"></div><div class="list-section">Not used in this drawing</div><div class="fonts-other"></div>` + ItemList.info(
+            "A font you add is kept in this browser. A drawing that uses it carries a copy, so it looks the same on other devices and for people you share it with: check that the font\u2019s licence allows that.\nReplace changes every text of the drawing that has the font, on all layers, sheets and in blocks.",
+            "Fonts"
+          ) + `</div>`,
+          { w: 560, vw: 94, z: 1500, cls: "fonts-dialog" }
+        );
+        element.addEventListener("click", (event) => {
+          const button = event.target.closest("button");
+          if (!button) return;
+          if (button.dataset.action === "close") close();
+          else if (button.dataset.action === "add") actions.add();
+          else if (button.dataset.remove) actions.remove(button.dataset.remove);
+        });
+        element.addEventListener("change", (event) => {
+          const from = event.target.dataset.replace;
+          if (from && event.target.value) actions.replace(from, event.target.value);
+        });
+        render2();
+        mount = Modal.mount(element, { z: 1500, esc: close });
+      },
+      close
+    };
+  })();
+  UiServices.FontsDialog = FontsDialog;
+
   // view/script-flow.js
   var ScriptFlow = /* @__PURE__ */ (() => {
     const DRAG = "application/x-basil-action";
@@ -36205,7 +37016,7 @@ ${TabBar.html(
         item.getAsFileSystemHandle().then((handle) => handle && handle.kind === "file" ? Bus.emit("file:dropped", handle) : importFile(files[0])).catch(() => importFile(files[0]));
         return;
       }
-      importFile(files[0]);
+      importFile(files[0], files);
     });
   }
   UiServices.PageActions = PageActions;
@@ -36809,7 +37620,7 @@ ${TabBar.html(
       box.hidden = true;
       box.setAttribute("role", "toolbar");
       box.setAttribute("aria-label", "Text style");
-      box.innerHTML = `<select data-key="font" title="Font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+      box.innerHTML = `<select data-key="font" title="Font"></select>
 <input data-key="height" type="number" min="0.1" step="any" title="Text size">
 <button type="button" data-style="bold" title="Bold"><b>B</b></button><button type="button" data-style="italic" title="Italic"><i>I</i></button><button type="button" data-style="underline" title="Underline"><u>U</u></button>
 <span class="text-style-align"><button type="button" data-align="l" title="Align left">\u27F8</button><button type="button" data-align="c" title="Centre">\u21D4</button><button type="button" data-align="r" title="Align right">\u27F9</button></span>
@@ -36841,7 +37652,7 @@ ${TabBar.html(
     const sync = () => {
       if (!cur) return;
       const style = cur.style;
-      box.querySelector("[data-key=font]").value = style.font || "sans";
+      box.querySelector("[data-key=font]").innerHTML = fontOptions(style.font || "sans");
       box.querySelector("[data-key=height]").value = +(style.height / unitScale()).toFixed(3);
       for (const key of ["bold", "italic", "underline"]) box.querySelector(`[data-style=${key}]`).classList.toggle("on", !!style[key]);
       box.querySelectorAll("[data-align]").forEach((element) => element.classList.toggle("on", element.dataset.align == (cur.align || "l")));
@@ -41847,6 +42658,7 @@ const passes = (value, test, wanted) => {
             objs.filter((item) => Matrix.isStamp(item) && Matrix.idOf(item) !== null).map((item) => [Matrix.idOf(item), deepClone(State.doc.matrices[Matrix.idOf(item)])])
           )
         };
+        FontBook.keepUsed(objs);
         share();
         return objs.length;
       },
@@ -45931,7 +46743,7 @@ line 0,D/2, W,D/2`;
     def(
       "layout.exportSvg",
       "Export sheet as SVG",
-      () => UiServices.downloadFile(activeSheet().name + ".svg", sheetSVG(activeSheet()), "image/svg+xml"),
+      () => UiServices.downloadFile(activeSheet().name + ".svg", FontBook.embed(sheetSVG(activeSheet())), "image/svg+xml"),
       { isDisabled: () => !inSheet() }
     );
     def("blocks.fromSelection", "Create block from selection\u2026", () => UiServices.BlockWizard.fromSelection(), {
@@ -46027,6 +46839,12 @@ line 0,D/2, W,D/2`;
       }),
       { key: "Ctrl+H" }
     );
+    def("edit.fonts", "Fonts\u2026", () => {
+      Fonts.open();
+    });
+    def("edit.addFont", "Add font files\u2026", () => {
+      Fonts.pick();
+    });
     def("script.editor", "Scripts\u2026", () => {
       Scripts.openEditor();
     });
@@ -46275,6 +47093,8 @@ line 0,D/2, W,D/2`;
         "edit.deselect",
         "-",
         "edit.findReplace",
+        "edit.fonts",
+        "edit.addFont",
         "-",
         "edit.cut",
         "edit.copy",
@@ -47107,6 +47927,7 @@ line 0,D/2, W,D/2`;
   }
   {
     const context = document.createElement("canvas").getContext("2d"), cache = /* @__PURE__ */ new Map(), CACHE_MAX = 2e5;
+    ["fonts:changed", "fonts:loaded"].forEach((name) => Bus.subscribe(name, () => cache.clear()));
     TextWidth.measure = (text, style) => {
       const key = (style.font || "") + (style.bold ? "b" : "") + (style.italic ? "i" : "") + "|" + text;
       let width = cache.get(key);
