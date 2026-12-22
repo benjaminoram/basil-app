@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b519"><meta name="drafter-build" content="b519"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b521"><meta name="drafter-build" content="b521"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-G6Vw4TI1PqvKp1V+GxWn6FaLQI4zdK+nSxQM7C/+elM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-Tq1P3cuMMGC/zADHeegQxGn15wPvxPkSIqJJDvFhs8U=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-IjlB7OYAEMWHbr26rg63RmidNkayJZ9JrhXG7NUSZCQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1446,12 +1446,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var safeColor = (text, second) => isColor(text) ? text.trim() : second === void 0 ? "#000000" : second;
   var onIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform == "MacIntel" && navigator.maxTouchPoints > 1;
   var chooseFile = (accept, onFile) => chooseFiles(accept, (files) => onFile(files[0]), false);
+  var fileInput = null;
   var chooseFiles = (accept, onFiles, multiple = true) => {
-    const input = document.createElement("input");
+    if (fileInput) fileInput.remove();
+    const input = fileInput = document.createElement("input");
     input.type = "file";
+    input.hidden = true;
     input.multiple = multiple;
     if (!onIOS) input.accept = accept;
     input.onchange = () => input.files.length && onFiles([...input.files]);
+    document.body.append(input);
     input.click();
   };
   var esc = (text) => String(text == null ? "" : text).replace(/[<>&"]/g, (character) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[character]);
@@ -20441,6 +20445,132 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     };
   })();
 
+  // model/pdf-hatch.js
+  var PdfHatch = /* @__PURE__ */ (() => {
+    const REACH = 12, MOST = 16;
+    const dot = (first, second) => first[0] * second[0] + first[1] * second[1], cross = (first, second) => first[0] * second[1] - first[1] * second[0], normalOf = (angle) => [Math.cos(angle * Math.PI / 180), Math.sin(angle * Math.PI / 180)], wrap = (value, period) => value - Math.floor(value / period + 1e-3) * period, tidy = (value) => Math.round(value * 1e4) / 1e4;
+    function stepsOf(across, up) {
+      const steps = [];
+      for (let i = -REACH; i <= REACH; i++)
+        for (let j = -REACH; j <= REACH; j++) if (i || j) steps.push([i * across[0] + j * up[0], i * across[1] + j * up[1]]);
+      return steps.sort((first, second) => Math.hypot(...first) - Math.hypot(...second));
+    }
+    function trackOf([start, end], steps, cell) {
+      const piece = [end[0] - start[0], end[1] - start[1]], length = Math.hypot(...piece), along = steps.find((step) => Math.abs(cross(step, piece)) < 2e-3 * Math.hypot(...step) * length);
+      if (!along) return null;
+      const period = Math.hypot(...along), spacing = cell / period;
+      let angle = Math.atan2(along[1], along[0]) * 180 / Math.PI + 90;
+      angle = Math.round((angle % 180 + 180) % 180 * 100) / 100 % 180;
+      const normal = normalOf(angle), forward = [-normal[1], normal[0]], beside = steps.find((step) => Math.abs(dot(step, normal) - spacing) < 0.01 * spacing);
+      if (!beside) return null;
+      const offset = wrap(dot(start, normal), spacing), rows = Math.round((dot(start, normal) - offset) / spacing), from = Math.min(dot(start, forward), dot(end, forward)) - rows * dot(beside, forward);
+      return { angle, spacing, period, offset, from: wrap(from, period), length };
+    }
+    function dashOf(pieces, period) {
+      const slack = 0.02 * period, sorted = [...pieces].sort((first, second) => first.from - second.from), gaps = [];
+      let reached = sorted[0].from;
+      for (const { from, length } of [...sorted, { from: sorted[0].from + period, length: 0 }]) {
+        if (from - reached > slack) gaps.push(from - reached);
+        reached = Math.max(reached, from + length);
+      }
+      if (reached > sorted[0].from + period + slack) {
+        if (gaps.length && gaps[0] <= reached - sorted[0].from - period + slack && sorted.length > 1) gaps.shift();
+      }
+      if (!gaps.length) return 0;
+      return gaps.length === 1 && Math.abs(gaps[0] - period / 2) < 0.1 * period ? period / 2 : null;
+    }
+    function merged(families) {
+      const left = [...families], out = [];
+      while (left.length) {
+        const first = left.shift(), same = left.filter(
+          (other) => !first.dash && !other.dash && other.angle === first.angle && Math.abs(other.spacing - first.spacing) < 1e-3
+        ), all = [first, ...same].sort((one, two) => one.offset - two.offset), step = first.spacing / all.length;
+        if (same.length && all.every((item, i) => Math.abs(item.offset - all[0].offset - i * step) < 0.03 * step)) {
+          for (const item of same) left.splice(left.indexOf(item), 1);
+          out.push({ ...all[0], spacing: step });
+        } else out.push(first);
+      }
+      return out;
+    }
+    function of(lines, across, up) {
+      const cell = Math.abs(cross(across, up)), steps = stepsOf(across, up), tracks = [];
+      if (!(cell > 1e-6)) return null;
+      for (const line of lines) {
+        if (Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]) < 1e-4) continue;
+        const track = trackOf(line, steps, cell);
+        if (!track) return null;
+        const known = tracks.find(
+          (other2) => Math.abs(other2.angle - track.angle) < 0.05 && Math.abs(other2.offset - track.offset) < 0.02 * track.spacing
+        );
+        if (known) known.pieces.push(track);
+        else tracks.push({ ...track, pieces: [track] });
+        if (tracks.length > MOST * 4) return null;
+      }
+      const families = [];
+      for (const { angle, spacing, offset, period, pieces } of tracks) {
+        const dash = dashOf(pieces, period);
+        if (dash === null) return null;
+        families.push({ angle, spacing, offset, dash });
+      }
+      const found = merged(families);
+      if (!found.length || found.length > MOST) return null;
+      const first = found[0], other = found.find((item) => Math.abs(cross(normalOf(first.angle), normalOf(item.angle))) > 0.01), n = normalOf(first.angle);
+      let origin = [n[0] * first.offset, n[1] * first.offset];
+      if (other) {
+        const m = normalOf(other.angle), det = cross(n, m);
+        origin = [(first.offset * m[1] - other.offset * n[1]) / det, (other.offset * n[0] - first.offset * m[0]) / det];
+      }
+      return {
+        origin,
+        families: found.map((item) => ({ ...item, offset: wrap(item.offset - dot(origin, normalOf(item.angle)), item.spacing) }))
+      };
+    }
+    function look({ origin, families }, across, up, near) {
+      const det = cross(across, up), gap = [near[0] - origin[0], near[1] - origin[1]], [i, j] = [Math.round(cross(gap, up) / det), Math.round(cross(across, gap) / det)], [first, second] = families, even = families.every((item) => !item.dash && Math.abs(item.offset) < 0.01 * item.spacing), keys = {
+        fillMode: "hatch",
+        hatchOriginX: origin[0] + i * across[0] + j * up[0],
+        hatchOriginY: origin[1] + i * across[1] + j * up[1],
+        hatchSpacing: tidy(first.spacing),
+        hatchAngle: first.angle
+      };
+      if (even && families.length === 1) return { ...keys, hatchPattern: "lines" };
+      if (even && families.length === 2 && Math.abs(Math.abs(first.angle - second.angle) - 90) < 0.05 && Math.abs(first.spacing - second.spacing) < 0.01 * first.spacing)
+        return { ...keys, hatchPattern: "cross" };
+      return {
+        ...keys,
+        hatchAngle: 0,
+        hatchPattern: "custom",
+        hatchLines: families.map(({ angle, spacing, offset, dash }) => ({
+          angle,
+          spacing: tidy(spacing),
+          ...Math.abs(offset) < 0.01 * spacing ? {} : { offset: tidy(offset) },
+          ...dash ? { dash: tidy(dash) } : {}
+        }))
+      };
+    }
+    function join(target, added) {
+      const familiesOf = (object) => object.hatchLines || (object.hatchPattern === "cross" ? [object.hatchAngle, (object.hatchAngle + 90) % 180] : [object.hatchAngle]).map((angle) => ({
+        angle,
+        spacing: object.hatchSpacing
+      })), shift = [added.hatchOriginX - target.hatchOriginX, added.hatchOriginY - target.hatchOriginY], moved = familiesOf(added).map((line) => {
+        const offset = wrap((line.offset || 0) + dot(shift, normalOf(line.angle)), line.spacing);
+        return { ...line, offset: Math.abs(offset) < 0.01 * line.spacing ? 0 : tidy(offset) };
+      }), lines = [...familiesOf(target), ...moved];
+      if (lines.length > MOST) return false;
+      Object.assign(target, { hatchPattern: "custom", hatchAngle: 0, hatchLines: lines });
+      return true;
+    }
+    function move(object, map, scale, turn) {
+      if (object.fillMode === "grad" && turn) object.gradientAngle = (((+object.gradientAngle || 0) + turn) % 360 + 360) % 360;
+      if (object.fillMode !== "hatch") return;
+      [object.hatchOriginX, object.hatchOriginY] = map([object.hatchOriginX, object.hatchOriginY]);
+      object.hatchSpacing *= scale;
+      object.hatchAngle = tidy(((object.hatchAngle + turn) % 360 + 360) % 360);
+      for (const line of object.hatchLines || []) for (const key of ["spacing", "offset", "dash"]) if (line[key]) line[key] *= scale;
+    }
+    return { of, look, join, move };
+  })();
+
   // model/pdf-objects.js
   var PdfObjects = (() => {
     const MIN_PEN = 0.05, MAX_OBJECTS = 3e5, MAX_TILES = 900;
@@ -20516,7 +20646,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
       return "#808080";
     }
-    function fillLook(run, state) {
+    function fillLook(run, state, box) {
       const paint = state.fill, look = { fillFrom: "object", fillOpacity: +(state.fillAlpha * state.groupAlpha).toFixed(3) };
       if (typeof paint === "string") return { ...look, fill: paint, fillMode: "solid" };
       if (paint.stops && paint.axis) {
@@ -20529,6 +20659,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           gradientAngle: Math.round(Math.atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI)
         };
       }
+      const lines = paint.tile && linesOf(run, state);
+      if (lines)
+        return {
+          ...look,
+          fill: lines.colour,
+          ...PdfHatch.look(lines.hatch, lines.across, lines.up, [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])
+        };
       run.notes.simplified++;
       return { ...look, fill: tintOf(run, paint), fillMode: "solid", fillOpacity: paint.tile ? 0.35 : look.fillOpacity };
     }
@@ -20572,10 +20709,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         if (ring.length > 2) rings.push({ ring, outline: whole ? outline : null });
       }
       for (const { outer, holes, only } of nest(rings, evenOdd)) {
-        if (state.fill.tile && hatch(run, outer, holes, state)) continue;
-        const look = { ...noLine(tintOf(run, state.fill)), ...fillLook(run, state) }, free = !clipRing || outer.length * clipRing.length < 4e4 && outer.every((point) => pointInPolygon(point, clipRing));
+        if (state.fill.tile && !linesOf(run, state) && hatch(run, outer, holes, state)) continue;
+        const look = { ...noLine(tintOf(run, state.fill)), ...fillLook(run, state, boxOf(outer)) }, free = !clipRing || outer.length * clipRing.length < 4e4 && outer.every((point) => pointInPolygon(point, clipRing));
         if (only && free) {
-          put(run, { ...shapeOf({ ...only, closed: true }), ...look });
+          const object = { ...shapeOf({ ...only, closed: true }), ...look };
+          if (!joinsLast(run, object)) put(run, object);
           continue;
         }
         const turned = (ring, sign) => Math.sign(areaOf(ring)) === sign ? ring : [...ring].reverse(), joined = holes.length ? Trace.bridge(
@@ -20584,6 +20722,46 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         ) : outer;
         for (const points of free ? [joined] : cutToRing(joined, clipRing)) put(run, { ...shapeOf({ points, closed: true }), ...look });
       }
+    }
+    function joinsLast(run, object) {
+      const last = run.out[run.out.length - 1], same = (key) => JSON.stringify(last[key]) === JSON.stringify(object[key]);
+      return object.fillMode === "hatch" && !!last && last.fillMode === "hatch" && (last.type || "") === layerName(run) && ["kind", "start", "end", "centre", "radius", "points", "nodes", "fill", "fillOpacity"].every(same) && PdfHatch.join(last, object);
+    }
+    function linesOf(run, state) {
+      const [, colour, tile, matrix, cell, stepX, stepY] = state.fill.tile, m = matrix ? times(state.fill.base, matrix) : state.fill.base, key = [m.join(), isColor(colour) ? colour : ""].join("|");
+      if (!run.tiles.has(tile)) run.tiles.set(tile, /* @__PURE__ */ new Map());
+      const known = run.tiles.get(tile);
+      if (!known.has(key)) known.set(key, readLines());
+      return known.get(key);
+      function readLines() {
+        if (!backwards(m) || !stepX || !stepY || tile.fnArray.length > 2e3) return null;
+        const inner = fresh(m, [-1e6, -1e6, 1e6, 1e6]), first = run.out.length;
+        if (isColor(colour)) inner.stroke = inner.fill = colour;
+        walk(run, tile, inner);
+        const drawn = run.out.splice(first), colours = new Set(drawn.map((object) => object.colour)), plain = (object) => (object.kind === "line" || object.kind === "poly" && !object.closed) && !object.lineStyle;
+        if (!drawn.length || colours.size > 1 || !drawn.every(plain)) return null;
+        const across = [m[0] * stepX, m[1] * stepX], up = [m[2] * stepY, m[3] * stepY], back = backwards(m), lines = drawn.flatMap(
+          ({ kind, start, end, points }) => kind === "line" ? [[start, end]] : points.slice(1).map((point, i) => [points[i], point])
+        ).map((line) => PdfPath.within(boxOf(line.map((point) => at(back, ...point))), cell) ? line : cutToCell(line, back, cell, m)).filter(Boolean), found = PdfHatch.of(lines, across, up), pen = Math.max(...drawn.map((object) => LineWeight.toMm(object.weight)));
+        return found && found.families.every(({ spacing }) => pen < 0.4 * spacing) ? { hatch: found, colour: drawn[0].colour, across, up } : null;
+      }
+    }
+    function cutToCell(line, back, [x0, y0, x1, y1], m) {
+      const [from, to] = line.map((point) => at(back, ...point)), run = [to[0] - from[0], to[1] - from[1]];
+      let [enter, leave] = [0, 1];
+      for (const [axis, low, high] of [
+        [0, x0, x1],
+        [1, y0, y1]
+      ]) {
+        if (Math.abs(run[axis]) < 1e-9) {
+          if (from[axis] < low - 1e-6 || from[axis] > high + 1e-6) return null;
+          continue;
+        }
+        const ends = [(low - from[axis]) / run[axis], (high - from[axis]) / run[axis]];
+        enter = Math.max(enter, Math.min(...ends));
+        leave = Math.min(leave, Math.max(...ends));
+      }
+      return leave - enter > 1e-6 ? [enter, leave].map((t) => at(m, from[0] + run[0] * t, from[1] + run[1] * t)) : null;
     }
     function hatch(run, outer, holes, state) {
       const [, colour, tile, matrix, , stepX, stepY] = state.fill.tile, m = matrix ? times(state.fill.base, matrix) : state.fill.base, back = backwards(m);
@@ -20811,8 +20989,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           for (const outline of list) if (outline.points.length > 2) outline.closed = true;
         }
         if (list.length && shown(run)) {
-          if (painted && stroked && list.length === 1 && list[0].closed && typeof state.fill === "string" && state.fill !== "transparent" && within(boxOf(list[0].points), state.clip.box) && !state.clip.ring && state.stroke !== "transparent")
-            stroke(run, list, state, fillLook(run, state));
+          if (painted && stroked && list.length === 1 && list[0].closed && (typeof state.fill === "string" ? state.fill !== "transparent" : state.fill.tile && linesOf(run, state)) && within(boxOf(list[0].points), state.clip.box) && !state.clip.ring && state.stroke !== "transparent")
+            stroke(run, list, state, fillLook(run, state, boxOf(list[0].points)));
           else {
             if (painted) fill(run, list, state, evenOdd);
             if (stroked) stroke(run, list, state);
@@ -20948,6 +21126,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         records: /* @__PURE__ */ new Map(),
         types: /* @__PURE__ */ new Set(),
         dashes: /* @__PURE__ */ new Map(),
+        tiles: /* @__PURE__ */ new Map(),
+        // pattern tile -> {matrix and colour -> linesOf's answer}
         notes: { invisible: 0, simplified: 0, capped: false },
         marks: [],
         groups: [],
@@ -20968,6 +21148,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const scale = frame.width / page.width, turn = (+frame.rotation || 0) * Math.PI / 180, [cosine, sine] = [Math.cos(turn) * scale, Math.sin(turn) * scale], map = ([x, y]) => [frame.position[0] + x * cosine - y * sine, frame.position[1] + x * sine + y * cosine];
       return objects.map((object) => {
         const { pixels, crop, ...plain } = object, moved = transformObject(plain, map, scale, 1);
+        PdfHatch.move(moved, map, scale, +frame.rotation || 0);
         if (pixels) moved.pixels = pixels;
         if (crop) moved.crop = crop.map(map);
         return moved;
@@ -28815,12 +28996,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       element = null;
     }
     function pick(merge) {
-      const i = document.createElement("input");
-      i.type = "file";
-      i.accept = ".csv,.tsv,.txt,text/csv";
-      i.onchange = () => {
-        const file = i.files[0];
-        if (!file) return;
+      chooseFile(".csv,.tsv,.txt,text/csv", (file) => {
         file.text().then((content) => {
           const fromCSV = Keynotes.fromCSV(content);
           if (fromCSV.error) note = fromCSV.error;
@@ -28830,8 +29006,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           }
           if (element) draw();
         });
-      };
-      i.click();
+      });
     }
     function draw() {
       const keynotes = Keynotes.list();
@@ -35725,16 +35900,7 @@ ${xref}
   var MenuFiles = {
     save: (name, text) => downloadFile(name, text, "application/json"),
     // asks for a .json file and passes its text on
-    pick(onText) {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = ".json,application/json";
-      input.onchange = async () => {
-        const file = input.files[0];
-        if (file) onText(await file.text());
-      };
-      input.click();
-    }
+    pick: (onText) => chooseFile(".json,application/json", async (file) => onText(await file.text()))
   };
   UiServices.menuFiles = MenuFiles;
 
@@ -36227,14 +36393,7 @@ ${xref}
       api.add(found);
       msg(found.length == 1 ? "Script \u201C" + found[0].name + "\u201D added." : found.length + " scripts added.");
     }
-    function pickFiles() {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = ".js,.mjs,.txt,.json";
-      input.multiple = true;
-      input.addEventListener("change", () => input.files.length && importFiles([...input.files]));
-      input.click();
-    }
+    const pickFiles = () => chooseFiles(".js,.mjs,.txt,.json", importFiles);
     async function act(action, scriptId) {
       const item = scriptId ? api.list().find((other) => other.id === scriptId) : null;
       if (action == "run" && item) api.run(item.id);
@@ -40384,12 +40543,7 @@ ${TabBar.html(
       msg("Key map exported.");
     }
     function importFile2() {
-      const i = document.createElement("input");
-      i.type = "file";
-      i.accept = ".json,application/json";
-      i.onchange = () => {
-        const file = i.files[0];
-        if (!file) return;
+      chooseFile(".json,application/json", (file) => {
         file.text().then((content) => {
           let parsed;
           try {
@@ -40401,8 +40555,7 @@ ${TabBar.html(
           msg(note);
           if (open) render2();
         });
-      };
-      i.click();
+      });
     }
     const api = {
       init,
