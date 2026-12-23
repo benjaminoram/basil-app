@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b526"><meta name="drafter-build" content="b526"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b531"><meta name="drafter-build" content="b531"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-+ROJIq97nxkcjL7WYDQhEbC5ID0e+OESUK1eaLqT+4Q=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-Ar6TWoYxue32f0RvFG/RN03ldCErnlRORiW3yi1MyxA=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ujDN50axEYfVr6sAYxQEfta2oBxzMpoN5hJzyW5M47A=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -117,19 +117,19 @@ body{font:calc(13*var(--u))/1.4 system-ui,"Segoe UI",sans-serif;color:var(--ink)
 #statusBar{grid-area:bot;display:flex;gap:calc(12*var(--u));align-items:center;padding:calc(5*var(--u)) calc(10*var(--u));padding-bottom:calc(5*var(--u) + var(--sa-bottom,env(safe-area-inset-bottom)));background:var(--glass);border-top:1px solid var(--line);position:relative;z-index:20;backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
 #canvasStage{grid-area:cv;position:relative}canvas{position:absolute;left:0;right:0;top:calc(-1*var(--topH,0px));width:100%;height:calc(100% + var(--topH,0px) + var(--botH,0px));display:block;cursor:crosshair;background:var(--paper)}
 button,select,input{font:inherit;color:var(--ink)}
-:where(input:not([type]),input[type=text],input[type=search],input:is([type=number],.num-expr),input[type=email],input[type=url],input[type=password],textarea,select){background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:calc(4*var(--u))}
+:where(input:not([type]),input[type=text],input[type=search],input:is([type=number],.num-expr),input[type=email],input[type=url],input[type=password],input[type=datetime-local],textarea,select){background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:calc(4*var(--u))}
 input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--ink) 70%,var(--bg));opacity:1}
 :where(input,textarea,select,button):disabled{color:color-mix(in srgb,var(--ink) 70%,var(--bg))}
 button{background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(4*var(--u)) calc(8*var(--u));cursor:pointer}
 button:hover{border-color:var(--acc)}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:calc(2*var(--u)) solid var(--acc);outline-offset:1px}
 .t{display:flex;justify-content:space-between;text-align:left}.t span{opacity:.6}
-input:is([type=number],.num-expr),select,input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(3*var(--u)) calc(5*var(--u))}
+input:is([type=number],.num-expr),select,input[type=text],input[type=datetime-local]{background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u));padding:calc(3*var(--u)) calc(5*var(--u))}
 input:is([type=number],.num-expr){width:calc(70*var(--u))}input.num-expr-pending{font-style:italic}label{display:flex;gap:calc(4*var(--u));align-items:center;white-space:nowrap}
 h4{margin:calc(12*var(--u)) 0 calc(5*var(--u));font-size:calc(13*var(--u))}
 
-.rev-body{overflow-y:auto;display:flex;flex-direction:column;gap:calc(6*var(--u));height:100%;min-height:0;box-sizing:border-box;padding:calc(6*var(--u))}.rev-row:has(.rev-edits){flex-wrap:wrap}.rev-row:has(.rev-edits)>.rev-label,.rev-row:has(.rev-edits)>small{line-height:calc(38*var(--u))}.rev-row:has(.rev-edits)::before{top:calc(19*var(--u))}.rev-edits{flex-basis:100%;cursor:default;padding-bottom:calc(6*var(--u));font-weight:400;width:100%;font-size:calc(11*var(--u))}.rev-edits summary{cursor:pointer;opacity:.75}.rev-edits ul{list-style:none;margin:calc(2*var(--u)) 0 0;padding:0 0 0 calc(10*var(--u))}.rev-edits li{display:flex;justify-content:space-between;gap:calc(8*var(--u));padding:calc(1*var(--u)) 0}.rev-edits li small{white-space:nowrap}.rev-edits li.undone span{text-decoration:line-through;opacity:.6}.rev-views{display:flex;flex-wrap:wrap;gap:calc(4*var(--u))}.rev-views button.on{background:var(--acc);border-color:var(--acc);color:#fff}.rev-note{color:var(--mute);font-size:calc(11*var(--u));line-height:1.3}.rev-scroll{position:relative;flex:1 1 auto;min-height:calc(110*var(--u));overflow-y:auto;border:1px solid var(--line);border-radius:calc(6*var(--u));outline-offset:2px}.rev-rows{position:relative}.rev-row{position:relative;display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(38*var(--u));padding:0 calc(8*var(--u)) 0 calc(40*var(--u));cursor:pointer;font-size:calc(12*var(--u))}.rev-row:hover{background:rgba(127,127,127,.14)}.rev-row.on{font-weight:600}.rev-row.loading .rev-label::after{content:' …';opacity:.6}.rev-row::before{content:'';position:absolute;left:calc(19*var(--u));top:50%;width:calc(8*var(--u));height:calc(8*var(--u));margin:calc(-4*var(--u)) 0 0 calc(-1*var(--u));border-radius:50%;background:var(--bg);border:2px solid var(--mute)}.rev-row small{margin-left:auto;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.rev-line{position:absolute;left:calc(22*var(--u));width:2px;margin-left:calc(-1*var(--u));background:var(--line);pointer-events:none}.rev-thumb{position:absolute;left:calc(10*var(--u));width:calc(24*var(--u));height:calc(24*var(--u));margin-top:calc(-12*var(--u));border-radius:50%;background:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab;touch-action:none;transition:top .12s ease-in-out}.rev-thumb.drag{cursor:grabbing;transition:none}.rev-actions{display:flex;gap:calc(5*var(--u));flex-wrap:wrap}.rev-actions button{flex:0 0 auto}
-.rev-file{flex:0 0 auto;font-size:calc(11*var(--u));color:var(--mut,inherit)}.rev-file summary{cursor:pointer;padding:calc(3*var(--u)) 0}.rev-file label{display:flex;gap:calc(5*var(--u));align-items:center;margin:calc(3*var(--u)) 0}.rev-file-actions{display:flex;flex-direction:column;gap:calc(4*var(--u))}body.revision-window :is(#cloudBtn,.rev-scroll,.rev-actions,.rev-file,#revisionsPalette .list-info){display:none}
+.rev-body{overflow-y:auto;display:flex;flex-direction:column;gap:calc(6*var(--u));height:100%;min-height:0;box-sizing:border-box;padding:calc(6*var(--u))}.rev-row:has(.rev-edits){flex-wrap:wrap}.rev-row:has(.rev-edits)>.rev-label,.rev-row:has(.rev-edits)>small{line-height:calc(38*var(--u))}.rev-row:has(.rev-edits)::before{top:calc(19*var(--u))}.rev-edits{flex-basis:100%;cursor:default;padding-bottom:calc(6*var(--u));font-weight:400;width:100%;font-size:calc(11*var(--u))}.rev-edits summary{cursor:pointer;opacity:.75}.rev-edits ul{list-style:none;margin:calc(2*var(--u)) 0 0;padding:0 0 0 calc(10*var(--u))}.rev-edits li{display:flex;justify-content:space-between;gap:calc(8*var(--u));padding:calc(1*var(--u)) 0}.rev-edits li small{white-space:nowrap}.rev-edits li.undone span{text-decoration:line-through;opacity:.6}.rev-views{display:flex;flex-wrap:wrap;gap:calc(4*var(--u))}.rev-views button.on{background:var(--acc);border-color:var(--acc);color:#fff}.rev-note{color:var(--mute);font-size:calc(11*var(--u));line-height:1.3}.rev-scroll{position:relative;flex:1 1 auto;min-height:calc(110*var(--u));overflow-y:auto;border:1px solid var(--line);border-radius:calc(6*var(--u));outline-offset:2px}.rev-rows{position:relative}.rev-row{position:relative;display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(38*var(--u));padding:0 calc(8*var(--u)) 0 calc(40*var(--u));cursor:pointer;font-size:calc(12*var(--u))}.rev-row:hover{background:rgba(127,127,127,.14)}.rev-row.on{font-weight:600}.rev-row.loading .rev-label::after{content:' …';opacity:.6}.rev-row::before{content:'';position:absolute;left:calc(22*var(--u));top:50%;width:calc(8*var(--u));height:calc(8*var(--u));transform:translate(-50%,-50%);border-radius:50%;background:var(--bg);border:2px solid var(--mute)}.rev-row small{margin-left:auto;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.rev-line{position:absolute;left:calc(22*var(--u));width:2px;margin-left:-1px;background:var(--line);pointer-events:none}.rev-thumb{position:absolute;left:calc(10*var(--u));width:calc(24*var(--u));height:calc(24*var(--u));margin-top:calc(-12*var(--u));border-radius:50%;background:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab;touch-action:none;transition:top .12s ease-in-out}.rev-thumb.drag{cursor:grabbing;transition:none}.rev-actions{display:flex;gap:calc(5*var(--u));flex-wrap:wrap}.rev-actions button{flex:0 0 auto}.rev-total{flex:0 0 auto;color:var(--mute);font-size:calc(11*var(--u));line-height:1.3}.rev-total:empty{display:none}@media(prefers-color-scheme:dark){.ask-date{color-scheme:dark}}:root[data-theme=light] .ask-date{color-scheme:light}:root[data-theme=dark] .ask-date{color-scheme:dark}
+.rev-file{flex:0 0 auto;font-size:calc(11*var(--u));color:var(--mut,inherit)}.rev-file summary{cursor:pointer;padding:calc(3*var(--u)) 0}.rev-file label{display:flex;gap:calc(5*var(--u));align-items:center;margin:calc(3*var(--u)) 0}.rev-file-actions{display:flex;flex-direction:column;gap:calc(4*var(--u))}body.revision-window :is(#cloudBtn,.rev-scroll,.rev-actions,.rev-file,.rev-total,#revisionsPalette .list-info){display:none}
 #revBanner{background:#e3f0ff;color:#0b3d75;border:1px solid #8fb8e8;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:600;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 #layers{display:flex;flex-direction:column-reverse;user-select:none;-webkit-user-select:none}#layers .list-row.dragging{opacity:.5}#layers .list-row.drop-up{box-shadow:inset 0 2px 0 var(--acc)}#layers .list-row.drop-dn{box-shadow:inset 0 -2px 0 var(--acc)}#layerModeBar .row{margin-bottom:calc(3*var(--u))}.look-row{align-items:center}.look-row:not(.look-group){flex-wrap:nowrap}.look-row[data-set="0"]{opacity:.55}.look-row[data-set="0"] .look-clear{visibility:hidden}.look-row>label{flex:1;min-width:0}.look-heading span{flex:1;font-weight:600}.look-clear{flex:none;width:auto;min-width:0;margin-left:auto;padding:0 calc(6*var(--u));background:transparent;border-color:transparent;box-shadow:none;line-height:1}.look-clear:hover{background:rgba(127,127,127,.25)}.popup-menu-operations{display:flex;flex-wrap:wrap;gap:calc(4*var(--u));align-items:center;padding:calc(3*var(--u)) calc(6*var(--u))}.popup-menu-operations button{flex:0 0 auto;width:auto;min-width:0}.popup-menu-operations button.popup-menu-item-icon{padding:calc(3*var(--u));display:inline-flex;align-items:center;justify-content:center;color:#d33}.popup-menu-operations button.popup-menu-item-icon svg{display:block}
@@ -188,7 +188,8 @@ input[type=range]:disabled{opacity:.45;cursor:default}
 .trace-buttons button[data-trace=create]{width:100%;min-width:0;height:var(--optH);display:flex;align-items:center;justify-content:center}
 .toggle-row{display:flex;gap:calc(6*var(--u));justify-content:flex-start}
 #toolOptionsFields .tool-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:calc(34*var(--u));height:var(--optH);box-sizing:border-box;border:1px solid var(--line);border-radius:calc(6*var(--u));background:var(--panel);color:var(--ink);cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
-#toolOptionsFields .tool-toggle:hover{border-color:var(--acc)}
+#toolOptionsFields .tool-toggle:disabled{opacity:.45;cursor:default}
+#toolOptionsFields .tool-toggle:not(:disabled):hover{border-color:var(--acc)}
 .speck-button{width:auto!important;min-width:calc(50*var(--u));padding:0 calc(7*var(--u));gap:calc(4*var(--u));font:inherit;font-size:.9em;font-variant-numeric:tabular-nums}.speck-button[aria-expanded=true]{border-color:var(--acc)}.speck-store{display:none!important}.speck-pop{display:flex;align-items:center;gap:calc(8*var(--u))}.speck-pop input{width:calc(70*var(--u))}
 .tool-toggle>input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 #toolOptionsFields .tool-toggle:is([aria-checked=true],:has(>input:checked)){background:var(--acc);border-color:var(--acc);color:#fff}
@@ -452,7 +453,10 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .st-tri{width:1em;opacity:.7}
 .st-grad-preview{display:block;width:100%;height:calc(48*var(--u));border:1px solid var(--line);border-radius:2px}.palette-tab:hover{background:color-mix(in srgb,var(--panel) 85%,var(--acc))}
 .palette-tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.palette-tab.tab-edge-left,.palette-tab.tab-edge-right{writing-mode:vertical-rl;padding:calc(9*var(--u)) calc(4*var(--u))}
+/* on a side edge the parts run down the tab, all centred on one line down its middle (b529) */
+.palette-tab.tab-edge-left,.palette-tab.tab-edge-right{writing-mode:vertical-rl;display:flex;align-items:center;min-width:calc(30*var(--u));padding:calc(9*var(--u)) calc(4*var(--u))}
+.palette-tab.tab-edge-left>*,.palette-tab.tab-edge-right>*{flex:none}
+.palette-tab.tab-edge-left .tab-icon,.palette-tab.tab-edge-right .tab-icon{display:flex;align-items:center;justify-content:center}
 .palette-tab.tab-edge-left{border-left:0;border-radius:0 calc(6*var(--u)) calc(6*var(--u)) 0}
 .palette-tab.tab-edge-right{border-right:0;border-radius:calc(6*var(--u)) 0 0 calc(6*var(--u))}
 .palette-tab.tab-edge-top{border-top:0;border-radius:0 0 calc(6*var(--u)) calc(6*var(--u))}
@@ -958,8 +962,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   <label title="Pixels darker than this are traced (0 black to 255 white)">Thresh. <input type="range" id="traceThreshold" value="128" min="1" max="255" step="1"><output class="range-value" data-for="traceThreshold">128</output></label>
   <label title="How far (in pixels) the outline may stray from the pixel edges: higher gives fewer points">Simpl. <input type="range" id="traceSimplify" value="1" min="0" max="5" step="0.25"><output class="range-value" data-for="traceSimplify">1</output></label>
   <div id="nodeKindRow" class="toggle-row" role="radiogroup" aria-label="Nodes" hidden>
-   <button type="button" class="tool-toggle" role="radio" data-node="plain" data-tip="Plain nodes|Each click places a corner. It can be changed between one node and the next." aria-label="Plain nodes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 12 6l9 13"/><rect x="10" y="4" width="4" height="4" fill="currentColor"/></svg></button>
-   <button type="button" class="tool-toggle" role="radio" data-node="bezier" data-tip="Bezier nodes|Press and drag to pull curve handles out of a node; a click alone places a corner. It can be changed between one node and the next." aria-label="Bezier nodes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20C3 11 7 7 12 7s9 4 9 13"/><path d="M5 7h14" stroke-width="1.2"/><circle cx="4" cy="7" r="1.6"/><circle cx="20" cy="7" r="1.6"/><rect x="10" y="5" width="4" height="4" fill="currentColor"/></svg></button>
+   <button type="button" class="tool-toggle" role="radio" aria-checked="true" data-node="plain" aria-label="Plain nodes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 12 6l9 13"/><rect x="10" y="4" width="4" height="4" fill="currentColor"/></svg></button>
+   <button type="button" class="tool-toggle" role="radio" aria-checked="false" data-node="bezier" aria-label="Bezier nodes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20C3 11 7 7 12 7s9 4 9 13"/><path d="M5 7h14" stroke-width="1.2"/><circle cx="4" cy="7" r="1.6"/><circle cx="20" cy="7" r="1.6"/><rect x="10" y="5" width="4" height="4" fill="currentColor"/></svg></button>
    <input type="hidden" id="nodeKind" value="plain">
   </div>
   <div id="traceToggles" class="toggle-row" role="group" aria-label="Trace toggles" hidden>
@@ -1255,6 +1259,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     modelCamera: null,
     selection: /* @__PURE__ */ new Set(),
     sheetId: null,
+    sheetStage: "",
     soleVpId: null,
     selectedVpIds: []
   };
@@ -1328,7 +1333,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     restore: (saved) => void Object.assign(DocView.camera, saved)
   };
   var Place = {
-    openSheet: (id) => void (DocView.sheetId = id),
+    openSheet: (id) => void (DocView.sheetId = id, DocView.sheetStage = ""),
+    sheetStage: (stage) => void (DocView.sheetStage = stage),
     selectViewport: (id) => void (DocView.soleVpId = id, DocView.selectedVpIds = id == null ? [] : [id]),
     // several viewports of the open sheet (pick order: the first is the Align key); one of them alone also gets the crop handles
     pickViewports: (ids) => void (DocView.selectedVpIds = [...ids || []], DocView.soleVpId = DocView.selectedVpIds.length == 1 ? DocView.selectedVpIds[0] : null)
@@ -6048,17 +6054,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
     return rest;
   }
-  function annEnter(viewport, opt) {
-    opt = opt || {};
-    const sheet = activeSheet(), drawing = State.doc;
-    if (!sheet || !viewport || drawing.annotationViewport) return;
-    Undo.step();
-    const focus = viewport.paper ? null : viewport;
-    if (focus) {
-      annAbsorb(sheet);
-      viewport = paperVp(sheet);
-    }
-    AnnotationsSt.attach = opt.attach !== void 0 ? opt.attach : focus ? focus.id : "auto";
+  function annUnfold(drawing, sheet, viewport) {
     drawing.annotationViewport = viewport.id;
     if (viewport.paper) drawing.annotatingPaper = 1;
     drawing.annotationSheet = sheet.id;
@@ -6072,6 +6068,19 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     drawing.currentLayer = ANN_LAYER_NAME;
     Paint.annScaleDen = viewport.scale;
     AnnotationsSt.annSheet = sheet.id;
+  }
+  function annEnter(viewport, opt) {
+    opt = opt || {};
+    const sheet = activeSheet(), drawing = State.doc;
+    if (!sheet || !viewport || drawing.annotationViewport) return;
+    Undo.step();
+    const focus = viewport.paper ? null : viewport;
+    if (focus) {
+      annAbsorb(sheet);
+      viewport = paperVp(sheet);
+    }
+    AnnotationsSt.attach = opt.attach !== void 0 ? opt.attach : focus ? focus.id : "auto";
+    annUnfold(drawing, sheet, viewport);
     AnnotationsSt.annPrev = DocView.modelCamera;
     const cam = DocView.camera;
     Place.openSheet(null);
@@ -6105,6 +6114,31 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     if (annPrev) Camera.setModel(annPrev);
     msg("");
     refreshUI();
+  }
+  function sheetMoveViewports(from, to, ids, [dx, dy]) {
+    Changes.wide();
+    const moved = from.viewports.filter((viewport) => ids.includes(viewport.id)), goes = (object) => object.attachedViewport !== void 0 && moved.some((viewport) => viewport.id === object.attachedViewport), annotations = from.paperViewport && from.paperViewport.annotations || [], along = annotations.filter(goes);
+    from.viewports = from.viewports.filter((viewport) => !moved.includes(viewport));
+    if (along.length) {
+      from.paperViewport.annotations = annotations.filter((object) => !goes(object));
+      paperVp(to).annotations.push(...along.map((object) => transformObject(object, (point) => [point[0] - dx, point[1] - dy], 1, 1)));
+    }
+    for (const viewport of moved) ViewportBounds.moveTo(viewport, { ...viewport }, viewport.x - dx, viewport.y - dy);
+    to.viewports = [...to.viewports || [], ...moved];
+  }
+  function annMoveToSheet(to, ids, [dx, dy]) {
+    Changes.wide();
+    const drawing = State.doc, goes = (object) => object.layer === ANN_LAYER_NAME && ids.has(object.id), moved = drawing.objects.filter(goes).map((object) => {
+      const placed = transformObject(object, (point) => [point[0] - dx, point[1] - dy], 1, 1);
+      delete placed.attachedViewport;
+      return placed;
+    });
+    drawing.objects = drawing.objects.filter((object) => !goes(object));
+    annHeal(drawing);
+    if (AnnotationsSt.attach !== "none") AnnotationsSt.attach = "auto";
+    annUnfold(drawing, to, paperVp(to));
+    annAttachTo(moved);
+    drawing.objects.push(...moved);
   }
   function annRescale(viewport, old) {
     if (!old || old == viewport.scale) return;
@@ -6141,6 +6175,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (!activeSheet()) AnnotationsSt.annPrev = AnnotationsSt.annPrev || DocView.modelCamera;
         Place.openSheet(null);
         Bus.emit("ann:frame", { viewport: found.viewport });
+      } else if (AnnotationsSt.annSheet !== found.sheet.id) {
+        const from = AnnotationsSt.annSheet;
+        AnnotationsSt.annSheet = found.sheet.id;
+        Bus.emit("ann:sheet", [from, found.sheet.id]);
       }
     } else if (Paint.annScaleDen) {
       Paint.annScaleDen = 0;
@@ -14659,7 +14697,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const handle = ToolsSt.nodeHandles.get(point);
     return handle ? { point: [...point], handleIn: vecSub(vecScale(point, 2), handle), handleOut: [...handle] } : cornerNode(point);
   });
-  var resetReshapePoints = () => void (ToolsSt.reshapePoints = []);
+  var resetReshapePoints = () => pickReshapePoints([]);
+  function pickReshapePoints(list) {
+    ToolsSt.reshapePoints = list;
+    Bus.emit("reshape:picked");
+  }
 
   // controller/tools-registry.js
   var TOOLS = [
@@ -15593,6 +15635,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           (item) => point[0] >= item.x && point[0] <= item.x + item.width && point[1] >= item.y && point[1] <= item.y + item.height
         );
         return box ? box.sheet : null;
+      },
+      landing(box, point) {
+        const under = this.sheetAt([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]) || this.sheetAt(point);
+        if (under) return under;
+        const covered = (page) => Math.max(0, Math.min(box[2], page.x + page.width) - Math.max(box[0], page.x)) * Math.max(0, Math.min(box[3], page.y + page.height) - Math.max(box[1], page.y)), best = placed().reduce((a, b) => a && covered(a) >= covered(b) ? a : b, null);
+        return best && covered(best) > 0 ? best.sheet : null;
       }
     };
   })();
@@ -15742,7 +15790,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/sheet-nav.js
   var SheetNav = (() => {
-    const GLIDE_MS = 260, SETTLE_MS = 140, st = { glide: null, timer: 0, seen: "" };
+    const GLIDE_MS = 260, SETTLE_MS = 140, st = { glide: null, timer: 0, seen: "", began: false };
     function glide(target) {
       if (st.glide) cancelAnimationFrame(st.glide.frame);
       st.glide = null;
@@ -15776,6 +15824,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Camera.use(view);
     }
     const sheetOf = (id) => State.doc.sheets.find((sheet) => sheet.id === id);
+    const seenNow = () => {
+      const { x, y, z } = DocView.camera;
+      return [SheetDesk.frame(), x, y, z].join();
+    };
+    function hold() {
+      clearTimeout(st.timer);
+      st.seen = seenNow();
+    }
     function switchTo(id) {
       const from = SheetDesk.frame();
       if (from === null || from === id) return false;
@@ -15792,6 +15848,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const { x, y, z } = DocView.camera;
       Camera.rememberModel();
       open(sheetOf(id), { x, y, z });
+      Place.sheetStage("edit");
       refreshPanels();
     }
     function to(id, alone) {
@@ -15838,12 +15895,44 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (next) Bus.emit("sheet:open", next.id);
     }
     const busy = () => !!(Input.points.length || Input.pending || Input.dynamicEntry || Input.drag || Input.box || Input.grip || Input.legendDrag || PointerBusy.sheetDrag());
+    const PICKING = ["select", "pan", "zoom", "vrot"];
+    function reachesOver(world) {
+      if (State.doc.annotationViewport) return UiState.tool === "select" && (gripAt(world) !== -1 || !!objectAtPoint(world));
+      const sheet = activeSheet(), own = sheet.paperViewport && sheet.paperViewport.annotations || [];
+      return !!Viewports.viewportAt(sheet.viewports, world) || own.some((object) => hitDistance(object, world) < 6 / DocView.camera.z);
+    }
+    const editing = () => !!State.doc.annotationViewport || DocView.sheetStage === "edit" || DocView.selectedVpIds.length > 0;
     function press(point) {
+      st.began = false;
       if (!SheetDesk.shown || busy()) return false;
-      const world = s2w(point), sheet = SheetDesk.sheetAt(world);
-      if (!sheet || sheet.id === SheetDesk.frame()) return false;
-      if (State.doc.annotationViewport && UiState.tool === "select" && (gripAt(world) !== -1 || objectAtPoint(world))) return false;
-      return switchTo(sheet.id);
+      const world = s2w(point), sheet = SheetDesk.sheetAt(world), own = !!sheet && sheet.id === SheetDesk.frame();
+      if (!PICKING.includes(UiState.tool)) {
+        if (sheet && !own) switchTo(sheet.id);
+        return false;
+      }
+      if (editing()) return !!sheet && !own && !reachesOver(world);
+      if (!own || DocView.sheetStage !== "picked") return true;
+      Place.sheetStage("edit");
+      st.began = true;
+      msg("");
+      return false;
+    }
+    function pick(point) {
+      if (!SheetDesk.shown) return;
+      const sheet = SheetDesk.sheetAt(s2w(point));
+      if (sheet) switchTo(sheet.id);
+      Place.selectViewport(null);
+      Place.sheetStage(sheet ? "picked" : "");
+      hold();
+      selectionChanged();
+      msg(sheet ? `${sheet.name} selected. ${UiState.touchUI ? "Tap" : "Click"} it again to edit it.` : "");
+    }
+    function under(point) {
+      const sheet = SheetDesk.shown && !busy() && SheetDesk.sheetAt(s2w(point));
+      if (!sheet || sheet.id !== SheetDesk.frame() && editing() && reachesOver(s2w(point))) return;
+      switchTo(sheet.id);
+      if (!State.doc.annotationViewport) Place.sheetStage("edit");
+      hold();
     }
     function presence(box, window2) {
       const width = Math.min(box.x + box.width, window2[2]) - Math.max(box.x, window2[0]), height = Math.min(box.y + box.height, window2[3]) - Math.max(box.y, window2[1]);
@@ -15860,13 +15949,58 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     Bus.subscribe("view:paint", () => {
       if (!SheetDesk.shown) return;
-      const { x, y, z } = DocView.camera, seen = [SheetDesk.frame(), x, y, z].join();
+      const seen = seenNow();
       if (seen === st.seen) return;
       st.seen = seen;
       clearTimeout(st.timer);
       st.timer = setTimeout(settle, SETTLE_MS);
     });
-    return { show, to, keep, step, press, fitAll, switchTo };
+    const around = (boxes) => [
+      Math.min(...boxes.map((box) => box[0])),
+      Math.min(...boxes.map((box) => box[1])),
+      Math.max(...boxes.map((box) => box[2])),
+      Math.max(...boxes.map((box) => box[3]))
+    ];
+    function landed(boxes, point) {
+      if (!boxes.length) return null;
+      const sheet = SheetDesk.landing(around(boxes), s2w(point));
+      if (!sheet)
+        msg("Dropped beside the sheets: it is on no page, so it does not print. It shows while " + homeName() + " is the open sheet.");
+      return sheet && sheet.id !== SheetDesk.frame() ? sheet : null;
+    }
+    const homeName = () => sheetOf(SheetDesk.frame()).name;
+    function dropViewports(point) {
+      if (!SheetDesk.shown) return;
+      const from = activeSheet(), ids = [...DocView.selectedVpIds], to2 = landed(
+        from.viewports.filter((item) => ids.includes(item.id)).map((item) => [item.x, item.y, item.x + item.width, item.y + item.height]),
+        point
+      );
+      if (!to2) return;
+      sheetMoveViewports(from, to2, ids, SheetDesk.shift(from.id, to2.id));
+      switchTo(to2.id);
+      Place.sheetStage("edit");
+      Place.pickViewports(ids);
+      hold();
+      msg(`Moved from ${from.name} to ${to2.name}.`);
+    }
+    function dropObjects(point) {
+      if (!SheetDesk.shown || !State.doc.annotatingPaper) return;
+      const from = sheetOf(SheetDesk.frame()), objects = State.doc.objects.filter((object) => object.layer === ANN_LAYER_NAME && !object.revCloud && DocView.selection.has(object.id)), to2 = landed(objects.map((object) => bbox(object)).filter(Boolean), point);
+      if (!to2) return;
+      const shift = SheetDesk.shift(from.id, to2.id);
+      annMoveToSheet(to2, new Set(objects.map((object) => object.id)), shift);
+      shiftCamera(shift);
+      msg(`Moved from ${from.name} to ${to2.name}.`);
+    }
+    function shiftCamera([dx, dy]) {
+      const { x, y, z } = DocView.camera;
+      stop();
+      Camera.showNewModel({ x: x - dx, y: y - dy, z });
+    }
+    Bus.subscribe("ann:sheet", ([from, to2]) => {
+      if (SheetDesk.on) shiftCamera(SheetDesk.shift(from, to2));
+    });
+    return { show, to, keep, step, press, pick, under, began: () => st.began, fitAll, switchTo, dropViewports, dropObjects };
   })();
 
   // model/line-weights.js
@@ -17639,7 +17773,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       "Click a hatched or gradient object",
       "Click the pattern start point, then a point whose direction sets the rotation and whose distance sets the spacing"
     ],
-    reshape: "Click an object to select it, then drag its vertices or curve handles. Drag a marquee to select control points of any objects, then drag one to move them all. Click a line segment to insert a new point. Cmd-click (Ctrl-click) a node of a polygon to change it between plain and Bezier.",
+    reshape: "Click an object to select it, then drag its vertices or curve handles. Click a node to pick it: Tool options makes it plain or Bezier, as Cmd-click (Ctrl-click) does. Drag a marquee to pick several, then drag one to move them all. Click a line segment to insert a new point.",
     split: "Click an object where it should be split.",
     connect: ["Click the first line", "Click the second line to join them at a corner"],
     trim: "Click the part of a line to remove. All other objects act as cutting edges.",
@@ -17778,9 +17912,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   };
   var vertexPoints = (object) => object.kind === "line" ? [object.start, object.end] : object.kind === "rect" ? rectCorners(object) : object.kind === "poly" ? CloudShape.valid(object) ? object.cloud.base : RoundShape.valid(object) ? object.round.base : object.parametric ? phandles(object) : object.nodes ? object.nodes.flatMap((node) => [node.point, node.handleIn, node.handleOut]) : object.callout && object.points.length == 3 ? [...object.points, CalloutShape.tw(object)] : object.points : object.kind === "rdim" ? [object.through, object.shoulder || rdimShoulderDefault(object)] : object.kind === "dim" ? [object.start, object.end, object.through, dimTextAt(object), ...dimExt(object, textHeightModel() * 0.4).map((item) => item[1])] : object.kind === "circle" ? [[object.centre[0] + object.radius, object.centre[1]]] : object.kind === "loc" || object.kind === "text" ? [object.position] : [];
   var rsMovable = (object, i) => !(object.kind === "circle" || object.callout && object.points && object.points.length == 3 && i == 3 || object.kind === "dim" && i >= 3 || object.kind === "rdim" && i == 1);
-  var reshapeHas = (object, i) => ToolsSt.reshapePoints.some((item) => item.id == object.id && item.i == i);
+  var pickedPoint = (object, i) => ({
+    id: object.id,
+    i,
+    ...object.kind === "poly" || object.kind === "rect" ? { curved: !!object.nodes } : {}
+  });
+  var pointIndex = (object, item) => item.curved === void 0 || item.curved === !!object.nodes ? item.i : object.nodes ? item.i * 3 : Math.floor(item.i / 3);
+  var reshapeHas = (object, i) => ToolsSt.reshapePoints.some((item) => item.id === object.id && pointIndex(object, item) === i);
   function controlPointBoxEnd(minX, minY, maxX, maxY, only) {
-    ToolsSt.reshapePoints = [];
+    const picked = [];
     Select.clear();
     if (maxX - minX > 2 / DocView.camera.z || maxY - minY > 2 / DocView.camera.z)
       for (const object of State.doc.objects) {
@@ -17789,11 +17929,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!layer.visible || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
         vertexPoints(object).forEach((point, i) => {
           if (rsMovable(object, i) && point[0] >= minX && point[0] <= maxX && point[1] >= minY && point[1] <= maxY) {
-            ToolsSt.reshapePoints.push({ id: object.id, i });
+            picked.push(pickedPoint(object, i));
             Select.add(object.id);
           }
         });
       }
+    pickReshapePoints(picked);
     Model.changed();
     Bus.emit(
       "status",
@@ -17813,7 +17954,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const object = State.doc.objects.find((object2) => object2.id == item.id);
       if (!object) continue;
       rectToPoly(object);
-      items.push({ object, i: item.i, startPoint: [...vertexPoints(object)[item.i]] });
+      const i = pointIndex(object, item), point = vertexPoints(object)[i];
+      if (point) items.push({ object, i, startPoint: [...point] });
     }
     ToolsSt.reshapeGroup = { grab: [...grab], items };
   }
@@ -17857,26 +17999,53 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             return true;
           }
           if (Walls.is(object) && rsWallNode(object, i)) return true;
-          ToolsSt.reshapePoints = [];
-          Model.undoStep();
-          rectToPoly(object);
-          ToolsSt.reshapeHandle = { object, i };
+          pickReshapePoints(rsMovable(object, i) ? [pickedPoint(object, i)] : []);
+          ToolsSt.reshapeHandle = { object, i, press: [...Input.raw] };
+          redraw();
           return true;
         }
     }
     return false;
   }
-  function nodeKindClick(objects, tol) {
-    for (const object of objects) {
-      if (object.kind !== "rect" && object.kind !== "poly") continue;
-      if (object.parametric || object.callout || CloudShape.valid(object) || RoundShape.valid(object) || Compound.valid(object)) continue;
-      const points = object.nodes ? object.nodes.map((node) => node.point) : vertexPoints(object), index = points.findIndex((point) => vecDistance(point, Input.raw) < tol);
-      if (index < 0) continue;
-      ToolsSt.reshapePoints = [];
-      Model.edit(() => {
+  function reshapeMoves() {
+    const handle = ToolsSt.reshapeHandle;
+    if (!handle.press) return true;
+    if (vecDistance(Input.raw, handle.press) * DocView.camera.z < (UiState.touchUI ? 6 : 3)) return false;
+    handle.press = null;
+    Model.undoStep();
+    rectToPoly(handle.object);
+    return true;
+  }
+  var hasNodeKinds = (object) => (object.kind === "rect" || object.kind === "poly") && !(object.parametric || object.callout || CloudShape.valid(object) || RoundShape.valid(object) || Compound.valid(object));
+  function pickedNodes() {
+    if (UiState.tool !== "reshape") return [];
+    const found = /* @__PURE__ */ new Map();
+    for (const item of ToolsSt.reshapePoints) {
+      const object = DocView.selection.has(item.id) && State.doc.objects.find((object2) => object2.id === item.id);
+      if (!object || !hasNodeKinds(object)) continue;
+      const at = pointIndex(object, item), index = object.nodes ? Math.floor(at / 3) : at, node = object.nodes && object.nodes[index];
+      if (index < (object.nodes || vertexPoints(object)).length)
+        found.set(object.id + ":" + index, { object, index, bezier: !!node && !isCornerNode(node) });
+    }
+    return [...found.values()];
+  }
+  function setNodeKind(bezier) {
+    const nodes = pickedNodes().filter((node) => node.bezier !== bezier);
+    if (!nodes.length) return;
+    Model.edit(() => {
+      for (const { object, index } of nodes) {
         rectToPoly(object);
         toggleNode(object, index);
-      }, "selection");
+      }
+    }, "selection");
+  }
+  function nodeKindClick(objects, tol) {
+    for (const object of objects) {
+      if (!hasNodeKinds(object)) continue;
+      const points = object.nodes ? object.nodes.map((node) => node.point) : vertexPoints(object), index = points.findIndex((point) => vecDistance(point, Input.raw) < tol);
+      if (index < 0) continue;
+      pickReshapePoints([pickedPoint(object, object.nodes ? index * 3 : index)]);
+      setNodeKind(!pickedNodes()[0].bezier);
       return true;
     }
     return false;
@@ -17897,6 +18066,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     object.nodes.splice(nodeIndex + 1, 0, straight ? cornerNode(split) : { point: split, handleIn: firstMid, handleOut: secondMid });
     object.points = bz2pts(object.nodes, object.closed);
     ToolsSt.reshapeHandle = { object, i: (nodeIndex + 1) * 3 };
+    pickReshapePoints([pickedPoint(object, (nodeIndex + 1) * 3)]);
     redraw();
   }
   function rsSplitPlain(object, points, closed, segmentIndex) {
@@ -17921,6 +18091,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     object.points.splice(segmentIndex + 1, 0, [...Input.snapped]);
     ToolsSt.reshapeHandle = { object, i: segmentIndex + 1 };
+    pickReshapePoints([pickedPoint(object, segmentIndex + 1)]);
     redraw();
   }
   function reshapeDown(event) {
@@ -17939,7 +18110,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     }
     const hit = objectAtPoint(Input.raw);
-    ToolsSt.reshapePoints = [];
+    pickReshapePoints([]);
     if (hit) {
       Select.set([hit.id]);
       refreshPanels();
@@ -17966,6 +18137,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return false;
   }
   function reshapeDrag(alt) {
+    if (!reshapeMoves()) return;
     const object = ToolsSt.reshapeHandle.object;
     if (object.callout && ToolsSt.reshapeHandle.i == 3) {
       const elbow = object.points[2], dir = elbow[0] >= object.points[1][0] ? 1 : -1, height = object.callout.height || 3;
@@ -24169,6 +24341,34 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       button.disabled = !Cmd.can("align." + button.dataset.align);
   }
   Bus.subscribe("ui:render", () => UiState.tool == "align" && alignButtonsState());
+  var NODE_TIPS = {
+    plain: "Each click places a corner. It can be changed between one node and the next.",
+    bezier: "Press and drag to pull curve handles out of a node; a click alone places a corner. It can be changed between one node and the next.",
+    reshape: "Click or tap a node of the selected shape (or drag a marquee round several), then choose its kind here."
+  };
+  var nodeKindRow = queryOne("#nodeKindRow");
+  nodeKindRow.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-node]");
+    if (!button) return;
+    if (UiState.tool === "reshape") return Cmd.run("nodes." + button.dataset.node);
+    Opts.set("nodeKind", button.dataset.node);
+    queryOne("#nodeKind").dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  var showNodeKind = () => {
+    const reshaping = UiState.tool === "reshape";
+    for (const button of nodeKindRow.querySelectorAll("[data-node]")) {
+      const kind = button.dataset.node, command = Cmd.get("nodes." + kind), name = button.getAttribute("aria-label");
+      button.disabled = reshaping && !Cmd.can("nodes." + kind);
+      button.setAttribute("aria-checked", String(reshaping ? !!command.isOn() : kind === Opts.nodeKind));
+      button.dataset.tip = name + "|" + (reshaping ? NODE_TIPS.reshape : NODE_TIPS[kind]);
+    }
+  };
+  for (const event of ["reshape:picked", "ui:render"]) Bus.subscribe(event, () => UiState.tool === "reshape" && showNodeKind());
+  Bus.subscribe("opts:changed", ({ key }) => key === "nodeKind" && showNodeKind());
+  function nodeKindButtons(show) {
+    nodeKindRow.hidden = !show;
+    if (show) showNodeKind();
+  }
   var PLAY_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
   var STOP_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
   var runBar = (cls, label) => `<button type="button" class="run-bar ${cls}" hidden aria-haspopup="dialog" aria-expanded="false" aria-label="${label}: show the progress"><progress max="1" value="0"></progress><span class="run-pct"></span><span class="trace-stage run-stage"></span></button>`;
@@ -25409,7 +25609,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       await cloudRpc("basil_unshare", { p_id: project.id, p_user: BASIL_CLOUD.user.id, p_email: null });
     },
     history: (projectId) => cloudRpc("basil_history_list", { p_id: projectId }),
-    version: (hid) => cloudRpc("basil_history_get", { p_hist: hid })
+    version: (hid) => cloudRpc("basil_history_get", { p_hist: hid }),
+    // deletes the revisions last saved before a date (the owner only); answers how many
+    clearHistory: (projectId, before) => cloudRpc("basil_history_clear", { p_id: projectId, p_before: before.toISOString() })
   };
   var StoredEdits = {
     // is the server known not to keep edits?
@@ -27167,6 +27369,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   var TOOLOPT = {
     poly: ["nodeKind"],
     polygon: ["nodeKind"],
+    reshape: ["nodeKind"],
     dline: ["wallWidth"],
     dpoly: ["wallWidth"],
     wall: ["wallKind", "wallAlign"],
@@ -27242,19 +27445,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     "traceResolution"
   ].forEach((controlId) => queryOne("#toolOptionsFields").append(queryOne("#" + controlId).closest("label")));
   queryOne("#toolOptionsFields").append(queryOne("#traceToggles"));
-  var nodeKindRow = queryOne("#nodeKindRow");
-  queryOne("#toolOptionsFields").append(nodeKindRow);
-  nodeKindRow.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-node]");
-    if (!button) return;
-    Opts.set("nodeKind", button.dataset.node);
-    queryOne("#nodeKind").dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  var showNodeKind = () => {
-    for (const button of nodeKindRow.querySelectorAll("[data-node]"))
-      button.setAttribute("aria-checked", String(button.dataset.node === Opts.nodeKind));
-  };
-  Bus.subscribe("opts:changed", ({ key }) => key === "nodeKind" && showNodeKind());
+  queryOne("#toolOptionsFields").append(queryOne("#nodeKindRow"));
   var PICK_ARROW = '<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.500-3.500"/></svg>';
   var pickTitle = (label, select) => select.getAttribute("aria-label") || [...label.childNodes].filter((node) => node.nodeType == 3).map((node) => node.textContent).join("").trim() || label.title || select.id;
   var pickers = [];
@@ -27425,8 +27616,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     if (["detail", "section", "elevation", "room"].includes(UiState.tool)) fillMarkerTypes();
     if (UiState.tool == "vrot") showViewAngle();
     queryOne("#traceToggles").hidden = UiState.tool != "trace";
-    nodeKindRow.hidden = !ids.includes("nodeKind");
-    showNodeKind();
+    nodeKindButtons(ids.includes("nodeKind"));
     alignButtons(UiState.tool == "align");
     traceButtons(UiState.tool == "trace");
     if (UiState.tool == "trace") {
@@ -29441,6 +29631,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       let off = () => {
       };
       const done = (value) => {
+        const ok = element.querySelector("[data-action=ok]");
+        if (value && ok && ok.disabled) return;
         off();
         element.remove();
         res(value ? read(element) : null);
@@ -29463,6 +29655,26 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ".ask-in",
       (element) => element.querySelector(".ask-in").value
     );
+  }
+  function askDateTime(title, date, options) {
+    const two = (number) => String(number).padStart(2, "0"), local = (at) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`, read = (element) => new Date(element.querySelector(".ask-date").value);
+    const answer = askDialog(
+      `<div class="dialog-header"><b>${esc(title)}</b><button data-action="no" aria-label="Cancel">\u2715</button></div><div class="dialog-body">
+<label class="dialog-row"><span>${esc(options.label)}</span><input type="datetime-local" class="ask-date" value="${local(date)}" max="${local(/* @__PURE__ */ new Date())}" style="flex:1 1 210px;min-width:0"></label>
+<p class="ask-date-note" role="status" style="margin:0"></p>
+</div><div class="dialog-footer"><button data-action="no" title="Cancel" aria-label="Cancel">${ActionIcon.cancel(18)}</button>${okButton(options.confirmLabel)}</div>`,
+      ".ask-date",
+      read
+    );
+    const field = document.querySelector(".ask-date"), box = field.closest(".dialog-box");
+    const show = () => {
+      const at = new Date(field.value), told = isNaN(at) ? { text: "Choose a date and time.", ok: false } : options.describe(at);
+      box.querySelector(".ask-date-note").textContent = told.text;
+      box.querySelector("[data-action=ok]").disabled = !told.ok;
+    };
+    field.addEventListener("input", show);
+    show();
+    return answer;
   }
   function askYes(message, options) {
     options = options || {};
@@ -29507,10 +29719,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       });
     });
   }
-  var Prompts = { yes: askYes, text: askText, choice: askChoice };
+  var Prompts = { yes: askYes, text: askText, choice: askChoice, dateTime: askDateTime };
   UiServices.askYes = (...args) => Prompts.yes(...args);
   UiServices.askChoice = (...args) => Prompts.choice(...args);
   UiServices.askText = (...args) => Prompts.text(...args);
+  UiServices.askDateTime = (...args) => Prompts.dateTime(...args);
 
   // view/named-table.js
   var NamedTable = {
@@ -39538,8 +39751,9 @@ ${TabBar.html(
     active: () => !!ToolsSt.reshapeHandle,
     move: (event) => reshapeDrag(event.altKey),
     up() {
+      const still = ToolsSt.reshapeHandle.press;
       ToolsSt.reshapeHandle = null;
-      Model.changed();
+      if (!still) Model.changed();
       redraw();
     },
     changesDrawing: () => !!ToolsSt.reshapeHandle
@@ -39564,7 +39778,7 @@ ${TabBar.html(
     },
     // screen point s (canvas pixels), client point [x, y]
     open(point, [x, y]) {
-      SheetNav.press(point);
+      SheetNav.under(point);
       const worldPoint = s2w(point), item = CtxMenu.item, items = [];
       if (FrozenDoc.on) CtxMenu.frozen(worldPoint, items);
       else if (activeSheet()) {
@@ -41174,6 +41388,18 @@ ${TabBar.html(
     const cloud = () => Share.available() && !!DrawLib.current();
     const isCurrent = (entry) => !entry || entry.current;
     const stamp = (date) => date.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const saved = () => S.entries.filter((entry) => !entry.current);
+    const total = () => S.source === "cloud" || S.source === "file" ? {
+      count: saved().length,
+      kb: saved().reduce((sum, entry) => sum + (entry.kb || 0), 0),
+      source: S.source
+    } : null;
+    function clearRefused() {
+      if (RevWindow.shown || !saved().length || !total()) return "There are no saved revisions to clear";
+      if (S.source === "file") return "";
+      const record = DrawLib.current(), user = BASIL_CLOUD.user;
+      return record && (!record.owner_id || user && record.owner_id === user.id) ? "" : "Only the owner of this drawing can clear its revisions";
+    }
     function state() {
       const index = S.shown ? Math.max(
         0,
@@ -41188,6 +41414,8 @@ ${TabBar.html(
         failed: S.failed,
         // why the saved versions could not be listed ('' = they were)
         shown: S.shown,
+        total: RevWindow.shown ? null : total(),
+        clearRefused: clearRefused(),
         window: RevWindow.shown && RevWindow.shown.title,
         // this whole window shows one revision
         canRestore: !!S.shown && !BASIL_CLOUD.readOnly && (S.source !== "cloud" || !!DrawLib.current())
@@ -41439,10 +41667,64 @@ ${TabBar.html(
       list();
       return true;
     }
+    const longStamp = (date) => date.toLocaleString([], {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    const plural = (count) => count + " revision" + (count === 1 ? "" : "s");
+    const savedBefore = (date) => saved().filter((entry) => entry.at && entry.at < date);
+    async function clearBefore() {
+      if (clearRefused()) return;
+      const id = idNow(), source = S.source, today = /* @__PURE__ */ new Date();
+      today.setHours(0, 0, 0, 0);
+      const before = await UiServices.askDateTime("Clear old revisions", S.shown && S.shown.at ? S.shown.at : today, {
+        label: "Delete revisions saved before",
+        confirmLabel: "Continue",
+        describe(date) {
+          const count2 = savedBefore(date).length;
+          return {
+            text: count2 ? count2 + " of " + plural(saved().length) + " will be deleted." : "No revisions were saved before then.",
+            ok: count2 > 0
+          };
+        }
+      });
+      if (!before) return;
+      const count = savedBefore(before).length;
+      const sure = await UiServices.askChoice(
+        "Are you sure you want to delete revisions before " + longStamp(before) + "?\n\nThis deletes " + plural(count) + (source === "cloud" ? " for everyone who uses this drawing and cannot be undone." : " from this file\u2019s history the next time you save it as a bundle.") + " The current drawing is not changed.",
+        [{ label: "Delete " + plural(count), value: "delete", danger: true }],
+        { title: "Clear old revisions" }
+      );
+      if (sure !== "delete") return;
+      if (idNow() !== id || S.source !== source) return void msg("Another drawing is open now. Nothing was deleted.");
+      if (S.shown && S.shown.at < before) exit();
+      let deleted = count;
+      if (source === "file") BundleHistory.carried = BundleHistory.carried.filter((revision) => !(new Date(revision.at) < before));
+      else {
+        try {
+          deleted = await Share.clearHistory(id, before);
+        } catch (error) {
+          msg(
+            error.missing ? "Clearing revisions needs an update of the cloud database first (supabase/clear-revisions.sql). Nothing was deleted." : "The revisions could not be deleted: " + (error.message || error)
+          );
+          return;
+        }
+      }
+      msg("Deleted " + plural(deleted) + " saved before " + longStamp(before) + ".");
+      if (idNow() === id) await list();
+    }
     Cmd.def("revisions.open", { title: "Browse revisions\u2026", run: () => UiServices.PalVis.set("revisions", false), palette: true });
     const nothingShown = () => !S.live;
     Cmd.def("revisions.saveAs", { title: "Save this revision as\u2026", run: () => void saveAs(), isDisabled: nothingShown });
     Cmd.def("revisions.openWindow", { title: "Open revision in new window", run: openWindow, isDisabled: nothingShown });
+    Cmd.def("revisions.clearBefore", {
+      title: "Clear old revisions\u2026",
+      run: () => void clearBefore().catch((error) => msg(error.message || String(error))),
+      isDisabled: () => !!clearRefused()
+    });
     Bus.subscribe("revisions:window", emit);
     Bus.subscribe("drawing:opened", () => {
       S.cache.clear();
@@ -41511,13 +41793,14 @@ ${TabBar.html(
   <div class="rev-actions"><button type="button" data-rev="restore">Restore this revision</button>
     <button type="button" data-rev="saveAs">Save this revision as\u2026</button>
     <button type="button" data-rev="openWindow" title="Open what is on screen in a new window, to read and copy from">Open revision in new window</button>
-    <button type="button" data-rev="current">Back to current</button><button type="button" data-rev="refresh" title="Reload the list" aria-label="Reload the list">\u21BB</button></div>
-
+    <button type="button" data-rev="current">Back to current</button><button type="button" data-rev="refresh" title="Reload the list" aria-label="Reload the list">\u21BB</button>
+    <button type="button" data-rev="clearBefore">Clear old revisions\u2026</button></div>
   <details class="rev-file"><summary>History in bundle files</summary>
     <label>Keep <select data-rev-set="keep" aria-label="Revisions kept in a bundle"><option>10</option><option>20</option><option>40</option><option>100</option><option>250</option></select> revisions</label>
     <label class="check-label"><input type="checkbox" data-rev-set="thin"> Keep one a day once older than a week</label>
     <div class="rev-file-actions"><button type="button" data-rev="addHistory">Add history from a bundle\u2026</button><button type="button" data-rev="clearHistory">Remove history from this file\u2026</button></div>
   </details>
+  <div class="rev-total"></div>
 </div>`;
     const find = (selector) => element.querySelector(selector), scroller = find(".rev-scroll"), rows = find(".rev-rows"), thumb = find(".rev-thumb"), line = find(".rev-line");
     let current = { entries: [], index: 0 }, dragging = false, wanted = -1;
@@ -41564,6 +41847,11 @@ ${TabBar.html(
       });
       return box;
     }
+    const sizeText = (kb) => kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
+    function totalText({ count, kb, source }) {
+      if (!count) return "";
+      return `Total size of ${count} revision${count > 1 ? "s" : ""}: ${kb ? sizeText(kb) : "under " + count + " KB"}${source === "file" ? " before compression" : ""}`;
+    }
     function paint(state) {
       current = state;
       rows.innerHTML = "";
@@ -41584,6 +41872,10 @@ ${TabBar.html(
       find("[data-rev=restore]").disabled = !state.previewing || !state.canRestore;
       for (const action of ["current", "saveAs", "openWindow"]) find("[data-rev=" + action + "]").disabled = !state.previewing;
       find("[data-rev=refresh]").disabled = !!state.window;
+      const clear = find("[data-rev=clearBefore]");
+      clear.disabled = !!state.clearRefused;
+      clear.title = state.clearRefused || "Delete the revisions saved before a date you choose";
+      find(".rev-total").textContent = state.total ? totalText(state.total) : "";
       element.classList.toggle("previewing", !!state.previewing);
       paintViews();
       banner(state);
@@ -41658,6 +41950,7 @@ ${TabBar.html(
       if (action.dataset.rev === "restore") RevPreview.restore();
       else if (action.dataset.rev === "saveAs") Cmd.run("revisions.saveAs");
       else if (action.dataset.rev === "openWindow") Cmd.run("revisions.openWindow");
+      else if (action.dataset.rev === "clearBefore") Cmd.run("revisions.clearBefore");
       else if (action.dataset.rev === "current") go(0);
       else if (action.dataset.rev === "refresh") RevPreview.list().catch((error) => msg(error.message || String(error)));
       else if (action.dataset.rev === "addHistory") Cmd.run("revisions.addHistory");
@@ -50114,6 +50407,14 @@ line 0,D/2, W,D/2`;
     def("compound.expand", "Expand compound to its shapes", () => CompoundRun.expand(), { isDisabled: () => inSheet() || !hasSel() });
     def("compound.release", "Release compound (keep the outline)", () => CompoundRun.release(), { isDisabled: () => inSheet() || !hasSel() });
     def("modify.toBezier", "Convert to Bezier", () => reportEdit(toBezier()));
+    for (const [kind, title] of [
+      ["plain", "Make picked nodes plain"],
+      ["bezier", "Make picked nodes Bezier"]
+    ])
+      def("nodes." + kind, title, () => setNodeKind(kind === "bezier"), {
+        isDisabled: () => !pickedNodes().length,
+        isOn: () => pickedNodes().length > 0 && pickedNodes().every((node) => node.bezier === (kind === "bezier"))
+      });
     def(
       "modify.toPlain",
       "Convert to plain polyline",
@@ -50688,7 +50989,7 @@ line 0,D/2, W,D/2`;
         submenu("Matrix", toolId("matrix"), "matrix.make", "matrix.release"),
         submenu("Trace bitmap", toolId("trace"), "trace.create", "trace.cancel", "ocr.read", "ocr.cancel"),
         "pdf.explode",
-        submenu("Convert", "modify.combine", "modify.toBezier", "modify.toPlain"),
+        submenu("Convert", "modify.combine", "modify.toBezier", "modify.toPlain", "-", "nodes.plain", "nodes.bezier"),
         "edit.duplicate",
         "edit.group",
         "edit.ungroup",
@@ -52785,7 +53086,7 @@ line 0,D/2, W,D/2`;
     return { paint, pictures, wanting };
   })();
   function drawDeskNames() {
-    const accent = getComputedStyle(canvasElement).getPropertyValue("--acc").trim() || Accent.GREEN, home = SheetDesk.frame(), z = activeView().z;
+    const accent = getComputedStyle(canvasElement).getPropertyValue("--acc").trim() || Accent.GREEN, home = SheetDesk.frame(), stage = State.doc.annotationViewport || DocView.selectedVpIds.length ? "edit" : DocView.sheetStage, z = activeView().z;
     canvasContext.save();
     canvasContext.setLineDash([]);
     canvasContext.textAlign = "left";
@@ -52794,13 +53095,14 @@ line 0,D/2, W,D/2`;
       const [left, top] = w2v([box.x, box.y + box.height]), width = box.width * z, open = box.sheet.id === home;
       if (open) {
         canvasContext.strokeStyle = accent;
-        canvasContext.lineWidth = 2;
-        canvasContext.strokeRect(left - 2, top - 2, width + 4, box.height * z + 4);
+        const line = stage ? 3 : 1;
+        canvasContext.lineWidth = line;
+        canvasContext.strokeRect(left - line / 2 - 0.5, top - line / 2 - 0.5, width + line + 1, box.height * z + line + 1);
       }
       if (width < 36) continue;
       canvasContext.fillStyle = open ? "#11151c" : "#3a4250";
       canvasContext.font = (open ? "600 " : "") + Math.min(12, Math.max(8, width / 14)) + "px system-ui";
-      canvasContext.fillText(fitName(box.sheet.name, width), left, top - 6);
+      canvasContext.fillText(fitName(box.sheet.name + (open && stage === "edit" ? " \xB7 editing" : ""), width), left, top - 6);
     }
     canvasContext.restore();
   }
@@ -53198,8 +53500,9 @@ line 0,D/2, W,D/2`;
     Cursor.setHover(null);
   });
   var PanGesture = {
-    start(event, point) {
-      Gesture.start("pan", { startScreen: point, startView: { ...DocView.camera }, moved: 0, btn: event.button });
+    // picks: a press on a sheet of the All sheets view that is not being edited; let go without moving, it picks the sheet
+    start(event, point, picks) {
+      Gesture.start("pan", { startScreen: point, startView: { ...DocView.camera }, moved: 0, btn: event.button, picks });
     },
     move(point) {
       const deltaX = point[0] - Input.pan.startScreen[0], deltaY = point[1] - Input.pan.startScreen[1];
@@ -53209,6 +53512,7 @@ line 0,D/2, W,D/2`;
     },
     end(event) {
       let finished = false;
+      const pickAt = Input.pan.picks && !Input.pan.moved && Input.pan.startScreen;
       if (Input.pan.btn == 2 && !Input.pan.moved) {
         if (POLYS.includes(UiState.tool) && Input.points.length) {
           finished = true;
@@ -53219,6 +53523,7 @@ line 0,D/2, W,D/2`;
         } else CtxMenu.open(Input.pan.startScreen, [event.clientX, event.clientY]);
       }
       Gesture.end("pan");
+      if (pickAt) SheetNav.pick(pickAt);
       Rubber.settle();
       if (finished) redraw();
       else redrawSame();
@@ -53251,17 +53556,19 @@ line 0,D/2, W,D/2`;
     },
     // the box that selects viewports
     endBox() {
-      const box = Input.box;
+      const box = Input.box, clicked = vecDistance(box.start, box.end) * DocView.camera.z < 3;
       Gesture.end("box");
+      if (clicked && SheetDesk.shown && !SheetDesk.sheetAt(box.end)) return SheetNav.pick(w2s(box.end));
       sheetPointerBox(box);
       redrawSame();
     },
     // viewports (or a crop) being moved
-    endDrag() {
+    endDrag(point) {
       sheetPointerUp();
-      const pushed2 = PointerSt.sheetDrag.pushed;
+      const { pushed: pushed2, mode } = PointerSt.sheetDrag;
       PointerSt.sheetDrag = null;
       vpSnapCue(null);
+      if (pushed2 && mode === "mv") SheetNav.dropViewports(point);
       if (pushed2) drawingChanged();
       else redrawSame();
     }
@@ -53320,11 +53627,12 @@ line 0,D/2, W,D/2`;
     },
     move: (event) => dragMove(event),
     // true when the drag moved the selection (pushed: the undo step a moving drag records); a press that never moved changed only the selection
-    end() {
+    end(point) {
       const changed = !!Input.drag.pushed;
       if (Input.drag.tapClears && !changed) Select.clear();
       if (changed && Input.drag.deferred) moveDragged(Input.drag.delta || [0, 0]);
       if (changed) MoveBy.record(Input.drag.delta);
+      if (changed) SheetNav.dropObjects(point);
       const droppedOnWall = changed && !activeSheet() && !State.doc.annotationViewport ? dropOnWalls() : 0;
       Gesture.end("drag");
       SnapEngineSt.snapCache = null;
@@ -53381,7 +53689,7 @@ line 0,D/2, W,D/2`;
     if (Input.spaceDown) Gesture.setSpaceTap(false);
     if (event.button == 1 || event.button == 2 || event.button == 0 && Input.spaceDown) return PanGesture.start(event, point);
     if (event.button) return;
-    SheetNav.press(point);
+    if (SheetNav.press(point)) return PanGesture.start(event, point, true);
     if (activeSheet()) return SheetGesture.press(event, point);
     Cursor.setRaw(s2w(point));
     Cursor.setSnapped(doSnap(Input.raw, event.shiftKey));
@@ -53588,8 +53896,8 @@ line 0,D/2, W,D/2`;
     if (Input.grip) return GripGesture.end();
     if (ToolGestures.up(event)) return;
     if (activeSheet() && Input.box) return SheetGesture.endBox();
-    if (PointerSt.sheetDrag) return SheetGesture.endDrag();
-    const changed = Input.drag ? DragGesture.end() : false;
+    if (PointerSt.sheetDrag) return SheetGesture.endDrag(pointerScreenPoint(event));
+    const changed = Input.drag ? DragGesture.end(pointerScreenPoint(event)) : false;
     if (Input.box && Input.box.controlPoints) return BoxGesture.endControlPoints();
     if (Input.box) BoxGesture.end();
     if (changed) redraw();
@@ -53601,6 +53909,7 @@ line 0,D/2, W,D/2`;
   };
   Pointer.dbl = (event) => {
     if (FrozenDoc.on) return;
+    if (SheetNav.began()) return;
     if (activeSheet()) {
       const worldPoint2 = s2w(pointerScreenPoint(event)), sheet = activeSheet(), tol = 6 / DocView.camera.z;
       const found = [...sheet.paperViewport && sheet.paperViewport.annotations || []].reverse().find((object2) => hitDistance(object2, worldPoint2) < tol), value = Viewports.viewportAt(sheet.viewports, worldPoint2);
@@ -53666,6 +53975,7 @@ line 0,D/2, W,D/2`;
       if (UiState.tool == "trace" && TraceRun.cancel()) return;
       if (UiState.tool === "trace" && OcrRun.cancel()) return;
       if (!!activeSheet()) {
+        if (!DocView.selectedVpIds.length) Place.sheetStage("");
         Place.selectViewport(null);
         refreshPanels();
         return;
