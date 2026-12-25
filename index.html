@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b535"><meta name="drafter-build" content="b535"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b536"><meta name="drafter-build" content="b536"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-B0BSMnJO4GRXXy+vAR2BcylkLwjpAoJaodEaoYDuQE8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-XIEiIza7ywCeQp4JHM9VlmonCpQ1KSbaYTj9TnGlPiU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -486,6 +486,30 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 
 /* Finder-style drawing library and account management */
 #drawingsPanel{z-index:var(--z-side-panel-top)}.dialog-box.finder-card{width:min(calc(980*var(--u)),98vw);height:min(calc(760*var(--u)),90dvh);max-height:none;overflow:hidden}.finder-card .dialog-body{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}.finder-toolbar{display:flex;gap:calc(7*var(--u));align-items:center;flex-wrap:wrap;padding:calc(10*var(--u)) 0}.finder-toolbar input{min-width:calc(130*var(--u));flex:1;min-height:calc(34*var(--u))}.finder-body{display:flex;flex-direction:column;flex:1;min-height:0;border:1px solid var(--line);border-radius:calc(8*var(--u));overflow:hidden}.finder-list{overflow:auto;min-width:0;flex:1;-webkit-overflow-scrolling:touch}
+/* the 3D building model (view/building-view.js): the tree of instructions beside the picture, under it on a narrow screen */
+#buildingPanel{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);padding:var(--sa-top,env(safe-area-inset-top)) var(--sa-right,env(safe-area-inset-right)) var(--sa-bottom,env(safe-area-inset-bottom)) var(--sa-left,env(safe-area-inset-left))}
+#buildingPanel .dialog-header{gap:calc(8*var(--u));padding:calc(6*var(--u)) calc(10*var(--u))}#buildingPanel .dialog-header>b{flex:1;min-width:0;white-space:nowrap}
+.building-head{display:flex;gap:calc(4*var(--u))}.building-head button,#buildingPanel .dialog-header>button{display:inline-flex;align-items:center;justify-content:center;min-width:calc(34*var(--u));min-height:calc(32*var(--u))}
+.building-body{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/calc(290*var(--u)) minmax(0,1fr)}
+.building-tree{overflow:auto;min-width:0;padding:calc(6*var(--u));border-right:1px solid var(--line);overscroll-behavior:contain}
+.building-tree .row-lead{color:var(--mute);display:inline-flex}.building-tree .row-sub{white-space:normal}
+.building-error .row-sub,.building-error .row-lead{color:var(--danger)}.building-repaired .row-sub{color:var(--ink)}
+.building-editor{margin:calc(2*var(--u)) 0 calc(8*var(--u));padding:calc(2*var(--u)) calc(8*var(--u)) calc(6*var(--u));border-left:calc(3*var(--u)) solid var(--acc);background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:0 calc(6*var(--u)) calc(6*var(--u)) 0}
+.building-editor .dialog-row{flex-wrap:nowrap;margin:calc(4*var(--u)) 0}.building-editor .dialog-row>label{flex:1 1 auto;min-width:0}.building-editor .dialog-row>input:not([type=checkbox]){flex:0 0 calc(110*var(--u));width:calc(110*var(--u));min-width:0;box-sizing:border-box}.building-editor #buildingName{flex:1 1 calc(170*var(--u))}
+.building-editor table input{width:calc(62*var(--u));box-sizing:border-box}.building-editor td{padding:calc(2*var(--u))}
+.building-buttons{display:flex;flex-wrap:wrap;gap:calc(6*var(--u));margin-top:calc(6*var(--u))}
+.building-start{display:flex;flex-direction:column;gap:calc(8*var(--u));padding:calc(10*var(--u))}.building-start p{margin:0;color:var(--mute)}.building-start button{min-height:calc(34*var(--u))}
+.building-marker{display:block;width:100%;margin:calc(4*var(--u)) 0;min-height:calc(28*var(--u))}
+.building-stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#buildingPanel .building-canvas{position:absolute;inset:0;width:100%;height:100%;background:var(--bg);touch-action:none;cursor:crosshair;outline-offset:-3px}#buildingPanel .building-canvas.building-turns{cursor:grab}#buildingPanel .building-canvas:focus-visible{outline:calc(1.5*var(--u)) solid var(--acc)}
+.building-hint{position:absolute;top:calc(8*var(--u));left:calc(10*var(--u));right:calc(10*var(--u));margin:0;pointer-events:none;color:var(--ink);text-shadow:0 0 calc(4*var(--u)) var(--bg),0 0 calc(4*var(--u)) var(--bg)}
+.building-label{position:absolute;pointer-events:none;white-space:nowrap;transform:translate(calc(14*var(--u)),-130%);padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(5*var(--u));background:var(--ink);color:var(--panel)}
+.building-foot{position:absolute;left:0;right:0;bottom:calc(8*var(--u));display:flex;flex-direction:column;align-items:center;gap:calc(8*var(--u));pointer-events:none}.building-foot>*{pointer-events:auto}
+.building-foot>button{min-height:calc(34*var(--u));min-width:calc(90*var(--u))}
+.building-tools{display:flex;gap:calc(2*var(--u));max-width:calc(100% - calc(12*var(--u)));box-sizing:border-box;overflow-x:auto;padding:calc(4*var(--u));background:var(--panel);border:1px solid var(--line);border-radius:calc(10*var(--u))}
+.building-tools button.icon-toggle{flex:0 0 auto;flex-direction:column;gap:calc(2*var(--u));min-width:calc(52*var(--u));min-height:calc(46*var(--u));padding:calc(3*var(--u));font-size:calc(11*var(--u));color:var(--ink);border-color:transparent;background:none}.building-tools button.icon-toggle[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+.building-wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:calc(20*var(--u));background:var(--bg)}
+@media(max-width:700px){.building-body{grid-template:minmax(0,58fr) minmax(0,42fr)/minmax(0,1fr)}.building-tree{order:2;border-right:0;border-top:1px solid var(--line)}.building-tools{padding:calc(2*var(--u))}.building-tools button.icon-toggle{min-width:0;width:calc((100vw - calc(34*var(--u)))/9);padding:calc(2*var(--u)) 0;font-size:calc(11*var(--u))}}
 /* Drawing thumbnails and compact move control */
 
 #textEdit{position:absolute;z-index:var(--z-text-edit);display:block;box-sizing:border-box;margin:0;padding:0 3px;border:0;border-radius:0;outline:1px solid var(--acc);background:rgba(255,255,255,.96);color:#111;font-family:system-ui,sans-serif;line-height:1.25;white-space:pre-wrap;overflow:hidden;resize:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
@@ -1144,6 +1168,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       },
       get pdfjsBase() {
         return text("BASIL_PDFJS_BASE");
+      },
+      get solid3dBase() {
+        return text("BASIL_SOLID3D_BASE");
       },
       get gateOff() {
         return !!page().BASIL_NOGATE;
@@ -2264,6 +2291,26 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         '<path d="M3 8.500a1.500 1.500 0 0 1 1.500-1.500h2.500l1.800-2.500h6.400L17 7h2.500A1.500 1.500 0 0 1 21 8.500v10a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18.500z"/><circle cx="12" cy="13" r="3.500"/>'
       )
     })[name] || "",
+    // the 3D building model: its tools and the kinds of instruction in its tree
+    building: (name, size = 20) => ActionIcon.line(
+      size,
+      {
+        select: '<path d="m6 3 13 9-6 1-3 6z"/>',
+        rect: '<path d="M4 6h16v12H4z"/>',
+        circle: '<circle cx="12" cy="12" r="8"/>',
+        line: '<path d="M4 19 20 5"/><circle cx="4" cy="19" r="1.500"/><circle cx="20" cy="5" r="1.500"/>',
+        poly: '<path d="m4 17 5-11 11 5-6 8z"/>',
+        push: '<path d="M4 14h16v6H4zM12 11V3M8.500 6 12 2.500 15.500 6"/>',
+        walls: '<path d="M4 20V8l8-4 8 4v12M4 8l8 4 8-4M12 12v8"/>',
+        plan: '<path d="M4 4h16v16H4zM4 12h7M15 12h5M11 4v8"/>',
+        floor: '<path d="m3 12 9-5 9 5-9 5zM3 12v3l9 5 9-5v-3"/>',
+        roof: '<path d="m3 13 9-7 9 7M6 12v7h12v-7"/>',
+        erase: '<path d="M8 20h12M5 15 14 5l6 5.500L11 20H8z M9.500 10l6 5.500"/>',
+        move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+        copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+        fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
+      }[name]
+    ),
     line: (size, inner) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`,
     clear: (size = 12) => `<svg viewBox="0 0 12 12" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7M9.5 2.5l-7 7"/></svg>`,
     remove: (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="#d6342c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13" fill="#d6342c" fill-opacity=".25"/><path d="M10 11v6M14 11v6"/></svg>`
@@ -3972,6 +4019,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         }
       }
       for (const view of Array.isArray(doc.savedViews) ? doc.savedViews : []) if (view) list(view[layer ? "hiddenLayers" : "hiddenTypes"]);
+      if (layer && doc.model3d && Array.isArray(doc.model3d.list)) {
+        for (const item of doc.model3d.list) if (item && item.op === "plan") field(item, "layer");
+      }
       field(doc, layer ? "currentLayer" : "currentType");
       field(doc.objectDefaults, key);
       for (const def of opts.blocks === false ? [] : Object.values(doc.blocks || {})) {
@@ -11066,6 +11116,388 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { MAX_DATA, clean, find, of, trim, encode, bytes, record, put, prune, arrange, scaleIn, pagesIn, pagesText, scaleOf };
   })();
 
+  // model/solid-math.js
+  var SolidMath = /* @__PURE__ */ (() => {
+    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], neg = (a) => [-a[0], -a[1], -a[2]], size = (a) => Math.hypot(a[0], a[1], a[2]);
+    const GROUND = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], n: [0, 0, 1] };
+    const toWorld = (f, p, h = 0) => add(add(add(f.o, f.x, p[0]), f.y, p[1]), f.n, h);
+    const toFace = (f, p) => [dot(add(p, f.o, -1), f.x), dot(add(p, f.o, -1), f.y), dot(add(p, f.o, -1), f.n)];
+    const flipped = (f, o = f.o) => ({ o, x: neg(f.x), y: f.y, n: neg(f.n) });
+    const area = (ring) => ring.reduce((sum, p, i) => sum + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0) / 2;
+    function inRings(rings, p) {
+      let inside = false;
+      for (const ring of rings)
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const a = ring[i], b = ring[j];
+          if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        }
+      return inside;
+    }
+    function nearestOn(p, a, b) {
+      const d = [b[0] - a[0], b[1] - a[1]], l = d[0] * d[0] + d[1] * d[1], t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l)) : 0;
+      return [a[0] + t * d[0], a[1] + t * d[1]];
+    }
+    function toSegment(p, a, b) {
+      const q = nearestOn(p, a, b);
+      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+    }
+    function crossing(a, b, c, d) {
+      const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
+      if (Math.abs(den) < 1e-9 * Math.hypot(...r) * Math.hypot(...q)) return null;
+      const w = [c[0] - a[0], c[1] - a[1]];
+      return [(w[0] * q[1] - w[1] * q[0]) / den, (w[0] * r[1] - w[1] * r[0]) / den];
+    }
+    const along = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const anchorOf = (shape) => shape.kind === "poly" ? shape.points[0] : [shape.x, shape.y];
+    function shapeRing(shape) {
+      if (shape.kind === "circle") {
+        const n = 48;
+        return {
+          ring: Array.from({ length: n }, (_, i) => [
+            shape.x + shape.r * Math.cos(i * 2 * Math.PI / n),
+            shape.y + shape.r * Math.sin(i * 2 * Math.PI / n)
+          ]),
+          names: Array(n).fill("curve")
+        };
+      }
+      const ring = shape.kind === "rect" ? [
+        [shape.x, shape.y],
+        [shape.x + shape.w, shape.y],
+        [shape.x + shape.w, shape.y + shape.h],
+        [shape.x, shape.y + shape.h]
+      ] : shape.points.map((p) => p.slice()), names = ring.map((_, i) => String(i));
+      if (area(ring) < 0) {
+        ring.reverse();
+        names.reverse();
+        names.push(names.shift());
+      }
+      return { ring, names };
+    }
+    function wallRings({ points, closed, thickness }) {
+      const n = points.length, h = thickness / 2, unit2 = (a, b) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 1) throw Error("two of its corners are in the same place");
+        return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+      }, side = (s) => points.map((p, i) => {
+        const before = closed || i > 0 ? unit2(points[(i + n - 1) % n], p) : null, after = closed || i < n - 1 ? unit2(p, points[(i + 1) % n]) : null, a = before || after, b = after || before, k = 1 + a[0] * b[0] + a[1] * b[1];
+        if (k < 0.05) throw Error("two walls fold back on each other");
+        return [p[0] + (-a[1] - b[1]) * s * h / k, p[1] + (a[0] + b[0]) * s * h / k];
+      }), left = side(1), right = side(-1);
+      if (closed) {
+        const turned = area(points) > 0, outer = turned ? right : left.slice().reverse(), inner = turned ? left.slice().reverse() : right, forward = (c) => points.map((_, i) => c + i), back = (c) => points.map((_, i) => c + (2 * n - 2 - i) % n);
+        return [
+          { ring: outer, names: turned ? forward("R") : back("L") },
+          { ring: inner, names: turned ? back("L") : forward("R") }
+        ];
+      }
+      return [
+        {
+          ring: [...right, ...left.slice().reverse()],
+          names: [...points.slice(1).map((_, i) => "R" + i), "tip1", ...points.slice(1).map((_, i) => "L" + (n - 2 - i)), "tip0"]
+        }
+      ];
+    }
+    return {
+      add,
+      dot,
+      cross,
+      neg,
+      size,
+      GROUND,
+      toWorld,
+      toFace,
+      flipped,
+      area,
+      inRings,
+      nearestOn,
+      toSegment,
+      crossing,
+      along,
+      anchorOf,
+      shapeRing,
+      wallRings
+    };
+  })();
+
+  // model/solid-plan.js
+  var SolidPlan = /* @__PURE__ */ (() => {
+    const FAR = 1e5, DOOR = /door|gate|entrance|opening|archway/i;
+    const round = (value) => Math.round(value * 1e4) / 1e4;
+    const wallsOf = (doc, layer) => doc.objects.filter((object) => Walls.is(object) && object.layer === layer);
+    function layers(doc) {
+      const count = /* @__PURE__ */ new Map();
+      for (const object of doc.objects) if (Walls.is(object)) count.set(object.layer, (count.get(object.layer) || 0) + 1);
+      return [...count].map(([layer, walls]) => ({ layer, walls })).sort((a, b) => b.walls - a.walls);
+    }
+    function origin(doc) {
+      const wall = doc.objects.find(Walls.is);
+      return wall && Math.hypot(...wall.start) > FAR ? wall.start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
+    }
+    const isDoor = (anchor) => DOOR.test(anchor.blockName || "");
+    function heights(item, anchor) {
+      const own = (item.openings || {})[anchor.id] || {}, door = isDoor(anchor);
+      return { door, sill: own.sill ?? (door ? 0 : item.sill ?? 900), head: own.head ?? item.head ?? 2100 };
+    }
+    function openings(doc, item) {
+      return wallsOf(doc, item.layer).flatMap(
+        (wall) => Walls.Host.hosts(doc, wall).map(({ anchor, span }) => ({
+          id: anchor.id,
+          name: anchor.blockName || "Opening",
+          width: Math.round(span[1] - span[0]),
+          ...heights(item, anchor)
+        }))
+      );
+    }
+    function fills(list, move) {
+      const nodes = [];
+      for (const { wall, f } of list)
+        for (const point of [wall.start, wall.end]) {
+          const node = nodes.find((n) => vecDistance(n.point, point) <= Walls.TOL);
+          if (node) node.walls.push(f);
+          else nodes.push({ point, walls: [f] });
+        }
+      const out = [];
+      for (const { walls } of nodes) {
+        if (walls.length < 3) continue;
+        const thick = (f) => f.hi - f.lo;
+        let best = null;
+        for (const a2 of walls)
+          for (const b2 of walls)
+            if (a2 !== b2 && Math.abs(a2.dir[0] * b2.dir[1] - a2.dir[1] * b2.dir[0]) > 0.7 && (!best || thick(a2) + thick(b2) > thick(best[0]) + thick(best[1])))
+              best = [a2, b2];
+        if (!best) continue;
+        const [a, b] = best, den = a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0], meet = (ea, eb) => {
+          const p = Walls.at(a, 0, ea), q = Walls.at(b, 0, eb), t = ((q[0] - p[0]) * b.dir[1] - (q[1] - p[1]) * b.dir[0]) / den;
+          return move(Walls.at(a, t, ea));
+        };
+        out.push(turned([meet(a.lo, b.lo), meet(a.hi, b.lo), meet(a.hi, b.hi), meet(a.lo, b.hi)]));
+      }
+      return out;
+    }
+    const turned = (ring) => SolidMath.area(ring) < 0 ? ring.slice().reverse() : ring;
+    function resolve(doc, item, from = [0, 0]) {
+      const move = (point) => [round(point[0] - from[0]), round(point[1] - from[1])], list = wallsOf(doc, item.layer).map((wall) => ({ wall, info: Walls.Geo.infoOf(wall) })).map(({ wall, info }) => ({ wall, f: info.f, caps: info.caps })).filter(({ f }) => f.len > 1 && f.hi - f.lo > 0.1), walls = list.map(({ wall, f, caps }) => {
+        const cap = (i) => caps[i].pts.map(([e, t]) => move(Walls.at(f, t, e))), line = (name, e) => ({ name, a: move(Walls.at(f, 0, e)), b: move(Walls.at(f, f.len, e)), n: f.normal }), tip = (name, i) => {
+          const pts = cap(i), a = pts[0], b = pts[pts.length - 1], l = vecDistance(a, b) || 1;
+          return { name, a, b, n: [(a[1] - b[1]) / l, (b[0] - a[0]) / l] };
+        };
+        return {
+          id: wall.id,
+          ring: turned([...cap(0), ...cap(1).reverse()]),
+          sides: [line("left", f.hi), line("right", f.lo), tip("start", 0), tip("end", 1)],
+          from: move(f.start),
+          thickness: round(f.hi - f.lo)
+        };
+      }), cuts = list.flatMap(
+        ({ wall, f }) => Walls.Host.hosts(doc, wall).map(({ anchor, span }) => {
+          const { sill, head } = heights(item, anchor);
+          return {
+            id: "o" + anchor.id,
+            at: move(Walls.at(f, span[0], f.lo)),
+            dir: f.dir,
+            width: round(span[1] - span[0]),
+            depth: round(f.hi - f.lo),
+            sill,
+            head
+          };
+        })
+      );
+      return { walls, fills: fills(list, move), cuts: cuts.filter((cut) => cut.width > 1) };
+    }
+    return { layers, origin, resolve, openings };
+  })();
+
+  // model/building.js
+  var Building = /* @__PURE__ */ (() => {
+    const OPS = /* @__PURE__ */ new Set(["plan", "walls", "floor", "shape", "line", "push", "copy", "roof"]);
+    const isPoint = (p) => Array.isArray(p) && p.length >= 2 && p.every((v) => Number.isFinite(v));
+    const makerOf = (on) => on && on.key ? on.key.split("/")[0] : null;
+    const pick = (list, id) => list.find((item) => item.id === id);
+    function of(doc) {
+      const model = doc.model3d;
+      return model ? { origin: (model.origin || [0, 0]).slice(), list: deepClone(model.list || []) } : { origin: SolidPlan.origin(doc), list: [] };
+    }
+    function put(doc, model) {
+      if (model.list.length) doc.model3d = { origin: model.origin, list: model.list };
+      else delete doc.model3d;
+    }
+    function clean(value) {
+      if (!value || typeof value !== "object" || !Array.isArray(value.list)) return null;
+      const seen = /* @__PURE__ */ new Set(), list = value.list.filter((item) => {
+        if (!item || typeof item !== "object" || !OPS.has(item.op) || item.id == null || /[/.:]/.test(item.id) || seen.has(String(item.id)))
+          return false;
+        if ((item.op === "line" || item.op === "walls" || item.kind === "poly") && !(Array.isArray(item.points) && item.points.every(isPoint)))
+          return false;
+        if (item.op === "push" && !(Array.isArray(item.inside) && isPoint(item.seed))) return false;
+        if (item.op === "copy" && !isPoint(item.by)) return false;
+        item.id = String(item.id);
+        seen.add(item.id);
+        item.name = String(item.name || LABEL[item.op]);
+        return true;
+      });
+      return list.length ? { origin: isPoint(value.origin) ? value.origin.slice(0, 2) : [0, 0], list } : null;
+    }
+    const resolve = (doc, model) => model.list.map((item) => item.op === "plan" ? { ...item, plan: SolidPlan.resolve(doc, item, model.origin) } : item);
+    const LABEL = {
+      plan: "Walls from plan",
+      walls: "Walls",
+      floor: "Floor",
+      shape: "Shape",
+      line: "Line",
+      push: "Pull",
+      copy: "Copy",
+      roof: "Gable roof"
+    };
+    const size = (value) => Math.round(value).toLocaleString("en-GB");
+    function brief(item) {
+      if (item.op === "shape")
+        return item.kind === "rect" ? `${size(item.w)} \xD7 ${size(item.h)}` : item.kind === "circle" ? `\u2300 ${size(item.r * 2)}` : `${item.points.length} corners`;
+      if (item.op === "push") return item.through ? "through" : size(Math.abs(item.depth));
+      if (item.op === "walls") return `${size(item.thickness)} \xD7 ${size(item.height)}`;
+      if (item.op === "plan") return size(item.height) + " high";
+      if (item.op === "floor") return size(item.thickness);
+      if (item.op === "roof") return item.pitch + "\xB0";
+      if (item.op === "copy") return item.count > 1 ? "\xD7 " + item.count : "";
+      return "";
+    }
+    const field = (key, label, step = 50, min) => ({ key, label, step, min });
+    function fields(item) {
+      switch (item.op) {
+        case "shape":
+          return item.kind === "rect" ? [field("w", "Width", 50, 1), field("h", "Height", 50, 1), field("x", "From left"), field("y", "From bottom")] : item.kind === "circle" ? [field("r", "Radius", 50, 1), field("x", "Centre across"), field("y", "Centre up")] : [];
+        case "push":
+          return item.through ? [] : [field("depth", "Distance (minus cuts in)")];
+        case "walls":
+          return [field("height", "Height", 50, 1), field("thickness", "Thickness", 50, 1)];
+        case "plan":
+          return [
+            field("height", "Height", 50, 1),
+            field("base", "Base level"),
+            field("sill", "Window sill", 50, 0),
+            field("head", "Opening head", 50, 1)
+          ];
+        case "floor":
+          return [field("thickness", "Thickness", 50, 1)];
+        case "roof":
+          return [field("pitch", "Pitch (degrees)", 1, 1), field("overhang", "Overhang", 50, 0), field("thickness", "Thickness", 10, 1)];
+        case "copy":
+          return [field("by.0", "Across"), field("by.1", "Up or along"), field("by.2", "Out of the face"), field("count", "Copies", 1, 1)];
+        default:
+          return [];
+      }
+    }
+    const read = (item, key) => key.split(".").reduce((value, part) => value[part], item);
+    function write(item, key, value) {
+      const parts = key.split("."), last = parts.pop();
+      parts.reduce((holder, part) => holder[part], item)[last] = value;
+    }
+    const usersOf = (list, id) => list.filter((item) => item.op === "push" && item.inside.includes(id));
+    const standing = (list, id) => list.filter(
+      (item) => makerOf(item.on) === id || (item.op === "roof" || item.op === "floor") && item.on === id || item.op === "copy" && item.of === id
+    );
+    function remove(list, id) {
+      const item = pick(list, id);
+      if (!item) return;
+      list.splice(list.indexOf(item), 1);
+      if (item.op === "push") {
+        for (const shape of item.inside)
+          if (pick(list, shape) && !usersOf(list, shape).length) list.splice(list.indexOf(pick(list, shape)), 1);
+      }
+    }
+    function eraseEdge(list, id, index, newId) {
+      const item = pick(list, id);
+      if (!item) return;
+      if (item.op === "shape") {
+        if (item.kind === "circle") return remove(list, id);
+        const ring = item.kind === "rect" ? [
+          [item.x, item.y],
+          [item.x + item.w, item.y],
+          [item.x + item.w, item.y + item.h],
+          [item.x, item.y + item.h]
+        ] : item.points, points = ring.map((_, i) => ring[(index + 1 + i) % ring.length].slice());
+        list[list.indexOf(item)] = { id, op: "line", name: LABEL.line, on: item.on, points, reach: [false, false] };
+        return;
+      }
+      const parts = [
+        { points: item.points.slice(0, index + 1), reach: [!!item.reach?.[0], false] },
+        { points: item.points.slice(index + 1), reach: [false, !!item.reach?.[1]] }
+      ].filter((part) => part.points.length > 1);
+      list.splice(list.indexOf(item), 1, ...parts.map((part, i) => ({ ...item, ...part, id: i ? newId() : id })));
+    }
+    function root(list, id) {
+      const item = pick(list, id);
+      if (!item) return { error: "Point at a part of the model." };
+      if (item.op === "plan") return { error: "These walls come from the plan: move them in the drawing." };
+      if (item.op === "roof" || item.op === "floor") return root(list, item.on);
+      if (item.op === "push" && !item.inside.length)
+        return item.on ? root(list, makerOf(item.on)) : { error: "This part has no outline of its own to move." };
+      return { id };
+    }
+    function shift(list, id, [dx, dy]) {
+      const item = pick(list, id), by = (p) => {
+        p[0] += dx;
+        p[1] += dy;
+      }, place = (shape) => shape.points ? shape.points.forEach(by) : (shape.x += dx, shape.y += dy);
+      if (item.op === "push") {
+        item.inside.forEach((shape) => pick(list, shape) && place(pick(list, shape)));
+        by(item.seed);
+      } else if (item.op === "copy") by(item.by);
+      else {
+        place(item);
+        for (const user of usersOf(list, id)) by(user.seed);
+      }
+    }
+    function example() {
+      const on = (key) => ({ key, point: [0, 0, 0], normal: [0, 0, 1] }), rect = (id, name, face, x, y, w, h) => ({ id, op: "shape", name, on: face && on(face), kind: "rect", x, y, w, h }), hole = (id, name, face, inside, seed) => ({ id, op: "push", name, on: on(face), inside: [inside], seed, depth: -300, through: true });
+      return [
+        rect("i1", "Slab outline", null, 0, 0, 8e3, 6e3),
+        { id: "i2", op: "push", name: "Slab", on: null, inside: ["i1"], seed: [4e3, 3e3], depth: 200 },
+        {
+          id: "i3",
+          op: "walls",
+          name: "Outer walls",
+          on: on("i2/end"),
+          points: [
+            [150, 150],
+            [7850, 150],
+            [7850, 5850],
+            [150, 5850]
+          ],
+          closed: true,
+          thickness: 300,
+          height: 2600
+        },
+        rect("i4", "Door outline", "i3/R0", 1e3, 0, 1e3, 2100),
+        hole("i5", "Door", "i3/R0", "i4", [1500, 1e3]),
+        rect("i6", "Window outline", "i3/R0", 3400, 900, 3e3, 1200),
+        hole("i7", "Window", "i3/R0", "i6", [4900, 1500]),
+        rect("i8", "Side window outline", "i3/R1", 1800, 900, 1800, 1200),
+        hole("i9", "Side window", "i3/R1", "i8", [2700, 1500]),
+        { id: "i10", op: "roof", name: "Gable roof", on: "i3", pitch: 35, overhang: 400, thickness: 200 }
+      ];
+    }
+    return {
+      LABEL,
+      of,
+      put,
+      clean,
+      resolve,
+      brief,
+      fields,
+      read,
+      write,
+      pick,
+      makerOf,
+      usersOf,
+      standing,
+      remove,
+      eraseEdge,
+      root,
+      shift,
+      example
+    };
+  })();
+
   // model/doc-merge.js
   var DocMerge = (() => {
     const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentType"]);
@@ -11177,6 +11609,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       walk(doc);
       return out;
     };
+    function renumberModel(doc, map) {
+      if (!isObj(doc.model3d) || !Array.isArray(doc.model3d.list)) return 0;
+      const now = (number) => map.has(+number) ? map.get(+number) : number, before = JSON.stringify(doc.model3d.list);
+      for (const item of doc.model3d.list) {
+        if (!isObj(item)) continue;
+        if (isObj(item.on) && typeof item.on.key === "string")
+          item.on.key = item.on.key.replace(/([/.][wo])(\d+)(?=\.)/g, (_, kind, number) => kind + now(number));
+        if (isObj(item.openings))
+          item.openings = Object.fromEntries(Object.entries(item.openings).map(([number, own]) => [now(number), own]));
+      }
+      return JSON.stringify(doc.model3d.list) === before ? 0 : 1;
+    }
     function renumberTheirs(base, mine, theirs) {
       const baseIds = idsOf(base), mineIds = idsOf(mine), theirIds = idsOf(theirs), map = /* @__PURE__ */ new Map();
       let nextId = Math.max(mine.nextId || 1, 1);
@@ -11213,6 +11657,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         for (const key in value) if (key !== "repaired") fix(value[key]);
       };
       fix(theirs);
+      relinked += renumberModel(theirs, map);
       for (const key of TOP_REFS)
         if (map.has(theirs[key])) {
           theirs[key] = map.get(theirs[key]);
@@ -11253,6 +11698,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         for (const sheet of doc.sheets || [])
           for (const viewport of isObj(sheet) && sheet.viewports || [])
             for (const key of lists) if (isObj(viewport) && Array.isArray(viewport[key])) viewport[key] = viewport[key].map(now);
+        if (list === "layers" && isObj(doc.model3d)) {
+          for (const item of doc.model3d.list || []) if (isObj(item) && "layer" in item) item.layer = now(item.layer);
+        }
         const current = list === "layers" ? "currentLayer" : "currentType";
         if (doc[current] !== void 0) doc[current] = now(doc[current]);
       }
@@ -11371,6 +11819,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (drawing.pdfs === void 0) return;
         drawing.pdfs = PdfBook.clean(drawing.pdfs);
         if (!drawing.pdfs.length) delete drawing.pdfs;
+      }
+    ],
+    [
+      "3D model",
+      (drawing) => {
+        if (drawing.model3d === void 0) return;
+        drawing.model3d = Building.clean(drawing.model3d);
+        if (!drawing.model3d) delete drawing.model3d;
       }
     ],
     [
@@ -44270,6 +44726,623 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   })();
   Walls.provide("Host", WallHost);
 
+  // model/solid-engine.js
+  var SolidEngine = (() => {
+    const {
+      add,
+      dot,
+      cross,
+      neg,
+      size,
+      GROUND,
+      toWorld,
+      toFace,
+      flipped,
+      area,
+      inRings,
+      nearestOn,
+      toSegment,
+      crossing,
+      along,
+      anchorOf,
+      shapeRing,
+      wallRings
+    } = SolidMath;
+    const HAIR = 0.01, EPS = 0.05, CLOSE = 0.5, SPECK = 4e4, REACH = 3e3;
+    let steps = [];
+    let M = null, Manifold, CrossSection, Mesh64;
+    const registry = /* @__PURE__ */ new Map();
+    function prism(id, rings2, frame, z0, z1, { base = z0, end = "end", start: start2 = "start", origins = null } = {}) {
+      const flat = rings2.flatMap((r) => r.ring), count = flat.length, verts = new Float64Array(count * 6), tris = [], ids = [], keys = [], frames = /* @__PURE__ */ new Map(), keyOf = (name, f) => {
+        const key = id + "/" + name;
+        let at = keys.indexOf(key);
+        if (at < 0) {
+          at = keys.push(key) - 1;
+          frames.set(key, f);
+        }
+        return at;
+      };
+      flat.forEach((p, i) => {
+        verts.set(toWorld(frame, p, z0), i * 3);
+        verts.set(toWorld(frame, p, z1), (count + i) * 3);
+      });
+      const upper = { ...frame, o: add(frame.o, frame.n, z1) }, lower = { ...frame, o: add(frame.o, frame.n, base) }, kTop = keyOf(end, upper), kLow = keyOf(start2, flipped(lower));
+      for (const t of M.triangulate(rings2.map((r) => r.ring))) {
+        tris.push(t[0] + count, t[1] + count, t[2] + count, t[2], t[1], t[0]);
+        ids.push(kTop, kLow);
+      }
+      let first = 0;
+      for (const { ring, names } of rings2) {
+        ring.forEach((a, i) => {
+          const j = (i + 1) % ring.length, b = ring[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along2 = add(add([0, 0, 0], frame.x, (b[0] - a[0]) / l), frame.y, (b[1] - a[1]) / l), out = cross(along2, frame.n), from = origins && origins.get(names[i]) || a, f = {
+            o: add(toWorld(frame, a, base), along2, dot(add(toWorld(frame, from), toWorld(frame, a), -1), along2)),
+            x: along2,
+            y: frame.n,
+            n: out
+          };
+          if (names[i].endsWith("curve")) f.curved = true;
+          const k = keyOf(names[i], f), p = first + i, q = first + j;
+          tris.push(p, q, q + count, p, q + count, p + count);
+          ids.push(k, k);
+        });
+        first += ring.length;
+      }
+      const original = Manifold.reserveIDs(1);
+      registry.set(original, keys);
+      const mesh = new Mesh64({
+        numProp: 3,
+        vertProperties: verts,
+        triVerts: Uint32Array.from(tris),
+        faceID: Uint32Array.from(ids),
+        runIndex: Uint32Array.from([0, tris.length]),
+        runOriginalID: Uint32Array.from([original])
+      });
+      return { solid: new Manifold(mesh), frames };
+    }
+    function analyse(body, frames, order) {
+      if (!body || body.isEmpty()) return { faces: [], position: new Float64Array(0), triVerts: new Uint32Array(0), triFace: [], triKey: [] };
+      const mesh = body.getMesh64(), n = mesh.triVerts.length / 3, np = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts, same = /* @__PURE__ */ new Map(), keyOf = new Array(n);
+      mesh.mergeFromVert.forEach((v, i) => same.set(v, mesh.mergeToVert[i]));
+      const vert = (v) => {
+        while (same.has(v)) v = same.get(v);
+        return v;
+      }, pos = (v) => [vp[v * np], vp[v * np + 1], vp[v * np + 2]];
+      for (let r = 0; r < mesh.runOriginalID.length; r++)
+        for (let t = mesh.runIndex[r] / 3; t < mesh.runIndex[r + 1] / 3; t++) keyOf[t] = registry.get(mesh.runOriginalID[r])[mesh.faceID[t]];
+      const parent = Array.from({ length: n }, (_, i) => i), root = (i) => {
+        while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+        return i;
+      }, half = /* @__PURE__ */ new Map(), normals = keyOf.map((k) => frames.get(k).n), curved = keyOf.map((k) => !!frames.get(k).curved);
+      for (let t = 0; t < n; t++) for (let e = 0; e < 3; e++) half.set(vert(tv[t * 3 + e]) + "," + vert(tv[t * 3 + (e + 1) % 3]), t);
+      const across = (t, e) => half.get(vert(tv[t * 3 + (e + 1) % 3]) + "," + vert(tv[t * 3 + e]));
+      for (let t = 0; t < n; t++)
+        for (let e = 0; e < 3; e++) {
+          const o = across(t, e);
+          if (o === void 0 || o <= t) continue;
+          if (keyOf[o] === keyOf[t] || !curved[t] && !curved[o] && dot(normals[t], normals[o]) > 1 - 1e-9) parent[root(o)] = root(t);
+        }
+      const groups = /* @__PURE__ */ new Map();
+      for (let t = 0; t < n; t++) {
+        const r = root(t);
+        if (!groups.has(r)) groups.set(r, { tris: [], keys: /* @__PURE__ */ new Set() });
+        groups.get(r).tris.push(t);
+        groups.get(r).keys.add(keyOf[t]);
+      }
+      const rank = (key) => order.get(key.split("/")[0]) ?? 1e9, triFace = new Array(n), faces = [];
+      for (const g of groups.values()) {
+        const key = [...g.keys].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1))[0], face = { index: faces.length, key, keys: g.keys, tris: g.tris, frame: frames.get(key), edges: [] };
+        for (const t of g.tris) triFace[t] = face.index;
+        faces.push(face);
+      }
+      for (let t = 0; t < n; t++)
+        for (let e = 0; e < 3; e++) {
+          const o = across(t, e);
+          if (o === void 0 || triFace[o] !== triFace[t])
+            faces[triFace[t]].edges.push({
+              a: pos(tv[t * 3 + e]),
+              b: pos(tv[t * 3 + (e + 1) % 3]),
+              va: vert(tv[t * 3 + e]),
+              vb: vert(tv[t * 3 + (e + 1) % 3]),
+              beside: o === void 0 ? "" : keyOf[o],
+              own: keyOf[t]
+            });
+        }
+      return { faces, position: vp, stride: np, triVerts: tv, triFace, triKey: keyOf };
+    }
+    function rings(face) {
+      if (face.rings) return face.rings;
+      const next = /* @__PURE__ */ new Map(), out = [];
+      for (const e of face.edges) (next.get(e.va) || next.set(e.va, []).get(e.va)).push(e);
+      for (const e of face.edges) {
+        if (e.used) continue;
+        const ring = [];
+        let at = e;
+        while (at && !at.used) {
+          at.used = true;
+          ring.push(toFace(face.frame, at.a).slice(0, 2));
+          at = (next.get(at.vb) || []).find((x) => !x.used);
+        }
+        if (ring.length > 2) out.push(ring);
+      }
+      return face.rings = out;
+    }
+    const viewOf = (step) => step.view || (step.view = analyse(step.body, step.frames, step.order));
+    function find(step, on, seed) {
+      if (!on) return { face: null, frame: GROUND };
+      const faces = viewOf(step).faces, named = faces.filter((f) => f.keys.has(on.key));
+      const nearest = (list, p) => {
+        let best = null, far2 = Infinity;
+        for (const face2 of list) {
+          const q = toFace(face2.frame, p), uv = [q[0], q[1]], r = rings(face2);
+          let d = Math.abs(q[2]);
+          if (!inRings(r, uv)) d += Math.min(...r.flatMap((ring) => ring.map((a, i) => toSegment(uv, a, ring[(i + 1) % ring.length]))));
+          if (d < far2) [best, far2] = [face2, d];
+        }
+        return { face: best, far: far2 };
+      };
+      if (named.length) {
+        const frame = step.frames.get(on.key), { face: face2 } = named.length > 1 ? nearest(named, toWorld(frame, seed || [0, 0])) : { face: named[0] };
+        return { face: face2, frame };
+      }
+      const alike = faces.filter((f) => !f.frame.curved && dot(f.frame.n, on.normal) > 0.999), { face, far } = nearest(alike, on.point);
+      if (!face || far > REACH) throw Error("the face it was on is gone, and no similar face is near");
+      const off = toFace(face.frame, on.point)[2];
+      return {
+        face,
+        frame: on.frame ? { ...on.frame, o: add(on.frame.o, face.frame.n, dot(add(face.frame.o, on.frame.o, -1), face.frame.n)) } : { ...face.frame },
+        moved: true,
+        off
+      };
+    }
+    function outline(face, frame) {
+      if (!face) return CrossSection.square([1e6, 1e6], true);
+      return new CrossSection(rings(face).map((r) => r.map((p) => toFace(frame, toWorld(face.frame, p)).slice(0, 2))));
+    }
+    const inFrame = (shape, from, frame) => {
+      const { ring, names } = shapeRing(shape);
+      return { ring: ring.map((p) => toFace(frame, toWorld(from, p)).slice(0, 2)), names: names.map((n) => shape.id + ":" + n), id: shape.id };
+    };
+    function shapesOn(step, frame) {
+      return step.shapes.filter((s) => dot(s.frame.n, frame.n) > 1 - 1e-9 && Math.abs(toFace(frame, s.frame.o)[2]) < 0.01).map((s) => inFrame(s.shape, s.frame, frame));
+    }
+    function linesOn(step, face, frame, shapes) {
+      const stops = [
+        ...face ? face.edges.map((e) => [toFace(frame, e.a), toFace(frame, e.b)]) : [],
+        ...shapes.flatMap((s) => s.ring.map((p, i) => [p, s.ring[(i + 1) % s.ring.length]]))
+      ], out = [];
+      for (const { line, frame: from } of step.lines) {
+        if (dot(from.n, frame.n) < 1 - 1e-9 || Math.abs(toFace(frame, from.o)[2]) > 0.01) continue;
+        const p = line.points.map((q) => toFace(frame, toWorld(from, q)).slice(0, 2)), n = p.length;
+        const reach = (inner, end) => {
+          const mid = along(inner, end, 0.5);
+          let best = Infinity;
+          for (const [a, b] of stops) {
+            const c = crossing(mid, end, a, b);
+            if (c && c[0] > 1e-6 && c[1] > -1e-6 && c[1] < 1 + 1e-6 && c[0] < best) best = c[0];
+          }
+          return best < Infinity ? along(mid, end, best) : end;
+        };
+        const [first, last] = [line.reach?.[0] ? reach(p[1], p[0]) : p[0], line.reach?.[1] ? reach(p[n - 2], p[n - 1]) : p[n - 1]];
+        p[0] = first;
+        p[n - 1] = last;
+        const segments = p.slice(1).map((b, i) => ({ a: p[i], b, name: `${line.id}:${i}` }));
+        out.push(...segments);
+        stops.push(...segments.map((x) => [x.a, x.b]));
+      }
+      return out;
+    }
+    const slit = ({ a, b }) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / l * HAIR, (b[1] - a[1]) / l * HAIR], n = [-d[1], d[0]];
+      return [
+        [a[0] - d[0] - n[0], a[1] - d[1] - n[1]],
+        [b[0] + d[0] - n[0], b[1] + d[1] - n[1]],
+        [b[0] + d[0] + n[0], b[1] + d[1] + n[1]],
+        [a[0] - d[0] + n[0], a[1] - d[1] + n[1]]
+      ];
+    };
+    function closeSlits(ringList, lines, sides) {
+      const near = 6 * HAIR, marks = lines.flatMap((l) => [l.a, l.b]);
+      lines.forEach((l, i) => {
+        for (const o of [...lines.slice(i + 1), ...sides]) {
+          const c = crossing(l.a, l.b, o.a, o.b);
+          if (c && c.every((v) => v > -1e-6 && v < 1 + 1e-6)) marks.push(along(l.a, l.b, c[0]));
+        }
+      });
+      const corners = [...marks, ...sides.map((e) => e.a)];
+      return ringList.map(
+        (ring) => ring.map((p) => {
+          const m = corners.find((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < near);
+          if (m) return m;
+          const l = lines.find((x) => toSegment(p, x.a, x.b) < 2 * HAIR);
+          return l ? nearestOn(p, l.a, l.b) : p;
+        }).filter((p, i, all) => {
+          const q = all[(i + all.length - 1) % all.length];
+          return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6;
+        })
+      ).filter((ring) => ring.length > 2 && Math.abs(area(ring)) > 0.5);
+    }
+    function piecesOf(step, face, frame, inside, shapes) {
+      let cs = outline(face, frame);
+      const lines = linesOn(step, face, frame, shapes);
+      for (const s of shapes) cs = inside.includes(s.id) ? cs.intersect(new CrossSection([s.ring])) : cs.subtract(new CrossSection([s.ring]));
+      for (const l of lines) cs = cs.subtract(new CrossSection([slit(l)]));
+      const sides = [
+        ...shapes.flatMap((s) => s.ring.map((a, i) => ({ a, b: s.ring[(i + 1) % s.ring.length] }))),
+        ...face ? face.edges.map((e) => ({ a: toFace(frame, e.a).slice(0, 2), b: toFace(frame, e.b).slice(0, 2) })) : []
+      ];
+      return cs.decompose().map((c) => ({ rings: lines.length ? closeSlits(c.toPolygons(), lines, sides) : c.toPolygons(), area: c.area() })).filter((p) => p.rings.length && p.area > 1 && (face || p.area < 1e11));
+    }
+    function regionOf(step, face, frame, inside, seed, strict) {
+      const all = shapesOn(step, frame), missing = inside.filter((id) => !all.some((s) => s.id === id));
+      if (missing.length) throw Error("a shape it used is gone");
+      let parts = piecesOf(step, face, frame, inside, all);
+      if (!parts.length && inside.length)
+        parts = piecesOf(
+          step,
+          face,
+          frame,
+          inside,
+          all.filter((s) => inside.includes(s.id) || !inRings([s.ring], seed))
+        );
+      if (!parts.length) throw Error("nothing is left of the area it pushed");
+      let part = parts.find((p) => inRings(p.rings, seed));
+      if (!part && strict) return null;
+      if (!part) {
+        const gap = (p) => Math.min(...p.rings.flatMap((r) => r.map((a, i) => toSegment(seed, a, r[(i + 1) % r.length]))));
+        part = parts.sort((a, b) => gap(a) - gap(b))[0];
+      }
+      const lines = [
+        ...all.flatMap((s) => s.ring.map((a, i) => ({ a, b: s.ring[(i + 1) % s.ring.length], name: s.names[i] }))),
+        ...linesOn(step, face, frame, all)
+      ];
+      if (face)
+        for (const e of face.edges) lines.push({ a: toFace(frame, e.a), b: toFace(frame, e.b), name: "by " + e.beside.replace("/", ".") });
+      const named = part.rings.map((ring) => ({
+        ring,
+        names: ring.map((a, i) => {
+          const b = ring[(i + 1) % ring.length], hit = lines.find((l) => toSegment(a, l.a, l.b) < 0.02 && toSegment(b, l.a, l.b) < 0.02);
+          return hit ? hit.name : "edge" + i;
+        })
+      }));
+      return { rings: named, area: part.area, frame };
+    }
+    function middle(list, seed) {
+      const plain = list.map((r) => r.ring);
+      if (inRings(plain, seed)) return seed;
+      const t = M.triangulate(plain)[0], flat = plain.flat();
+      return [0, 1].map((k) => (flat[t[0]][k] + flat[t[1]][k] + flat[t[2]][k]) / 3);
+    }
+    function thickness(body, frame, p) {
+      const hit = body.rayCast(toWorld(frame, p, -1), toWorld(frame, p, -1e5))[0];
+      if (!hit) return null;
+      return Math.abs(toFace(frame, hit.position)[2]);
+    }
+    function cloneTool(tool, shift, rename) {
+      const mesh = tool.solid.getMesh64(), vp = Float64Array.from(mesh.vertProperties), first = Manifold.reserveIDs(mesh.runOriginalID.length);
+      for (let i = 0; i < vp.length; i += mesh.numProp) for (let k = 0; k < 3; k++) vp[i + k] += shift[k];
+      const ids = Array.from(mesh.runOriginalID, (old, i) => (registry.set(first + i, registry.get(old).map(rename)), first + i));
+      const solid = new Manifold(
+        new Mesh64({
+          numProp: mesh.numProp,
+          vertProperties: vp,
+          triVerts: mesh.triVerts,
+          mergeFromVert: mesh.mergeFromVert,
+          mergeToVert: mesh.mergeToVert,
+          faceID: mesh.faceID,
+          runIndex: mesh.runIndex,
+          runOriginalID: Uint32Array.from(ids)
+        })
+      );
+      return { solid, cut: tool.cut, frames: new Map([...tool.frames].map(([k, f]) => [rename(k), { ...f, o: add(f.o, shift) }])) };
+    }
+    function family(played, id) {
+      const set = /* @__PURE__ */ new Set([id]);
+      for (const f of played)
+        if (f.op === "push" && f.on && set.has(f.on.key.split("/")[0]) || f.op === "walls" && f.on && set.has(f.on.key.split("/")[0]) || (f.op === "roof" || f.op === "floor") && set.has(f.on) || f.op === "copy" && set.has(f.of))
+          set.add(f.id);
+      return played.filter((f) => set.has(f.id));
+    }
+    const join = (step, solid) => step.body ? step.body.add(solid) : solid;
+    function shiftEnd(frames, key, frame, p) {
+      const f = frames.get(key);
+      if (f && p) frames.set(key, { ...f, o: add(add(f.o, frame.x, p[0]), frame.y, p[1]) });
+      return frames;
+    }
+    function planRings(plan) {
+      const all = [...plan.walls.map((w) => w.ring), ...plan.fills];
+      const cs = new CrossSection(all, "NonZero").offset(CLOSE, "Miter", 4).offset(-CLOSE, "Miter", 4).simplify(0.01), sides = plan.walls.flatMap((w) => w.sides.map((side) => ({ ...side, name: `w${w.id}.${side.name}`, from: w.from }))), origins = /* @__PURE__ */ new Map(), rings2 = cs.toPolygons().filter((ring) => area(ring) > 0 || area(ring) < -SPECK).map((ring) => ({
+        ring,
+        names: ring.map((a, i) => {
+          const b = ring[(i + 1) % ring.length], middle2 = along(a, b, 0.5);
+          let best = null, far = Infinity;
+          for (const side of sides) {
+            const on = [a, b].every((p) => Math.abs((p[0] - side.a[0]) * side.n[0] + (p[1] - side.a[1]) * side.n[1]) < 1);
+            if (!on) continue;
+            const d = toSegment(middle2, side.a, side.b);
+            if (d < far) [best, far] = [side, d];
+          }
+          if (best) origins.set(best.name, best.from);
+          return best ? best.name : "edge" + i;
+        })
+      }));
+      return { rings: rings2, origins };
+    }
+    const PLAY = {
+      walls(step, f) {
+        const at = find(step, f.on);
+        if (!(f.height > 0) || !(f.thickness > 0)) throw Error("its height and thickness must be more than 0");
+        const rings2 = wallRings(f), p = prism(f.id, rings2, at.frame, f.on ? -EPS : 0, f.height, { base: 0 });
+        return {
+          ...at,
+          print: { ...rings2[0], frame: at.frame, thickness: f.thickness, from: f.points[0] },
+          tools: [{ solid: p.solid, frames: shiftEnd(p.frames, f.id + "/end", at.frame, f.points[0]) }]
+        };
+      },
+      plan(step, f) {
+        if (!f.plan || !f.plan.walls.length) throw Error("there are no walls on its layer");
+        if (!(f.height > 0)) throw Error("its height must be more than 0");
+        const frame = { ...GROUND, o: [0, 0, f.base || 0] }, { rings: rings2, origins } = planRings(f.plan), walls = prism(f.id, rings2, frame, -EPS, f.height, { base: 0, origins }), frames = walls.frames;
+        let solid = walls.solid;
+        for (const cut of f.plan.cuts) {
+          if (!(cut.head > cut.sill)) continue;
+          const side = { o: toWorld(frame, cut.at), x: [...cut.dir, 0], y: [0, 0, 1], n: [cut.dir[1], -cut.dir[0], 0] }, low = cut.sill > 0 ? cut.sill : -1, high = cut.head < f.height ? cut.head : f.height + 1, ring = [
+            [0, low],
+            [cut.width, low],
+            [cut.width, high],
+            [0, high]
+          ], names = ["bottom", "right", "top", "left"].map((name) => cut.id + "." + name), tool = prism(f.id, [{ ring, names }], side, -cut.depth - 1, 1, { base: -cut.depth, end: `${cut.id}.near`, start: `${cut.id}.far` }), before = solid;
+          for (const [key, fr] of tool.frames) frames.set(key, flipped(fr));
+          solid = before.subtract(tool.solid);
+          before.delete();
+          tool.solid.delete();
+        }
+        const outer = rings2.reduce((best, ring) => area(ring.ring) > area(best.ring) ? ring : best);
+        return { tools: [{ solid, frames }], print: { ...outer, frame, thickness: Math.max(...f.plan.walls.map((w) => w.thickness)), from: [0, 0] } };
+      },
+      floor(step, f) {
+        const print = step.prints.get(f.on);
+        if (!print) throw Error("the walls it lies under are gone");
+        if (!(f.thickness > 0)) throw Error("its thickness must be more than 0");
+        const p = prism(f.id, [{ ring: print.ring, names: print.names }], print.frame, -f.thickness, 0);
+        return { tools: [p] };
+      },
+      shape(step, f) {
+        const at = find(step, f.on, shapeRing(f).ring[0]), { ring } = shapeRing(f);
+        if (Math.abs(area(ring)) < 1) throw Error("it has no area");
+        if (at.face && outline(at.face, at.frame).intersect(new CrossSection([ring])).area() < 1)
+          throw Error("it has slid off its face");
+        return { ...at, shape: { shape: f, frame: at.frame } };
+      },
+      line(step, f) {
+        if (f.points.length < 2) throw Error("it needs two points");
+        const at = find(step, f.on, f.points[0]);
+        return { ...at, line: { line: f, frame: at.frame } };
+      },
+      copy(step, f) {
+        const source = step.played.find((x) => x.id === f.of), at = find(step, f.on), count = Math.round(f.count);
+        if (!source) throw Error("what it copies is gone");
+        if (!(count >= 1 && count <= 200)) throw Error("the number of copies must be from 1 to 200");
+        const move = add(add(add([0, 0, 0], at.frame.x, f.by[0]), at.frame.y, f.by[1]), at.frame.n, f.by[2] || 0);
+        if (size(move) < 1) throw Error("its copies lie on the original");
+        const tools = [], group = family(step.played, f.of);
+        for (let k = 1; k <= count; k++)
+          for (const g of group)
+            for (const t of step.tools.get(g.id) || [])
+              tools.push(
+                cloneTool(
+                  t,
+                  move.map((v) => v * k),
+                  (key) => `${f.id}/${k}.${key.replace("/", ".")}`
+                )
+              );
+        return { ...at, tools };
+      },
+      push(step, f) {
+        const at = find(step, f.on, f.seed), first = step.shapes.find((s) => s.shape.id === f.inside[0]), origin = first && toFace(at.frame, toWorld(first.frame, anchorOf(first.shape))), region = regionOf(step, at.face, at.frame, f.inside, f.seed), up = f.depth > 0 || !at.face;
+        if (up && !f.through) {
+          const z = f.depth, p2 = z > 0 ? prism(f.id, region.rings, at.frame, at.face ? -EPS : 0, z, { base: 0 }) : prism(f.id, region.rings, at.frame, z, 0, { end: "start", start: "end" });
+          if (!z) throw Error("its distance is 0");
+          return { ...at, tools: [{ solid: p2.solid, frames: shiftEnd(p2.frames, f.id + "/end", at.frame, origin) }] };
+        }
+        const deep = f.through ? thickness(step.body, at.frame, middle(region.rings, f.seed)) : -f.depth;
+        if (!deep) throw Error("there is nothing behind it to cut");
+        const p = prism(f.id, region.rings, at.frame, -deep - (f.through ? EPS : 0), EPS, { base: -deep, end: "start", start: "end" }), q = p.solid;
+        const frames = new Map(
+          [...p.frames].map(([k, fr]) => [
+            k,
+            k.endsWith("/end") ? { ...at.frame, o: toWorld(at.frame, [0, 0], -deep) } : { ...flipped(fr), curved: fr.curved }
+          ])
+        );
+        return { ...at, tools: [{ solid: q, cut: true, frames: shiftEnd(frames, f.id + "/end", at.frame, origin) }], depth: deep };
+      },
+      roof(step, f) {
+        const walls = step.prints.get(f.on), stand = step.frames.get(f.on + "/end");
+        if (!walls || !stand) throw Error("the walls it covers are gone");
+        if (!(f.pitch > 0 && f.pitch < 75)) throw Error("its pitch must be between 0 and 75 degrees");
+        const outer = walls.ring.map((p) => [p[0] - walls.from[0], p[1] - walls.from[1]]), box = [0, 1].map((k) => [Math.min(...outer.map((p) => p[k])), Math.max(...outer.map((p) => p[k]))]), along2 = box[0][1] - box[0][0] >= box[1][1] - box[1][0] ? 0 : 1, [r0, r1] = box[along2], [s0, s1] = box[1 - along2], span = s1 - s0, tan = Math.tan(f.pitch * Math.PI / 180), ridge = along2 ? stand.y : stand.x, acrossDir = along2 ? stand.x : stand.y, n = cross(acrossDir, stand.n), sign = Math.sign(dot(n, ridge)), fr = { o: toWorld(stand, along2 ? [0, sign > 0 ? r0 : r1] : [sign > 0 ? r0 : r1, 0]), x: acrossDir, y: stand.n, n }, t = f.thickness / Math.cos(Math.atan(tan)), o = f.overhang, len = r1 - r0, mid = (s0 + s1) / 2, peak = span / 2 * tan, roof = [
+          {
+            ring: [
+              [s0 - o, -o * tan],
+              [mid, peak],
+              [s1 + o, -o * tan],
+              [s1 + o, -o * tan + t],
+              [mid, peak + t],
+              [s0 - o, -o * tan + t]
+            ],
+            names: ["underA", "underB", "eaveB", "slopeB", "slopeA", "eaveA"]
+          }
+        ], gable = [
+          {
+            ring: [
+              [s0, -EPS],
+              [s1, -EPS],
+              [s1, 0],
+              [mid, peak + EPS],
+              [s0, 0]
+            ],
+            names: ["g0", "g1", "g2", "g3", "g4"]
+          }
+        ], cover = prism(f.id, roof, fr, -o, len + o, { end: "verge1", start: "verge0" }), g0 = prism(f.id, gable, fr, 0, walls.thickness, { end: "gable0in", start: "gable0" }), g1 = prism(f.id, gable, fr, len - walls.thickness, len, { end: "gable1", start: "gable1in" }), frames = new Map([...g0.frames, ...g1.frames, ...cover.frames]);
+        return { tools: [{ solid: cover.solid.add(g0.solid).add(g1.solid), frames }] };
+      }
+    };
+    const blank = () => ({
+      body: null,
+      frames: /* @__PURE__ */ new Map(),
+      order: /* @__PURE__ */ new Map(),
+      shapes: [],
+      lines: [],
+      played: [],
+      tools: /* @__PURE__ */ new Map(),
+      prints: /* @__PURE__ */ new Map()
+    });
+    function rebuild(list, upto = list.length) {
+      let kept = 0;
+      while (kept < steps.length && kept < upto && kept < list.length && steps[kept].text === JSON.stringify(list[kept])) kept++;
+      for (const s of steps.splice(kept)) {
+        if (s.own && s.body) s.body.delete();
+        for (const t of s.made || []) t.solid.delete();
+      }
+      for (let i = kept; i < Math.min(upto, list.length); i++) {
+        const f = list[i], prev = steps[i - 1] || blank(), step = {
+          ...prev,
+          text: JSON.stringify(f),
+          id: f.id,
+          status: "ok",
+          note: "",
+          own: false,
+          view: null,
+          seen: null,
+          depth: null,
+          made: null
+        };
+        step.order = new Map(prev.order).set(f.id, i);
+        if (f.off) step.status = "off";
+        else
+          try {
+            const out = PLAY[f.op](prev, f);
+            if (out.tools) {
+              step.made = out.tools;
+              let raw = prev.body;
+              for (const t of out.tools) raw = t.cut ? raw.subtract(t.solid) : join({ body: raw }, t.solid);
+              const body = raw.withPrecision(1e-8).simplify();
+              if (body.status() !== "NoError") throw Error("the solid could not be made");
+              if (body.isEmpty()) throw Error("it would leave nothing of the model");
+              step.body = body;
+              step.own = true;
+              if (f.op === "copy" && prev.body && Math.abs(body.volume() - prev.body.volume()) < 1)
+                throw Error("its copies change nothing where they are");
+              step.frames = new Map([...prev.frames, ...out.tools.flatMap((t) => [...t.frames])]);
+              step.tools = new Map(prev.tools).set(f.id, out.tools);
+            } else step.view = prev.view;
+            if (out.print) step.prints = new Map(prev.prints).set(f.id, out.print);
+            if (out.line) step.lines = [...prev.lines, out.line];
+            if (out.shape) step.shapes = [...prev.shapes, out.shape];
+            step.played = [...prev.played, f];
+            step.depth = out.depth ?? null;
+            if (out.moved) [step.status, step.note] = ["repaired", "Its face was gone, so it moved to the nearest matching face."];
+            else if (out.face)
+              step.seen = {
+                point: toWorld(out.frame, f.seed || (f.op === "shape" ? shapeRing(f).ring[0] : f.op === "line" ? f.points[0] : [0, 0])),
+                normal: out.frame.n,
+                frame: out.frame
+              };
+          } catch (error) {
+            step.status = "error";
+            if (step.own && step.body !== prev.body) step.body.delete();
+            step.own = false;
+            step.tools = prev.tools;
+            step.note = error.message[0].toUpperCase() + error.message.slice(1) + ".";
+            step.body = prev.body;
+            step.frames = prev.frames;
+            step.view = prev.view;
+          }
+        steps.push(step);
+      }
+      const last = steps[Math.min(upto, steps.length) - 1] || blank();
+      return { steps: steps.slice(), body: last.body, view: viewOf(last), replayed: steps.length - kept, last };
+    }
+    function remember(list) {
+      list.forEach((f, i) => {
+        if (f.on && typeof f.on === "object" && steps[i]?.seen) Object.assign(f.on, steps[i].seen);
+        if (steps[i]) steps[i].text = JSON.stringify(f);
+      });
+    }
+    function start(library) {
+      M = library;
+      ({ Manifold, CrossSection, Mesh64 } = library);
+    }
+    function reset() {
+      rebuild([]);
+    }
+    return {
+      start,
+      reset,
+      get ready() {
+        return !!M;
+      },
+      triangulate: (list) => M.triangulate(list),
+      rebuild,
+      remember,
+      rings,
+      frameOf: (result, key) => key ? result.last.frames.get(key) : GROUND,
+      faceOutline: (result, face, key) => rings(face).map((ring) => ring.map((p) => toFace(result.last.frames.get(key), toWorld(face.frame, p)).slice(0, 2))),
+      // the region of a face under a point (in the coordinates of the patch named key): which shapes hold it, and its outline
+      regionAt(result, face, p, key = face?.key) {
+        const frame = face ? result.last.frames.get(key) : GROUND, inside = shapesOn(result.last, frame).filter((s) => inRings([s.ring], p)).map((s) => s.id);
+        try {
+          const r = regionOf(result.last, face, frame, inside, p, true);
+          return r && { inside, seed: p, rings: r.rings.map((x) => x.ring), area: r.area, frame };
+        } catch {
+          return null;
+        }
+      },
+      thicknessAt: (result, key, p) => result.body && key ? thickness(result.body, result.last.frames.get(key), p) : null,
+      family: (result, id) => family(result.last.played, id).map((f) => f.id),
+      // the lines that still show, as segments in space with the instruction and the place in it each comes from
+      openLines(result) {
+        const out = [], planes = [];
+        for (const { frame } of result.last.lines)
+          if (!planes.some((p) => dot(p.n, frame.n) > 1 - 1e-9 && Math.abs(toFace(p, frame.o)[2]) < 0.01)) planes.push(frame);
+        for (const plane of planes) {
+          const faces = plane.n[2] === 1 && Math.abs(plane.o[2]) < 0.01 ? [null] : [];
+          faces.push(
+            ...result.view.faces.filter(
+              (f) => !f.frame.curved && dot(f.frame.n, plane.n) > 1 - 1e-9 && Math.abs(toFace(plane, f.frame.o)[2]) < 0.01
+            )
+          );
+          for (const face of faces)
+            for (const l of linesOn(result.last, face, plane, shapesOn(result.last, plane))) {
+              const m = along(l.a, l.b, 0.5), [id, i] = l.name.split(":");
+              if (face && !inRings(
+                rings(face).map((r) => r.map((p) => toFace(plane, toWorld(face.frame, p)))),
+                m
+              ))
+                continue;
+              if (!out.some((o) => o.id === id && o.index === +i))
+                out.push({ id, index: +i, a: toWorld(plane, l.a), b: toWorld(plane, l.b), n: plane.n });
+            }
+        }
+        return out;
+      },
+      // which instruction an edge of the model comes from: the later of the two whose faces meet there
+      makerOf(result, face, edge) {
+        const rank = (key) => result.last.order.get(key.split("/")[0]) ?? -1, own = [...face.keys].filter((k) => !edge.own || k === edge.own).sort((a, b) => rank(b) - rank(a))[0];
+        return (rank(edge.beside) > rank(own) ? edge.beside : own).split("/")[0];
+      },
+      // drawn shapes that still show: those with some of their area on a face of the finished model (or on the ground)
+      openShapes(result) {
+        return result.last.shapes.filter(({ shape, frame }) => {
+          const ring = shapeRing(shape).ring, cs = new CrossSection([ring]);
+          if (frame === GROUND) return !result.last.played.some((f) => f.op === "push" && !f.on && f.inside.includes(shape.id));
+          return result.view.faces.some(
+            (f) => !f.frame.curved && dot(f.frame.n, frame.n) > 1 - 1e-9 && Math.abs(toFace(frame, f.frame.o)[2]) < 0.01 && outline(f, frame).intersect(cs).area() > 1
+          );
+        });
+      }
+    };
+  })();
+
   // controller/markers-run.js
   var MarkerTools = (() => {
     const KIND = { detail: "detail", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
@@ -47400,6 +48473,28 @@ const passes = (value, test, wanted) => {
     return { sync, schedule };
   })();
 
+  // infra/solid-kit.js
+  var SolidKit = /* @__PURE__ */ (() => {
+    let loading = null;
+    const base = () => String(PageConfig.solid3dBase || new URL("solid3d", location.href).href).replace(/\/$/, "");
+    async function fetchAll() {
+      const [three, manifold] = await Promise.all([import(base() + "/three.min.js"), import(base() + "/manifold.js")]), library = await manifold.default({ locateFile: (name) => base() + "/" + name });
+      library.setup();
+      SolidEngine.start(library);
+      return { three };
+    }
+    function load() {
+      if (!loading)
+        loading = fetchAll().catch((error) => {
+          loading = null;
+          dbg("solid:load", error);
+          throw new Error("The 3D engine could not be loaded. Check the connection and try again.");
+        });
+      return loading;
+    }
+    return { load };
+  })();
+
   // view/pdf-import-dialog.js
   var PdfImport = /* @__PURE__ */ (() => {
     const KEY = "basilPdfImport", LAYOUTS = [
@@ -50218,6 +51313,618 @@ line 0,D/2, W,D/2`;
     UiServices.showWallKinds = () => WallsUI.showTab();
   }
 
+  // view/building-scene.js
+  var BuildingScene = (() => {
+    const { shapeRing, toWorld } = SolidMath, FIELD = 38, HOME = { azimuth: -0.95, height: 0.36, distance: 16e3 };
+    let T = null, canvas, renderer, scene, camera, caster, things, view, queued = 0;
+    const segments = (color, options) => new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color, ...options }));
+    const flat = (color, opacity) => new T.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      side: T.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    function fill(object, points) {
+      object.geometry.dispose();
+      object.geometry = new T.BufferGeometry();
+      object.geometry.setAttribute("position", new T.BufferAttribute(Float32Array.from(points.flat()), 3));
+    }
+    function lights() {
+      const sun = new T.DirectionalLight("#fff", 2.3);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.normalBias = 25;
+      return { sun, sky: new T.HemisphereLight("#fff", "#8d97a5", 1.9) };
+    }
+    function start(three, element) {
+      T = three;
+      canvas = element;
+      renderer = new T.WebGLRenderer({ canvas, antialias: true });
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      scene = new T.Scene();
+      camera = new T.PerspectiveCamera(FIELD, 1, 50, 5e5);
+      camera.up.set(0, 0, 1);
+      caster = new T.Raycaster();
+      view = { ...HOME, target: new T.Vector3(3e3, 2500, 0) };
+      const { sun, sky } = lights();
+      things = {
+        sun,
+        sky,
+        solid: new T.Mesh(
+          new T.BufferGeometry(),
+          new T.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
+        ),
+        edges: segments("#000"),
+        shapes: segments("#000"),
+        grid: segments("#888"),
+        draft: segments("#000", { depthTest: false }),
+        mark: segments("#000", { depthTest: false }),
+        patch: new T.Mesh(new T.BufferGeometry(), flat("#2f9e62", 0.45)),
+        floor: new T.Mesh(new T.PlaneGeometry(4e5, 4e5, 80, 80), new T.ShadowMaterial({ opacity: 0.18 }))
+      };
+      things.floor.receiveShadow = things.solid.castShadow = things.solid.receiveShadow = true;
+      for (const thing of Object.values(things)) {
+        thing.frustumCulled = false;
+        scene.add(thing);
+      }
+      scene.add(sun.target);
+      colours();
+    }
+    function stop() {
+      if (!T) return;
+      if (queued) cancelAnimationFrame(queued);
+      queued = 0;
+      for (const thing of Object.values(things)) {
+        if (thing.geometry) thing.geometry.dispose();
+        if (thing.material) thing.material.dispose();
+      }
+      renderer.dispose();
+      renderer.forceContextLoss();
+      T = renderer = scene = things = canvas = null;
+    }
+    function colours() {
+      const styles = getComputedStyle(canvas), token = (name) => new T.Color(styles.getPropertyValue(name).trim() || "#888"), mix = (a, b, share) => token(a).lerp(token(b), share);
+      scene.background = token("--bg");
+      things.edges.material.color = mix("--paper-ink", "--bg", 0.05);
+      things.shapes.material.color = token("--acc");
+      things.patch.material.color = token("--acc");
+      things.draft.material.color = token("--acc");
+      things.mark.material.color = token("--danger");
+      things.grid.material.color = mix("--bg", "--mute", 0.3);
+      paint();
+    }
+    function paint() {
+      if (!queued && T)
+        queued = requestAnimationFrame(() => {
+          queued = 0;
+          draw();
+        });
+    }
+    function aim() {
+      const across = Math.cos(view.height) * view.distance;
+      camera.aspect = canvas.clientWidth / canvas.clientHeight;
+      camera.position.set(
+        view.target.x + across * Math.cos(view.azimuth),
+        view.target.y + across * Math.sin(view.azimuth),
+        view.target.z + view.distance * Math.sin(view.height)
+      );
+      camera.near = Math.max(20, view.distance / 200);
+      camera.far = view.distance * 12 + 5e4;
+      camera.updateProjectionMatrix();
+      camera.lookAt(view.target);
+      camera.updateMatrixWorld();
+    }
+    function draw() {
+      const width = canvas.clientWidth, height = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 2);
+      if (!width || !height) return;
+      if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(width, height, false);
+      }
+      aim();
+      renderer.render(scene, camera);
+    }
+    function paintSolid(data, chosen, isRoof) {
+      const count = data.triVerts.length / 3, position = new Float32Array(count * 9), normal = new Float32Array(count * 9), color = new Float32Array(count * 9), tints = { plain: new T.Color("#ece8df"), roof: new T.Color("#b9705a"), chosen: new T.Color("#7cc79a") }, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+      for (let t = 0; t < count; t++) {
+        const [id, part] = data.triKey[t].split("/"), tint = id === chosen ? tints.chosen : isRoof(id) && !part.includes("gable") ? tints.roof : tints.plain;
+        [a, b, c].forEach((v, k) => v.fromArray(data.position, data.triVerts[t * 3 + k] * data.stride).toArray(position, t * 9 + k * 3));
+        b.sub(a).cross(c.sub(a)).normalize();
+        for (let k = 0; k < 3; k++) {
+          b.toArray(normal, t * 9 + k * 3);
+          tint.toArray(color, t * 9 + k * 3);
+        }
+      }
+      const { solid } = things;
+      solid.geometry.dispose();
+      solid.geometry = new T.BufferGeometry();
+      for (const [name, values] of Object.entries({ position, normal, color }))
+        solid.geometry.setAttribute(name, new T.BufferAttribute(values, 3));
+    }
+    function boxOf(result) {
+      if (!result || !result.body) return null;
+      const { min, max } = result.body.boundingBox();
+      return { middle: min.map((low, k) => (low + max[k]) / 2), radius: Math.hypot(...min.map((low, k) => max[k] - low)) / 2 };
+    }
+    function paintGrid(box) {
+      const half = Math.max(20, Math.min(200, Math.ceil((box ? box.radius : 0) / 1e3) * 2)) * 1e3, [cx, cy] = box ? box.middle.map((v) => Math.round(v / 1e3) * 1e3) : [0, 0], step = half > 6e4 ? 5e3 : 1e3, points = [];
+      for (let v = -half; v <= half; v += step)
+        for (let u = -half; u < half; u += step * 2)
+          points.push([cx + v, cy + u, -12], [cx + v, cy + u + step * 2, -12], [cx + u, cy + v, -12], [cx + u + step * 2, cy + v, -12]);
+      fill(things.grid, points);
+    }
+    function model(result, chosen, isRoof) {
+      if (!T) return;
+      paintSolid(result.view, chosen, isRoof);
+      fill(
+        things.edges,
+        result.view.faces.flatMap((face) => face.edges.flatMap((edge) => [edge.a, edge.b]))
+      );
+      fill(things.shapes, [
+        ...SolidEngine.openShapes(result).flatMap(({ shape, frame }) => {
+          const { ring } = shapeRing(shape);
+          return ring.flatMap((p, i) => [toWorld(frame, p, 3), toWorld(frame, ring[(i + 1) % ring.length], 3)]);
+        }),
+        ...SolidEngine.openLines(result).flatMap(({ a, b, n }) => [a, b].map((p) => SolidMath.add(p, n, 3)))
+      ]);
+      const box = boxOf(result), { sun, floor } = things;
+      paintGrid(box);
+      if (box) {
+        const [x, y, z] = box.middle, r = box.radius + 500;
+        floor.position.set(x, y, -14);
+        sun.target.position.set(x, y, z);
+        sun.position.set(x + r * 0.9, y - r * 1.5, z + r * 2.2);
+        Object.assign(sun.shadow.camera, { left: -r * 1.2, right: r * 1.2, top: r * 1.2, bottom: -r * 1.2, near: 1, far: r * 6 });
+        sun.shadow.camera.updateProjectionMatrix();
+      }
+      paint();
+    }
+    function overlay2({ lines, patch, mark }) {
+      if (!T) return;
+      fill(things.draft, lines.flat());
+      fill(things.mark, mark.flat());
+      fill(things.patch, patch);
+      paint();
+    }
+    function fit(result) {
+      if (!T) return;
+      const box = boxOf(result);
+      if (box) {
+        view.target.set(...box.middle);
+        view.target.z -= box.radius * 0.15;
+        view.distance = box.radius * 1.12 / Math.sin(FIELD * Math.PI / 360) / Math.min(1, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+      } else {
+        view.target.set(3e3, 2500, 0);
+        Object.assign(view, HOME);
+      }
+      paint();
+    }
+    const perPixel = () => 2 * Math.tan(FIELD * Math.PI / 360) / canvas.clientHeight;
+    return {
+      start,
+      stop,
+      model,
+      overlay: overlay2,
+      fit,
+      colours,
+      paint,
+      turn(dx, dy) {
+        view.azimuth -= dx * 7e-3;
+        view.height = Math.max(-1.45, Math.min(1.5, view.height + dy * 7e-3));
+        paint();
+      },
+      pan(dx, dy) {
+        const scale = perPixel() * view.distance;
+        view.target.addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), -dx * scale).addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), dy * scale);
+        paint();
+      },
+      zoom(factor) {
+        view.distance = Math.max(800, Math.min(4e5, view.distance * factor));
+        paint();
+      },
+      // the line of sight through a place on the canvas (px from its corner)
+      ray(x, y) {
+        aim();
+        caster.setFromCamera(new T.Vector2(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2), camera);
+        return { o: caster.ray.origin.toArray(), d: caster.ray.direction.toArray(), pixel: perPixel() };
+      },
+      // where a point of the model is on the canvas
+      place(point) {
+        aim();
+        const at = new T.Vector3(...point).project(camera);
+        return [(at.x + 1) / 2 * canvas.clientWidth, (1 - at.y) / 2 * canvas.clientHeight];
+      }
+    };
+  })();
+
+  // view/building-tree.js
+  var BuildingTree = /* @__PURE__ */ (() => {
+    const kindOf = (item) => item.op === "shape" ? item.kind : item.op;
+    const number = (id, value, attrs = "") => `<input type="number" id="${id}" step="any" value="${Math.round(value * 100) / 100}"${attrs ? " " + attrs : ""}>`;
+    function arrange(list) {
+      const out = [], nested = (item) => item.op === "shape" && Building.usersOf(list, item.id).length === 1;
+      for (const item of list) {
+        if (nested(item)) continue;
+        out.push({ item, depth: 0 });
+        if (item.op === "push")
+          for (const id of item.inside) {
+            const shape = Building.pick(list, id);
+            if (shape && nested(shape)) out.push({ item: shape, depth: 1 });
+          }
+      }
+      return out;
+    }
+    function menuOf(item, run) {
+      const at = run.list.indexOf(item), count = run.list.length;
+      return [
+        { title: "Show the model up to here", run: () => run.showUpTo(at + 1), isDisabled: at === count - 1 && run.upto === null },
+        { title: item.off ? "Turn on" : "Turn off", run: () => run.toggle(item.id) },
+        { sep: 1 },
+        { title: "Move earlier", run: () => run.moveStep(item.id, -1), isDisabled: at === 0 },
+        { title: "Move later", run: () => run.moveStep(item.id, 1), isDisabled: at === count - 1 },
+        { sep: 1 },
+        { title: "Delete", danger: true, run: () => run.remove(item.id) }
+      ];
+    }
+    function openingsOf(item, run) {
+      const openings = run.openings(item);
+      if (!openings.length) return "";
+      const cell = (opening, key) => `<td><input type="number" step="any" data-opening="${opening.id}" data-key="${key}" value="${opening[key]}" aria-label="${esc(opening.name)}: ${key}"></td>`;
+      return Field.fold(
+        `Openings (${openings.length})`,
+        Field.table(
+          ["Block", "Sill", "Head"],
+          openings.map((opening) => `<tr><td>${esc(opening.name)} ${opening.width}</td>${cell(opening, "sill")}${cell(opening, "head")}</tr>`).join("")
+        )
+      );
+    }
+    const canCarry = (item, run, op) => !run.list.some((other) => other.op === op && other.on === item.id);
+    function editor(item, run) {
+      const box = document.createElement("div");
+      box.className = "building-editor";
+      box.innerHTML = Field.row("Name", `<input type="text" id="buildingName" value="${esc(item.name)}" autocomplete="off">`, { id: "buildingName" }) + Building.fields(item).map(
+        ({ key, label, min }, i) => Field.row(
+          label,
+          number("buildingField" + i, Building.read(item, key), `data-field="${key}"${min === void 0 ? "" : ` min="${min}"`}`),
+          { id: "buildingField" + i }
+        )
+      ).join("") + (item.op === "push" && (item.through || item.depth < 0) ? Field.check("Always cut right through", `id="buildingThrough"${item.through ? " checked" : ""}`) : "") + (item.op === "plan" ? openingsOf(item, run) : "");
+      if (item.op === "plan" || item.op === "walls") {
+        const row = document.createElement("div");
+        row.className = "building-buttons";
+        if (canCarry(item, run, "floor") && !item.on) row.append(Button.element("Add floor", { run: () => run.addOn("floor", item.id) }));
+        if (canCarry(item, run, "roof")) row.append(Button.element("Add roof", { run: () => run.addOn("roof", item.id) }));
+        if (row.childElementCount) box.append(row);
+      }
+      const fold = box.querySelector("details");
+      if (fold) {
+        fold.open = open.has(item.id);
+        fold.addEventListener("toggle", () => fold.open ? open.add(item.id) : open.delete(item.id));
+      }
+      box.addEventListener("change", (event) => {
+        const { target } = event, value = parseFloat(target.value);
+        if (target.id === "buildingName") run.rename(item.id, target.value);
+        else if (target.id === "buildingThrough") run.setThrough(item.id, target.checked);
+        else if (Number.isFinite(value)) {
+          if (target.dataset.opening) run.setOpening(item.id, target.dataset.opening, target.dataset.key, value);
+          else if (target.dataset.field) run.setField(item.id, target.dataset.field, value);
+        }
+      });
+      return box;
+    }
+    const open = /* @__PURE__ */ new Set();
+    const STATE = { error: "building-error", repaired: "building-repaired" };
+    function rowOf({ item, depth }, run) {
+      const at = run.list.indexOf(item), step = run.result.steps[at], status = step ? step.status : "later", current = run.chosen === item.id;
+      return {
+        id: item.id,
+        name: item.name,
+        sub: step && step.note ? step.note : "",
+        meta: Building.brief(item),
+        lead: { html: ActionIcon.building(kindOf(item), 18) },
+        depth,
+        current,
+        dimmed: status === "later" || status === "off",
+        cls: STATE[status],
+        attrs: { tabindex: 0, "aria-expanded": String(current) },
+        onPick: (event) => event.target.closest("button") || run.choose(current ? null : item.id),
+        menu: (button) => PopMenu.open(button, { title: item.name, items: menuOf(item, run).map((entry) => ({ ...entry })) })
+      };
+    }
+    function focusOf(host) {
+      const active = document.activeElement;
+      if (!host.contains(active)) return null;
+      const row = active.closest(".list-row");
+      return active.id ? "#" + active.id : row ? `.list-row[data-id="${row.dataset.id}"]` : null;
+    }
+    function render2(host, run) {
+      const focus = focusOf(host), top = host.scrollTop;
+      ItemList.render(host, {
+        key: "building",
+        cls: "building-tree",
+        items: arrange(run.list),
+        row: (entry) => rowOf(entry, run),
+        role: "list",
+        bar: false,
+        sort: false,
+        empty: ""
+      });
+      if (!run.list.length) host.replaceChildren(start(run));
+      const current = run.chosen && host.querySelector(`.list-row[data-id="${run.chosen}"]`);
+      if (current) current.after(editor(Building.pick(run.list, run.chosen), run));
+      if (run.upto !== null) {
+        const last = run.list[run.limit - 1], note = Button.element("The model is shown up to here. Show all", { kind: "on", run: () => run.showUpTo(null) });
+        const row = last && host.querySelector(`.list-row[data-id="${last.id}"]`);
+        note.classList.add("building-marker");
+        if (row) (row.nextElementSibling && row.nextElementSibling.matches(".building-editor") ? row.nextElementSibling : row).after(note);
+        else host.prepend(note);
+      }
+      host.scrollTop = top;
+      const again = focus && host.querySelector(focus);
+      if (again) again.focus({ preventScroll: true });
+    }
+    function start(run) {
+      const box = document.createElement("div"), layers = run.planLayers();
+      box.className = "building-start";
+      const note = document.createElement("p");
+      note.textContent = layers.length ? "Stand the walls of your plan up, or draw on the ground with the tools." : "Draw on the ground with the tools. Walls drawn with the Wall tool on the plan can also be stood up here.";
+      box.append(
+        note,
+        ...layers.map(({ layer, walls }) => Button.element(`Walls of \u201C${layer}\u201D (${walls})`, { kind: "on", run: () => run.addPlan(layer) })),
+        Button.element("Example house", { run: () => run.addExample() })
+      );
+      return box;
+    }
+    return { render: render2 };
+  })();
+
+  // view/building-view.js
+  var BuildingView = (() => {
+    const TOOLS2 = [
+      ["select", "Select", "v"],
+      ["rect", "Rectangle", "r", "Rect"],
+      ["circle", "Circle", "c"],
+      ["line", "Line", "l"],
+      ["push", "Push or pull", "p", "Push"],
+      ["walls", "Walls", "w"],
+      ["move", "Move", "m"],
+      ["copy", "Copy", "k"],
+      ["erase", "Erase", "e"]
+    ], KEYS = Object.fromEntries(TOOLS2.map(([name, , key]) => [key, name]));
+    let run = null, panel = null, mount = null, canvas = null, offs = [], fitted = false, nav = null;
+    const pointers = /* @__PURE__ */ new Map(), part = (name) => panel.querySelector(`[data-part="${name}"]`);
+    const ABOUT = "The model is a list of instructions. Change a number in an earlier one and everything after it is built again. Walls from the plan follow the plan.";
+    const markup = () => Dialog.header("3D model", { note: InfoTip.html(ABOUT, "About the 3D model"), closeLabel: "Back to the drawing" }) + `<div class="building-body"><div class="building-tree" data-part="tree" aria-label="Instructions"></div><div class="building-stage"><canvas class="building-canvas" tabindex="0" aria-label="3D model"></canvas><p class="building-hint" data-part="hint" role="status"></p><div class="building-label" data-part="label" hidden></div><div class="building-foot">${Button.html("Finish", { action: "finish", kind: "on", words: true, attrs: 'data-part="finish" hidden' })}<div class="building-tools" role="toolbar" aria-label="3D tools">` + TOOLS2.map(
+      ([name, label, key, short]) => Button.toggle(label, `${ActionIcon.building(name, 22)}<span>${short || label}</span>`, {
+        id: "buildingTool-" + name,
+        title: `${label} (${key.toUpperCase()})`
+      })
+    ).join("") + `</div></div><div class="building-wait" data-part="wait" role="status">Loading the 3D engine\u2026</div></div></div>`;
+    const ACTIONS = {
+      undo: () => run.undo(),
+      redo: () => run.redo(),
+      fit: () => BuildingScene.fit(run.result),
+      finish: () => run.tools.finish(),
+      x: () => run.close(),
+      plan(button) {
+        const layers = run.planLayers();
+        PopMenu.open(button, {
+          title: "Add walls from the plan",
+          note: layers.length ? "" : "There are no walls on the plan yet. Draw them with the Wall tool.",
+          items: layers.map(({ layer, walls }) => ({ title: `${layer} (${walls} wall${walls === 1 ? "" : "s"})`, run: () => run.addPlan(layer) }))
+        });
+      }
+    };
+    function headButtons() {
+      const bar = document.createElement("div");
+      bar.className = "building-head";
+      bar.innerHTML = Button.html("Undo", { action: "undo", icon: ShellIcon.actionUndo }) + Button.html("Redo", { action: "redo", icon: ShellIcon.actionRedo }) + Button.html("Add walls from the plan", { action: "plan", icon: ActionIcon.building("plan", 18), attrs: 'aria-haspopup="menu"' }) + Button.html("Zoom to fit", { action: "fit", icon: ActionIcon.building("fit", 18) });
+      return bar;
+    }
+    function open(session) {
+      run = session;
+      fitted = false;
+      panel = document.createElement("div");
+      panel.id = "buildingPanel";
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("aria-label", "3D model");
+      panel.innerHTML = markup();
+      panel.querySelector('[data-action="x"]').before(headButtons());
+      canvas = panel.querySelector("canvas");
+      panel.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        const tool = (button.id.match(/^buildingTool-(\w+)$/) || [])[1];
+        if (tool) pickTool(tool);
+        else if (Object.hasOwn(ACTIONS, button.dataset.action || "")) ACTIONS[button.dataset.action](button);
+      });
+      mount = Modal.mount(panel, { z: "var(--z-side-panel)", esc: leaveTool, key: onKey, backdropClose: false });
+      canvas.focus({ preventScroll: true });
+      offs = [
+        Bus.subscribe("building:changed", render2),
+        Bus.subscribe("building:overlay", overlay2),
+        Bus.subscribe("building:tool", tools),
+        Bus.subscribe("building:ready", ready),
+        Bus.subscribe("building:failed", (message) => part("wait").textContent = message),
+        Bus.subscribe("building:closed", close)
+      ];
+    }
+    function ready() {
+      try {
+        BuildingScene.start(run.three, canvas);
+      } catch (error) {
+        dbg("building:webgl", error);
+        part("wait").textContent = "This browser cannot show 3D pictures (WebGL is off or missing).";
+        return;
+      }
+      part("wait").hidden = true;
+      listen();
+      const sizes = new ResizeObserver(BuildingScene.paint), theme = new MutationObserver(BuildingScene.colours), dark = matchMedia("(prefers-color-scheme:dark)");
+      sizes.observe(canvas);
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
+      dark.addEventListener("change", BuildingScene.colours);
+      offs.push(
+        () => sizes.disconnect(),
+        () => theme.disconnect(),
+        () => dark.removeEventListener("change", BuildingScene.colours)
+      );
+      render2();
+      tools();
+    }
+    function close() {
+      offs.forEach((off) => off && off());
+      offs = [];
+      pointers.clear();
+      nav = null;
+      BuildingScene.stop();
+      mount.close();
+      panel = mount = canvas = null;
+    }
+    function render2() {
+      if (!panel || !run.result) return;
+      const ops = new Map(run.list.map((item) => [item.id, item.op]));
+      BuildingScene.model(run.result, run.chosen, (id) => ops.get(id) === "roof");
+      if (!fitted && run.result.body && !run.tools.busy) {
+        fitted = true;
+        BuildingScene.fit(run.result);
+      }
+      if (!run.tools.busy) {
+        BuildingTree.render(part("tree"), run);
+        const row = part("tree").querySelector(".row-current");
+        if (row) row.scrollIntoView({ block: "nearest" });
+      }
+    }
+    function overlay2() {
+      if (!panel) return;
+      const now = run.tools.overlay, label = part("label");
+      BuildingScene.overlay(now);
+      part("hint").textContent = run.text;
+      part("finish").hidden = !now.canFinish;
+      label.hidden = !now.label;
+      label.textContent = now.label;
+    }
+    function tools() {
+      if (!panel) return;
+      const on = run.tools.tool === "move" && run.tools.copying ? "copy" : run.tools.tool;
+      for (const [name] of TOOLS2) Button.press(panel.querySelector("#buildingTool-" + name), name === on);
+      canvas.classList.toggle("building-turns", on === "select");
+    }
+    function pickTool(name) {
+      if (!run.result) return;
+      if (name === "copy" || name === "move") run.tools.setCopying(name === "copy");
+      else run.tools.set(name);
+    }
+    function leaveTool() {
+      if (!run.result) return run.close();
+      if (run.tools.busy) return run.tools.cancel();
+      run.tools.set("select");
+    }
+    function onKey(event) {
+      if (event.target.closest && event.target.closest("input,select,textarea")) return false;
+      const key = event.key.toLowerCase(), row = event.target.closest && event.target.closest(".list-row");
+      if ((event.metaKey || event.ctrlKey) && key === "z") event.shiftKey ? run.redo() : run.undo();
+      else if ((event.metaKey || event.ctrlKey) && key === "y") run.redo();
+      else if (event.metaKey || event.ctrlKey || event.altKey) return false;
+      else if (row && (key === "enter" || key === " ") && event.target === row) row.click();
+      else if (row && (key === "arrowdown" || key === "arrowup")) {
+        const rows = [...part("tree").querySelectorAll(".list-row")], next = rows[rows.indexOf(row) + (key === "arrowdown" ? 1 : -1)];
+        if (next) next.focus();
+      } else if (key === "enter" && run.tools.started) run.tools.finish();
+      else if ((key === "delete" || key === "backspace") && run.chosen) run.remove(run.chosen);
+      else if (KEYS[key]) pickTool(KEYS[key]);
+      else return false;
+      return true;
+    }
+    const sight = (event) => {
+      const box = canvas.getBoundingClientRect(), at = [event.clientX - box.left, event.clientY - box.top];
+      return { ...BuildingScene.ray(...at), at, touch: event.pointerType !== "mouse" };
+    };
+    const spread = () => {
+      const [a, b] = [...pointers.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) };
+    };
+    function placeLabel(event) {
+      const box = canvas.getBoundingClientRect(), label = part("label");
+      label.style.left = Math.min(event.clientX - box.left, box.width - 110) + "px";
+      label.style.top = Math.max(event.clientY - box.top, 60) + "px";
+    }
+    function down(event) {
+      event.preventDefault();
+      canvas.focus({ preventScroll: true });
+      try {
+        canvas.setPointerCapture(event.pointerId);
+      } catch (error) {
+        dbg("building:capture", error);
+      }
+      const at = { x: event.clientX, y: event.clientY };
+      pointers.set(event.pointerId, at);
+      if (pointers.size > 2) return;
+      if (pointers.size === 2) {
+        if (!run.tools.started) run.tools.cancel();
+        nav = { mode: "two", ...spread() };
+      } else if (event.button > 0 || run.tools.tool === "select")
+        nav = { mode: event.button === 1 || event.shiftKey ? "pan" : "turn", ...at, from: at, button: event.button };
+      else {
+        placeLabel(event);
+        run.tools.down(sight(event));
+      }
+    }
+    function move(event) {
+      const { clientX: x, clientY: y } = event, held = pointers.get(event.pointerId);
+      if (held) Object.assign(held, { x, y });
+      if (nav) {
+        if (nav.mode === "two") {
+          if (pointers.size < 2) return;
+          const now = spread();
+          if (nav.gap > 10 && now.gap > 10) BuildingScene.zoom(nav.gap / now.gap);
+          BuildingScene[run.tools.tool === "select" ? "pan" : "turn"](now.x - nav.x, now.y - nav.y);
+          Object.assign(nav, now);
+        } else if (held) {
+          BuildingScene[nav.mode](x - nav.x, y - nav.y);
+          Object.assign(nav, { x, y });
+        }
+        return;
+      }
+      if (!held && event.pointerType !== "mouse") return;
+      placeLabel(event);
+      if (run.tools.tool !== "select") run.tools.move(sight(event));
+    }
+    function up(event) {
+      if (!pointers.delete(event.pointerId)) return;
+      if (nav) {
+        const tapped = nav.mode !== "two" && !nav.button && event.type === "pointerup" && Math.hypot(event.clientX - nav.from.x, event.clientY - nav.from.y) < 6;
+        if (!pointers.size) nav = null;
+        if (tapped) run.tools.choose(sight(event));
+        return;
+      }
+      if (event.type === "pointercancel") run.tools.cancel();
+      else run.tools.up(sight(event));
+    }
+    function listen() {
+      canvas.addEventListener("pointerdown", down);
+      canvas.addEventListener("pointermove", move);
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+      canvas.addEventListener(
+        "wheel",
+        (event) => {
+          event.preventDefault();
+          BuildingScene.zoom(Math.exp(event.deltaY * 12e-4));
+        },
+        { passive: false }
+      );
+    }
+    return { open };
+  })();
+  UiServices.showBuilding = BuildingView.open;
+
   // view/model-vp-ui.js
   {
     let mvpCard = function(viewports) {
@@ -50743,6 +52450,645 @@ line 0,D/2, W,D/2`;
     }
   });
 
+  // controller/building-run.js
+  var BuildingRun = (() => {
+    let shown = false, tools = null, kit = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, chosen = null, upto = null, text = "", next = 0;
+    const list = () => draft ? draft.list : model.list, limit = () => {
+      const to = draft ? draft.upto : upto;
+      return to === null ? list().length : Math.min(to, list().length);
+    }, changed = () => Bus.emit("building:changed");
+    const rebuild = () => {
+      result = SolidEngine.rebuild(Building.resolve(State.doc, { ...model, list: list() }), limit());
+    };
+    function sync() {
+      if (!shown || !kit || draft) return;
+      model = Building.of(State.doc);
+      if (chosen && !Building.pick(model.list, chosen)) chosen = null;
+      if (upto !== null && upto >= model.list.length) upto = null;
+      rebuild();
+      changed();
+    }
+    const newId = (items) => {
+      let number = Math.max(next, State.doc.nextId);
+      while (items.some((item) => item.id === "i" + number)) number++;
+      next = number + 1;
+      return "i" + number;
+    };
+    function change(fn, name) {
+      if (DrawingLock.held) {
+        msg("This drawing cannot be changed here.");
+        preview(null);
+        return false;
+      }
+      draft = null;
+      const edited = Building.of(State.doc), before = JSON.stringify(edited.list);
+      fn(edited.list, { newId: () => newId(edited.list) });
+      if (JSON.stringify(edited.list) === before) {
+        sync();
+        return false;
+      }
+      const resolved = Building.resolve(State.doc, edited);
+      SolidEngine.rebuild(resolved);
+      SolidEngine.remember(resolved);
+      Model.edit((doc) => {
+        Building.put(doc, edited);
+        doc.nextId = Math.max(doc.nextId, next);
+      });
+      if (name) say(name);
+      sync();
+      return true;
+    }
+    function preview(items, to = upto) {
+      draft = items && { list: items, upto: to };
+      rebuild();
+      changed();
+    }
+    function insert(items, item) {
+      items.splice(upto === null ? items.length : Math.min(upto, items.length), 0, item);
+      if (upto !== null) upto++;
+      chosen = item.id;
+    }
+    function say(words) {
+      text = words;
+      Bus.emit("building:overlay");
+    }
+    async function open() {
+      if (shown) return;
+      shown = true;
+      UiServices.showBuilding(api);
+      try {
+        kit = await SolidKit.load();
+      } catch (error) {
+        Bus.emit("building:failed", error.message);
+        return;
+      }
+      if (!shown) return;
+      sync();
+      Bus.emit("building:ready");
+      tools.set("select");
+    }
+    function close() {
+      if (!shown) return;
+      tools.cancel();
+      shown = false;
+      draft = null;
+      Bus.emit("building:closed");
+    }
+    const api = {
+      open,
+      close,
+      sync,
+      change,
+      preview,
+      insert,
+      say,
+      get shown() {
+        return shown;
+      },
+      get three() {
+        return kit && kit.three;
+      },
+      get list() {
+        return list();
+      },
+      get result() {
+        return result;
+      },
+      get limit() {
+        return limit();
+      },
+      get text() {
+        return text;
+      },
+      get chosen() {
+        return chosen;
+      },
+      get upto() {
+        return upto;
+      },
+      get tools() {
+        return tools;
+      },
+      useTools(given) {
+        tools = given;
+      },
+      choose(id) {
+        chosen = id;
+        changed();
+      },
+      showUpTo(count) {
+        tools.cancel();
+        upto = count === null || count >= model.list.length ? null : count;
+        sync();
+      },
+      openings: (item) => SolidPlan.openings(State.doc, item),
+      planLayers: () => SolidPlan.layers(State.doc),
+      // ---- the actions of the instruction tree ----
+      addPlan(layer) {
+        change((items, { newId: id }) => {
+          const above = items.filter((item) => item.op === "plan").reduce((top, item) => Math.max(top, (item.base || 0) + item.height), 0);
+          insert(items, {
+            id: id(),
+            op: "plan",
+            name: "Walls: " + layer,
+            layer,
+            base: above ? above + 300 : 0,
+            height: 2400,
+            sill: 900,
+            head: 2100,
+            openings: {}
+          });
+        }, "The walls of the plan stand in the model. They follow every change of the plan.");
+      },
+      addExample() {
+        change((items) => items.push(...Building.example()), "Example house added.");
+      },
+      addOn(op, on) {
+        const extra = op === "roof" ? { pitch: 35, overhang: 400, thickness: 200 } : { thickness: 200 };
+        change((items, { newId: id }) => insert(items, { id: id(), op, name: Building.LABEL[op], on, ...extra }));
+      },
+      setField: (id, key, value) => change((items) => Building.write(Building.pick(items, id), key, value)),
+      setOpening: (id, opening, key, value) => change((items) => {
+        const item = Building.pick(items, id);
+        item.openings = { ...item.openings, [opening]: { ...(item.openings || {})[opening], [key]: value } };
+      }),
+      rename: (id, name) => name.trim() && change((items) => Building.pick(items, id).name = name.trim()),
+      toggle: (id) => change((items) => {
+        const item = Building.pick(items, id);
+        if (item.off) delete item.off;
+        else item.off = true;
+      }),
+      setThrough: (id, on) => change((items) => {
+        const item = Building.pick(items, id), step = result.steps.find((played) => played.id === id);
+        if (on) item.through = true;
+        else {
+          delete item.through;
+          item.depth = -Math.round(step && step.depth || -item.depth || 100);
+        }
+      }),
+      moveStep: (id, by) => change((items) => {
+        const at = items.findIndex((item) => item.id === id);
+        items.splice(at + by, 0, items.splice(at, 1)[0]);
+      }),
+      remove(id) {
+        const at = model.list.findIndex((item) => item.id === id), before = model.list.length;
+        change((items) => Building.remove(items, id));
+        if (upto !== null && at < upto) {
+          upto -= before - model.list.length;
+          sync();
+        }
+      },
+      clear: () => change((items) => items.splice(0)),
+      undo: () => (tools.cancel(), Cmd.run("edit.undo")),
+      redo: () => (tools.cancel(), Cmd.run("edit.redo"))
+    };
+    Bus.subscribe("panels:rendered", sync);
+    Bus.subscribe("drawing:opened", () => {
+      chosen = upto = null;
+    });
+    return api;
+  })();
+
+  // controller/building-tools.js
+  var BuildingTools = (() => {
+    const { GROUND, toWorld, toFace, shapeRing, toSegment, nearestOn, dot, add } = SolidMath, STEP = 50, HINTS = {
+      select: "Drag to turn the model. Tap a part to see its instruction.",
+      rect: "Drag a rectangle on any flat face or the ground.",
+      circle: "Drag out from the centre on any flat face or the ground.",
+      line: "Tap points on a face. A line from edge to edge splits it; back to the first point makes a shape.",
+      push: "Drag a face or a drawn shape in or out.",
+      walls: "Tap wall corners. Tap the first to close, or press Finish.",
+      erase: "Tap a line, or an edge of a part, to take it away.",
+      move: "Drag a part. What stands on it comes along.",
+      copy: "Drag a part to place a copy. Copies follow the original."
+    };
+    let tool = "select", copying = false, act = null, hover = "";
+    const blank = () => ({ lines: [], patch: [], mark: [], label: "", canFinish: false });
+    let overlay2 = blank();
+    const show = (parts) => {
+      Object.assign(overlay2, parts);
+      Bus.emit("building:overlay");
+    }, size = (value) => Math.round(value).toLocaleString("en-GB"), say = (words) => BuildingRun.say(words), hint = () => say(HINTS[tool === "move" && copying ? "copy" : tool]);
+    function hitSolid(ray) {
+      const { position: p, stride, triVerts: tv } = BuildingRun.result.view, [ox, oy, oz] = ray.o, [dx, dy, dz] = ray.d;
+      let best = Infinity, index = -1;
+      for (let i = 0; i < tv.length; i += 3) {
+        const a = tv[i] * stride, b = tv[i + 1] * stride, c = tv[i + 2] * stride, e1x = p[b] - p[a], e1y = p[b + 1] - p[a + 1], e1z = p[b + 2] - p[a + 2], e2x = p[c] - p[a], e2y = p[c + 1] - p[a + 1], e2z = p[c + 2] - p[a + 2], px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, den = e1x * px + e1y * py + e1z * pz;
+        if (den < 1e-9) continue;
+        const sx = ox - p[a], sy = oy - p[a + 1], sz = oz - p[a + 2], u = (sx * px + sy * py + sz * pz) / den;
+        if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / den;
+        if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) / den;
+        if (t > 0 && t < best) [best, index] = [t, i / 3];
+      }
+      return index < 0 ? null : { t: best, index };
+    }
+    function onPlane(ray, frame) {
+      const den = dot(ray.d, frame.n);
+      if (Math.abs(den) < 1e-4) return null;
+      const t = dot(add(frame.o, ray.o, -1), frame.n) / den;
+      return t > 0 && t < 5e5 ? toFace(frame, add(ray.o, ray.d, t)).slice(0, 2) : null;
+    }
+    function pick(ray) {
+      const { result } = BuildingRun, hit = hitSolid(ray);
+      if (hit) {
+        const key = result.view.triKey[hit.index], frame = SolidEngine.frameOf(result, key);
+        return {
+          key,
+          face: result.view.faces[result.view.triFace[hit.index]],
+          frame,
+          p: toFace(frame, add(ray.o, ray.d, hit.t)).slice(0, 2),
+          t: hit.t
+        };
+      }
+      const p = onPlane(ray, GROUND);
+      return p && { key: null, face: null, frame: GROUND, p, t: Math.hypot(...add(toWorld(GROUND, p), ray.o, -1)) };
+    }
+    function pickEdge(ray) {
+      const at = pick(ray), { result } = BuildingRun;
+      let best = null, far = 8;
+      for (const face of result.view.faces) {
+        if (face.frame.curved || dot(face.frame.n, ray.d) > -0.02) continue;
+        for (const edge of face.edges) {
+          const near = nearEdge(ray, edge.a, edge.b);
+          if (!near || near.pixels >= far || at && near.t > at.t - 30 * ray.pixel * at.t) continue;
+          far = near.pixels;
+          best = { face, t: near.t, point: near.point };
+        }
+      }
+      if (!best) return at;
+      const key = best.face.key, frame = SolidEngine.frameOf(result, key);
+      return { key, face: best.face, frame, p: toFace(frame, best.point).slice(0, 2), t: best.t };
+    }
+    const pixelAt = (ray, frame, p) => ray.pixel * Math.hypot(...add(toWorld(frame, p), ray.o, -1));
+    const reference = (at) => at.key ? { key: at.key, point: toWorld(at.frame, at.p), normal: at.frame.n, frame: at.frame } : null;
+    function loopsOn(at) {
+      const { result } = BuildingRun, loops = at.face ? SolidEngine.faceOutline(result, at.face, at.key) : [];
+      for (const { shape, frame } of result.last.shapes)
+        if (shape.kind !== "circle" && Math.abs(toFace(at.frame, frame.o)[2]) < 0.1 && dot(frame.n, at.frame.n) > 1 - 1e-6)
+          loops.push(shapeRing(shape).ring.map((p) => toFace(at.frame, toWorld(frame, p)).slice(0, 2)));
+      return loops;
+    }
+    const sidesOf = (loops) => loops.flatMap((ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]));
+    const middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    function snap(p, from, ray) {
+      const tol = 10 * pixelAt(ray, act.at.frame, p), near = act.marks.find((m) => Math.hypot(m[0] - p[0], m[1] - p[1]) < tol);
+      if (near) return near.slice();
+      const out = [0, 1].map((k) => {
+        if (from && Math.abs(from[k] - p[k]) < tol) return from[k];
+        const mark = act.marks.reduce((best, q) => best === null || Math.abs(q[k] - p[k]) < Math.abs(best - p[k]) ? q[k] : best, null);
+        return mark !== null && Math.abs(mark - p[k]) < tol * 0.5 ? mark : Math.round(p[k] / STEP) * STEP;
+      }), edge = act.sides.find(([a, b]) => toSegment(p, a, b) < tol);
+      return edge ? nearestOn(out, ...edge) : out;
+    }
+    const outline = (ring, frame, lift = 0, closed = true) => ring.slice(0, closed ? void 0 : -1).map((p, i) => [toWorld(frame, p, lift), toWorld(frame, ring[(i + 1) % ring.length], lift)]);
+    function onFace(at) {
+      const sides = sidesOf(loopsOn(at));
+      return { at, sides, marks: [[0, 0], ...sides.flatMap(([a, b]) => [a, middle(a, b)])] };
+    }
+    function changeFace(ray) {
+      const at = act.tool === "line" && act.points.length === 1 && act.at.face && pick(ray);
+      if (!at || !at.face || at.face === act.at.face || at.frame.curved) return;
+      const first = toFace(at.frame, toWorld(act.at.frame, act.points[0]));
+      if (Math.abs(first[2]) < 0.5) Object.assign(act, onFace(at), { points: [first.slice(0, 2)] });
+    }
+    function beginDraw(ray, at) {
+      if (tool === "walls" && at.frame.n[2] < 0.99) return say("Walls stand on the ground or on a level face.");
+      act = { tool, points: [], ...onFace(at) };
+      act.points = [snap(at.p, null, ray)];
+      moveDraw(ray);
+    }
+    function moveDraw(ray) {
+      changeFace(ray);
+      const frame = act.at.frame, raw = onPlane(ray, frame);
+      if (!raw) return;
+      const first = act.points[0], from = act.points[act.points.length - 1], many = act.tool === "line" || act.tool === "walls", closing = many && act.points.length > 2 && Math.hypot(raw[0] - first[0], raw[1] - first[1]) < 16 * pixelAt(ray, frame, raw), p = closing ? first : snap(raw, many ? from : null, ray), w = Math.abs(p[0] - first[0]), h = Math.abs(p[1] - first[1]);
+      act.now = p;
+      if (many) return show({ lines: outline([...act.points, p], frame, 4, false), label: size(Math.hypot(p[0] - from[0], p[1] - from[1])) });
+      act.shape = act.tool === "rect" ? { kind: "rect", x: Math.min(p[0], first[0]), y: Math.min(p[1], first[1]), w, h } : { kind: "circle", x: first[0], y: first[1], r: Math.round(Math.hypot(w, h) / 10) * 10 };
+      show({
+        lines: outline(shapeRing({ id: "", ...act.shape }).ring, frame, 4),
+        label: act.tool === "rect" ? `${size(w)} \xD7 ${size(h)}` : "radius " + size(act.shape.r)
+      });
+    }
+    function endShape() {
+      const { shape, at } = act;
+      cancel();
+      if (shape.kind === "rect" ? shape.w < 1 || shape.h < 1 : shape.r < 1) return;
+      BuildingRun.change(
+        (list, { newId }) => BuildingRun.insert(list, {
+          id: newId(),
+          op: "shape",
+          name: shape.kind === "rect" ? "Rectangle" : "Circle",
+          on: reference(at),
+          ...shape
+        })
+      );
+      set("push");
+      say("Shape drawn. Drag it in or out to make a solid.");
+    }
+    const onEdge = (p) => act.sides.some(([a, b]) => toSegment(p, a, b) < 0.5);
+    function addPoint() {
+      const p = act.now, first = act.points[0], last = act.points[act.points.length - 1];
+      if (act.points.length > 2 && p[0] === first[0] && p[1] === first[1]) return endPoints(true);
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 1) return act.points.length > 1 && act.tool === "line" ? endPoints(false) : void 0;
+      act.points.push(p);
+      if (act.tool === "line" && act.at.face && onEdge(p) && onEdge(first) && !act.sides.some(([a, b]) => toSegment(p, a, b) < 0.5 && toSegment(first, a, b) < 0.5))
+        return endPoints(false);
+      show({ canFinish: true });
+    }
+    function endPoints(closed) {
+      const { points, at, tool: kind } = act, reach = [onEdge(points[0]), onEdge(points[points.length - 1])];
+      cancel();
+      if (points.length < 2) return;
+      const on = reference(at), item = kind === "walls" ? { op: "walls", name: "Walls", on, points, closed, thickness: closed ? 300 : 100, height: 2400 } : closed ? { op: "shape", name: "Shape", on, kind: "poly", points } : { op: "line", name: "Line", on, points, reach };
+      BuildingRun.change((list, { newId }) => BuildingRun.insert(list, { id: newId(), ...item }));
+      set(kind === "walls" ? "select" : closed || reach[0] && reach[1] ? "push" : "line");
+    }
+    const patchOf = (region) => {
+      const flat = region.rings.flat();
+      return SolidEngine.triangulate(region.rings).flatMap((triangle) => triangle.map((i) => toWorld(region.frame, flat[i], 2)));
+    };
+    function beginPush(ray, at) {
+      const { result, list } = BuildingRun, region = SolidEngine.regionAt(result, at.face, at.p, at.key);
+      if (!region) return say("Drag a face, or draw a closed shape first.");
+      const [id, part] = at.key ? at.key.split("/") : [], owner = Building.pick(list, id), field = owner && { push: "depth", walls: "height", plan: "height" }[owner.op];
+      act = {
+        tool: "push",
+        region,
+        frame: at.frame,
+        before: list,
+        upto: BuildingRun.upto,
+        depth: 0,
+        from: ray.at,
+        centre: toWorld(at.frame, at.p)
+      };
+      if (part === "end" && field && !owner.through && !region.inside.length && at.face.keys.size === 1 && !splitBy(at))
+        Object.assign(act, { field, was: owner[field], id, flip: owner.op === "push" && !owner.on && owner.depth < 0 ? -1 : 1 });
+      else {
+        act.thick = SolidEngine.thicknessAt(result, at.key, region.seed);
+        act.make = { op: "push", name: "Pull", on: reference(at), inside: region.inside, seed: region.seed, depth: 0 };
+      }
+      show({ patch: patchOf(region) });
+    }
+    const splitBy = (at) => SolidEngine.openLines(BuildingRun.result).some(({ a, n }) => dot(n, at.frame.n) > 1 - 1e-9 && Math.abs(toFace(at.frame, a)[2]) < 0.1);
+    function depthAt(ray) {
+      const n = act.frame.n, w = add(act.centre, ray.o, -1), b = dot(n, ray.d), den = 1 - b * b;
+      return den < 3e-3 ? null : Math.max(-6e4, Math.min(6e4, Math.round((b * dot(ray.d, w) - dot(n, w)) / den / STEP) * STEP));
+    }
+    const pushedItem = (depth, through) => ({
+      ...deepClone(act.make),
+      depth,
+      name: depth < 0 && act.make.on ? through ? "Opening" : "Recess" : "Pull",
+      ...through ? { through: true } : {}
+    });
+    function pushed2(list, newId) {
+      if (act.field) {
+        const item = Building.pick(list, act.id), value = act.was + act.depth * act.flip;
+        item[act.field] = act.was > 0 ? Math.max(STEP, value) : Math.min(-STEP, value);
+        return size(Math.abs(item[act.field]));
+      }
+      if (act.depth) list.splice(act.upto === null ? list.length : act.upto, 0, { id: newId(), ...pushedItem(act.depth, act.through) });
+      return act.through ? "right through" : size(Math.abs(act.depth));
+    }
+    function movePush(ray) {
+      if (!act.moved && Math.hypot(ray.at[0] - act.from[0], ray.at[1] - act.from[1]) < 4) return;
+      act.moved = true;
+      let depth = depthAt(ray), through = false;
+      if (depth === null) return say("Turn the model a little: this face points straight at you.");
+      if (act.thick && -depth > act.thick - Math.max(40, 9 * pixelAt(ray, act.frame, act.region.seed))) [depth, through] = [-act.thick, true];
+      if (depth === act.depth && through === act.through) return;
+      Object.assign(act, { depth, through });
+      const list = deepClone(act.before), label = pushed2(list, () => "draft");
+      act.shown = act.field ? act.id : "draft";
+      show({ patch: [], label });
+      BuildingRun.preview(list, act.upto === null ? null : act.upto + (act.make && depth ? 1 : 0));
+    }
+    function failed() {
+      const step = BuildingRun.result.steps.find((played) => played.id === act.shown);
+      return step && step.status === "error" ? step.note : "";
+    }
+    function endPush() {
+      const problem = failed(), done = act;
+      if (!act.depth || problem) {
+        cancel();
+        if (problem) say(problem);
+        return;
+      }
+      BuildingRun.change((list, { newId }) => {
+        if (done.field) pushed2(list);
+        else BuildingRun.insert(list, { id: newId(), ...pushedItem(done.depth, done.through) });
+      });
+      act = null;
+      clear();
+      BuildingRun.choose(done.id || BuildingRun.chosen);
+    }
+    function nearEdge(ray, a, b) {
+      const u = add(b, a, -1), w = add(ray.o, a, -1), uu = dot(u, u), ud = dot(u, ray.d), den = uu - ud * ud;
+      if (uu < 1e-6) return null;
+      const s = Math.max(0, Math.min(1, den < 1e-9 ? 0 : (dot(u, w) - ud * dot(ray.d, w)) / den)), p = add(a, u, s), t = dot(add(p, ray.o, -1), ray.d);
+      return t > 0 ? { t, point: p, pixels: Math.hypot(...add(p, add(ray.o, ray.d, t), -1)) / (t * ray.pixel) } : null;
+    }
+    function edgeAt(ray) {
+      const { result } = BuildingRun, hit = hitSolid(ray), reach = ray.touch ? 18 : 10;
+      let best = null, far = reach;
+      const offer = (a, b, bonus, found) => {
+        const near = nearEdge(ray, a, b);
+        if (!near || near.pixels > reach || hit && near.t > hit.t + 20 + 12 * ray.pixel * hit.t || near.pixels - bonus >= far) return;
+        far = near.pixels - bonus;
+        best = found();
+      };
+      for (const { shape, frame } of SolidEngine.openShapes(result)) {
+        const { ring, names } = shapeRing(shape), sides = outline(ring, frame, 3);
+        sides.forEach(
+          ([a, b], i) => offer(a, b, 6, () => ({ kind: "shape", id: shape.id, index: +names[i] || 0, segments: shape.kind === "circle" ? sides : [[a, b]] }))
+        );
+      }
+      for (const { id, index, a, b, n } of SolidEngine.openLines(result))
+        offer(a, b, 6, () => ({ kind: "line", id, index, segments: [[add(a, n, 3), add(b, n, 3)]] }));
+      for (const face of result.view.faces)
+        for (const edge of face.edges)
+          offer(edge.a, edge.b, 0, () => ({ kind: "part", id: SolidEngine.makerOf(result, face, edge), segments: null }));
+      if (best && best.kind === "part") best.segments = edgesOf(best.id);
+      return best;
+    }
+    const edgesOf = (id) => BuildingRun.result.view.faces.flatMap(
+      (face) => face.edges.filter((edge) => edge.own.split("/")[0] === id || edge.beside.split("/")[0] === id).map((edge) => [edge.a, edge.b])
+    );
+    function erase(found) {
+      const { list } = BuildingRun, item = Building.pick(list, found.id);
+      if (!item) return;
+      if (found.kind !== "part")
+        return void BuildingRun.change((items, { newId }) => Building.eraseEdge(items, found.id, found.index, newId), "Erased.");
+      if (item.op === "plan") return say("This edge comes from the plan: change the walls in the drawing.");
+      if (Building.standing(list, found.id).length)
+        return say(`Other parts are built on \u201C${item.name}\u201D. Delete it in the list to take it away anyway.`);
+      BuildingRun.change((items) => Building.remove(items, found.id), `\u201C${item.name}\u201D erased.`);
+    }
+    function partAt(ray, at) {
+      const near = edgeAt(ray);
+      if (near && near.kind !== "part") return near.id;
+      const region = SolidEngine.regionAt(BuildingRun.result, at.face, at.p, at.key), open = region && SolidEngine.openShapes(BuildingRun.result).filter(({ shape }) => region.inside.includes(shape.id));
+      if (open && open.length) return open[open.length - 1].shape.id;
+      return near ? near.id : at.key && at.key.split("/")[0];
+    }
+    function beginMove(ray, at) {
+      const { list, result } = BuildingRun, found = partAt(ray, at), root = Building.root(list, found);
+      const id = root.error && copying && Building.pick(list, found) ? found : root.id;
+      if (!id) return say(root.error);
+      const item = Building.pick(list, id), home = item.on && SolidEngine.frameOf(result, item.on.key) || item.on && item.on.frame || GROUND, frame = { ...home, o: toWorld(at.frame, at.p) };
+      act = { tool: "move", id, frame, before: list, upto: BuildingRun.upto, delta: [0, 0], shown: id, copying };
+      BuildingRun.choose(id);
+      show({ mark: [], lines: [] });
+    }
+    function moved(list, newId) {
+      if (!act.copying) return Building.shift(list, act.id, act.delta);
+      const item = Building.pick(list, act.id), users = Building.usersOf(list, act.id), at = act.upto === null ? list.length : act.upto, id = newId(), source = users.length ? users[0].id : act.id;
+      let copy = {
+        id,
+        op: "copy",
+        name: "Copy of " + item.name,
+        on: item.on ? deepClone(item.on) : null,
+        of: source,
+        by: [...act.delta, 0],
+        count: 1
+      };
+      if (item.op === "shape" || item.op === "line") {
+        if (!users.length) {
+          copy = { ...deepClone(item), id };
+          Building.shift([copy], id, act.delta);
+        }
+      }
+      list.splice(at, 0, copy);
+      act.shown = id;
+    }
+    function moveMove(ray) {
+      const p = onPlane(ray, act.frame);
+      if (!p) return;
+      const lock = 9 * pixelAt(ray, act.frame, p), delta = p.map((v, k) => Math.abs(v) < lock && Math.abs(p[1 - k]) > lock ? 0 : Math.round(v / STEP) * STEP);
+      if (delta[0] === act.delta[0] && delta[1] === act.delta[1]) return;
+      act.delta = delta;
+      const list = deepClone(act.before), any = delta[0] || delta[1];
+      if (any) moved(list, () => "draft");
+      show({ label: `${size(delta[0])}, ${size(delta[1])}` });
+      BuildingRun.preview(list, act.upto === null ? null : act.upto + (act.copying && any ? 1 : 0));
+    }
+    function endMove() {
+      const problem = failed();
+      if (problem || !(act.delta[0] || act.delta[1])) {
+        cancel();
+        if (problem) say(problem);
+        return;
+      }
+      let made = act.id;
+      BuildingRun.change(
+        (list, { newId }) => moved(list, () => {
+          made = newId();
+          return made;
+        })
+      );
+      if (act.copying && act.upto !== null) BuildingRun.showUpTo(act.upto + 1);
+      act = null;
+      clear();
+      BuildingRun.choose(made);
+    }
+    const clear = () => {
+      overlay2 = blank();
+      Bus.emit("building:overlay");
+    };
+    function cancel() {
+      const dragging = act && (act.tool === "push" || act.tool === "move");
+      act = null;
+      hover = "";
+      clear();
+      if (dragging) BuildingRun.preview(null);
+    }
+    function set(name) {
+      cancel();
+      tool = name;
+      hint();
+      Bus.emit("building:tool");
+    }
+    function down(ray) {
+      if (act) return move(ray);
+      const at = tool === "push" || tool === "move" ? pick(ray) : pickEdge(ray);
+      if (tool === "erase") act = { tool, found: edgeAt(ray) };
+      else if (!at) return say("Point at the model or the ground.");
+      else if (tool === "move") beginMove(ray, at);
+      else if (at.frame.curved) return say("Curved faces cannot be drawn on yet. Pick a flat one.");
+      else (tool === "push" ? beginPush : beginDraw)(ray, at);
+      if (!act) return;
+      Object.assign(act, { start: ray.at, fresh: true });
+      if (tool === "erase") show({ mark: act.found ? act.found.segments : [] });
+    }
+    const MOVE = { push: movePush, move: moveMove, rect: moveDraw, circle: moveDraw, line: moveDraw, walls: moveDraw };
+    function move(ray) {
+      if (!act) return point(ray);
+      if (act.tool !== "erase") return MOVE[act.tool](ray);
+      act.found = edgeAt(ray);
+      show({ mark: act.found ? act.found.segments : [] });
+    }
+    function point(ray) {
+      if (tool !== "push" && tool !== "erase") return;
+      const at = tool === "push" && pick(ray), region = at && !at.frame.curved ? SolidEngine.regionAt(BuildingRun.result, at.face, at.p, at.key) : null, found = tool === "erase" ? edgeAt(ray) : null, now = JSON.stringify(region ? [at.key, region.rings] : found && [found.id, found.index]);
+      if (now === hover) return;
+      hover = now;
+      show({ patch: region ? patchOf(region) : [], mark: found ? found.segments : [] });
+    }
+    function up(ray) {
+      if (!act) return;
+      const still = Math.hypot(ray.at[0] - act.start[0], ray.at[1] - act.start[1]) < 6, fresh = act.fresh;
+      act.fresh = false;
+      if (act.tool === "erase") {
+        const { found } = act;
+        cancel();
+        return found ? erase(found) : say("Nothing to erase there. " + HINTS.erase);
+      }
+      if (act.tool === "push") return endPush();
+      if (act.tool === "move") return endMove();
+      if (act.tool === "line" || act.tool === "walls") return fresh && still ? void 0 : addPoint();
+      if (fresh && still) {
+        if (ray.touch) set(tool);
+        return;
+      }
+      endShape();
+    }
+    return {
+      set,
+      cancel,
+      down,
+      move,
+      up,
+      finish: () => act && act.points && endPoints(false),
+      // a tap with the Select tool
+      choose(ray) {
+        const near = edgeAt(ray), hit = hitSolid(ray), view = BuildingRun.result.view;
+        BuildingRun.choose(near && near.kind !== "part" ? near.id : hit ? view.triKey[hit.index].split("/")[0] : null);
+      },
+      setCopying(on) {
+        copying = on;
+        set("move");
+      },
+      get tool() {
+        return tool;
+      },
+      get copying() {
+        return copying;
+      },
+      get busy() {
+        return !!act;
+      },
+      get started() {
+        return !!(act && act.points && act.points.length > 1);
+      },
+      get overlay() {
+        return overlay2;
+      }
+    };
+  })();
+  BuildingRun.useTools(BuildingTools);
+
   // controller/view-turn.js
   var ViewTurn = {
     angle: () => activeSheet() ? 0 : +DocView.camera.r || 0,
@@ -51052,6 +53398,7 @@ line 0,D/2, W,D/2`;
     def("view.rotateReset", "Unrotate view", () => void ViewTurn.set(0), { isDisabled: () => inSheet() || !ViewTurn.angle() });
     def("views.save", "Save view\u2026", () => Act.viewSaveAsk());
     def("views.edit", "Edit saved views\u2026", () => Act.viewsEdit());
+    def("building.open", "3D model", () => void BuildingRun.open(), { isDisabled: () => BlockEditor.active });
     toggle("view.gridSnap", "Grid snap", "snapGrid");
     toggle("view.objectSnap", "Object snap", "snapObjects");
     toggle("view.ortho", "Ortho", "snapOrtho", { key: "F8" });
@@ -51580,6 +53927,8 @@ line 0,D/2, W,D/2`;
         "view.zoomSel",
         "view.zoom11",
         "-",
+        "building.open",
+        "-",
         toolId("vrot"),
         "view.rotateTo",
         "view.rotateReset",
@@ -51726,6 +54075,7 @@ line 0,D/2, W,D/2`;
       // the views menu behind the document name in the menu bar (view/menubar.js): model space and every sheet, the saved views of model space, then New sheet
       Views: [
         "layout.model",
+        "building.open",
         "@sheets",
         "-",
         "layout.allSheets",
