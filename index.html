@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b541"><meta name="drafter-build" content="b541"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b542"><meta name="drafter-build" content="b542"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-u1GpdlSv0ObcpsHKRr2FLgHiUoa0yBfzqKhEUaQYhrQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-KPI3LZa6sWUNU17e8Yr5KKht/I2gfnU/fbuxRo8POqk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2354,6 +2354,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
         block: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
         blocks: '<path d="m7 11 4 2.300v4.700L7 20.300 3 18v-4.700zM17 11l4 2.300v4.700l-4 2.300-4-2.300v-4.700zM12 3l4 2.300v4L12 11.500 8 9.300v-4z"/>',
+        views: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
         fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
       }[name]
     ),
@@ -2516,6 +2517,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     row: (label, control, options = {}) => `<div class="dialog-row"${options.attrs ? " " + options.attrs : ""}><label${options.id ? ` for="${options.id}"` : ""}>${label}</label>${control}${options.info || ""}</div>`,
     check: (label, attributes, options = {}) => `<div class="dialog-row"${options.attrs ? " " + options.attrs : ""}><label class="check-label"><input type="checkbox" ${attributes}>${label}</label>${options.info || ""}</div>`,
     options: (entries, chosen) => entries.map(([value, label]) => `<option value="${esc(value)}"${String(value) === String(chosen) ? " selected" : ""}>${esc(label)}</option>`).join(""),
+    // the same with groups: an entry may be [heading, [[value, label]]]
+    grouped: (entries, chosen) => entries.map(
+      (entry) => Array.isArray(entry[1]) ? `<optgroup label="${esc(entry[0])}">${Field.options(entry[1], chosen)}</optgroup>` : Field.options([entry], chosen)
+    ).join(""),
     choicesHtml: (legend, name, entries, chosen, cls = "") => `<fieldset class="choice-cards${cls ? " " + cls : ""}"><legend>${esc(legend)}</legend>` + entries.map(
       ([value, label, note]) => `<label class="choice-card"><input type="radio" name="${name}" value="${esc(value)}"${value === chosen ? " checked" : ""}><span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ""}</span></label>`
     ).join("") + "</fieldset>",
@@ -5896,6 +5901,27 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
   })();
 
+  // model/viewport-content.js
+  var VpContent = /* @__PURE__ */ (() => {
+    let own = { scaled: () => true, title: () => "", box: () => null, svg: () => "", segments: () => [], version: () => 0 };
+    const is = (viewport) => !!viewport && viewport.view3d != null, scale = (viewport) => is(viewport) && !own.scaled(viewport) ? "Not to scale" : "1:" + viewport.scale;
+    return {
+      provide(given) {
+        own = given;
+      },
+      is,
+      scale,
+      label(viewport) {
+        const title = viewport.title || (is(viewport) ? own.title(viewport) : "");
+        return (title ? title + "   " : "") + scale(viewport);
+      },
+      box: (viewport) => own.box(viewport),
+      svg: (viewport, context) => own.svg(viewport, context),
+      segments: (viewport) => own.segments(viewport),
+      version: () => own.version()
+    };
+  })();
+
   // model/sheets.js
   var PAPER_SIZES = {
     A4: [297, 210],
@@ -5935,8 +5961,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { x: (minX + maxX) / 2 - (free.x + free.width / 2) / z, y: (minY + maxY) / 2 + (free.y + free.height / 2) / z, z };
   }
   var clampPage = (value) => clamp(+value || 0, PAGE_LIMITS.min, PAGE_LIMITS.max);
-  function addVp(sheet) {
-    const dims = shDims(sheet), viewport = {
+  function blankVp(sheet) {
+    const dims = shDims(sheet);
+    return {
       id: State.doc.nextId++,
       x: 15,
       y: 42,
@@ -5952,6 +5979,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       greyLayers: [],
       greyTypes: []
     };
+  }
+  function addVp(sheet) {
+    const viewport = blankVp(sheet);
     fitVp(viewport);
     sheet.viewports.push(viewport);
     Place.selectViewport(viewport.id);
@@ -5963,6 +5993,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     viewport.centreY = (minY + maxY) / 2;
   }
   function fitVp(context) {
+    if (VpContent.is(context)) {
+      const box = VpContent.box(context);
+      if (box) fitBox(context, ...box);
+      return;
+    }
     const boxes = State.doc.objects.filter((object) => !VpVis.hides(context, object)).map(bbox).filter(Boolean);
     if (!boxes.length) {
       context.scale = 100;
@@ -7068,7 +7103,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         const minX = Math.min(...points.map((point) => point[0])), maxX = Math.max(...points.map((point) => point[0])), minY = Math.min(...points.map((point) => point[1])), maxY = Math.max(...points.map((point) => point[1])), middleX = (minX + maxX) / 2, middleY = (minY + maxY) / 2;
         return ViewportBounds.hit(viewport, [middleX, middleY]);
       }
-      if (viewport.paper || VpVis.hides(viewport, object)) return false;
+      if (viewport.paper || VpContent.is(viewport) || VpVis.hides(viewport, object)) return false;
       const box = bbox(object);
       if (!box) return false;
       const boxMiddleX = (box[0] + box[2]) / 2, boxMiddleY = (box[1] + box[3]) / 2;
@@ -12465,6 +12500,145 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { MAX_DATA, clean, find, of, trim, encode, bytes, record, put, prune, arrange, scaleIn, pagesIn, pagesText, scaleOf };
   })();
 
+  // model/views3d.js
+  var Views3d = (() => {
+    const ISO = toDegrees(Math.atan(1 / Math.SQRT2)), KINDS = ["perspective", "parallel", "elevation", "section", "plan"], STANDARD = {
+      perspective: { label: "Perspective", kind: "perspective", azimuth: -55, height: 20 },
+      isoSW: { label: "Isometric from the south-west", kind: "parallel", azimuth: -135, height: ISO, axes: 1 },
+      isoSE: { label: "Isometric from the south-east", kind: "parallel", azimuth: -45, height: ISO, axes: 1 },
+      isoNE: { label: "Isometric from the north-east", kind: "parallel", azimuth: 45, height: ISO, axes: 1 },
+      isoNW: { label: "Isometric from the north-west", kind: "parallel", azimuth: 135, height: ISO, axes: 1 },
+      south: { label: "South elevation", kind: "parallel", azimuth: -90, height: 0 },
+      east: { label: "East elevation", kind: "parallel", azimuth: 0, height: 0 },
+      north: { label: "North elevation", kind: "parallel", azimuth: 90, height: 0 },
+      west: { label: "West elevation", kind: "parallel", azimuth: 180, height: 0 },
+      roof: { label: "Roof plan", kind: "plan", azimuth: -90, height: 90 },
+      floor: { label: "Floor plan cut from the model", kind: "plan", azimuth: -90, height: 90, level: 1200 }
+    };
+    const all = (doc) => Array.isArray(doc.views3d) ? doc.views3d : [], find = (doc, id) => all(doc).find((view) => view.id === id) || null, is = (viewport) => !!viewport && viewport.view3d != null, of = (doc, viewport) => is(viewport) ? find(doc, viewport.view3d) : null, nameOf = (doc, viewport) => (of(doc, viewport) || { name: "3D view" }).name, level = (view) => Math.abs(view.height) < 1e-6, trueScale = (view) => view.kind !== "perspective" && (!!view.axes || level(view) || Math.abs(Math.abs(view.height) - 90) < 1e-6);
+    const KIND_OF = { section: "section", elevation: "elevation" };
+    const markerKind = (doc, anchor) => {
+      const def = anchor && anchor.anchor && (doc.blocks || {})[anchor.blockName];
+      return def && BlockMarkers.is(def) && KIND_OF[BlockMarkers.kindOf(def)] || null;
+    };
+    const markers = (doc) => (doc.objects || []).filter((object) => object.anchor && object.layer !== ANN_LAYER_NAME && markerKind(doc, object));
+    function fromMarker(doc, anchor) {
+      const kind = markerKind(doc, anchor);
+      if (!kind) return null;
+      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), cut = toRadians(values.A ?? (kind === "section" ? 0 : 90)), side = values.F < 0 ? -1 : 1, own = kind === "section" ? [-Math.sin(cut) * side, Math.cos(cut) * side] : [Math.cos(cut), Math.sin(cut)], line = kind === "section" ? [Math.cos(cut), Math.sin(cut)] : null, put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], along = line && put2(line), towards = put2(own), square = along && [-along[1], along[0]], looks = square ? square[0] * towards[0] + square[1] * towards[1] < 0 ? [-square[0], -square[1]] : square : towards, azimuth = tidy(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id;
+      return { kind, azimuth, at: [p[0], p[1]], name: `${kind === "section" ? "Section" : "Elevation"}${id ? " " + id : ""}` };
+    }
+    const tidy = (angle) => +(((angle + 180) % 360 + 360) % 360 - 180).toFixed(6);
+    function stale(doc) {
+      const out = [];
+      for (const view of all(doc)) {
+        if (view.marker == null) continue;
+        const anchor = doc.objects.find((object) => object.anchor && object.blockInstance === view.marker), now = anchor && fromMarker(doc, anchor);
+        if (!now) continue;
+        const patch = {};
+        if (view.kind !== now.kind) patch.kind = now.kind;
+        if (view.name !== now.name && !view.named) patch.name = now.name;
+        if (Math.abs(view.azimuth - now.azimuth) > 1e-4) patch.azimuth = now.azimuth;
+        if (!view.at || Math.hypot(view.at[0] - now.at[0], view.at[1] - now.at[1]) > 1e-3) patch.at = now.at;
+        if (Object.keys(patch).length) out.push([view, patch]);
+      }
+      return out;
+    }
+    const uniqueName = (doc, wanted) => {
+      const taken = new Set(all(doc).map((view) => view.name));
+      if (!taken.has(wanted)) return wanted;
+      let n = 2;
+      while (taken.has(wanted + " " + n)) n++;
+      return wanted + " " + n;
+    };
+    function put(doc, view) {
+      const made = { id: doc.nextId++, ...view };
+      doc.views3d = [...all(doc), made];
+      return made;
+    }
+    function add(doc, choice, box) {
+      const [kind, key] = String(choice).split(":");
+      if (kind === "view") return find(doc, +key);
+      if (kind === "marker") {
+        const instance = +key, held2 = all(doc).find((view) => view.marker === instance), anchor = doc.objects.find((object) => object.anchor && object.blockInstance === instance), from = !held2 && anchor && fromMarker(doc, anchor);
+        return held2 || (from ? put(doc, { ...from, height: 0, marker: instance }) : null);
+      }
+      if (kind !== "new" || !Object.hasOwn(STANDARD, key)) return null;
+      const { label, ...own } = STANDARD[key], eye = own.kind === "perspective" && box ? { target: box.middle.slice(), distance: box.radius * 1.12 / Math.sin(toRadians(19)) } : {};
+      const held = own.kind !== "perspective" && all(doc).find((view) => view.standard === key);
+      return held || put(doc, { name: uniqueName(doc, label), ...own, ...eye, ...own.kind === "perspective" ? {} : { standard: key } });
+    }
+    function choices(doc) {
+      const held = new Set(all(doc).map((view) => view.marker));
+      return [
+        ...all(doc).map((view) => ({ value: "view:" + view.id, label: view.name, group: "3D views of this drawing" })),
+        ...markers(doc).filter((anchor) => !held.has(anchor.blockInstance)).map((anchor) => ({ value: "marker:" + anchor.blockInstance, label: fromMarker(doc, anchor).name, group: "From markers on the plan" })),
+        ...Object.entries(STANDARD).filter(([key]) => !all(doc).some((view) => view.standard === key)).map(([key, { label }]) => ({ value: "new:" + key, label, group: "New 3D view" }))
+      ];
+    }
+    function remove(doc, ids) {
+      const left = all(doc).filter((view) => !ids.has(view.id));
+      if (left.length) doc.views3d = left;
+      else delete doc.views3d;
+    }
+    const uses = (doc, id) => (doc.sheets || []).reduce((sum, sheet) => sum + sheet.viewports.filter((item) => item.view3d === id).length, 0);
+    function look(view, origin) {
+      const { azimuth, height } = view;
+      if (view.kind !== "perspective") return { azimuth, height, origin, stretch: view.axes ? Math.sqrt(1.5) : 1 };
+      const [x, y, z] = view.target;
+      return { azimuth, height, eye: { target: [x - origin[0], y - origin[1], z], distance: view.distance } };
+    }
+    function planes(view, origin) {
+      const a = toRadians(view.azimuth), h = toRadians(view.height), back = [Math.cos(h) * Math.cos(a), Math.cos(h) * Math.sin(a), Math.sin(h)];
+      if (view.kind === "perspective") {
+        const near = view.distance * 0.97, [x, y, z] = view.target;
+        return [{ o: [x - origin[0] + back[0] * near, y - origin[1] + back[1] * near, z + back[2] * near], n: back }];
+      }
+      if (view.kind === "plan") return view.level == null ? [] : [{ o: [0, 0, view.level], n: [0, 0, 1] }];
+      if (!view.at) return [];
+      const o = [view.at[0] - origin[0], view.at[1] - origin[1], 0], out = [{ o, n: back }];
+      if (view.depth > 0) out.push({ o: [o[0] - back[0] * view.depth, o[1] - back[1] * view.depth, 0], n: back.map((v) => -v) });
+      return out;
+    }
+    const number = (value) => typeof value === "number" && Number.isFinite(value), point = (value, length) => Array.isArray(value) && value.length === length && value.every(number);
+    function clean(value) {
+      if (!Array.isArray(value)) return null;
+      const seen = /* @__PURE__ */ new Set(), list = value.filter((view) => {
+        if (!view || typeof view !== "object" || !KINDS.includes(view.kind) || !number(view.id) || seen.has(view.id)) return false;
+        if (!number(view.azimuth) || !number(view.height)) return false;
+        if (view.kind === "perspective" && !(point(view.target, 3) && view.distance > 0 && number(view.distance))) return false;
+        if (view.at !== void 0 && !point(view.at, 2)) delete view.at;
+        if (view.frame !== void 0 && !(point(view.frame, 2) && view.frame.every((v) => v > 0))) delete view.frame;
+        for (const key of ["depth", "level"]) if (view[key] !== void 0 && !number(view[key])) delete view[key];
+        view.name = String(view.name || "3D view");
+        seen.add(view.id);
+        return true;
+      });
+      return list.length ? list : null;
+    }
+    return {
+      STANDARD,
+      all,
+      find,
+      is,
+      of,
+      nameOf,
+      trueScale,
+      fromMarker,
+      markers,
+      stale,
+      uniqueName,
+      put,
+      add,
+      choices,
+      remove,
+      uses,
+      look,
+      planes,
+      clean
+    };
+  })();
+
   // model/solid-objects.js
   var SolidObjects = (() => {
     const { area, inRings, toSegment, along, wallRings } = SolidMath, SINK = 0.05, UP = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], n: [0, 0, 1] };
@@ -13452,6 +13626,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ["legend", "vp"],
       ["callout", "legendId"],
       ["wall"],
+      ["view3d"],
       ["path", "from"],
       ["revCloud", "vp"],
       ["revCloud", "ids"],
@@ -13611,6 +13786,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const laneBase = (userId) => lane(userId) * LANE;
     function eachId(doc, callback) {
       for (const object of doc.objects || []) if (object) callback(object.id);
+      for (const view of doc.views3d || []) if (view) callback(view.id);
       for (const sheet of doc.sheets || []) {
         if (!sheet) continue;
         callback(sheet.id);
@@ -13701,6 +13877,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (drawing.model3d === void 0) return;
         drawing.model3d = Building.clean(drawing.model3d);
         if (!drawing.model3d) delete drawing.model3d;
+      }
+    ],
+    [
+      "3D views",
+      (drawing) => {
+        if (drawing.views3d === void 0) return;
+        drawing.views3d = Views3d.clean(drawing.views3d);
+        if (!drawing.views3d) delete drawing.views3d;
       }
     ],
     [
@@ -14330,6 +14514,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           ]
         });
         const toPage = (point) => Viewports.toPage(viewport, point);
+        if (VpContent.is(viewport)) {
+          for (const [x1, y1, x2, y2] of VpContent.segments(viewport)) {
+            const part = clip(toPage([x1, y1]), toPage([x2, y2]), box);
+            if (part) add({ kind: "line", start: part[0], end: part[1] });
+          }
+          continue;
+        }
         for (const layer of State.doc.layers) {
           if (VpVis.get(viewport, "layer", layer.name) == 0) continue;
           for (const object of State.doc.objects) {
@@ -14365,6 +14556,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           drawing.nextId,
           State.hist.length,
           State.redo.length,
+          VpContent.version(),
           vps.map(
             (viewport) => [
               viewport.id,
@@ -14377,7 +14569,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               viewport.scale,
               (viewport.hiddenLayers || []).join(),
               (viewport.hiddenTypes || []).join(),
-              (viewport.greyLayers || []).join()
+              (viewport.greyLayers || []).join(),
+              viewport.view3d,
+              viewport.shaded
             ].join()
           ).join("|")
         ].join("#");
@@ -18343,6 +18537,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const changes = diff(doc, base), revision = lastName(sheet);
         if (doc.annotationViewport && doc.annotationSheet == sheet.id) continue;
         for (const viewport of sheet.viewports || []) {
+          if (VpContent.is(viewport)) continue;
           const list = viewport.annotations || [], hiddenBefore = viewport.revHidden || [], goneIds = new Set(hiddenBefore.filter((item) => item.gone).flatMap((item) => item.ids)), before = JSON.stringify([list.length, viewport.revHidden]) + list.filter((object) => object.revCloud).map((object) => object.points.length + ":" + object.revCloud.h + object.revCloud.key).join();
           let next = list.slice();
           const mine = next.filter((object) => object.revCloud), groups = clusters(changes, viewport, doc, goneIds), claimed = /* @__PURE__ */ new Set(), add = [];
@@ -18583,7 +18778,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const field = template.fields.find((item) => item.name == name);
       return field ? field.value : void 0;
     };
-    const scaleText = (sheet) => !sheet || !sheet.viewports ? "1:100" : sheet.viewports.length == 1 ? "1:" + sheet.viewports[0].scale : sheet.viewports.length ? "As noted" : "-";
+    const scaleText = (sheet) => !sheet || !sheet.viewports ? "1:100" : sheet.viewports.length == 1 ? VpContent.scale(sheet.viewports[0]) : sheet.viewports.length ? "As noted" : "-";
     function valueOf(template, sheet, name) {
       if (!sheet) sheet = {};
       switch (name) {
@@ -18963,6 +19158,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     refreshPanels();
   }
   var SheetAct = {
+    // what a viewport shows, and the 3D view it shows (controller/act-views3d.js)
+    vpShow: (viewport, choice) => Act.view3dShow(viewport, choice),
+    vpView: (viewport, patch) => Act.view3dSet(viewport, patch),
     edit(callback) {
       Model.edit(callback);
     },
@@ -19055,6 +19253,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // (Opts.visibilityTarget / Opts.visibilityInViewport); click empty space inside a viewport to show everything in it again.
     // the geometry that shows in viewport v at sheet point w (null when none)
     vpPick(context, point) {
+      if (VpContent.is(context)) return null;
       const model = Viewports.toModel(context, point), view = DocView.camera;
       Camera.use({ ...view, z: view.z / context.scale });
       try {
@@ -19075,6 +19274,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         msg("Click inside a viewport.");
         return;
       }
+      if (VpContent.is(viewport)) return void msg("This viewport shows the 3D model, which has no layers to hide.");
       Place.selectViewport(viewport.id);
       const object = SheetAct.vpPick(viewport, point);
       if (!object) {
@@ -19157,7 +19357,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       SheetAct.edit(() => {
         items.forEach(({ sheet, viewport }) => {
           annDetach(sheet, viewport.id);
-          sheet.vps = sheet.vps.filter((x) => x != viewport);
+          sheet.viewports = sheet.viewports.filter((x) => x != viewport);
         });
         Place.selectViewport(null);
       });
@@ -20246,7 +20446,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return { solid, frames };
     }
     function analyse(body, frames, order) {
-      if (!body || body.isEmpty()) return { faces: [], position: new Float64Array(0), triVerts: new Uint32Array(0), triFace: [], triKey: [] };
+      if (!body || body.isEmpty())
+        return { faces: [], position: new Float64Array(0), stride: 3, triVerts: new Uint32Array(0), corners: [], triFace: [], triKey: [] };
       const mesh = body.getMesh64(), n = mesh.triVerts.length / 3, np = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts, same = /* @__PURE__ */ new Map(), keyOf = new Array(n);
       mesh.mergeFromVert.forEach((v, i) => same.set(v, mesh.mergeToVert[i]));
       const vert = (v) => {
@@ -20293,7 +20494,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               own: keyOf[t]
             });
         }
-      return { faces, position: vp, stride: np, triVerts: tv, triFace, triKey: keyOf };
+      return { faces, position: vp, stride: np, triVerts: tv, corners: Array.from(tv, vert), triFace, triKey: keyOf };
     }
     function rings(face) {
       if (face.rings) return face.rings;
@@ -20822,6 +21023,29 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       M = library;
       ({ Manifold, CrossSection, Mesh64 } = library);
     }
+    const CUT = "#cut";
+    function cutAway(result, planes) {
+      if (!result.body || !planes.length) return result.view;
+      const { min, max } = result.body.boundingBox(), centre = min.map((low, k) => (low + max[k]) / 2), far = Math.hypot(...min.map((low, k) => max[k] - low)) + 1e3, frames = new Map(result.last.frames);
+      let body = result.body;
+      planes.forEach(({ o, n }, i) => {
+        const x = Math.abs(n[2]) > 0.9 ? cross([0, 1, 0], n) : cross([0, 0, 1], n), across = add([0, 0, 0], x, 1 / size(x)), frame = { o: add(centre, n, dot(add(o, centre, -1), n)), x: across, y: cross(n, across), n }, square = [
+          [-far, -far],
+          [far, -far],
+          [far, far],
+          [-far, far]
+        ], depth = dot(add(o, centre, -1), n);
+        if (depth > far) return;
+        const tool = prism(CUT + i, [{ ring: square, names: ["a", "b", "c", "d"] }], frame, 0, Math.max(1, 2 * far - depth), { start: "cut" }), rest = body.subtract(tool.solid);
+        tool.solid.delete();
+        if (body !== result.body) body.delete();
+        body = rest;
+        for (const [key, f] of tool.frames) frames.set(key, key.endsWith("/cut") ? { ...f, n } : f);
+      });
+      const view = analyse(body, frames, result.last.order);
+      if (body !== result.body) body.delete();
+      return view;
+    }
     function reset() {
       rebuild([]);
     }
@@ -20834,6 +21058,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       triangulate: (list) => M.triangulate(list),
       rebuild,
       remember,
+      cutAway,
+      CUT,
       rings,
       frameOf: (result, key) => key ? result.last.frames.get(key) : GROUND,
       faceOutline: (result, face, key) => rings(face).map((ring) => ring.map((p) => toFace(result.last.frames.get(key), toWorld(face.frame, p)).slice(0, 2))),
@@ -20989,7 +21215,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/building-run.js
   var BuildingRun = (() => {
-    let shown = false, tools = null, surfaces = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, chosen = null, upto = null, text = "", next = 0;
+    let shown = false, tools = null, surfaces = null, views = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, chosen = null, upto = null, text = "", next = 0;
     const list = () => draft ? draft.list : model.list, limit = () => {
       const to = draft ? draft.upto : upto;
       return to === null ? list().length : Math.min(to, list().length);
@@ -21219,6 +21445,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       useTools(given) {
         tools = given;
+      },
+      get views() {
+        return views;
+      },
+      useViews(given) {
+        views = given;
       },
       useSurfaces(given) {
         surfaces = given;
@@ -34010,9 +34242,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       });
     });
   }
-  var Prompts = { yes: askYes, text: askText, choice: askChoice, dateTime: askDateTime };
+  var Prompts = { yes: askYes, text: askText, choice: askChoice, pick: askPick, dateTime: askDateTime };
   UiServices.askYes = (...args) => Prompts.yes(...args);
   UiServices.askChoice = (...args) => Prompts.choice(...args);
+  UiServices.askPick = (message, label, entries, options) => Prompts.pick(message, label, Field.grouped(entries), options);
   UiServices.askText = (...args) => Prompts.text(...args);
   UiServices.askDateTime = (...args) => Prompts.dateTime(...args);
 
@@ -37883,7 +38116,7 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
       if (name == "defs" || name == "clippath" || name == "pattern" || name == "lineargradient") return;
       const number = (key) => +element.getAttribute(key) || 0, context2 = inherit(element, style);
       if (name == "g" || name == "svg") {
-        const match = /url\(#(.+)\)/.exec(element.getAttribute("clip-path") || ""), clipRect = match && page.defs[match[1]] && page.defs[match[1]].querySelector("rect"), clipPolygon = match && !clipRect && page.defs[match[1]] && page.defs[match[1]].querySelector("polygon"), groupTransform = element.getAttribute("transform");
+        const match = /url\(#(.+)\)/.exec(element.getAttribute("clip-path") || ""), clipRect = match && page.defs[match[1]] && page.defs[match[1]].querySelector("rect"), clipPolygon = match && !clipRect && page.defs[match[1]] && page.defs[match[1]].querySelector("polygon"), clipPath = match && !clipRect && !clipPolygon && page.defs[match[1]] && page.defs[match[1]].querySelector("path"), groupTransform = element.getAttribute("transform");
         page.out += "q ";
         if (clipRect)
           page.out += `${format(+clipRect.getAttribute("x"))} ${format(+clipRect.getAttribute("y"))} ${format(+clipRect.getAttribute("width"))} ${format(+clipRect.getAttribute("height"))} re W n `;
@@ -37892,6 +38125,8 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
           if (corners.length > 2)
             page.out += corners.map((point, i) => `${format(point[0])} ${format(point[1])} ${i ? "l" : "m"}`).join(" ") + " h W n ";
         }
+        if (clipPath)
+          page.out += `${pathData(clipPath.getAttribute("d"))}${clipPath.getAttribute("clip-rule") === "evenodd" ? "W*" : "W"} n `;
         if (groupTransform) page.out += `${xform(groupTransform).map(format).join(" ")} cm `;
         [...element.children].forEach((item) => walkSvg(item, context2, matrix, page));
         page.out += "Q\n";
@@ -37910,6 +38145,10 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
         const [pre, operator] = paint({ ...context2, fill: "none" }, null, page.resources, page.defs);
         if (operator != "n")
           page.out += `q ${pre}${format(number("x1"))} ${format(number("y1"))} m ${format(number("x2"))} ${format(number("y2"))} l S Q
+`;
+      } else if (name === "path") {
+        const [pre, operator] = paint(context2, null, page.resources, page.defs), cap = element.getAttribute("stroke-linecap") === "round" ? "1 J 1 j " : "";
+        if (operator !== "n") page.out += `q ${pre}${cap}${pathData(element.getAttribute("d"))}${operator} Q
 `;
       } else if (name == "polygon" || name == "polyline") {
         const pts = (element.getAttribute("points") || "").trim().split(/\s+/).map((text) => text.split(",").map(Number)).filter((item) => item.length == 2 && isFinite(item[0]) && isFinite(item[1]));
@@ -40820,7 +41059,9 @@ ${xref}
       return [point[0], height - point[1]];
     };
     text += `<clipPath id="c${i}">${vpShape(viewport, height, ' clip-rule="evenodd"')}</clipPath><g clip-path="url(#c${i})">`;
-    const every = viewport.paper ? [] : Walls.Geo.flat(Matrix.flat(State.doc.objects)), lists = viewport.paper ? [] : State.doc.layers.filter((layer) => VpVis.get(viewport, "layer", layer.name) != 0).map((layer) => [layer, every.filter((object) => object.layer == layer.name && !VpVis.hides(viewport, object)), 0]);
+    const solid = VpContent.is(viewport);
+    if (solid) text += VpContent.svg(viewport, context);
+    const every = viewport.paper || solid ? [] : Walls.Geo.flat(Matrix.flat(State.doc.objects)), lists = viewport.paper || solid ? [] : State.doc.layers.filter((layer) => VpVis.get(viewport, "layer", layer.name) != 0).map((layer) => [layer, every.filter((object) => object.layer == layer.name && !VpVis.hides(viewport, object)), 0]);
     lists.push([ANN_LAYER, viewport.annotations || [], viewport.scale]);
     Paint.apSet = ApSet.forOwner(viewport);
     const sized = BlockDoc.paperScaler(viewport.scale);
@@ -40845,7 +41086,7 @@ ${xref}
     text += "</g>";
     if (viewport.frame !== 0) text += vpShape(viewport, height, ' fill="none" stroke="#222" stroke-width=".35"');
     if (!viewport.paper)
-      text += `<text x="${fixed(viewport.x)}" y="${flipY(viewport.y - 4.5)}" font-size="3.5" font-family="sans-serif" fill="#222">${esc((viewport.title ? viewport.title + "   " : "") + "1:" + viewport.scale)}</text>`;
+      text += `<text x="${fixed(viewport.x)}" y="${flipY(viewport.y - 4.5)}" font-size="3.5" font-family="sans-serif" fill="#222">${esc(VpContent.label(viewport))}</text>`;
     return text;
   }
   function sheetFrameSVG(sheet, width, height) {
@@ -41352,6 +41593,430 @@ ${xref}
     return { tab };
   })();
 
+  // model/solid-view.js
+  var SolidView = (() => {
+    const { dot, cross, add, neg } = SolidMath, TOUCH = 0.02, BEHIND = 0.5, SHORT = 0.5, MOST_SPLIT = 5e3;
+    const radians = (degrees) => degrees * Math.PI / 180;
+    function lens({ azimuth, height, stretch = 1, origin = [0, 0], eye = null }) {
+      const a = radians(azimuth), h = radians(height), tidy = (v) => v.map((x) => Math.abs(x) < 1e-12 ? 0 : x), dir = tidy([-Math.cos(h) * Math.cos(a), -Math.cos(h) * Math.sin(a), -Math.sin(h)]), right = tidy([-Math.sin(a), Math.cos(a), 0]), up = tidy(cross(right, dir));
+      if (!eye) {
+        const at = [origin[0], origin[1], 0], dx = dot(at, right), dy = dot(at, up);
+        return { right, up, dir, parallel: true, project: (p) => [(dot(p, right) + dx) * stretch, (dot(p, up) + dy) * stretch, dot(p, dir)] };
+      }
+      const from = add(eye.target, dir, -eye.distance), f = eye.distance;
+      return {
+        right,
+        up,
+        dir,
+        parallel: false,
+        from,
+        project(p) {
+          const q = add(p, from, -1), d = Math.max(1e-6, dot(q, dir));
+          return [dot(q, right) * f / d, dot(q, up) * f / d, -f * f / d];
+        }
+      };
+    }
+    function gather(view, look) {
+      const count = view.triVerts.length / 3, points = /* @__PURE__ */ new Map(), at = (corner2) => points.get(corner2), tris = [];
+      for (let t = 0; t < count; t++) {
+        const corners = [0, 1, 2].map((k) => view.corners[t * 3 + k]);
+        corners.forEach((corner2, k) => {
+          if (points.has(corner2)) return;
+          const v = view.triVerts[t * 3 + k] * view.stride;
+          points.set(corner2, look.project([view.position[v], view.position[v + 1], view.position[v + 2]]));
+        });
+        const face = view.faces[view.triFace[t]], [a, b, c] = corners.map(at), area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), cut = [...face.keys].some((key) => key.startsWith(SolidEngine.CUT));
+        tris.push({
+          index: t,
+          corners,
+          a,
+          b,
+          c,
+          face: view.triFace[t],
+          curved: !!face.frame.curved,
+          key: view.triKey[t],
+          cut,
+          // seen from its outer side; what a perspective's own near plane cuts through is not part of the picture
+          front: area > 1e-6 * Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1])) && (look.parallel || !cut)
+        });
+      }
+      const sides = /* @__PURE__ */ new Map(), edges = [];
+      for (const tri of tris)
+        for (let e = 0; e < 3; e++) {
+          const from = tri.corners[e], to = tri.corners[(e + 1) % 3], other = sides.get(to + "," + from);
+          if (other === void 0) sides.set(from + "," + to, tri);
+          else {
+            sides.delete(to + "," + from);
+            const kind = kindOf(tri, other);
+            if (kind) edges.push({ kind, a: at(from), b: at(to), beside: [tri, other] });
+          }
+        }
+      return { tris, edges };
+    }
+    function kindOf(one, two) {
+      if (!one.front && !two.front) return null;
+      if (one.cut !== two.cut) return (one.cut ? one : two).front ? "cut" : "outline";
+      if (one.front !== two.front) return "outline";
+      return one.face !== two.face ? "edge" : null;
+    }
+    function gridOf(tris) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const { a, b, c } of tris)
+        for (const p of [a, b, c]) {
+          minX = Math.min(minX, p[0]);
+          minY = Math.min(minY, p[1]);
+          maxX = Math.max(maxX, p[0]);
+          maxY = Math.max(maxY, p[1]);
+        }
+      const n = Math.max(1, Math.min(80, Math.ceil(Math.sqrt(tris.length)))), stepX = (maxX - minX) / n || 1, stepY = (maxY - minY) / n || 1, cells = Array.from({ length: n * n }, () => []), place = (value, low, step) => Math.max(0, Math.min(n - 1, Math.floor((value - low) / step)));
+      for (const tri of tris) {
+        const { a, b, c } = tri, x1 = place(Math.max(a[0], b[0], c[0]) + TOUCH, minX, stepX), y0 = place(Math.min(a[1], b[1], c[1]) - TOUCH, minY, stepY), y1 = place(Math.max(a[1], b[1], c[1]) + TOUCH, minY, stepY);
+        for (let x = place(Math.min(a[0], b[0], c[0]) - TOUCH, minX, stepX); x <= x1; x++)
+          for (let y = y0; y <= y1; y++) cells[y * n + x].push(tri);
+      }
+      let round = 0;
+      return (a, b, callback) => {
+        round++;
+        const [left, right] = a[0] <= b[0] ? [a, b] : [b, a], slope = (right[1] - left[1]) / (right[0] - left[0] || 1), x0 = place(left[0] - TOUCH, minX, stepX), x1 = place(right[0] + TOUCH, minX, stepX);
+        for (let x = x0; x <= x1; x++) {
+          const from = x === x0 ? left[1] : left[1] + slope * (minX + x * stepX - left[0]), to = x === x1 ? right[1] : left[1] + slope * (minX + (x + 1) * stepX - left[0]), y1 = place(Math.max(from, to) + TOUCH, minY, stepY);
+          for (let y = place(Math.min(from, to) - TOUCH, minY, stepY); y <= y1; y++)
+            for (const tri of cells[y * n + x])
+              if (tri.round !== round) {
+                tri.round = round;
+                callback(tri);
+              }
+        }
+      };
+    }
+    function planeOf(tri) {
+      if (tri.plane) return tri.plane;
+      const { a, b, c } = tri, area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), p = ((b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1])) / area, q = ((c[2] - a[2]) * (b[0] - a[0]) - (b[2] - a[2]) * (c[0] - a[0])) / area, side = (from, to) => {
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1, nx = -(to[1] - from[1]) / length, ny = (to[0] - from[0]) / length;
+        return [nx, ny, -(nx * from[0] + ny * from[1])];
+      };
+      return tri.plane = {
+        p,
+        q,
+        r: a[2] - p * a[0] - q * a[1],
+        behind: BEHIND + 1.5 * TOUCH * Math.hypot(p, q),
+        sides: [side(a, b), side(b, c), side(c, a)]
+      };
+    }
+    function covered(tri, a, b) {
+      const { p, q, r, behind, sides } = planeOf(tri);
+      let from = 0, to = 1;
+      const keep = (start, end) => {
+        if (start <= 0 && end <= 0) return false;
+        if (start < 0) from = Math.max(from, start / (start - end));
+        else if (end < 0) to = Math.min(to, start / (start - end));
+        return from < to;
+      };
+      for (const [nx, ny, d] of sides) if (!keep(nx * a[0] + ny * a[1] + d + TOUCH, nx * b[0] + ny * b[1] + d + TOUCH)) return null;
+      const depth = (point) => point[2] - (p * point[0] + q * point[1] + r) - behind;
+      return keep(depth(a), depth(b)) ? [from, to] : null;
+    }
+    function shownParts(edge, near) {
+      const { a, b, beside } = edge, length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (length < SHORT) return [];
+      const hidden = [];
+      near(a, b, (tri) => {
+        for (const own of beside) if (tri === own || !own.curved && tri.face === own.face) return;
+        const part = covered(tri, a, b);
+        if (part) hidden.push(part);
+      });
+      hidden.sort((one, two) => one[0] - two[0]);
+      const out = [], show = (from, to) => {
+        if ((to - from) * length >= SHORT)
+          out.push([a[0] + (b[0] - a[0]) * from, a[1] + (b[1] - a[1]) * from, a[0] + (b[0] - a[0]) * to, a[1] + (b[1] - a[1]) * to]);
+      };
+      let done = 0;
+      for (const [from, to] of hidden) {
+        if (from > done) show(done, from);
+        done = Math.max(done, to);
+      }
+      if (done < 1) show(done, 1);
+      return out;
+    }
+    function join(lines) {
+      const rows = /* @__PURE__ */ new Map(), out = [];
+      for (const [x1, y1, x2, y2] of lines) {
+        let angle = Math.atan2(y2 - y1, x2 - x1);
+        if (angle < -1e-5) angle += Math.PI;
+        if (angle > Math.PI - 1e-5) angle -= Math.PI;
+        const ux = Math.cos(angle), uy = Math.sin(angle), off = x1 * uy - y1 * ux, key = Math.round(angle * 1e4) + "," + Math.round(off * 10), s = x1 * ux + y1 * uy, t = x2 * ux + y2 * uy, row = rows.get(key) || rows.set(key, []).get(key);
+        row.push(s < t ? { from: s, to: t, a: [x1, y1], b: [x2, y2] } : { from: t, to: s, a: [x2, y2], b: [x1, y1] });
+      }
+      for (const row of rows.values()) {
+        row.sort((one, two) => one.from - two.from);
+        let now = null;
+        for (const piece of row) {
+          if (now && piece.from <= now.to + TOUCH) {
+            if (piece.to > now.to) [now.to, now.b] = [piece.to, piece.b];
+          } else {
+            if (now) out.push([...now.a, ...now.b]);
+            now = { ...piece };
+          }
+        }
+        out.push([...now.a, ...now.b]);
+      }
+      return out;
+    }
+    function backToFront(tris) {
+      if (tris.length > MOST_SPLIT)
+        return tris.map((tri) => ({ tri, points: [tri.a, tri.b, tri.c] })).sort((one, two) => middle(two.points) - middle(one.points));
+      const out = [];
+      const stack = [{ pieces: tris.map((tri) => ({ tri, points: [tri.a, tri.b, tri.c] })) }];
+      while (stack.length) {
+        const { pieces, ready } = stack.pop();
+        if (ready) {
+          out.push(...ready);
+          continue;
+        }
+        if (pieces.length < 2) {
+          out.push(...pieces);
+          continue;
+        }
+        const { p, q, r } = planeOf(rootOf(pieces).tri), within = [], front = [], back = [];
+        const past = (point) => (point[2] - p * point[0] - q * point[1] - r) / Math.hypot(1, p, q);
+        for (const piece of pieces) {
+          const values = piece.points.map(past), most = Math.max(...values), least = Math.min(...values);
+          if (most < BEHIND && least > -BEHIND) within.push(piece);
+          else if (least > -BEHIND) back.push(piece);
+          else if (most < BEHIND) front.push(piece);
+          else {
+            back.push({ tri: piece.tri, points: half(piece.points, values, 1) });
+            front.push({ tri: piece.tri, points: half(piece.points, values, -1) });
+          }
+        }
+        if (!within.length) out.push(...pieces);
+        else stack.push({ pieces: front }, { ready: within }, { pieces: back });
+      }
+      return out;
+    }
+    const middle = (points) => points.reduce((sum, point) => sum + point[2], 0) / points.length;
+    function rootOf(pieces) {
+      let best = pieces[0], fewest = Infinity;
+      for (let i = 0; i < 5; i++) {
+        const piece = pieces[Math.floor((i + 0.5) / 5 * pieces.length)], { p, q, r } = planeOf(piece.tri), reach = BEHIND * Math.hypot(1, p, q);
+        let splits = 0;
+        for (const { points } of pieces) {
+          let over = false, under = false;
+          for (const point of points) {
+            const value = point[2] - p * point[0] - q * point[1] - r;
+            if (value > reach) over = true;
+            else if (value < -reach) under = true;
+          }
+          if (over && under) splits++;
+        }
+        if (splits < fewest) [best, fewest] = [piece, splits];
+      }
+      return best;
+    }
+    function half(points, values, sign) {
+      const out = [];
+      points.forEach((point, i) => {
+        const j = (i + 1) % points.length, here = values[i] * sign, next = values[j] * sign;
+        if (here >= 0) out.push(point);
+        if (here > 0 !== next > 0 && here !== next) {
+          const t = here / (here - next);
+          if (t > 0 && t < 1) out.push(point.map((v, k) => v + (points[j][k] - v) * t));
+        }
+      });
+      return out;
+    }
+    function shades(view, look, tris, tintOf) {
+      const sun = add(add(neg(look.dir), look.up, 0.9), look.right, -0.6), length = Math.hypot(...sun), colours = /* @__PURE__ */ new Map();
+      return backToFront(tris).map(({ tri, points }) => {
+        if (!colours.has(tri.index)) {
+          const corner2 = (k) => {
+            const v = view.triVerts[tri.index * 3 + k] * view.stride;
+            return [view.position[v], view.position[v + 1], view.position[v + 2]];
+          }, a = corner2(0), n = cross(add(corner2(1), a, -1), add(corner2(2), a, -1)), light = Math.max(0, dot(n, sun) / (Math.hypot(...n) * length || 1)), share = Math.round((0.58 + 0.42 * light) * 40) / 40;
+          colours.set(
+            tri.index,
+            "#" + tintOf(tri.key).map(
+              (v) => Math.round(v * share).toString(16).padStart(2, "0")
+            ).join("")
+          );
+        }
+        return { colour: colours.get(tri.index), points: points.map((point) => [point[0], point[1]]) };
+      });
+    }
+    function draw(view, look, { shaded = false, tintOf = () => [236, 232, 223] } = {}) {
+      const lines = { cut: [], outline: [], edge: [] }, { tris, edges } = gather(view, look), front = tris.filter((tri) => tri.front);
+      if (!front.length) return { lines, cut: [], faces: [], box: null };
+      const near = gridOf(front);
+      for (const edge of edges) lines[edge.kind].push(...shownParts(edge, near));
+      for (const kind in lines) lines[kind] = join(lines[kind]);
+      const box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const list of Object.values(lines))
+        for (const [x1, y1, x2, y2] of list) {
+          box[0] = Math.min(box[0], x1, x2);
+          box[1] = Math.min(box[1], y1, y2);
+          box[2] = Math.max(box[2], x1, x2);
+          box[3] = Math.max(box[3], y1, y2);
+        }
+      return {
+        lines,
+        cut: front.filter((tri) => tri.cut).map(({ a, b, c }) => [a[0], a[1], b[0], b[1], c[0], c[1]]),
+        faces: shaded ? shades(
+          view,
+          look,
+          front.filter((tri) => !tri.cut),
+          tintOf
+        ) : [],
+        box: box[0] <= box[2] ? box : null
+      };
+    }
+    return { lens, draw };
+  })();
+
+  // model/solid-shots.js
+  var SolidShots = (() => {
+    const PENS = { edge: 0.18, outline: 0.3, cut: 0.6 }, POCHE = "#b5b5b5", PLAIN = [236, 232, 223], ROOF = [185, 112, 90], KEPT = 60, NOTES = {
+      wait: "Drawing the 3D view\u2026",
+      empty: "The 3D model is empty",
+      gone: "This 3D view was deleted",
+      none: "Nothing of the 3D model lies in this view"
+    };
+    const kept = /* @__PURE__ */ new Map();
+    let wanted = /* @__PURE__ */ new Map(), waiting = [], model = null, problem = null, version = 0;
+    const keyOf = (viewport) => viewport.view3d + (viewport.shaded ? "|shaded" : ""), isNow = (entry) => !!entry && entry.epoch === geometryEpoch() && entry.doc === State.doc, hasModel = () => !!(State.doc.model3d && State.doc.model3d.list.length);
+    function want(viewport, view) {
+      wanted.set(keyOf(viewport), { view, shaded: !!viewport.shaded });
+    }
+    function of(viewport) {
+      const view = Views3d.of(State.doc, viewport);
+      if (!view) return { shot: null, note: NOTES.gone };
+      if (!hasModel()) return { shot: null, note: NOTES.empty };
+      const entry = kept.get(keyOf(viewport)), failed = problem && problem.epoch === geometryEpoch();
+      if (!isNow(entry) && !failed) {
+        want(viewport, view);
+        Bus.emit("solid:wanted");
+      }
+      const shot = entry ? entry.shot : null;
+      if (shot) return { shot: shot.box ? shot : null, note: shot.box ? "" : NOTES.none };
+      return { shot: null, note: failed ? problem.words : NOTES.wait };
+    }
+    function current() {
+      const { origin, list } = Building.of(State.doc), items = BlockSolid.resolve(State.doc, { origin, list }, Building.resolve(State.doc, { origin, list })), text = JSON.stringify([origin, items]);
+      if (!model || model.text !== text) model = { text, origin, items, bounds: void 0 };
+      return model;
+    }
+    const rebuilt = (now) => SolidEngine.rebuild(now.items);
+    function sizeOf(now) {
+      if (now.bounds !== void 0) return now.bounds;
+      const { body } = rebuilt(now);
+      if (!body || body.isEmpty()) return now.bounds = null;
+      const { min, max } = body.boundingBox(), middle = min.map((low, k) => (low + max[k]) / 2);
+      return now.bounds = {
+        middle: [middle[0] + now.origin[0], middle[1] + now.origin[1], middle[2]],
+        radius: Math.hypot(...min.map((low, k) => max[k] - low)) / 2
+      };
+    }
+    function make(now, key, { view, shaded }) {
+      const look = Views3d.look(view, now.origin), planes = Views3d.planes(view, now.origin), text = JSON.stringify([look, planes]) + now.text, held = kept.get(key);
+      if (held && held.text === text) {
+        Object.assign(held, { epoch: geometryEpoch(), doc: State.doc });
+        return false;
+      }
+      const roofs = new Set(now.items.filter((item) => item.op === "roof" || item.kind === "roof").map((item) => item.id)), tintOf = (face) => roofs.has(face.split("/")[0]) && !face.includes("gable") ? ROOF : PLAIN, result = rebuilt(now), shot = SolidView.draw(SolidEngine.cutAway(result, planes), SolidView.lens(look), { shaded, tintOf });
+      kept.delete(key);
+      kept.set(key, { text, shot, epoch: geometryEpoch(), doc: State.doc });
+      if (kept.size > KEPT) kept.delete(kept.keys().next().value);
+      version++;
+      return true;
+    }
+    const answer = (ok) => {
+      const list = waiting;
+      waiting = [];
+      list.forEach((done) => done(ok));
+    };
+    function build() {
+      const list = wanted;
+      wanted = /* @__PURE__ */ new Map();
+      problem = null;
+      let changed = false;
+      if (hasModel() && !State.doc.blockEdit) {
+        const now = current();
+        for (const [key, item] of list) if (Views3d.find(State.doc, item.view.id)) changed = make(now, key, item) || changed;
+      }
+      answer(true);
+      return changed;
+    }
+    function fail(words) {
+      problem = { words, epoch: geometryEpoch() };
+      wanted = /* @__PURE__ */ new Map();
+      answer(false);
+    }
+    const ask = () => new Promise((done) => {
+      waiting.push(done);
+      Bus.emit("solid:wanted", { now: true });
+    });
+    function ready(viewports) {
+      if (!hasModel()) return Promise.resolve(true);
+      let missing = false;
+      for (const viewport of viewports) {
+        const view = Views3d.of(State.doc, viewport);
+        if (!view || isNow(kept.get(keyOf(viewport)))) continue;
+        want(viewport, view);
+        missing = true;
+      }
+      return missing ? ask() : Promise.resolve(true);
+    }
+    const measure = async () => hasModel() && await ask() ? sizeOf(current()) : null;
+    function prime(viewport) {
+      const view = Views3d.of(State.doc, viewport);
+      if (view && hasModel()) make(current(), keyOf(viewport), { view, shaded: !!viewport.shaded });
+    }
+    Bus.subscribe("doc:adopted", () => kept.clear());
+    const shotOf = (viewport) => {
+      const entry = kept.get(keyOf(viewport));
+      return entry && entry.shot.box ? entry.shot : null;
+    };
+    function box(viewport) {
+      const view = Views3d.of(State.doc, viewport), shot = shotOf(viewport);
+      if (view && view.frame) return [-view.frame[0] / 2, -view.frame[1] / 2, view.frame[0] / 2, view.frame[1] / 2];
+      return shot && shot.box;
+    }
+    function svg(viewport, context) {
+      const shot = shotOf(viewport);
+      if (!shot) return "";
+      const at = (x, y) => context.transform([x, y]).map(SvgObj.fmt).join(" "), ring = (p) => {
+        let text2 = "M" + at(p[0], p[1]);
+        for (let i = 2; i < p.length; i += 2) text2 += "L" + at(p[i], p[i + 1]);
+        return text2 + "Z";
+      };
+      let text = "";
+      for (const { colour, points } of shot.faces)
+        if (points.length > 2) text += `<path d="${ring(points.flat())}" fill="${colour}" stroke="${colour}" stroke-width=".05"/>`;
+      if (shot.cut.length) text += `<path d="${shot.cut.map(ring).join("")}" fill="${POCHE}" stroke="none"/>`;
+      for (const kind of ["edge", "outline", "cut"])
+        if (shot.lines[kind].length)
+          text += `<path d="${shot.lines[kind].map(([x1, y1, x2, y2]) => `M${at(x1, y1)}L${at(x2, y2)}`).join("")}" fill="none" stroke="#111" stroke-width="${PENS[kind]}" stroke-linecap="round"/>`;
+      return text;
+    }
+    VpContent.provide({
+      scaled(viewport) {
+        const view = Views3d.of(State.doc, viewport);
+        return !view || Views3d.trueScale(view);
+      },
+      title(viewport) {
+        const view = Views3d.of(State.doc, viewport);
+        return view ? view.name : "3D view";
+      },
+      box,
+      svg,
+      segments(viewport) {
+        const shot = shotOf(viewport);
+        return shot ? [...shot.lines.cut, ...shot.lines.outline, ...shot.lines.edge] : [];
+      },
+      version: () => version
+    });
+    return { PENS, POCHE, of, ready, measure, build, fail, prime, bounds: () => hasModel() ? sizeOf(current()) : null };
+  })();
+
   // view/sheets-ui.js
   function renderSheetTabs() {
     const element = queryOne("#tabs");
@@ -41362,22 +42027,51 @@ ${xref}
     vpTab: "vp"
     // the open tab of the viewport properties (view state)
   };
+  function viewportShows(viewport) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const { value, label, group } of Views3d.choices(State.doc)) groups.set(group, [...groups.get(group) || [], [value, label]]);
+    return `<div class="row"><label>Shows <select data-control="viewportShows">${Field.grouped([["", "The drawing"], ...groups], VpContent.is(viewport) ? "view:" + viewport.view3d : "")}</select></label></div>`;
+  }
+  function solidViewportBody(viewport, scaleOptions) {
+    const view = Views3d.of(State.doc, viewport), scaled = !!view && Views3d.trueScale(view), inUnit = (value) => value == null ? "" : +(value / unitScale()).toFixed(4), number = (control, label, value, tip) => `<div class="row"><label data-tip="${label}|${tip}">${label} (${unit()}) <input type="number" step="any" min="0" data-control="${control}" value="${inUnit(value)}" placeholder="all"></label></div>`, cuts = view && ["section", "elevation"].includes(view.kind), note = !view ? "The 3D view of this viewport was deleted. Choose another one." : scaled ? `1 mm on paper = ${viewport.scale} mm in the model${view.axes ? ", along each of the three axes" : ""}.` : "Not to scale: lengths cannot be measured on this view.";
+    return `<div class="row"><label>Title <input type="text" data-control="viewportTitle" value="${esc(viewport.title)}" placeholder="${esc(view ? view.name : "")}"></label></div>` + viewportShows(viewport) + `<div class="row"><label>${scaled ? "Scale" : "Size"} 1: <select data-control="viewportScale">${scaleOptions}</select></label><label><input type="checkbox" data-control="viewportFrame"${viewport.frame !== 0 ? " checked" : ""}> Frame</label></div><div class="row"><label>Style <select data-control="viewportShaded">${Field.options(
+      [
+        ["", "Lines"],
+        ["1", "Shaded"]
+      ],
+      viewport.shaded ? "1" : ""
+    )}</select></label></div>` + (cuts ? number("viewportDepth", "Depth", view.depth, "How far beyond the marker the view reaches. Empty: everything") : "") + (view && view.level != null ? number("viewportLevel", "Cut at", view.level, "The height above the ground at which the model is cut") : "") + `<div class="row"><button data-control="viewportFit">Fit 3D view</button><button data-control="viewportDelete">Delete viewport</button></div><div class="row"><button data-control="viewportAnnotate">Annotate sheet</button><button data-control="viewportEditBoundary">Edit boundary\u2026</button></div><div class="text-muted">${viewport.width.toFixed(0)} \xD7 ${viewport.height.toFixed(0)} mm on paper. ${note} It follows the 3D model.</div>`;
+  }
+  function bindSolidViewport(viewport) {
+    const size = (control, key, needed) => {
+      const field = byControl(control);
+      if (field)
+        field.onchange = () => {
+          const value = parseFloat(field.value) * unitScale();
+          if (needed && !(value > 0)) return refreshUI();
+          SheetAct.vpView(viewport, { [key]: value > 0 ? value : null });
+        };
+    };
+    byControl("viewportShaded").onchange = (event) => SheetAct.vpSet(viewport, "shaded", event.target.value ? 1 : void 0);
+    size("viewportDepth", "depth", false);
+    size("viewportLevel", "level", true);
+  }
   function shProps(element) {
     const sheet = activeSheet(), viewport = sheet.viewports.find((viewport2) => viewport2.id == DocView.soleVpId);
     if (!viewport) {
       element.innerHTML = "";
       return;
     }
-    const tabs = [
+    const solid = VpContent.is(viewport), tabs = [
       { key: "vp", name: "Viewport", about: "Title, scale and frame", icon: ActionIcon.tabViewport() },
       { key: "layers", name: "Layers", about: "Layers shown in this viewport", icon: ActionIcon.tabLayers() },
       { key: "types", name: "Types", about: "Types shown in this viewport", icon: ActionIcon.tabTypes() },
       { key: "look", name: "Look", about: "How this viewport draws layers and types", icon: ActionIcon.tabLook() }
-    ];
+    ].slice(0, solid ? 1 : void 0);
     if (!tabs.some((tab) => tab.key == SheetsUiSt.vpTab)) SheetsUiSt.vpTab = "vp";
     const head = TabBar.html(tabs, SheetsUiSt.vpTab, { cls: "sheet-property-tabs" });
     const scales = SHEET_SCALES.includes(viewport.scale) ? SHEET_SCALES : [...SHEET_SCALES, viewport.scale].sort((first, second) => first - second), scaleOptions = scales.map((scale) => `<option${scale == viewport.scale ? " selected" : ""}>${scale}</option>`).join("");
-    const body = SheetsUiSt.vpTab == "vp" ? `<div class="row"><label>Title <input type="text" data-control="viewportTitle" value="${esc(viewport.title)}"></label></div>
+    const body = SheetsUiSt.vpTab === "vp" && solid ? solidViewportBody(viewport, scaleOptions) : SheetsUiSt.vpTab == "vp" ? `<div class="row"><label>Title <input type="text" data-control="viewportTitle" value="${esc(viewport.title)}"></label></div>${viewportShows(viewport)}
  <div class="row"><label>Scale 1: <select data-control="viewportScale">${scaleOptions}</select></label><label><input type="checkbox" data-control="viewportFrame"${viewport.frame !== 0 ? " checked" : ""}> Frame</label></div>
  <div class="row"><button data-control="viewportFit">Fit drawing</button><button data-control="viewportModelView">Use model view</button><button data-control="viewportDelete">Delete viewport</button></div>
  <div class="row"><button data-control="viewportAnnotate">Annotate sheet</button><button data-control="viewportEditBoundary" data-tip="Edit boundary|Shape the viewport window with any drawing tools: draw closed shapes, Combine them, press Done.">Edit boundary\u2026</button></div>
@@ -41393,15 +42087,19 @@ ${xref}
       byControl("viewportFrame").onchange = (event) => SheetAct.vpSet(viewport, "frame", event.target.checked ? 1 : 0);
       byControl("viewportFit").onclick = () => SheetAct.vpFit(viewport);
       byControl("viewportDelete").onclick = () => SheetAct.deleteViewport();
-      byControl("viewportModelView").onclick = () => SheetAct.vpModelView(viewport);
+      byControl("viewportShows").onchange = (event) => void SheetAct.vpShow(viewport, event.target.value);
+      if (solid) bindSolidViewport(viewport);
+      else byControl("viewportModelView").onclick = () => SheetAct.vpModelView(viewport);
       byControl("viewportAnnotate").onclick = () => Cmd.run("layout.annotate");
       byControl("viewportEditBoundary").onclick = () => Cmd.run("layout.editBoundary");
     }
   }
-  function printSheet(sheet) {
+  async function printSheet(sheet) {
     const { width, height } = shDims(sheet);
     msg("Preparing PDF\u2026");
-    PdfOut.fromSvg(sheetSVG(sheet), width, height).then(
+    if (!await SolidShots.ready(sheet.viewports))
+      return msg("The 3D views on this sheet could not be drawn, so no PDF was made. Check the connection and try again.");
+    return PdfOut.fromSvg(sheetSVG(sheet), width, height).then(
       (data) => {
         downloadFile(sheet.name + ".pdf", data, "application/pdf");
         msg("PDF downloaded.");
@@ -41425,6 +42123,7 @@ ${xref}
         say(`Making ${file} (${i + 1} of ${items.length})\u2026`);
         try {
           const { width, height } = shDims(sheet);
+          if (!await SolidShots.ready(sheet.viewports)) throw Error("a 3D view could not be drawn");
           downloadFile(file, await PdfOut.fromSvg(sheetSVG(sheet), width, height), "application/pdf");
         } catch (error) {
           dbg("batch-pdf", error);
@@ -42575,8 +43274,8 @@ ${xref}
                 current: viewport.id == DocView.soleVpId && sheet.id == DocView.sheetId,
                 data: { key: "v", name: rowKey },
                 lead: kind("Viewport"),
-                name: viewport.title || "Viewport " + (i + 1),
-                meta: "1:" + viewport.scale,
+                name: viewport.title || (VpContent.is(viewport) ? Views3d.nameOf(State.doc, viewport) : "Viewport " + (i + 1)),
+                meta: VpContent.scale(viewport),
                 onPick: (event) => {
                   managerState.sheets.clear();
                   RowSel.apply(managerState.viewports, managerState.viewportAnchor, names("v"), rowKey, event);
@@ -44382,7 +45081,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             item("layout.vpDelete"),
             { sep: 1 }
           );
-        else items.push(item("layout.addViewport"), { sep: 1 });
+        else items.push(item("layout.addViewport"), item("layout.add3dView"), { sep: 1 });
         items.push(item("edit.undo"), item("edit.redo"), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
         refreshPanels();
       } else {
@@ -44394,6 +45093,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           if (object.pdf) items.push(item("pdf.explode"), { sep: 1 });
           items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
           items.push(item("solid.make"));
+          if (Cmd.can("views3d.marker")) items.push(item("views3d.marker"));
           items.push(
             item("edit.selectSimilar"),
             { title: `Make layer \u201C${object.layer}\u201D current`, run: () => Act.layerSelect({ name: object.layer }) },
@@ -53733,7 +54433,7 @@ line 0,D/2, W,D/2`;
       ).join(""), linked = settings.sheetId != null && (State.doc.sheets || []).some((sheet) => sheet.id == settings.sheetId), host = settings.host != null ? BlockMarkers.hostOf(settings.host) : null, read = BlockMarkers.readout(anchor), params = BlockParams.params(def).map((param) => param.name);
       if (kind === "room")
         return `<div class="row">${text("markerId", "Number", settings.id)}</div><div class="row">${text("markerName", "Name", settings.name)}</div><div class="row"><button type="button" data-control="markerPickHost" data-tip="Click inside the room whose area the marker shows">Pick room\u2026</button></div><div class="block-info" data-control="markerReadout">${host ? "Area " + esc(read.area) : "Not in a room: pick one to show its area"}</div>`;
-      return `<div class="row">${text("markerId", kind === "detail" ? "Detail" : kind === "section" ? "Section" : "Elevation", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + (kind === "detail" ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
+      return `<div class="row">${text("markerId", kind === "detail" ? "Detail" : kind === "section" ? "Section" : "Elevation", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + (Cmd.can("views3d.marker") ? `<div class="row"><button type="button" data-control="markerView" data-tip="3D view|Put what this marker looks at in the 3D model on a sheet. The view follows the marker">3D view on a sheet\u2026</button>${Cmd.can("views3d.markerGo") ? '<button type="button" data-control="markerViewGo">Go to its view</button>' : ""}</div>` : "") + (kind === "detail" ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
     }
     function bindMarker(card, anchor, def) {
       const field = (name) => card.querySelector(`[data-control="${name}"]`), set = (patch) => BlockActions.setMarker(anchor, patch), on = (name, event, handler) => {
@@ -53764,6 +54464,8 @@ line 0,D/2, W,D/2`;
       });
       on("markerFlip", "onclick", () => BlockActions.flipMarker(anchor, def));
       on("markerPickHost", "onclick", () => BlockActions.pickMarkerHost(anchor));
+      on("markerView", "onclick", () => Cmd.run("views3d.marker"));
+      on("markerViewGo", "onclick", () => Cmd.run("views3d.markerGo"));
     }
     function bindInstanceTransform(card, current, anchor, rot, anchorScale) {
       const rotate = (value) => {
@@ -54260,6 +54962,90 @@ line 0,D/2, W,D/2`;
     mount = Modal.mount(element, { esc: () => finish(null) });
   });
 
+  // view/views3d-dialog.js
+  UiServices.edit3dViews = (rows) => new Promise((resolve) => {
+    const draft = rows.map((row) => ({ ...row })), element = document.createElement("div"), WHAT = { perspective: "perspective", parallel: "parallel", elevation: "elevation", section: "section", plan: "plan" };
+    let mount = null, answered = false;
+    const finish = (answer) => {
+      if (answered) return;
+      answered = true;
+      mount.close();
+      resolve(answer);
+    };
+    const what = (row) => [
+      WHAT[row.kind],
+      row.scaled ? "to scale" : "not to scale",
+      row.marker ? "follows its marker" : "",
+      row.uses ? `on ${row.uses} viewport${row.uses === 1 ? "" : "s"}` : "on no sheet"
+    ].filter(Boolean).join(", ");
+    const move = (i, by) => {
+      draft.splice(i + by, 0, draft.splice(i, 1)[0]);
+      render2();
+    };
+    function menu(ids) {
+      const list = ids.map(Number).sort((a, b) => b - a), one = list.length === 1 ? list[0] : -1;
+      return [
+        { title: "Move up", isDisabled: one < 1, run: () => move(one, -1) },
+        { title: "Move down", isDisabled: one < 0 || one > draft.length - 2, run: () => move(one, 1) },
+        { sep: 1 },
+        {
+          title: list.length === 1 ? "Delete" : `Delete ${list.length} views`,
+          danger: true,
+          run: () => {
+            list.forEach((i) => draft.splice(i, 1));
+            ListMenu.state("views3d").sel.clear();
+            render2();
+          }
+        }
+      ];
+    }
+    function render2() {
+      ItemList.render(element.querySelector(".views3d-list"), {
+        key: "views3d",
+        cls: "saved-views-list views3d-list",
+        items: draft,
+        row: (row, i) => ({
+          id: i,
+          data: { viewRow: i },
+          name: { html: `<input type="text" data-row="${i}" value="${esc(row.name)}" aria-label="Name of the 3D view" autocomplete="off">` },
+          sub: what(row)
+        }),
+        empty: "No 3D views yet.",
+        nouns: ["view", "views"],
+        menu,
+        redraw: render2
+      });
+    }
+    Modal.fill(
+      element,
+      Dialog.html({
+        title: "3D views",
+        close: "no",
+        closeLabel: "Cancel",
+        note: InfoTip.html(
+          "Views of the 3D model for sheet viewports. A viewport whose view is deleted shows nothing until you choose another one for it.",
+          "About 3D views"
+        ),
+        body: '<div class="saved-views-list views3d-list"></div>',
+        footer: Dialog.answers("OK")
+      }),
+      { w: 520, vw: 96, z: "var(--z-dialog-top)", cls: "saved-views-dialog" }
+    );
+    element.addEventListener("input", (event) => {
+      const row = draft[+event.target.dataset.row];
+      if (row) row.name = event.target.value;
+    });
+    element.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      if (button.dataset.action === "no") finish(null);
+      if (button.dataset.action === "ok") finish(draft.map(({ id, name }) => ({ id, name })));
+    });
+    document.body.append(element);
+    render2();
+    mount = Modal.mount(element, { esc: () => finish(null) });
+  });
+
   // view/walls-props.js
   {
     let wallCard = function(walls) {
@@ -54558,6 +55344,26 @@ line 0,D/2, W,D/2`;
         view.height = Math.max(-1.45, Math.min(1.5, view.height + dy * 7e-3));
         paint();
       },
+      // how it looks at the model: degrees and mm, target in the model; frame: the width and height seen at the target
+      camera() {
+        const high = 2 * Math.tan(FIELD * Math.PI / 360) * view.distance;
+        return {
+          azimuth: (view.azimuth * 180 / Math.PI + 540) % 360 - 180,
+          height: view.height * 180 / Math.PI,
+          target: view.target.toArray(),
+          distance: view.distance,
+          frame: [high * canvas.clientWidth / Math.max(1, canvas.clientHeight), high]
+        };
+      },
+      look({ azimuth, height, target, distance }) {
+        view.azimuth = azimuth * Math.PI / 180;
+        view.height = Math.max(-1.5607, Math.min(1.5607, height * Math.PI / 180));
+        if (target) {
+          view.target.set(...target);
+          view.distance = distance;
+        }
+        paint();
+      },
       pan(dx, dy) {
         const scale = perPixel() * view.distance;
         view.target.addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), -dx * scale).addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), dy * scale);
@@ -54799,6 +55605,7 @@ line 0,D/2, W,D/2`;
       fit,
       finish: () => run.tools.finish(),
       x: () => run.close(),
+      views: (button) => PopMenu.open(button, { title: "3D views", items: viewItems() }),
       save: () => run.subject.save(),
       outlines: () => run.addPlanShapes(),
       blocks(button) {
@@ -54822,10 +55629,26 @@ line 0,D/2, W,D/2`;
         });
       }
     };
+    function viewItems() {
+      const { views } = run, choices = views.choices(), look = (choice) => {
+        const camera = views.camera(choice);
+        if (!camera) return;
+        BuildingScene.look(camera);
+        if (!camera.target) fit();
+      };
+      return [
+        { title: "Save this view\u2026", run: () => views.save(BuildingScene.camera(), false) },
+        { title: "Save this direction, without perspective\u2026", run: () => views.save(BuildingScene.camera(), true) },
+        { title: "Put a view on a sheet\u2026", isDisabled: !run.list.length, run: () => views.place() },
+        { title: "Edit 3D views\u2026", isDisabled: !choices.some(({ value }) => value.startsWith("view:")), run: () => views.edit() },
+        { sep: 1 },
+        ...choices.filter(({ value }) => value !== "new:floor").map(({ value, label }) => ({ title: label, run: () => look(value) }))
+      ];
+    }
     function headButtons() {
       const bar = document.createElement("div");
       bar.className = "building-head";
-      bar.innerHTML = Button.html("Undo", { action: "undo", icon: ShellIcon.actionUndo }) + Button.html("Redo", { action: "redo", icon: ShellIcon.actionRedo }) + (run.subject ? Button.html("Use the shapes of the plan", { action: "outlines", icon: ActionIcon.building("plan", 18) }) : Button.html("Add walls from the plan", { action: "plan", icon: ActionIcon.building("plan", 18), attrs: 'aria-haspopup="menu"' }) + Button.html("Add 3D blocks", { action: "blocks", icon: ActionIcon.building("block", 18), attrs: 'aria-haspopup="menu"' })) + Button.html("Zoom to fit", { action: "fit", icon: ActionIcon.building("fit", 18) }) + (run.subject ? Button.html("Save", { action: "save", kind: "on", attrs: 'title="Save block"' }) : "");
+      bar.innerHTML = Button.html("Undo", { action: "undo", icon: ShellIcon.actionUndo }) + Button.html("Redo", { action: "redo", icon: ShellIcon.actionRedo }) + (run.subject ? Button.html("Use the shapes of the plan", { action: "outlines", icon: ActionIcon.building("plan", 18) }) : Button.html("Add walls from the plan", { action: "plan", icon: ActionIcon.building("plan", 18), attrs: 'aria-haspopup="menu"' }) + Button.html("Add 3D blocks", { action: "blocks", icon: ActionIcon.building("block", 18), attrs: 'aria-haspopup="menu"' })) + (run.subject ? "" : Button.html("3D views", { action: "views", icon: ActionIcon.building("views", 18), attrs: 'aria-haspopup="menu"' })) + Button.html("Zoom to fit", { action: "fit", icon: ActionIcon.building("fit", 18) }) + (run.subject ? Button.html("Save", { action: "save", kind: "on", attrs: 'title="Save block"' }) : "");
       return bar;
     }
     function open(session) {
@@ -56225,6 +57048,259 @@ line 0,D/2, W,D/2`;
     return api;
   })();
 
+  // controller/act-views3d.js
+  {
+    let windowFor = function(sheet, [x0, y0, x1, y1], scaled) {
+      const page = shDims(sheet), area = { x: 15, y: 42, width: page.width - 30, height: page.height - 57 }, size = (scale2) => [(x1 - x0) * ROOM / scale2, (y1 - y0) * ROOM / scale2], fits = (scale2) => size(scale2)[0] <= area.width && size(scale2)[1] <= area.height, first = SHEET_SCALES.find(fits) || Math.ceil(Math.max((x1 - x0) * ROOM / area.width, (y1 - y0) * ROOM / area.height)), others = sheet.viewports;
+      const box = (scale2, at) => {
+        const [width2, height2] = size(scale2).map((v) => Math.max(20, v));
+        return { scale: scale2, width: width2, height: height2, x: at ? at[0] : area.x + (area.width - width2) / 2, y: at ? at[1] : area.y + (area.height - height2) / 2 };
+      };
+      if (!others.length) {
+        const scale2 = SHEET_SCALES.find((value) => size(value)[0] <= area.width * SHARE && size(value)[1] <= area.height * SHARE) || first;
+        return box(scale2, [area.x, area.y + area.height - box(scale2).height]);
+      }
+      const same = others.find((viewport) => scaled && VpContent.scale(viewport) !== "Not to scale"), wish = Math.max(first, same ? same.scale : 0), gap = 8;
+      for (const scale2 of SHEET_SCALES.filter((value) => value >= wish).slice(0, 4)) {
+        const { width: width2, height: height2 } = box(scale2);
+        for (let y = area.y + area.height - height2; y >= area.y; y -= 5)
+          for (let x = area.x; x + width2 <= area.x + area.width; x += 5)
+            if (!others.some((o) => x < o.x + o.width + 5 && x + width2 + 5 > o.x && y < o.y + o.height + gap && y + height2 + gap > o.y))
+              return box(scale2, [x, y]);
+      }
+      const half = SHEET_SCALES.find((scale2) => size(scale2)[0] <= area.width / 2 && size(scale2)[1] <= area.height / 2) || first * 2, { scale, width, height } = box(Math.max(half, wish)), shared = (a, b, c, d) => Math.max(0, Math.min(a + b, c + d) - Math.max(a, c));
+      let best = null;
+      for (let y = area.y + area.height - height; y >= area.y; y -= 5)
+        for (let x = area.x; x + width <= area.x + area.width; x += 5) {
+          const covered = others.reduce((sum, o) => sum + shared(x, width, o.x, o.width) * shared(y, height, o.y - gap, o.height + gap), 0);
+          if (!best || covered < best.covered - 1) best = { covered, at: [x, y] };
+        }
+      return box(scale, best && best.at);
+    }, linkMarker = function(view, sheet) {
+      if (view.marker == null) return;
+      const anchor = State.doc.objects.find((object) => object.anchor && object.blockInstance === view.marker), settings = anchor && anchor.marker || {};
+      if (anchor && settings.sheetId == null && !settings.sheet) BlockMarkers.set(anchor, { sheetId: sheet.id });
+    }, shownFor = function(anchor) {
+      const views = new Set(
+        Views3d.all(State.doc).filter((view) => view.marker != null && view.marker === anchor.blockInstance).map((view) => view.id)
+      );
+      for (const sheet of views.size ? State.doc.sheets : [])
+        for (const viewport of sheet.viewports) if (views.has(viewport.view3d)) return { sheet, viewport };
+      return null;
+    };
+    const QUIET = 120, SHARE = 0.65, ROOM = 1.08, EMPTY = "The 3D model is empty. Open View \u25B8 3D model first, for instance to stand up the walls of the plan.";
+    let timer = 0, held = false;
+    const later = (wait) => {
+      clearTimeout(timer);
+      timer = setTimeout(work, wait);
+    };
+    async function work() {
+      timer = 0;
+      if (BuildingRun.shown || EditStage.active) return void (held = true);
+      try {
+        await SolidKit.load();
+      } catch (error) {
+        SolidShots.fail(error.message);
+        redrawSame();
+        return;
+      }
+      if (BuildingRun.shown || EditStage.active) return void (held = true);
+      try {
+        if (!SolidShots.build()) return;
+      } catch (error) {
+        dbg("views3d", error);
+        SolidShots.fail("This 3D view could not be drawn");
+      }
+      Bus.emit("solid:drawn");
+      redrawSame();
+    }
+    Bus.subscribe("solid:wanted", (request) => later(request && request.now ? 0 : QUIET));
+    for (const eventName of ["building:closed", "panels:rendered"])
+      Bus.subscribe(eventName, () => {
+        if (!held || BuildingRun.shown || EditStage.active) return;
+        held = false;
+        later(0);
+      });
+    Derive.register(
+      "views3d",
+      35,
+      () => {
+        const stale = Views3d.stale(State.doc);
+        if (!stale.length) return;
+        for (const [view, patch] of stale) Object.assign(view, patch);
+        return "drawing";
+      },
+      { afterUndo: false }
+    );
+    const overOthers = (sheet, { id, x, y, width, height }) => sheet.viewports.some((o) => o.id !== id && x < o.x + o.width && x + width > o.x && y < o.y + o.height && y + height > o.y);
+    const viewOf = (viewport) => Views3d.of(State.doc, viewport);
+    async function modelSize() {
+      const bounds = await SolidShots.measure();
+      if (!bounds) msg(State.doc.model3d ? "The 3D model has nothing to show yet, or the 3D engine could not be loaded." : EMPTY);
+      return bounds;
+    }
+    const askChoice2 = (message) => {
+      const groups = /* @__PURE__ */ new Map();
+      for (const { value, label, group } of Views3d.choices(State.doc)) groups.set(group, [...groups.get(group) || [], [value, label]]);
+      return UiServices.askPick(message, "3D view", [...groups], { confirmLabel: "Place" });
+    };
+    Object.assign(Act, {
+      async view3dPlace(sheet, choice) {
+        const bounds = await modelSize();
+        if (!bounds || !State.doc.sheets.includes(sheet)) return null;
+        let viewport = null;
+        Model.edit((doc) => {
+          const view = Views3d.add(doc, choice, bounds);
+          if (!view) return;
+          viewport = { ...blankVp(sheet), view3d: view.id };
+          SolidShots.prime(viewport);
+          const box = VpContent.box(viewport) || [-5e3, -5e3, 5e3, 5e3];
+          Object.assign(viewport, windowFor(sheet, box, Views3d.trueScale(view)), {
+            centreX: (box[0] + box[2]) / 2,
+            centreY: (box[1] + box[3]) / 2
+          });
+          sheet.viewports.push(viewport);
+          linkMarker(view, sheet);
+        });
+        if (!viewport) return null;
+        if (DocView.sheetId !== sheet.id) goSheet(sheet.id);
+        Place.selectViewport(viewport.id);
+        refreshPanels();
+        redraw();
+        const { name } = viewOf(viewport);
+        msg(
+          VpContent.box(viewport) ? `\u201C${name}\u201D is on ${sheet.name}, ${VpContent.scale(viewport).toLowerCase()}. ${overOthers(sheet, viewport) ? "There was no free place: drag it to where it should be." : "It follows the 3D model."}` : `\u201C${name}\u201D is on ${sheet.name}, but nothing of the 3D model lies in front of it.`
+        );
+        return viewport;
+      },
+      async view3dAsk() {
+        const sheet = activeSheet();
+        if (!sheet) return;
+        if (!State.doc.model3d) return msg(EMPTY);
+        const choice = await askChoice2("Which view of the 3D model goes on this sheet?");
+        if (choice) await Act.view3dPlace(sheet, choice);
+      },
+      async view3dShow({ id }, choice) {
+        if (choice && !await modelSize()) return refreshPanels();
+        const viewport = State.doc.sheets.flatMap((sheet) => sheet.viewports).find((item) => item.id === id);
+        if (!viewport) return;
+        Model.edit((doc) => {
+          if (choice) {
+            const view = Views3d.add(doc, choice, SolidShots.bounds());
+            if (!view) return;
+            viewport.view3d = view.id;
+            SolidShots.prime(viewport);
+            linkMarker(
+              view,
+              doc.sheets.find((sheet) => sheet.viewports.includes(viewport))
+            );
+          } else {
+            delete viewport.view3d;
+            delete viewport.shaded;
+          }
+          fitVp(viewport);
+        });
+      },
+      view3dSet(viewport, patch) {
+        const view = viewOf(viewport);
+        if (!view) return;
+        Model.edit(() => {
+          for (const key in patch)
+            if (patch[key] == null) delete view[key];
+            else view[key] = patch[key];
+        });
+      },
+      view3dMarkerShown: (anchor) => !!shownFor(anchor),
+      view3dGo(anchor) {
+        const found = shownFor(anchor);
+        if (!found) return;
+        goSheet(found.sheet.id);
+        Place.selectViewport(found.viewport.id);
+        refreshPanels();
+        redraw();
+      },
+      async view3dMarker(anchor) {
+        if (!State.doc.model3d) return msg(EMPTY);
+        const held2 = Views3d.all(State.doc).find((view) => view.marker === anchor.blockInstance), choice = held2 ? "view:" + held2.id : "marker:" + anchor.blockInstance, { name } = Views3d.fromMarker(State.doc, anchor) || {};
+        if (!name) return;
+        const sheets = State.doc.sheets.map((sheet2) => [String(sheet2.id), sheet2.name]), answer = sheets.length ? await UiServices.askPick(`Put the 3D view of \u201C${name}\u201D on a sheet.`, "Sheet", [...sheets, ["new", "New sheet"]], {
+          confirmLabel: "Place"
+        }) : "new";
+        if (answer == null || !await modelSize()) return;
+        const mark = Model.undoMark();
+        if (answer === "new") {
+          newSheet();
+          const sheet2 = activeSheet();
+          sheet2.viewports = [];
+          sheet2.title = name;
+        }
+        const sheet = answer === "new" ? activeSheet() : State.doc.sheets.find((item) => String(item.id) === answer);
+        if (sheet) await Act.view3dPlace(sheet, choice);
+        Model.undoJoin(mark);
+      },
+      async view3dSave(camera, parallel) {
+        const name = await UiServices.askText("Save 3D view", Views3d.uniqueName(State.doc, parallel ? "Parallel view" : "Perspective"), {
+          label: "Name of the view",
+          confirmLabel: "Save"
+        });
+        if (!name || !name.trim()) return;
+        const { origin } = Building.of(State.doc), [x, y, z] = camera.target, eye = { target: [x + origin[0], y + origin[1], z], distance: camera.distance, frame: camera.frame }, { azimuth, height } = camera;
+        Model.edit(
+          (doc) => Views3d.put(doc, {
+            name: Views3d.uniqueName(doc, name.trim()),
+            kind: parallel ? "parallel" : "perspective",
+            azimuth,
+            height,
+            ...parallel ? {} : eye
+          })
+        );
+        msg(`3D view \u201C${name.trim()}\u201D saved. Choose it for a viewport on a sheet, or add it with Layout \u25B8 Viewport \u25B8 3D view.`);
+      },
+      views3dApply(rows) {
+        Model.edit((doc) => {
+          const next = rows.map(({ id, name }) => {
+            const view = Views3d.find(doc, id), wanted = String(name || "").trim();
+            if (view && wanted && wanted !== view.name) Object.assign(view, { name: wanted, ...view.marker == null ? {} : { named: 1 } });
+            return view;
+          }).filter(Boolean);
+          if (next.length) doc.views3d = next;
+          else delete doc.views3d;
+        });
+      },
+      views3dEdit() {
+        const rows = Views3d.all(State.doc).map((view) => ({
+          id: view.id,
+          name: view.name,
+          kind: view.kind,
+          scaled: Views3d.trueScale(view),
+          marker: view.marker != null,
+          uses: Views3d.uses(State.doc, view.id)
+        }));
+        return UiServices.edit3dViews(rows).then((answer) => answer && Act.views3dApply(answer));
+      }
+    });
+    BuildingRun.useViews({
+      choices: () => Views3d.choices(State.doc),
+      // how to look at the model for a choice, without making a view of it: {azimuth, height, target?, distance?}, target in the model's own coordinates
+      camera(choice) {
+        const view = Views3d.add({ ...State.doc }, choice, null), look = view && Views3d.look({ target: [0, 0, 0], ...view }, Building.of(State.doc).origin);
+        return look && { azimuth: look.azimuth, height: look.height, ...view.target ? look.eye : {} };
+      },
+      save: (camera, parallel) => Act.view3dSave(camera, parallel),
+      edit: () => Act.views3dEdit(),
+      sheets: () => State.doc.sheets.map((sheet) => ({ id: sheet.id, name: sheet.name })),
+      async place(choice) {
+        BuildingRun.close();
+        if (!activeSheet()) {
+          if (State.doc.sheets.length) goSheet(State.doc.sheets[0].id);
+          else newSheet();
+        }
+        if (choice) return Act.view3dPlace(activeSheet(), choice);
+        return Act.view3dAsk();
+      }
+    });
+  }
+
   // controller/view-turn.js
   var ViewTurn = {
     angle: () => activeSheet() ? 0 : +DocView.camera.r || 0,
@@ -56534,6 +57610,18 @@ line 0,D/2, W,D/2`;
     def("view.rotateReset", "Unrotate view", () => void ViewTurn.set(0), { isDisabled: () => inSheet() || !ViewTurn.angle() });
     def("views.save", "Save view\u2026", () => Act.viewSaveAsk());
     def("views.edit", "Edit saved views\u2026", () => Act.viewsEdit());
+    const selectedMarker = () => {
+      const current = !inSheet() && hasSel() && BlockInstances.current();
+      return current && current.anchor && Views3d.fromMarker(State.doc, current.anchor) ? current.anchor : null;
+    };
+    def("layout.add3dView", "3D view\u2026", () => void Act.view3dAsk(), { isDisabled: () => !inSheet() });
+    def("views3d.edit", "Edit 3D views\u2026", () => void Act.views3dEdit(), { isDisabled: () => !Views3d.all(State.doc).length });
+    def("views3d.marker", "Put the marker\u2019s 3D view on a sheet\u2026", () => void Act.view3dMarker(selectedMarker()), {
+      isDisabled: () => EditStage.active || !selectedMarker()
+    });
+    def("views3d.markerGo", "Go to the marker\u2019s 3D view", () => Act.view3dGo(selectedMarker()), {
+      isDisabled: () => !selectedMarker() || !Act.view3dMarkerShown(selectedMarker())
+    });
     def("building.open", "3D model", () => void (SurfaceRun.active ? SurfaceRun.done() : BuildingRun.open()), {
       isDisabled: () => EditStage.active
     });
@@ -56717,7 +57805,12 @@ line 0,D/2, W,D/2`;
     def(
       "layout.exportSvg",
       "Export sheet as SVG",
-      () => UiServices.downloadFile(activeSheet().name + ".svg", FontBook.embed(sheetSVG(activeSheet())), "image/svg+xml"),
+      () => {
+        const sheet = activeSheet();
+        void SolidShots.ready(sheet.viewports).then(
+          () => UiServices.downloadFile(sheet.name + ".svg", FontBook.embed(sheetSVG(sheet)), "image/svg+xml")
+        );
+      },
       { isDisabled: () => !inSheet() }
     );
     const noPatterns = () => inSheet() || EditStage.active;
@@ -57024,7 +58117,7 @@ line 0,D/2, W,D/2`;
     );
     def("layout.vpFit", "Fit drawing in viewport", () => SheetAct.vpFit(liveDynamicValues2()), { isDisabled: () => !liveDynamicValues2() });
     def("layout.vpModelView", "Viewport: use model view", () => SheetAct.vpModelView(liveDynamicValues2()), {
-      isDisabled: () => !liveDynamicValues2()
+      isDisabled: () => !liveDynamicValues2() || VpContent.is(liveDynamicValues2())
     });
     def("layout.vpDelete", "Delete viewport", () => SheetAct.deleteViewport(), { isDisabled: () => !liveDynamicValues2() });
     def("app.shortcuts", "Keyboard shortcuts\u2026", () => UiServices.showShortcuts(), { palette: true });
@@ -57127,6 +58220,8 @@ line 0,D/2, W,D/2`;
         "surface.done",
         submenu("3D tools", ...TOOLS_3D.filter((tool) => tool.id !== "select").map((tool) => command3d(tool.id))),
         submenu("Make 3D", "solid.make", "-", ...Object.keys(SolidObjects.KINDS).map((kind) => "solid.make." + kind)),
+        "views3d.marker",
+        "views3d.markerGo",
         "-",
         toolId("vrot"),
         "view.rotateTo",
@@ -57288,6 +58383,7 @@ line 0,D/2, W,D/2`;
         "@savedViews",
         "views.save",
         "views.edit",
+        "views3d.edit",
         "-",
         "layout.newSheet"
       ],
@@ -57301,7 +58397,15 @@ line 0,D/2, W,D/2`;
           "layout.revClouds",
           "layout.deleteSheet"
         ),
-        submenu("Viewport", "layout.addViewport", "layout.vpFit", "layout.vpModelView", "layout.editBoundary", "layout.vpDelete"),
+        submenu(
+          "Viewport",
+          "layout.addViewport",
+          "layout.add3dView",
+          "layout.vpFit",
+          "layout.vpModelView",
+          "layout.editBoundary",
+          "layout.vpDelete"
+        ),
         "-",
         "layout.allSheets",
         submenu("All sheets layout", "layout.sheetsGrid", "layout.sheetsFacing", "layout.sheetsColumn"),
@@ -59225,6 +60329,74 @@ line 0,D/2, W,D/2`;
     canvasContext.setLineDash([]);
   }
 
+  // view/render-view3d.js
+  var View3dRender = /* @__PURE__ */ (() => {
+    const paths = /* @__PURE__ */ new WeakMap();
+    function pathsOf(shot) {
+      let made = paths.get(shot);
+      if (made) return made;
+      const base = [(shot.box[0] + shot.box[2]) / 2, (shot.box[1] + shot.box[3]) / 2], ring = (path, points) => {
+        points.forEach(([x, y], i) => i ? path.lineTo(x - base[0], y - base[1]) : path.moveTo(x - base[0], y - base[1]));
+        path.closePath();
+      }, stroke = (lines) => {
+        const path = new Path2D();
+        for (const [x1, y1, x2, y2] of lines) {
+          path.moveTo(x1 - base[0], y1 - base[1]);
+          path.lineTo(x2 - base[0], y2 - base[1]);
+        }
+        return path;
+      }, faces = [], cut = new Path2D();
+      for (const { colour, points } of shot.faces) {
+        const last = faces[faces.length - 1], path = last && last.colour === colour ? last.path : new Path2D();
+        if (!last || last.colour !== colour) faces.push({ colour, path });
+        ring(path, points);
+      }
+      for (const [x1, y1, x2, y2, x3, y3] of shot.cut)
+        ring(cut, [
+          [x1, y1],
+          [x2, y2],
+          [x3, y3]
+        ]);
+      made = { base, faces, cut, lines: Object.fromEntries(Object.entries(shot.lines).map(([kind, lines]) => [kind, stroke(lines)])) };
+      paths.set(shot, made);
+      return made;
+    }
+    function draw(viewport, paperZ) {
+      const { shot, note } = SolidShots.of(viewport);
+      if (!shot) return drawNote(viewport, note, paperZ);
+      const { base, faces, cut, lines } = pathsOf(shot), z = activeView().z, [x, y] = w2v(base);
+      canvasContext.save();
+      canvasContext.setLineDash([]);
+      canvasContext.lineCap = canvasContext.lineJoin = "round";
+      canvasContext.transform(z, 0, 0, -z, x, y);
+      canvasContext.lineWidth = 0.8 / z;
+      for (const { colour, path } of faces) {
+        canvasContext.fillStyle = canvasContext.strokeStyle = colour;
+        canvasContext.fill(path);
+        canvasContext.stroke(path);
+      }
+      canvasContext.fillStyle = SolidShots.POCHE;
+      canvasContext.fill(cut);
+      canvasContext.strokeStyle = "#111";
+      for (const kind of ["edge", "outline", "cut"]) {
+        canvasContext.lineWidth = Math.max(0.5, SolidShots.PENS[kind] * paperZ) / z;
+        canvasContext.stroke(lines[kind]);
+      }
+      canvasContext.restore();
+    }
+    function drawNote(viewport, note, paperZ) {
+      const [x, y] = w2v([viewport.centreX, viewport.centreY]);
+      canvasContext.save();
+      canvasContext.fillStyle = "#6b7280";
+      canvasContext.font = Math.max(1, Math.min(5 * paperZ, viewport.width * paperZ / Math.max(1, note.length) / 0.6)) + "px system-ui";
+      canvasContext.textAlign = "center";
+      canvasContext.textBaseline = "middle";
+      canvasContext.fillText(note, x, y);
+      canvasContext.restore();
+    }
+    return { draw };
+  })();
+
   // view/render-sheet.js
   function drawPaperObjs(sheet) {
     if (!sheet.paperViewport || !(sheet.paperViewport.annotations || []).length) return;
@@ -59300,7 +60472,9 @@ line 0,D/2, W,D/2`;
       () => {
         const wx0 = Math.max(viewport.x, view.x - 2 / view.z), wx1 = Math.min(viewport.x + viewport.width, view.x + width / view.z + 2 / view.z), wy0 = Math.max(viewport.y, view.y - height / view.z - 2 / view.z), wy1 = Math.min(viewport.y + viewport.height, view.y + 2 / view.z), onScr = wx0 < wx1 && wy0 < wy1, clipBox = [...Viewports.toModel(viewport, [wx0, wy0]), ...Viewports.toModel(viewport, [wx1, wy1])], ceps = 0.8 / viewState.z;
         try {
-          for (const layer of onScr ? State.doc.layers : []) {
+          const shows3d = VpContent.is(viewport);
+          if (shows3d && onScr) View3dRender.draw(viewport, view.z);
+          for (const layer of onScr && !shows3d ? State.doc.layers : []) {
             if (VpVis.get(viewport, "layer", layer.name) == 0) continue;
             for (const model of byL.get(layer.name) || []) {
               if (Matrix.isStamp(model)) {
@@ -59353,7 +60527,7 @@ line 0,D/2, W,D/2`;
     canvasContext.font = Math.max(1, 3.5 * view.z) + "px system-ui";
     canvasContext.textBaseline = "alphabetic";
     const labelPoint = w2v([viewport.x, viewport.y - 4.5]);
-    canvasContext.fillText((viewport.title ? viewport.title + "   " : "") + "1:" + viewport.scale, labelPoint[0], labelPoint[1]);
+    canvasContext.fillText(VpContent.label(viewport), labelPoint[0], labelPoint[1]);
     const selected = viewport.id == DocView.soleVpId || UiState.tool != "align" && DocView.selectedVpIds.includes(viewport.id);
     if (selected) {
       canvasContext.strokeStyle = "#2f6fed";
@@ -59516,6 +60690,7 @@ line 0,D/2, W,D/2`;
     }
     const clear = () => pictures.clear();
     ["doc:adopted", "drawing:applied"].forEach((eventName) => Bus.subscribe(eventName, clear));
+    Bus.subscribe("solid:drawn", clear);
     return { paint, pictures, wanting };
   })();
   function drawDeskNames() {
