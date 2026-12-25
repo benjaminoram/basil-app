@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b543"><meta name="drafter-build" content="b543"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b544"><meta name="drafter-build" content="b544"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-BV3bowiQaaqBxvstMWJIK15gxWGdjEz1bbUJ56aASY4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-dui5QJ5FaOBJEnEwTJ8LINuvFEPNNOj9QeI2vMwYKyU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -6131,20 +6131,17 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return objSegs.map((point) => [point[0][0], point[0][1]]);
     },
     // Union of closed shapes [{r: ring, h: hole?}]: the area covered by more solids than holes, as rings (outer CCW, inner CW).
-    // Edges are split at every crossing, each piece is kept when the covered / uncovered sides differ, and the pieces are chained into rings.
+    // The rings are made to meet (a point at every crossing and touch), each side is kept when only one of its two sides is covered, and the kept sides are chained into rings.
     // pred(flags) decides from which shapes cover a point (flags[i]); default = more solids than holes
     region(shapes, pred) {
-      shapes = shapes.map((shape) => ({ hole: shape.hole, ring: ViewportBounds.area(shape.ring) < 0 ? [...shape.ring].reverse() : shape.ring }));
-      const segments = [];
-      for (const shape of shapes)
-        for (let i = 0; i < shape.ring.length; i++) segments.push([shape.ring[i], shape.ring[(i + 1) % shape.ring.length]]);
+      const nodes = regionNodes(shapes.map(({ ring }) => ViewportBounds.area(ring) < 0 ? [...ring].reverse() : ring));
+      const boxes = nodes.map((ring) => boxOfPoints(ring)), held = ([x, y], box) => !!box && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
       const cov = (point) => {
-        if (pred) return !!pred(shapes.map((shape) => ViewportBounds.inside(shape.ring, point)));
-        let count = 0;
-        for (const shape of shapes) if (ViewportBounds.inside(shape.ring, point)) count += shape.hole ? -1 : 1;
-        return count > 0;
+        const flags = nodes.map((ring, i) => held(point, boxes[i]) && ViewportBounds.inside(ring, point));
+        if (pred) return !!pred(flags);
+        return flags.reduce((count, flag, i) => count + (flag ? shapes[i].hole ? -1 : 1 : 0), 0) > 0;
       };
-      return regionRings(regionEdges(regionPieces(segments, regionCuts(segments)), cov));
+      return regionRings(regionEdges(nodes, cov));
     },
     // ----- the boundary session -----
     // the pseudo viewport that holds the shapes while the session is closed / open (sheet-sized paper space, like the sheet's own)
@@ -6188,82 +6185,129 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       else viewport.poly = poly.map((item) => item.map((point) => [+point[0], +point[1]]));
     }
   };
-  var regionKey = (point) => Math.round(point[0] * 1e4) + "," + Math.round(point[1] * 1e4);
+  var REGION_MEET = 1e-3;
+  var REGION_STRAIGHT = 1e-4;
+  var REGION_PASSES = 12;
   var regionCross = (pointA, pointB) => pointA[0] * pointB[1] - pointA[1] * pointB[0];
-  function regionCuts(segments) {
-    const cuts = segments.map(() => [0, 1]), cross = regionCross;
-    const boxes = segments.map((point) => [
-      Math.min(point[0][0], point[1][0]),
-      Math.min(point[0][1], point[1][1]),
-      Math.max(point[0][0], point[1][0]),
-      Math.max(point[0][1], point[1][1])
-    ]);
-    const onSeg = (i, point) => {
-      const [pointA, pointB] = segments[i], direction = [pointB[0] - pointA[0], pointB[1] - pointA[1]], lengthSquared = direction[0] * direction[0] + direction[1] * direction[1];
-      if (lengthSquared < 1e-12) return null;
-      const ratio = ((point[0] - pointA[0]) * direction[0] + (point[1] - pointA[1]) * direction[1]) / lengthSquared;
-      if (ratio <= NEAR_ZERO || ratio >= 1 - NEAR_ZERO) return null;
-      return Math.hypot(pointA[0] + ratio * direction[0] - point[0], pointA[1] + ratio * direction[1] - point[1]) < COINCIDENT ? ratio : null;
+  function regionPoints() {
+    const cells = /* @__PURE__ */ new Map();
+    return (point) => {
+      const column = Math.floor(point[0] / REGION_MEET), row = Math.floor(point[1] / REGION_MEET);
+      let best = null, nearest = REGION_MEET;
+      for (let x = column - 1; x <= column + 1; x++)
+        for (let y = row - 1; y <= row + 1; y++)
+          for (const other of cells.get(x + "," + y) || []) {
+            const distance = vecDistance(other, point);
+            if (distance < nearest) [best, nearest] = [other, distance];
+          }
+      if (best) return best;
+      const made = [point[0], point[1]], cell = column + "," + row;
+      cells.has(cell) ? cells.get(cell).push(made) : cells.set(cell, [made]);
+      return made;
     };
-    for (let i = 0; i < segments.length; i++)
-      for (let j = i + 1; j < segments.length; j++) {
-        if (boxes[i][2] < boxes[j][0] - COINCIDENT || boxes[j][2] < boxes[i][0] - COINCIDENT || boxes[i][3] < boxes[j][1] - COINCIDENT || boxes[j][3] < boxes[i][1] - COINCIDENT)
-          continue;
-        const [pointA, pointB] = segments[i], [otherStart, direction] = segments[j], firstDirection = [pointB[0] - pointA[0], pointB[1] - pointA[1]], secondDirection = [direction[0] - otherStart[0], direction[1] - otherStart[1]], den = cross(firstDirection, secondDirection);
-        if (Math.abs(den) > 1e-12) {
-          const ratioA = cross([otherStart[0] - pointA[0], otherStart[1] - pointA[1]], secondDirection) / den, ratioB = cross([otherStart[0] - pointA[0], otherStart[1] - pointA[1]], firstDirection) / den;
-          if (ratioA > -NEAR_ZERO && ratioA < 1 + NEAR_ZERO && ratioB > -NEAR_ZERO && ratioB < 1 + NEAR_ZERO) {
-            cuts[i].push(ratioA);
-            cuts[j].push(ratioB);
-          }
-        } else {
-          for (const point of [otherStart, direction]) {
-            const ratio = onSeg(i, point);
-            if (ratio != null) cuts[i].push(ratio);
-          }
-          for (const point of [pointA, pointB]) {
-            const ratio = onSeg(j, point);
-            if (ratio != null) cuts[j].push(ratio);
-          }
-        }
-      }
-    return cuts;
   }
-  function regionPieces(segments, cuts) {
-    const key = regionKey;
-    const pieces = /* @__PURE__ */ new Map(), map = /* @__PURE__ */ new Map();
-    const canon = (point) => {
-      const keyOf = key(point);
-      if (!map.has(keyOf)) map.set(keyOf, point);
-      return map.get(keyOf);
-    };
-    segments.forEach((point, i) => {
-      const ratios = [...new Set(cuts[i].map((item) => Math.round(Math.max(0, Math.min(1, item)) * 1e9)))].sort((x, y) => x - y).map((item) => item / 1e9);
-      const points = ratios.map(
-        (item) => canon([point[0][0] + item * (point[1][0] - point[0][0]), point[0][1] + item * (point[1][1] - point[0][1])])
+  function regionNodes(rings) {
+    const pointAt = regionPoints(), distinct = (ring) => ring.filter((point, i) => point !== ring[(i + 1) % ring.length]);
+    let nodes = rings.map((ring) => distinct(ring.map(pointAt)));
+    for (let pass = 0; pass < REGION_PASSES; pass++) {
+      const { cuts, bent } = regionCuts(nodes, pointAt);
+      nodes = nodes.map(
+        (ring, at) => distinct(ring.flatMap((point, i) => [point, ...cuts[at][i].sort((x, y) => x.ratio - y.ratio).map((cut) => cut.point)]))
       );
-      for (let step = 0; step + 1 < points.length; step++) {
-        const startKey = key(points[step]), endKey = key(points[step + 1]);
-        if (startKey == endKey) continue;
-        pieces.set(startKey < endKey ? startKey + "|" + endKey : endKey + "|" + startKey, [points[step], points[step + 1]]);
+      if (!bent) break;
+    }
+    return nodes;
+  }
+  function regionCuts(rings, pointAt) {
+    const cuts = rings.map((ring) => ring.map(() => [])), sides = rings.flatMap(
+      (ring, at) => ring.map((a, i) => {
+        const b = ring[(i + 1) % ring.length];
+        return {
+          a,
+          b,
+          cuts: cuts[at][i],
+          minX: Math.min(a[0], b[0]) - REGION_MEET,
+          maxX: Math.max(a[0], b[0]) + REGION_MEET,
+          minY: Math.min(a[1], b[1]) - REGION_MEET,
+          maxY: Math.max(a[1], b[1]) + REGION_MEET
+        };
+      })
+    ).sort((x, y) => x.minX - y.minX);
+    let bent = false;
+    const cut = (side, point) => {
+      if (point === side.a || point === side.b || side.cuts.some((known) => known.point === point)) return;
+      const direction = vecSub(side.b, side.a), ratio = vecDot(vecSub(point, side.a), direction) / vecDot(direction, direction);
+      if (ratio <= 0 || ratio >= 1) return;
+      side.cuts.push({ point, ratio });
+      if (distToSegment(point, [side.a, side.b]) > NEAR_ZERO) bent = true;
+    };
+    const meets = (side, point) => point === side.a || point === side.b || distToSegment(point, [side.a, side.b]) < REGION_MEET;
+    sides.forEach((one, i) => {
+      for (let j = i + 1; j < sides.length && sides[j].minX <= one.maxX; j++) {
+        const two = sides[j];
+        if (two.minY > one.maxY || one.minY > two.maxY) continue;
+        let met = false;
+        for (const [side, other] of [
+          [one, two],
+          [two, one]
+        ])
+          for (const point2 of [other.a, other.b])
+            if (meets(side, point2)) {
+              met = true;
+              cut(side, point2);
+            }
+        if (met) continue;
+        const first = vecSub(one.b, one.a), second = vecSub(two.b, two.a), between = vecSub(two.a, one.a), den = regionCross(first, second);
+        if (!den) continue;
+        const ratio = regionCross(between, second) / den, ratioTwo = regionCross(between, first) / den;
+        if (ratio <= 0 || ratio >= 1 || ratioTwo <= 0 || ratioTwo >= 1) continue;
+        const point = pointAt([one.a[0] + ratio * first[0], one.a[1] + ratio * first[1]]);
+        cut(one, point);
+        cut(two, point);
       }
     });
-    return pieces;
+    return { cuts, bent };
   }
-  function regionEdges(pieces, cov) {
-    const key = regionKey, EPS = 5e-3;
-    const out = /* @__PURE__ */ new Map();
-    for (const [pointA, pointB] of pieces.values()) {
-      const deltaX = pointB[0] - pointA[0], deltaY = pointB[1] - pointA[1], distance = Math.hypot(deltaX, deltaY), middle = [(pointA[0] + pointB[0]) / 2, (pointA[1] + pointB[1]) / 2], normal = [-deltaY / distance * EPS, deltaX / distance * EPS];
-      const leftCovered = cov([middle[0] + normal[0], middle[1] + normal[1]]), rightCovered = cov([middle[0] - normal[0], middle[1] - normal[1]]);
-      if (leftCovered == rightCovered) continue;
-      const [from, end] = leftCovered ? [pointA, pointB] : [pointB, pointA], pairKey = key(from);
-      out.has(pairKey) ? out.get(pairKey).push([from, end]) : out.set(pairKey, [[from, end]]);
-    }
+  function regionEdges(rings, cov) {
+    const PROBE = REGION_MEET / 10;
+    const out = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Map();
+    for (const ring of rings)
+      ring.forEach((pointA, i) => {
+        const pointB = ring[(i + 1) % ring.length];
+        if (seen.get(pointA)?.has(pointB) || seen.get(pointB)?.has(pointA)) return;
+        seen.has(pointA) ? seen.get(pointA).add(pointB) : seen.set(pointA, /* @__PURE__ */ new Set([pointB]));
+        const deltaX = pointB[0] - pointA[0], deltaY = pointB[1] - pointA[1], distance = Math.hypot(deltaX, deltaY), middle = [(pointA[0] + pointB[0]) / 2, (pointA[1] + pointB[1]) / 2], normal = [-deltaY / distance * PROBE, deltaX / distance * PROBE];
+        const leftCovered = cov([middle[0] + normal[0], middle[1] + normal[1]]), rightCovered = cov([middle[0] - normal[0], middle[1] - normal[1]]);
+        if (leftCovered === rightCovered) return;
+        const [from, end] = leftCovered ? [pointA, pointB] : [pointB, pointA];
+        out.has(from) ? out.get(from).push([from, end]) : out.set(from, [[from, end]]);
+      });
     return out;
   }
+  function regionStraight(ring) {
+    const count = ring.length, straight = (from, to) => {
+      for (let i = from + 1; i < to; i++)
+        if (distToSegment(ring[i % count], [ring[from % count], ring[to % count]]) > REGION_STRAIGHT) return false;
+      return true;
+    };
+    let start = 0;
+    while (start < count && straight(start + count - 1, start + count + 1)) start++;
+    if (start === count) start = 0;
+    const kept = [];
+    for (let at = start; at < start + count; ) {
+      kept.push([at % count, ring[at % count]]);
+      let next = at + 1;
+      while (next < start + count && straight(at, next + 1)) next++;
+      at = next;
+    }
+    return kept.sort((x, y) => x[0] - y[0]).map(([, point]) => [point[0], point[1]]);
+  }
+  function regionNext([from, at], following) {
+    if (!following || following.length < 2) return following && following[0];
+    const angleTo = (point) => Math.atan2(point[1] - at[1], point[0] - at[0]), back = angleTo(from), turn = (edge) => (back - angleTo(edge[1]) + 4 * Math.PI) % (2 * Math.PI);
+    return following.reduce((best, edge) => turn(edge) < turn(best) ? edge : best);
+  }
   function regionRings(out) {
-    const key = regionKey, cross = regionCross;
     const rings = [];
     for (const list of out.values())
       for (const edge of list) {
@@ -6273,13 +6317,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         while (chain && !chain.used) {
           chain.used = 1;
           ring.push(chain[0]);
-          const following = out.get(key(chain[1]));
-          chain = following && following.find((x) => !x.used);
+          chain = regionNext(chain, out.get(chain[1]));
         }
-        const clean = ring.filter((point, i) => {
-          const pointA = ring[(i + ring.length - 1) % ring.length], pointB = ring[(i + 1) % ring.length];
-          return Math.abs(cross([point[0] - pointA[0], point[1] - pointA[1]], [pointB[0] - point[0], pointB[1] - point[1]])) > 1e-7;
-        });
+        const clean = regionStraight(ring);
         if (clean.length >= 3 && Math.abs(ViewportBounds.area(clean)) > COINCIDENT) rings.push(clean);
       }
     return rings;
