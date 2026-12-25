@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b544"><meta name="drafter-build" content="b544"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b546"><meta name="drafter-build" content="b546"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-dui5QJ5FaOBJEnEwTJ8LINuvFEPNNOj9QeI2vMwYKyU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-pbTPA9H3YMwlg4K7I8TTIq6cZx+yKhQ3adGT3YyicH4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -518,7 +518,20 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 .building-tools{display:flex;gap:calc(2*var(--u));max-width:calc(100% - calc(12*var(--u)));box-sizing:border-box;overflow-x:auto;padding:calc(4*var(--u));background:var(--panel);border:1px solid var(--line);border-radius:calc(10*var(--u))}
 .building-tools button.icon-toggle{flex:0 0 auto;flex-direction:column;gap:calc(2*var(--u));min-width:calc(52*var(--u));min-height:calc(46*var(--u));padding:calc(3*var(--u));font-size:calc(11*var(--u));color:var(--ink);border-color:transparent;background:none}.building-tools button.icon-toggle[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
 .building-wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:calc(20*var(--u));background:var(--bg)}
+/* split view (view/split-view.js): the 3D pane at the right of the canvas, above it when the window is taller than wide; --split is its share */
+body.split-view{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) var(--split,46%);grid-template-areas:"top top" "cv split" "bot bot"}
+#splitPane{grid-area:split;position:relative;display:flex;min-width:0;min-height:0;overflow:hidden;background:var(--panel)}
+.split-divider{flex:0 0 calc(9*var(--u));display:grid;place-items:center;cursor:col-resize;touch-action:none;background:var(--panel);border:solid var(--line);border-width:0 1px}.split-divider::before{content:"";width:calc(3*var(--u));height:calc(34*var(--u));border-radius:calc(2*var(--u));background:var(--mute)}
+.split-divider:hover::before,.split-divider:focus-visible::before{background:var(--acc)}@media(pointer:coarse){.split-divider{flex-basis:calc(16*var(--u))}}
+.split-host{position:relative;flex:1;min-width:0;min-height:0}.split-note{position:absolute;inset:0;margin:0;display:grid;place-items:center;text-align:center;padding:calc(20*var(--u));color:var(--mute)}
+#buildingPanel.building-docked{position:absolute;padding:0}#buildingPanel.building-docked .dialog-header{gap:calc(3*var(--u));padding:calc(4*var(--u)) calc(6*var(--u)) calc(4*var(--u)) calc(10*var(--u))}
+.building-docked .building-body{grid-template:minmax(0,1fr)/minmax(0,1fr)}.building-docked .building-tree{display:none;order:2;border-right:0;border-top:1px solid var(--line)}.building-docked.building-listed .building-tree{display:block}.building-docked.building-listed .building-body{grid-template:minmax(0,58fr) minmax(0,42fr)/minmax(0,1fr)}
+.building-docked .building-tools{flex-wrap:nowrap;padding:calc(3*var(--u))}.building-docked .building-tools button.icon-toggle{width:auto;min-width:calc(36*var(--u));min-height:calc(36*var(--u))}.building-docked .building-tools button>span{display:none}
+/* which side has the keys: a line in the accent along its top */
+body.split-view:not(.split-front) #canvasStage::before,body.split-front #splitPane::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(3*var(--u));background:var(--acc);z-index:var(--z-action-bar);pointer-events:none}
+@media(max-aspect-ratio:1/1){body.split-view{grid-template:auto var(--split,50%) minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "split" "cv" "bot"}#splitPane{flex-direction:column-reverse}.split-divider{cursor:row-resize;border-width:1px 0}.split-divider::before{width:calc(34*var(--u));height:calc(3*var(--u))}}
 @media(max-width:700px){.building-body{grid-template:minmax(0,58fr) minmax(0,42fr)/minmax(0,1fr)}.building-tree{order:2;border-right:0;border-top:1px solid var(--line)}.building-tools{padding:calc(2*var(--u));flex-wrap:wrap}.building-tools button.icon-toggle{min-width:0;min-height:calc(42*var(--u));width:calc((100vw - calc(28*var(--u)))/6);padding:calc(2*var(--u)) 0;font-size:calc(11*var(--u))}}
+@media(max-aspect-ratio:1/1) and (min-width:701px){.building-docked.building-listed .building-body{grid-template:minmax(0,1fr)/minmax(0,1fr) calc(270*var(--u))}.building-docked .building-tree{border-top:0;border-left:1px solid var(--line)}}
 /* Drawing thumbnails and compact move control */
 
 #textEdit{position:absolute;z-index:var(--z-text-edit);display:block;box-sizing:border-box;margin:0;padding:0 3px;border:0;border-radius:0;outline:1px solid var(--acc);background:rgba(255,255,255,.96);color:#111;font-family:system-ui,sans-serif;line-height:1.25;white-space:pre-wrap;overflow:hidden;resize:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
@@ -2355,6 +2368,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         block: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
         blocks: '<path d="m7 11 4 2.300v4.700L7 20.300 3 18v-4.700zM17 11l4 2.300v4.700l-4 2.300-4-2.300v-4.700zM12 3l4 2.300v4L12 11.500 8 9.300v-4z"/>',
         views: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
+        list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.500M4 12h.500M4 18h.500"/>',
+        full: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
         fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
       }[name]
     ),
@@ -21004,7 +21019,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       prints: /* @__PURE__ */ new Map(),
       sheets: /* @__PURE__ */ new Map()
     });
+    let freed = 0;
     function free(gone) {
+      if (gone.length) freed++;
       for (const s of gone) {
         if (s.own && s.body) s.body.delete();
         for (const t of s.made || []) t.solid.delete();
@@ -21120,6 +21137,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return {
       start,
       reset,
+      get freed() {
+        return freed;
+      },
       get ready() {
         return !!M;
       },
@@ -21281,28 +21301,108 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { load };
   })();
 
+  // controller/building-link.js
+  var BuildingLink = /* @__PURE__ */ (() => {
+    const LIFT = 3;
+    const ringsOf = (wall) => [wall.ring, ...wall.holes || []];
+    function sources(key, items, idsOf, point) {
+      const cut = key.indexOf("/"), item = Building.pick(items, key.slice(0, cut)), part = key.slice(cut + 1);
+      if (!item) return [];
+      if (item.op === "copy") return sources(part.replace(/^\d+\./, "").replace(".", "/"), items, idsOf, null);
+      if (item.op === "plan") {
+        const named = part.match(/^[wo](\d+)\./);
+        if (named) return [+named[1]];
+        const wall = point && item.plan.walls.find((one) => SolidMath.inRings(ringsOf(one), point));
+        return wall ? [+wall.id] : [];
+      }
+      if (item.op === "blocks") {
+        const named = part.match(/^b(\d+)\./);
+        return named ? [+named[1]] : [];
+      }
+      if (item.op === "object") return idsOf(item);
+      if (item.op === "push") return item.inside.filter((id) => id.includes("~")).map((id) => +id.split("~")[1]);
+      return [];
+    }
+    function patch(ids, items, idsOf, view) {
+      if (!ids.size) return [];
+      const known = /* @__PURE__ */ new Map(), points = [], corner2 = (v) => Array.from(view.position.slice(v * view.stride, v * view.stride + 3));
+      view.triKey.forEach((key, t) => {
+        if (!known.has(key))
+          known.set(
+            key,
+            sources(key, items, idsOf, null).some((id) => ids.has(id))
+          );
+        if (known.get(key)) for (let k = 0; k < 3; k++) points.push(corner2(view.triVerts[t * 3 + k]));
+      });
+      for (const item of items)
+        if (item.op === "plan" && !item.off) {
+          for (const wall of item.plan.walls)
+            if (ids.has(+wall.id)) {
+              const flat = ringsOf(wall).flat(), height = (item.base || 0) + item.height + LIFT;
+              for (const triangle of SolidEngine.triangulate(ringsOf(wall)))
+                for (const i of triangle) points.push([flat[i][0], flat[i][1], height]);
+            }
+        }
+      return points;
+    }
+    const open = (object) => {
+      const layer = layerOf(object.layer);
+      return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object);
+    };
+    function select(ids) {
+      if (activeSheet() || UiState.tool !== "select") return [];
+      const wanted = new Set(ids), blocks = new Set(
+        State.doc.objects.filter((object) => wanted.has(object.id) && object.anchor && object.blockInstance).map((object) => object.blockInstance)
+      ), found = State.doc.objects.filter((object) => (wanted.has(object.id) || blocks.has(object.blockInstance)) && open(object));
+      Select.set(found.map((object) => object.id));
+      selectionChanged();
+      return found.map((object) => object.id);
+    }
+    return { sources, patch, select };
+  })();
+
   // controller/building-run.js
   var BuildingRun = (() => {
-    let shown = false, tools = null, surfaces = null, views = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, chosen = null, upto = null, text = "", next = 0;
+    const QUIET = 120, LONGEST = 1500;
+    let shown = false, docked = false, leavePane = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, items = [], linked = [], tools = null, surfaces = null, views = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, chosen = null, upto = null, text = "", next = 0;
     const list = () => draft ? draft.list : model.list, limit = () => {
       const to = draft ? draft.upto : upto;
       return to === null ? list().length : Math.min(to, list().length);
     }, changed = () => Bus.emit("building:changed");
     const rebuild = () => {
-      result = SolidEngine.rebuild(resolved(model, list()), limit());
+      items = resolved(model, list());
+      result = SolidEngine.rebuild(items, limit());
+      freed = SolidEngine.freed;
     };
-    const resolved = (from, items) => BlockSolid.resolve(State.doc, { ...from, list: items }, Building.resolve(State.doc, { ...from, list: items }));
+    const resolved = (from, items2) => BlockSolid.resolve(State.doc, { ...from, list: items2 }, Building.resolve(State.doc, { ...from, list: items2 }));
     function sync() {
       if (!shown || !kit || draft) return;
+      clearTimeout(timer);
+      stale = false;
+      const start = performance.now();
       model = Building.of(State.doc);
       if (chosen && !Building.pick(model.list, chosen)) chosen = null;
       if (upto !== null && upto >= model.list.length) upto = null;
+      const from = docked ? JSON.stringify([model, resolved(model, model.list), upto]) : "";
+      if (docked && result && from === built) return;
       rebuild();
+      built = from;
       changed();
+      cost = performance.now() - start;
     }
-    const newId = (items) => {
+    function heed(kind) {
+      if (!docked) return sync();
+      if (kind === "selection") return;
+      stale = true;
+      wait(Math.max(QUIET, Math.min(LONGEST, cost * 2)));
+    }
+    function wait(ms) {
+      clearTimeout(timer);
+      timer = setTimeout(() => drawingRepaintPending() ? wait(QUIET) : sync(), ms);
+    }
+    const newId = (items2) => {
       let number = Math.max(next, State.doc.nextId);
-      while (items.some((item) => item.id === "i" + number)) number++;
+      while (items2.some((item) => item.id === "i" + number)) number++;
       next = number + 1;
       return "i" + number;
     };
@@ -21344,14 +21444,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return true;
     }
     const HELD = "This size follows the block\u2019s parameters, so it stays. Change the parameter or the formula in the list.";
-    function follow(items) {
-      const before = new Map(items.map((item) => [item.id, JSON.stringify(item)]));
-      BlockDraft.settle(State.doc, items);
-      return items.filter((item) => item.formulas && before.get(item.id) !== JSON.stringify(item)).length;
+    function follow(items2) {
+      const before = new Map(items2.map((item) => [item.id, JSON.stringify(item)]));
+      BlockDraft.settle(State.doc, items2);
+      return items2.filter((item) => item.formulas && before.get(item.id) !== JSON.stringify(item)).length;
     }
-    function sourceOf(item, items) {
+    function sourceOf(item, items2) {
       if (item.from) return item.from;
-      const face = Building.pick(items, item.via);
+      const face = Building.pick(items2, item.via);
       return face ? State.doc.objects.filter((object) => object.layer === face.layer).map((object) => object.id) : [];
     }
     function takeShift(item) {
@@ -21359,13 +21459,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       delete item.shift;
       return by;
     }
-    function preview(items, to = upto) {
-      draft = items && { list: items, upto: to };
+    function preview(given, to = upto) {
+      draft = given && { list: given, upto: to };
+      built = "";
       rebuild();
       changed();
     }
-    function insert(items, item) {
-      items.splice(upto === null ? items.length : Math.min(upto, items.length), 0, item);
+    function insert(items2, item) {
+      items2.splice(upto === null ? items2.length : Math.min(upto, items2.length), 0, item);
       if (upto !== null) upto++;
       chosen = item.id;
     }
@@ -21382,12 +21483,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!SolidSource.kindsFor(State.doc, ids).find((entry) => entry.kind === kind)?.fits) return msg(NEEDS[SolidObjects.KINDS[kind].takes]);
       if (faces.some(Boolean) && layers.size > 1) return msg("Choose objects of one drawing: these lie on different faces.");
       const start = via.via ? { base: 0, ...kind === "revolve" ? { upright: false } : {} } : {}, groups = ONE.has(kind) ? objects.filter((object) => SolidObjects.fits(kind, SolidSource.read([object]))).map((object) => [object.id]) : [objects.map((object) => object.id)];
-      surfaces.leave();
-      return open().then(() => {
+      if (!docked) surfaces.leave();
+      return (docked ? Promise.resolve() : open()).then(() => {
         if (!kit) return;
         upto = null;
         change(
-          (items, { newId: id }) => groups.forEach((from) => insert(items, objectItem(id(), kind, { from, ...via, ...start }))),
+          (items2, { newId: id }) => groups.forEach((from) => insert(items2, objectItem(id(), kind, { from, ...via, ...start }))),
           `${SolidObjects.KINDS[kind].label} made. It follows what is drawn: change either one.`
         );
       });
@@ -21404,10 +21505,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (layer.locked) return say(`The current layer \u201C${layer.name}\u201D is locked, and what is drawn here goes on it.`);
       let number;
       const made = change(
-        (items, { newId: id }) => {
+        (items2, { newId: id }) => {
           number = +id().slice(1);
           const level = on ? { on, ...LIES.has(kind) ? { base: 0 } : {} } : {};
-          insert(items, objectItem(id(), kind, { from: [number], ...level }));
+          insert(items2, objectItem(id(), kind, { from: [number], ...level }));
         },
         `${SolidObjects.KINDS[kind].label} made. Its outline is on the layer \u201C${layer.name}\u201D of the plan.`,
         (doc) => doc.objects.push({ ...drawn, id: number, layer: layer.name, ...doc.currentType ? { type: doc.currentType } : {} })
@@ -21419,9 +21520,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const name = layer || SolidSource.newLayer(State.doc);
       let made;
       const did = change(
-        (items, { newId: id }) => {
+        (items2, { newId: id }) => {
           made = id();
-          insert(items, { id: made, op: "surface", name: layer ? "Drawing: " + layer : name, on, layer: name, at: [0, 0], turn: 0 });
+          insert(items2, { id: made, op: "surface", name: layer ? "Drawing: " + layer : name, on, layer: name, at: [0, 0], turn: 0 });
         },
         "",
         (doc) => {
@@ -21437,7 +21538,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const item = Building.pick(model.list, id), ids = sourceOf(item, model.list).filter((number) => State.doc.objects.some((object) => object.id === number));
       if (item.via) return surfaces.open(item.via, ids);
       if (!ids.length) return say("What it was made from is no longer in the drawing.");
-      close();
+      if (!docked) close();
       if (activeSheet()) goModel();
       Model.select(ids);
       zoomSelection();
@@ -21446,37 +21547,76 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       text = words;
       Bus.emit("building:overlay");
     }
-    async function open(toolId = "select", given = null) {
-      if (shown) return;
+    function takeUp(toolId) {
+      tools.use(toolId);
+      if (toolId === "make") Bus.emit("building:kinds");
+    }
+    async function open(toolId = "select", given = null, { dock: dock2 = null } = {}) {
+      if (shown) {
+        if (dock2 || !docked) return;
+        if (toolId !== "select") {
+          Bus.emit("building:front", true);
+          if (result) takeUp(toolId);
+          return;
+        }
+        close();
+      }
       shown = true;
-      if (!given) surfaces.leave();
+      docked = !!dock2;
+      leavePane = dock2;
+      const mine = ++session;
+      result = null;
+      built = "";
+      linked = [];
+      if (!given && !dock2) surfaces.leave();
       subject = given;
       chosen = upto = null;
       UiServices.showBuilding(api);
       try {
         kit = await SolidKit.load();
       } catch (error) {
-        Bus.emit("building:failed", error.message);
+        if (shown && mine === session) Bus.emit("building:failed", error.message);
         return;
       }
-      if (!shown) return;
+      if (!shown || mine !== session) return;
       sync();
       Bus.emit("building:ready");
-      tools.use(toolId);
-      if (toolId === "make") Bus.emit("building:kinds");
+      takeUp(toolId);
     }
     function close() {
       if (!shown) return;
       tools.cancel();
-      shown = false;
+      clearTimeout(timer);
+      shown = docked = stale = false;
       draft = subject = null;
       chosen = upto = null;
       Bus.emit("building:closed");
+    }
+    function removeChosen() {
+      const item = chosen && Building.pick(model.list, chosen);
+      if (!item) return docked && say("Nothing is selected in the 3D model.");
+      if (docked && linked.length && (item.op === "plan" || item.op === "blocks")) {
+        const ids = linked;
+        linked = [];
+        return Model.remove(ids);
+      }
+      api.remove(chosen);
     }
     const api = {
       open,
       close,
       sync,
+      settle: () => stale && sync(),
+      removeChosen,
+      linkPatch: () => docked && result && !draft ? BuildingLink.patch(DocView.selection, items, (item) => sourceOf(item, model.list), result.view) : [],
+      leavePane: () => leavePane(),
+      // docked: a part that was tapped is selected on the plan
+      get linked() {
+        return linked.length > 0;
+      },
+      get docked() {
+        return docked;
+      },
       change,
       preview,
       insert,
@@ -21494,6 +21634,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return list();
       },
       get result() {
+        if (result && freed !== SolidEngine.freed) rebuild();
         return result;
       },
       get limit() {
@@ -21523,8 +21664,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       useSurfaces(given) {
         surfaces = given;
       },
-      choose(id) {
+      // face: the name of the face that was tapped, at: where. Docked, what it comes from is selected on the plan
+      choose(id, face = null, at = null) {
         chosen = id;
+        if (docked && face) linked = BuildingLink.select(BuildingLink.sources(face, items, (item) => sourceOf(item, model.list), at));
+        else linked = docked && !id ? BuildingLink.select([]) : [];
         changed();
       },
       showUpTo(count) {
@@ -21549,9 +21693,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       // ---- the actions of the instruction tree ----
       addPlan(layer) {
-        change((items, { newId: id }) => {
-          const above = items.filter((item) => item.op === "plan").reduce((top, item) => Math.max(top, (item.base || 0) + item.height), 0);
-          insert(items, {
+        change((items2, { newId: id }) => {
+          const above = items2.filter((item) => item.op === "plan").reduce((top, item) => Math.max(top, (item.base || 0) + item.height), 0);
+          insert(items2, {
             id: id(),
             op: "plan",
             name: "Walls: " + layer,
@@ -21565,34 +21709,34 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }, "The walls of the plan stand in the model. They follow every change of the plan.");
       },
       addBlocks(layer) {
-        change((items, { newId: id }) => {
-          insert(items, { id: id(), op: "blocks", name: "Blocks: " + layer, layer, base: 0 });
+        change((items2, { newId: id }) => {
+          insert(items2, { id: id(), op: "blocks", name: "Blocks: " + layer, layer, base: 0 });
         }, "The 3D blocks of the plan stand in the model. They follow every change of the plan.");
       },
       addBlock(block, on, at) {
         const def = BlockSolid.byId(State.doc, block);
         if (def)
-          change((items, { newId: id }) => {
-            insert(items, { id: id(), op: "block", name: def.name, block, on, at, turn: 0, lift: 0 });
+          change((items2, { newId: id }) => {
+            insert(items2, { id: id(), op: "block", name: def.name, block, on, at, turn: 0, lift: 0 });
           });
       },
-      setBlockValue: (id, name, value) => change((items) => {
-        const item = Building.pick(items, id), def = BlockSolid.byId(State.doc, item.block);
+      setBlockValue: (id, name, value) => change((items2) => {
+        const item = Building.pick(items2, id), def = BlockSolid.byId(State.doc, item.block);
         item.values = BlockParams.diff(def, { ...item.values, [name]: value });
       }),
       // in a block: the closed shapes drawn in its plan, copied to the ground to be pulled up
       addPlanShapes() {
         let added = 0;
-        change((items, { newId: id }) => {
+        change((items2, { newId: id }) => {
           for (const shape of BlockDraft.shapes(State.doc)) {
-            items.push({ id: id(), op: "shape", name: "Plan " + Building.LABEL.shape.toLowerCase(), on: null, ...shape });
+            items2.push({ id: id(), op: "shape", name: "Plan " + Building.LABEL.shape.toLowerCase(), on: null, ...shape });
             added++;
           }
         });
         if (added) tools.set("push");
         say(added ? "Drag a shape up to make a solid." : "The plan has no closed shapes to use.");
       },
-      setFormula: (id, key, text2) => change((items) => ({ refused: BlockDraft.setFormula(State.doc, Building.pick(items, id), key, text2) })),
+      setFormula: (id, key, text2) => change((items2) => ({ refused: BlockDraft.setFormula(State.doc, Building.pick(items2, id), key, text2) })),
       makeFrom,
       makeDrawn,
       addSurface,
@@ -21601,8 +21745,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       // every outline of a drawing on a face at once: pulled out, or cut right through
       addAll(via, cut) {
         change(
-          (items, { newId: id }) => insert(
-            items,
+          (items2, { newId: id }) => insert(
+            items2,
             objectItem(id(), "solid", {
               via,
               base: 0,
@@ -21614,59 +21758,62 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         );
       },
       addExample() {
-        change((items) => items.push(...Building.example()), "Example house added.");
+        change((items2) => items2.push(...Building.example()), "Example house added.");
       },
       addOn(op, on) {
         const extra = op === "roof" ? { pitch: 35, overhang: 400, thickness: 200 } : { thickness: 200 };
-        change((items, { newId: id }) => insert(items, { id: id(), op, name: Building.LABEL[op], on, ...extra }));
+        change((items2, { newId: id }) => insert(items2, { id: id(), op, name: Building.LABEL[op], on, ...extra }));
       },
-      setField: (id, key, value) => change((items) => Building.write(Building.pick(items, id), key, value)),
-      setCheck: (id, key, on) => change((items) => {
-        const item = Building.pick(items, id);
+      setField: (id, key, value) => change((items2) => Building.write(Building.pick(items2, id), key, value)),
+      setCheck: (id, key, on) => change((items2) => {
+        const item = Building.pick(items2, id);
         if (on) item[key] = true;
         else delete item[key];
       }),
-      setOpening: (id, opening, key, value) => change((items) => {
-        const item = Building.pick(items, id);
+      setOpening: (id, opening, key, value) => change((items2) => {
+        const item = Building.pick(items2, id);
         item.openings = { ...item.openings, [opening]: { ...(item.openings || {})[opening], [key]: value } };
       }),
-      rename: (id, name) => name.trim() && change((items) => Building.pick(items, id).name = name.trim()),
-      toggle: (id) => change((items) => {
-        const item = Building.pick(items, id);
+      rename: (id, name) => name.trim() && change((items2) => Building.pick(items2, id).name = name.trim()),
+      toggle: (id) => change((items2) => {
+        const item = Building.pick(items2, id);
         if (item.off) delete item.off;
         else item.off = true;
       }),
-      setThrough: (id, on) => change((items) => {
-        const item = Building.pick(items, id), step = result.steps.find((played) => played.id === id);
+      setThrough: (id, on) => change((items2) => {
+        const item = Building.pick(items2, id), step = result.steps.find((played) => played.id === id);
         if (on) item.through = true;
         else {
           delete item.through;
           item.depth = -Math.round(step && step.depth || -item.depth || 100);
         }
       }),
-      setWhole: (id, on) => change((items) => {
-        const item = Building.pick(items, id);
+      setWhole: (id, on) => change((items2) => {
+        const item = Building.pick(items2, id);
         if (on) item.whole = true;
         else delete item.whole;
       }),
-      moveStep: (id, by) => change((items) => {
-        const at = items.findIndex((item) => item.id === id);
-        items.splice(at + by, 0, items.splice(at, 1)[0]);
+      moveStep: (id, by) => change((items2) => {
+        const at = items2.findIndex((item) => item.id === id);
+        items2.splice(at + by, 0, items2.splice(at, 1)[0]);
       }),
       remove(id) {
         const at = model.list.findIndex((item) => item.id === id), before = model.list.length;
-        change((items) => Building.remove(items, id));
+        change((items2) => Building.remove(items2, id));
         if (upto !== null && at < upto) {
           upto -= before - model.list.length;
           sync();
         }
       },
-      clear: () => change((items) => items.splice(0)),
+      clear: () => change((items2) => items2.splice(0)),
       undo: () => (tools.cancel(), Cmd.run("edit.undo")),
       redo: () => (tools.cancel(), Cmd.run("edit.redo"))
     };
-    Bus.subscribe("panels:rendered", sync);
-    Bus.subscribe("blocks:changed", sync);
+    Bus.subscribe("panels:rendered", heed);
+    Bus.subscribe("blocks:changed", () => heed());
+    Bus.subscribe("doc:restored", () => {
+      if (docked && tools.busy) tools.cancel();
+    });
     Bus.subscribe("drawing:opened", () => {
       chosen = upto = null;
     });
@@ -21776,18 +21923,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       msg("Block editor: draw or edit the geometry. The red cross is the base point. Save when done.");
       if (solid) openSolid();
     }
-    function openSolid() {
-      if (!best) return;
-      BuildingRun.open("select", {
-        title: "Block: " + best.def.name,
-        closeLabel: "Back to the plan of the block",
-        parameters: BlockParameters,
-        save() {
-          BuildingRun.close();
-          save(false);
-        }
-      });
-    }
+    const openSolid = () => best && BuildingRun.open("select", subject());
+    const subject = () => ({
+      title: "Block: " + best.def.name,
+      closeLabel: "Back to the plan of the block",
+      parameters: BlockParameters,
+      save() {
+        BuildingRun.close();
+        save(false);
+      }
+    });
     function setBase() {
       if (!best) return;
       if (BlockDraft.program(State.doc).shapes.length) {
@@ -21876,6 +22021,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return {
       start,
       startParametric,
+      subject,
+      // the block being edited, as BuildingRun.open takes it
       save,
       cancel,
       get active() {
@@ -55913,6 +56060,7 @@ line 0,D/2, W,D/2`;
         draft: segments("#000", { depthTest: false }),
         mark: segments("#000", { depthTest: false }),
         patch: new T.Mesh(new T.BufferGeometry(), flat("#2f9e62", 0.45)),
+        linked: new T.Mesh(new T.BufferGeometry(), flat("#2f9e62", 0.55)),
         floor: new T.Mesh(new T.PlaneGeometry(4e5, 4e5, 80, 80), new T.ShadowMaterial({ opacity: 0.18 }))
       };
       things.floor.receiveShadow = things.solid.castShadow = things.solid.receiveShadow = true;
@@ -55941,6 +56089,7 @@ line 0,D/2, W,D/2`;
       things.edges.material.color = mix("--paper-ink", "--bg", 0.05);
       things.shapes.material.color = token("--acc");
       things.patch.material.color = token("--acc");
+      things.linked.material.color = token("--acc");
       things.draft.material.color = token("--acc");
       things.mark.material.color = token("--danger");
       things.grid.material.color = mix("--bg", "--mute", 0.3);
@@ -56039,6 +56188,11 @@ line 0,D/2, W,D/2`;
       fill(things.patch, patch);
       paint();
     }
+    function linked(points) {
+      if (!T) return;
+      fill(things.linked, points);
+      paint();
+    }
     function fit(result, { covered = 0, small = false } = {}) {
       if (!T) return;
       const box = boxOf(result);
@@ -56058,6 +56212,7 @@ line 0,D/2, W,D/2`;
       stop,
       model,
       overlay: overlay2,
+      linked,
       fit,
       colours,
       paint,
@@ -56307,13 +56462,95 @@ line 0,D/2, W,D/2`;
     return { render: render2 };
   })();
 
+  // view/split-view.js
+  var SplitView = (() => {
+    const KEY = "basilSplit", LEAST = 20, MOST = 75, STEP = 5, upright = matchMedia("(max-aspect-ratio:1/1)"), share = { side: 46, stack: 50, ...Store.json(KEY, {}) };
+    let pane = null, offs = [];
+    const part = (name) => pane.querySelector(`[data-part="${name}"]`), way = () => upright.matches ? "stack" : "side";
+    function place() {
+      const value = share[way()], divider = part("divider");
+      document.body.style.setProperty("--split", value + "%");
+      divider.setAttribute("aria-valuenow", Math.round(value));
+      divider.setAttribute("aria-orientation", upright.matches ? "horizontal" : "vertical");
+    }
+    function resize(value) {
+      share[way()] = Math.max(LEAST, Math.min(MOST, value));
+      place();
+    }
+    const keep = () => Store.set(KEY, share);
+    function dividerListen(divider) {
+      let held = false;
+      divider.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        held = true;
+        divider.setPointerCapture(event.pointerId);
+      });
+      divider.addEventListener("pointermove", (event) => {
+        if (!held) return;
+        resize(
+          upright.matches ? (event.clientY - pane.getBoundingClientRect().top) / document.body.clientHeight * 100 : (1 - event.clientX / document.body.clientWidth) * 100
+        );
+      });
+      for (const name of ["pointerup", "pointercancel"])
+        divider.addEventListener(name, () => {
+          if (held) keep();
+          held = false;
+        });
+      KeyRouter.beforeLayers((event) => {
+        const by = event.target === divider && { ArrowLeft: STEP, ArrowUp: -STEP, ArrowRight: -STEP, ArrowDown: STEP }[event.key];
+        if (!by) return false;
+        resize(share[way()] + by);
+        keep();
+        return true;
+      });
+    }
+    function build() {
+      pane = document.createElement("section");
+      pane.id = "splitPane";
+      pane.setAttribute("aria-label", "3D view");
+      pane.innerHTML = `<div class="split-divider" data-part="divider" role="separator" tabindex="0" aria-label="Size of the 3D view" aria-valuemin="${LEAST}" aria-valuemax="${MOST}"></div><div class="split-host" data-part="host"><p class="split-note" data-part="note" role="status"></p></div>`;
+      pane.addEventListener("mousemove", (event) => {
+        if (!event.buttons) event.stopPropagation();
+      });
+      dividerListen(part("divider"));
+    }
+    function show() {
+      if (!pane) build();
+      queryOne("#canvasStage").after(pane);
+      document.body.classList.add("split-view");
+      place();
+      const sizes = new ResizeObserver(() => redraw());
+      sizes.observe(canvasElement);
+      upright.addEventListener("change", place);
+      offs = [() => sizes.disconnect(), () => upright.removeEventListener("change", place)];
+    }
+    function hide() {
+      offs.forEach((off) => off());
+      offs = [];
+      pane.remove();
+      document.body.classList.remove("split-view");
+    }
+    return { show, hide, host: () => part("host"), note: (words) => void (part("note").textContent = words) };
+  })();
+  UiServices.showSplit = SplitView.show;
+  UiServices.hideSplit = SplitView.hide;
+  UiServices.splitNote = SplitView.note;
+
   // view/building-view.js
   var BuildingView = /* @__PURE__ */ (() => {
-    let run = null, panel = null, mount = null, canvas = null, offs = [], fitted = false, nav = null;
+    let run = null, panel = null, mount = null, canvas = null, offs = [], fitted = false, look = "", front = null, nav = null;
+    const LIST = "basilSplitList", cameras = /* @__PURE__ */ new Map();
     const pointers = /* @__PURE__ */ new Map(), part = (name) => panel.querySelector(`[data-part="${name}"]`);
+    const CLOSE_SPLIT = "Close the split view";
     const ABOUT = "The model is a list of instructions. Change a number in an earlier one and everything after it is built again. Walls from the plan follow the plan.";
     const ABOUT_BLOCK = "The 3D shape of the block. Give it parameters, then type their names or a formula such as W - 2*T into any size: placed blocks can then differ.";
-    const heading = () => run.subject ? Dialog.header(run.subject.title, { note: InfoTip.html(ABOUT_BLOCK, "About 3D blocks"), closeLabel: run.subject.closeLabel }) : Dialog.header("3D model", { note: InfoTip.html(ABOUT, "About the 3D model"), closeLabel: "Back to the drawing" });
+    const heading = () => run.subject ? Dialog.header(run.docked ? "3D block" : run.subject.title, {
+      note: InfoTip.html(ABOUT_BLOCK, "About 3D blocks"),
+      closeLabel: run.docked ? CLOSE_SPLIT : run.subject.closeLabel
+    }) : Dialog.header(run.docked ? "3D" : "3D model", {
+      note: InfoTip.html(ABOUT, "About the 3D model"),
+      closeLabel: run.docked ? CLOSE_SPLIT : "Back to the drawing"
+    });
     const markup = () => heading() + `<div class="building-body"><div class="building-tree" data-part="tree" aria-label="Instructions"></div><div class="building-stage"><canvas class="building-canvas" tabindex="0" aria-label="3D model"></canvas><p class="building-hint" data-part="hint" role="status"></p><div class="building-label" data-part="label" hidden></div><div class="building-foot">${Button.html("Finish", { action: "finish", kind: "on", words: true, attrs: 'data-part="finish" hidden' })}<div class="building-tools" role="toolbar" aria-label="3D tools">` + run.tools.list.map(
       ({ id, label, key, short }) => Button.toggle(label, `${ActionIcon.building(id, 22)}<span>${short || label}</span>`, {
         id: "buildingTool-" + id,
@@ -56326,7 +56563,13 @@ line 0,D/2, W,D/2`;
       redo: () => run.redo(),
       fit,
       finish: () => run.tools.finish(),
-      x: () => run.close(),
+      x: () => run.docked ? run.leavePane() : run.close(),
+      full: () => run.open("select", run.subject),
+      list() {
+        Store.set(LIST, !listed());
+        showList();
+        fit();
+      },
       views: (button) => PopMenu.open(button, { title: "3D views", items: viewItems() }),
       save: () => run.subject.save(),
       outlines: () => run.addPlanShapes(),
@@ -56352,7 +56595,7 @@ line 0,D/2, W,D/2`;
       }
     };
     function viewItems() {
-      const { views } = run, choices = views.choices(), look = (choice) => {
+      const { views } = run, choices = views.choices(), look2 = (choice) => {
         const camera = views.camera(choice);
         if (!camera) return;
         BuildingScene.look(camera);
@@ -56364,22 +56607,24 @@ line 0,D/2, W,D/2`;
         { title: "Put a view on a sheet\u2026", isDisabled: !run.list.length, run: () => views.place() },
         { title: "Edit 3D views\u2026", isDisabled: !choices.some(({ value }) => value.startsWith("view:")), run: () => views.edit() },
         { sep: 1 },
-        ...choices.filter(({ value }) => value !== "new:floor").map(({ value, label }) => ({ title: label, run: () => look(value) }))
+        ...choices.filter(({ value }) => value !== "new:floor").map(({ value, label }) => ({ title: label, run: () => look2(value) }))
       ];
     }
     function headButtons() {
       const bar = document.createElement("div");
       bar.className = "building-head";
-      bar.innerHTML = Button.html("Undo", { action: "undo", icon: ShellIcon.actionUndo }) + Button.html("Redo", { action: "redo", icon: ShellIcon.actionRedo }) + (run.subject ? Button.html("Use the shapes of the plan", { action: "outlines", icon: ActionIcon.building("plan", 18) }) : Button.html("Add walls from the plan", { action: "plan", icon: ActionIcon.building("plan", 18), attrs: 'aria-haspopup="menu"' }) + Button.html("Add 3D blocks", { action: "blocks", icon: ActionIcon.building("block", 18), attrs: 'aria-haspopup="menu"' })) + (run.subject ? "" : Button.html("3D views", { action: "views", icon: ActionIcon.building("views", 18), attrs: 'aria-haspopup="menu"' })) + Button.html("Zoom to fit", { action: "fit", icon: ActionIcon.building("fit", 18) }) + (run.subject ? Button.html("Save", { action: "save", kind: "on", attrs: 'title="Save block"' }) : "");
+      bar.innerHTML = (run.docked ? Button.toggle("List of instructions", ActionIcon.building("list", 18), { id: "buildingList" }) : Button.html("Undo", { action: "undo", icon: ShellIcon.actionUndo }) + Button.html("Redo", { action: "redo", icon: ShellIcon.actionRedo })) + (run.subject ? Button.html("Use the shapes of the plan", { action: "outlines", icon: ActionIcon.building("plan", 18) }) : Button.html("Add walls from the plan", { action: "plan", icon: ActionIcon.building("plan", 18), attrs: 'aria-haspopup="menu"' }) + Button.html("Add 3D blocks", { action: "blocks", icon: ActionIcon.building("block", 18), attrs: 'aria-haspopup="menu"' })) + (run.subject ? "" : Button.html("3D views", { action: "views", icon: ActionIcon.building("views", 18), attrs: 'aria-haspopup="menu"' })) + Button.html("Zoom to fit", { action: "fit", icon: ActionIcon.building("fit", 18) }) + (run.docked ? Button.html("Whole window", { action: "full", icon: ActionIcon.building("full", 18) }) : "") + (run.subject && !run.docked ? Button.html("Save", { action: "save", kind: "on", attrs: 'title="Save block"' }) : "");
       return bar;
     }
     function open(session) {
       run = session;
+      look = run.subject ? "block" : "building";
       fitted = false;
       panel = document.createElement("div");
       panel.id = "buildingPanel";
-      panel.setAttribute("role", "dialog");
-      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("role", run.docked ? "region" : "dialog");
+      if (!run.docked) panel.setAttribute("aria-modal", "true");
+      panel.classList.toggle("building-docked", run.docked);
       panel.setAttribute("aria-label", run.subject ? run.subject.title : "3D model");
       panel.innerHTML = markup();
       panel.querySelector('[data-action="x"]').before(headButtons());
@@ -56389,11 +56634,16 @@ line 0,D/2, W,D/2`;
         if (!button) return;
         const tool = (button.id.match(/^buildingTool-(\w+)$/) || [])[1];
         if (tool) pickTool(tool);
+        else if (button.id === "buildingList") ACTIONS.list();
         else if (Object.hasOwn(ACTIONS, button.dataset.action || "")) ACTIONS[button.dataset.action](button);
       });
-      mount = Modal.mount(panel, { z: "var(--z-side-panel)", esc: leaveTool, key: onKey, backdropClose: false });
-      canvas.focus({ preventScroll: true });
+      if (run.docked) dock2();
+      else {
+        mount = Modal.mount(panel, { z: "var(--z-side-panel)", esc: leaveTool, key: onKey, backdropClose: false });
+        canvas.focus({ preventScroll: true });
+      }
       offs = [
+        ...run.docked ? watch() : [],
         Bus.subscribe("building:changed", render2),
         Bus.subscribe("building:overlay", overlay2),
         Bus.subscribe("building:tool", tools),
@@ -56402,6 +56652,62 @@ line 0,D/2, W,D/2`;
         Bus.subscribe("building:failed", (message) => part("wait").textContent = message),
         Bus.subscribe("building:closed", close)
       ];
+    }
+    const listed = () => Store.json(LIST, innerWidth > 700);
+    function showList() {
+      if (!run.docked) return;
+      const on = listed();
+      panel.classList.toggle("building-listed", on || !run.list.length);
+      Button.press(panel.querySelector("#buildingList"), on);
+    }
+    function dock2() {
+      SplitView.host().append(panel);
+      mount = { close: () => panel.remove() };
+      showList();
+    }
+    function toFront(on) {
+      if (on === !!front) return;
+      if (on) front = KeyRouter.push({ el: panel, esc: leaveTool, key: dockedKey });
+      else {
+        front();
+        front = null;
+        run.tools.cancel();
+        if (panel.contains(document.activeElement)) document.activeElement.blur();
+      }
+      document.body.classList.toggle("split-front", on);
+    }
+    function watch() {
+      const touched = (event) => {
+        const { target } = event;
+        if (!target || !target.closest) return;
+        if (target.closest("#splitPane")) toFront(true);
+        else if (target.closest("#canvasStage")) toFront(false);
+      };
+      document.addEventListener("pointerdown", touched, true);
+      document.addEventListener("focusin", touched);
+      return [
+        () => document.removeEventListener("pointerdown", touched, true),
+        () => document.removeEventListener("focusin", touched),
+        () => toFront(false),
+        Bus.subscribe("building:front", toFront),
+        Bus.subscribe("tool:changed", () => toFront(false)),
+        Bus.subscribe("selection:changed", link),
+        Bus.subscribe("drawing:opened", () => {
+          cameras.clear();
+          fitted = false;
+        })
+      ];
+    }
+    const link = () => BuildingScene.linked(run.linkPatch());
+    function dockedKey(event) {
+      if (onKey(event)) return true;
+      const { target } = event;
+      if (event.metaKey || event.ctrlKey || event.altKey || target.closest && target.closest("input,select,textarea")) return false;
+      const turn = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[event.key];
+      if (turn) BuildingScene.turn(...turn);
+      else if (event.key === "+" || event.key === "=") BuildingScene.zoom(0.85);
+      else if (event.key === "-") BuildingScene.zoom(1 / 0.85);
+      return !!turn || event.key.length === 1 && event.key !== " " || event.key === "Delete" || event.key === "Backspace";
     }
     function ready() {
       try {
@@ -56427,6 +56733,7 @@ line 0,D/2, W,D/2`;
       tools();
     }
     function close() {
+      if (panel.classList.contains("building-docked") && fitted) cameras.set(look, BuildingScene.camera());
       offs.forEach((off) => off && off());
       offs = [];
       pointers.clear();
@@ -56438,11 +56745,19 @@ line 0,D/2, W,D/2`;
     function render2() {
       if (!panel || !run.result) return;
       const ops = new Map(run.list.map((item) => [item.id, item.kind === "roof" ? "roof" : item.op]));
-      BuildingScene.model(run.result, run.chosen, (id) => ops.get(id) === "roof");
+      BuildingScene.model(
+        run.result,
+        run.linked ? null : run.chosen,
+        // the wall that was tapped is tinted, not all of them
+        (id) => ops.get(id) === "roof"
+      );
       if (!fitted && run.result.body && !run.tools.busy) {
         fitted = true;
-        fit();
+        if (run.docked && cameras.has(look)) BuildingScene.look(cameras.get(look));
+        else fit();
       }
+      showList();
+      link();
       if (!run.tools.busy) {
         BuildingTree.render(part("tree"), run);
         const row = part("tree").querySelector(".row-current");
@@ -56481,6 +56796,7 @@ line 0,D/2, W,D/2`;
       if (run.tools.busy) return run.tools.cancel();
       if (run.tools.tool !== "select") return run.tools.set("select");
       if (run.chosen) return run.choose(null);
+      if (run.docked) return toFront(false);
       run.close();
     }
     function onKey(event) {
@@ -56494,7 +56810,7 @@ line 0,D/2, W,D/2`;
         const rows = [...part("tree").querySelectorAll(".list-row")], next = rows[rows.indexOf(row) + (key === "arrowdown" ? 1 : -1)];
         if (next) next.focus();
       } else if (key === "enter" && run.tools.started) run.tools.finish();
-      else if ((key === "delete" || key === "backspace") && run.chosen) run.remove(run.chosen);
+      else if ((key === "delete" || key === "backspace") && (run.chosen || run.docked)) run.removeChosen();
       else if (tool) pickTool(tool.id);
       else return false;
       return true;
@@ -56514,6 +56830,7 @@ line 0,D/2, W,D/2`;
     }
     function down(event) {
       event.preventDefault();
+      run.settle();
       canvas.focus({ preventScroll: true });
       try {
         canvas.setPointerCapture(event.pointerId);
@@ -57617,8 +57934,9 @@ line 0,D/2, W,D/2`;
       finish: () => act && act.points && endPoints(false),
       // a tap with the Select tool
       choose(ray) {
-        const near = edgeAt(ray), hit = hitSolid(ray), view = BuildingRun.result.view;
-        BuildingRun.choose(near && near.kind !== "part" ? Building.owner(near.id) : hit ? view.triKey[hit.index].split("/")[0] : null);
+        const near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index];
+        if (near && near.kind !== "part") BuildingRun.choose(Building.owner(near.id));
+        else BuildingRun.choose(face ? face.split("/")[0] : null, face, hit && add(ray.o, ray.d, hit.t).slice(0, 2));
       },
       make(name) {
         kind = name;
@@ -57668,12 +57986,13 @@ line 0,D/2, W,D/2`;
       );
     }
     function start(id, select = []) {
+      BuildingRun.settle();
       const item = Building.pick(BuildingRun.list, id), layer = item && layerCalled(item.layer);
       if (!layer) return msg("The layer of this drawing is gone.");
       const place = SolidEngine.surfaceAt(BuildingRun.result, id);
       if (!place) return msg("This drawing is not on a face now: put it on another one first.");
       leave();
-      BuildingRun.close();
+      if (!BuildingRun.docked) BuildingRun.close();
       if (activeSheet()) goModel();
       open = { id, layer: layer.name, place: Workspace.keep(), current: State.doc.currentLayer, visible: layer.visible, rings: place.rings };
       Camera.setModel({ ...DocView.modelCamera, r: 0 });
@@ -57685,10 +58004,11 @@ line 0,D/2, W,D/2`;
       fit(place.rings);
       setToolRaw("select");
       Select.set(select);
+      Bus.emit("building:front", false);
       UiServices.showSurfaceBar(item.name, { make: () => Cmd.run("solid.make"), done });
       drawingChanged();
       msg(
-        layer.locked ? `The layer \u201C${layer.name}\u201D is locked: unlock it to draw on this face.` : "Draw on the face with any tool. Its edges can be snapped to. Done goes back to 3D."
+        layer.locked ? `The layer \u201C${layer.name}\u201D is locked: unlock it to draw on this face.` : "Draw on the face with any tool. Its edges can be snapped to. Back to 3D when you are done."
       );
     }
     function leave() {
@@ -57709,7 +58029,9 @@ line 0,D/2, W,D/2`;
     }
     function done() {
       const id = open && open.id;
-      if (leave()) BuildingRun.open().then(() => Building.pick(BuildingRun.list, id) && BuildingRun.choose(id));
+      if (!leave()) return;
+      if (BuildingRun.docked) return BuildingRun.choose(id);
+      BuildingRun.open().then(() => Building.pick(BuildingRun.list, id) && BuildingRun.choose(id));
     }
     let last = null;
     Bus.subscribe("doc:restored", () => {
@@ -57812,13 +58134,14 @@ line 0,D/2, W,D/2`;
     };
     const QUIET = 120, SHARE = 0.65, ROOM = 1.08, EMPTY = "The 3D model is empty. Open View \u25B8 3D model first, for instance to stand up the walls of the plan.";
     let timer = 0, held = false;
+    const busy = () => BuildingRun.shown && !BuildingRun.docked || EditStage.active;
     const later = (wait) => {
       clearTimeout(timer);
       timer = setTimeout(work, wait);
     };
     async function work() {
       timer = 0;
-      if (BuildingRun.shown || EditStage.active) return void (held = true);
+      if (busy()) return void (held = true);
       try {
         await SolidKit.load();
       } catch (error) {
@@ -57826,7 +58149,7 @@ line 0,D/2, W,D/2`;
         redrawSame();
         return;
       }
-      if (BuildingRun.shown || EditStage.active) return void (held = true);
+      if (busy()) return void (held = true);
       try {
         if (!SolidShots.build()) return;
       } catch (error) {
@@ -57839,7 +58162,7 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("solid:wanted", (request) => later(request && request.now ? 0 : QUIET));
     for (const eventName of ["building:closed", "panels:rendered"])
       Bus.subscribe(eventName, () => {
-        if (!held || BuildingRun.shown || EditStage.active) return;
+        if (!held || busy()) return;
         held = false;
         later(0);
       });
@@ -58012,7 +58335,7 @@ line 0,D/2, W,D/2`;
       edit: () => Act.views3dEdit(),
       sheets: () => State.doc.sheets.map((sheet) => ({ id: sheet.id, name: sheet.name })),
       async place(choice) {
-        BuildingRun.close();
+        if (!BuildingRun.docked) BuildingRun.close();
         if (!activeSheet()) {
           if (State.doc.sheets.length) goSheet(State.doc.sheets[0].id);
           else newSheet();
@@ -58022,6 +58345,70 @@ line 0,D/2, W,D/2`;
       }
     });
   }
+
+  // controller/split-run.js
+  var SplitRun = (() => {
+    const HELD = "The 3D model is back when you finish.";
+    let shown = false, holds = "", zoomed = null, timer = 0;
+    const belongs = () => {
+      if (State.doc.blockEdit) return "block";
+      return EditStage.active ? "held" : "drawing";
+    };
+    function settle() {
+      timer = 0;
+      if (!shown) return;
+      if (BuildingRun.shown && !BuildingRun.docked) {
+        holds = "held";
+        return UiServices.splitNote(HELD);
+      }
+      const next = belongs();
+      if (next === holds && (BuildingRun.docked || next === "held")) return;
+      if (BuildingRun.docked) BuildingRun.close();
+      holds = next;
+      UiServices.splitNote(next === "held" ? HELD : "");
+      if (next !== "held") BuildingRun.open("select", next === "block" ? BlockEditor.subject() : null, { dock: close });
+    }
+    function keepView(change) {
+      const [width, height] = CanvasArea.wholeSize(), middle = s2w([width / 2, height / 2]);
+      change();
+      const [newWidth, newHeight] = CanvasArea.wholeSize(), place = DocView.sheetId;
+      let factor = 1;
+      if (shown) {
+        factor = Math.min(newWidth / width, newHeight / height);
+        zoomed = { place, factor };
+      } else if (zoomed && zoomed.place === place) factor = 1 / zoomed.factor;
+      Camera.anchor(middle, [newWidth / 2, newHeight / 2], DocView.camera.z * factor);
+      redraw();
+    }
+    function open() {
+      if (shown) return;
+      shown = true;
+      holds = "";
+      keepView(() => UiServices.showSplit());
+      settle();
+    }
+    function close() {
+      if (!shown) return;
+      clearTimeout(timer);
+      shown = false;
+      if (BuildingRun.docked) BuildingRun.close();
+      keepView(() => UiServices.hideSplit());
+    }
+    Bus.subscribe("panels:rendered", settle);
+    Bus.subscribe("building:closed", () => {
+      if (!shown) return;
+      clearTimeout(timer);
+      timer = setTimeout(settle, 0);
+    });
+    return {
+      open,
+      close,
+      toggle: () => shown ? close() : open(),
+      get shown() {
+        return shown;
+      }
+    };
+  })();
 
   // controller/view-turn.js
   var ViewTurn = {
@@ -58344,9 +58731,10 @@ line 0,D/2, W,D/2`;
     def("views3d.markerGo", "Go to the marker\u2019s 3D view", () => Act.view3dGo(selectedMarker()), {
       isDisabled: () => !selectedMarker() || !Act.view3dMarkerShown(selectedMarker())
     });
-    def("building.open", "3D model", () => void (SurfaceRun.active ? SurfaceRun.done() : BuildingRun.open()), {
+    def("building.open", "3D model", () => void (SurfaceRun.active && !BuildingRun.docked ? SurfaceRun.done() : BuildingRun.open()), {
       isDisabled: () => EditStage.active
     });
+    def("view.split", "Split view: 2D and 3D", () => SplitRun.toggle(), { isOn: () => SplitRun.shown });
     def("surface.done", "Back to 3D from the drawing on a face", () => SurfaceRun.done(), {
       isDisabled: () => !SurfaceRun.active || EditStage.active
     });
@@ -58945,6 +59333,7 @@ line 0,D/2, W,D/2`;
         "view.zoom11",
         "-",
         "building.open",
+        "view.split",
         "surface.done",
         submenu("3D tools", ...TOOLS_3D.filter((tool) => tool.id !== "select").map((tool) => command3d(tool.id))),
         submenu("Make 3D", "solid.make", "-", ...Object.keys(SolidObjects.KINDS).map((kind) => "solid.make." + kind)),
@@ -59101,6 +59490,7 @@ line 0,D/2, W,D/2`;
       Views: [
         "layout.model",
         "building.open",
+        "view.split",
         "@sheets",
         "-",
         "layout.allSheets",
