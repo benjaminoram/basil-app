@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b542"><meta name="drafter-build" content="b542"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b543"><meta name="drafter-build" content="b543"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-KPI3LZa6sWUNU17e8Yr5KKht/I2gfnU/fbuxRo8POqk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-BV3bowiQaaqBxvstMWJIK15gxWGdjEz1bbUJ56aASY4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -8644,6 +8644,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       }
     ];
     const is = (object) => !!(object && object.kind === "line" && object.wall && object.start && object.end);
+    const isShape = (object) => api.Shape.isShape(object), any = (object) => is(object) || isShape(object);
     const docOf = (doc) => doc || State.doc;
     const kinds = (doc) => {
       const list = docOf(doc).wallKinds;
@@ -8674,8 +8675,9 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const v = vecSub(point, f.start);
       return { t: vecDot(v, f.dir), e: vecDot(v, f.normal) };
     };
-    function hit(object, point) {
-      const f = frame(object), { t, e } = local(f, point), dt = t < 0 ? -t : t > f.len ? t - f.len : 0, de = e < f.lo ? f.lo - e : e > f.hi ? e - f.hi : 0;
+    const hit = (object, point) => isShape(object) ? Math.min(Infinity, ...api.Shape.legs(api.Merge.of(object).outline).map((leg) => hitFrame(leg.f, point))) : hitFrame(frame(object), point);
+    function hitFrame(f, point) {
+      const { t, e } = local(f, point), dt = t < 0 ? -t : t > f.len ? t - f.len : 0, de = e < f.lo ? f.lo - e : e > f.hi ? e - f.hi : 0;
       return Math.hypot(dt, de);
     }
     const corners = (object) => {
@@ -8703,7 +8705,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       doc.objects.splice(doc.objects.indexOf(wall) + 1, 0, second);
       return second;
     }
-    const PARTS = ["Geo", "Host", "Act"];
+    const PARTS = ["Shape", "Merge", "Geo", "Host", "Act"];
     function provide(name, part) {
       if (!PARTS.includes(name) || api[name]) throw new Error("Walls.provide: " + name);
       api[name] = part;
@@ -8715,6 +8717,8 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       BUILTIN,
       layerRec,
       is,
+      isShape,
+      any,
       kinds,
       kindById,
       kindOf,
@@ -8725,6 +8729,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       at,
       local,
       hit,
+      hitFrame,
       corners,
       joinOf,
       nodeEnds,
@@ -10946,7 +10951,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       case "poly": {
         const points = object.points;
-        if (!Array.isArray(points) || !points.length) return null;
+        if (object.wall || !Array.isArray(points) || !points.length) return null;
         const cached = points.length > 8 ? quickPolyBoxes.get(object) : null;
         if (cached && cached.epoch === geometryEpoch() && cached.points === points && cached.count === points.length) return cached.box;
         let lowX = Infinity, lowY = Infinity, highX = -Infinity, highY = -Infinity;
@@ -13202,15 +13207,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var SolidPlan = /* @__PURE__ */ (() => {
     const FAR = 1e5, DOOR = /door|gate|entrance|opening|archway/i;
     const round = (value) => Math.round(value * 1e4) / 1e4;
-    const wallsOf = (doc, layer) => doc.objects.filter((object) => Walls.is(object) && object.layer === layer);
+    const wallsOf = (doc, layer) => doc.objects.filter((object) => Walls.any(object) && object.layer === layer);
     function layers(doc) {
       const count = /* @__PURE__ */ new Map();
-      for (const object of doc.objects) if (Walls.is(object)) count.set(object.layer, (count.get(object.layer) || 0) + 1);
+      for (const object of doc.objects) if (Walls.any(object)) count.set(object.layer, (count.get(object.layer) || 0) + 1);
       return [...count].map(([layer, walls]) => ({ layer, walls })).sort((a, b) => b.walls - a.walls);
     }
     function origin(doc) {
-      const wall = doc.objects.find(Walls.is);
-      return wall && Math.hypot(...wall.start) > FAR ? wall.start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
+      const wall = doc.objects.find(Walls.any), start = wall && (wall.start || wall.points[0]);
+      return wall && Math.hypot(...start) > FAR ? start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
     }
     const isDoor = (anchor) => DOOR.test(anchor.blockName || "");
     function heights(item, anchor) {
@@ -13254,8 +13259,24 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return out;
     }
     const turned = (ring) => SolidMath.area(ring) < 0 ? ring.slice().reverse() : ring;
+    function shapeWall(wall, move) {
+      const [ring, ...holes] = Walls.Shape.read(wall).rings.map((points) => points.map(move)).sort((a, b) => Math.abs(SolidMath.area(b)) - Math.abs(SolidMath.area(a))), longest = Walls.Shape.legs(Walls.Shape.read(wall)).reduce((best, leg) => !best || leg.f.len > best.len ? leg.f : best, null);
+      return {
+        id: wall.id,
+        ring: turned(ring),
+        holes: holes.map((hole) => turned(hole).reverse()),
+        sides: Walls.Shape.read(wall).edges.map(({ index, a, b, dir }) => ({
+          name: "e" + index,
+          a: move(a),
+          b: move(b),
+          n: [-dir[1], dir[0]]
+        })),
+        from: move(wall.points[0]),
+        thickness: longest ? round(longest.hi - longest.lo) : 100
+      };
+    }
     function resolve(doc, item, from = [0, 0]) {
-      const move = (point) => [round(point[0] - from[0]), round(point[1] - from[1])], list = wallsOf(doc, item.layer).map((wall) => ({ wall, info: Walls.Geo.infoOf(wall) })).map(({ wall, info }) => ({ wall, f: info.f, caps: info.caps })).filter(({ f }) => f.len > 1 && f.hi - f.lo > 0.1), walls = list.map(({ wall, f, caps }) => {
+      const move = (point) => [round(point[0] - from[0]), round(point[1] - from[1])], all = wallsOf(doc, item.layer), shapes = all.filter(Walls.isShape), list = all.filter(Walls.is).map((wall) => ({ wall, info: Walls.Geo.infoOf(wall) })).map(({ wall, info }) => ({ wall, f: info.f, caps: info.caps })).filter(({ f }) => f.len > 1 && f.hi - f.lo > 0.1), walls = list.map(({ wall, f, caps }) => {
         const cap = (i) => caps[i].pts.map(([e, t]) => move(Walls.at(f, t, e))), line = (name, e) => ({ name, a: move(Walls.at(f, 0, e)), b: move(Walls.at(f, f.len, e)), n: f.normal }), tip = (name, i) => {
           const pts = cap(i), a = pts[0], b = pts[pts.length - 1], l = vecDistance(a, b) || 1;
           return { name, a, b, n: [(a[1] - b[1]) / l, (b[0] - a[0]) / l] };
@@ -13267,8 +13288,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           from: move(f.start),
           thickness: round(f.hi - f.lo)
         };
-      }), cuts = list.flatMap(
-        ({ wall, f }) => Walls.Host.hosts(doc, wall).map(({ anchor, span }) => {
+      }), cuts = [...list.map(({ wall }) => wall), ...shapes].flatMap(
+        (wall) => Walls.Host.hosts(doc, wall).map(({ anchor, f, span }) => {
           const { sill, head } = heights(item, anchor);
           return {
             id: "o" + anchor.id,
@@ -13281,7 +13302,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           };
         })
       );
-      return { walls, fills: fills(list, move), cuts: cuts.filter((cut) => cut.width > 1) };
+      return {
+        walls: [...walls, ...shapes.map((wall) => shapeWall(wall, move))],
+        fills: fills(list, move),
+        cuts: cuts.filter((cut) => cut.width > 1)
+      };
     }
     return { layers, origin, resolve, openings };
   })();
@@ -14782,10 +14807,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return polyObject(kept, object.closed);
   }
   function wallFaceSegs(object) {
-    if (!object.wall || !Walls.is(object)) return null;
-    const segments = [];
-    for (const piece of Walls.Geo.prims(object))
-      if (piece.kind === "poly" && !piece.closed) for (const segment of polyObject(piece.points, 0)) segments.push(segment);
+    if (!object.wall || !Walls.any(object)) return null;
+    const segments = [], shape = Walls.isShape(object), pieces = Walls.Geo.prims(object);
+    if (shape && pieces.length === 1 && pieces[0].points === object.points) return null;
+    for (const piece of pieces)
+      if (piece.kind === "poly" && (shape ? !piece.fill && piece.fillFrom !== "type" : !piece.closed))
+        for (const segment of polyObject(piece.points, piece.closed)) segments.push(segment);
     return segments.length ? segments : null;
   }
   function snapSegs(object, point, reach, all) {
@@ -17608,7 +17635,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     for (const object of near) {
       if (!pickable(object)) continue;
       const distance = hitDistance(object, point);
-      if (distance <= 0 && Walls.is(object)) {
+      if (object.wall && (distance <= 0 && Walls.is(object) || Walls.isShape(object) && inFill(object, point))) {
         if (!wallIn) wallIn = object;
         continue;
       }
@@ -17637,11 +17664,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return nearest;
   };
   function hostedAt(wall, point, pickable) {
-    const t = Walls.local(Walls.frame(wall), point).t;
-    if (!Walls.Geo.openings(wall).some(([from, to]) => t >= from && t <= to)) return null;
+    if (!Walls.Geo.openings(wall).length) return null;
     let found = null, best = Infinity;
-    for (const { anchor, span } of Walls.Host.hosts(State.doc, wall)) {
-      if (t < span[0] || t > span[1]) continue;
+    const walls = Walls.isShape(wall) ? Walls.Merge.of(wall).members : [wall];
+    for (const { anchor, f, span } of walls.flatMap((item) => Walls.Host.hosts(State.doc, item))) {
+      const { t, e } = Walls.local(f, point);
+      if (t < span[0] || t > span[1] || Walls.isShape(wall) && (e < f.lo || e > f.hi)) continue;
       for (const object of State.doc.objects) {
         if (object.blockInstance !== anchor.blockInstance || object.anchor || !pickable(object)) continue;
         const distance = hitDistance(object, point);
@@ -20734,7 +20762,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return frames;
     }
     function planRings(plan) {
-      const all = [...plan.walls.map((w) => w.ring), ...plan.fills];
+      const all = [...plan.walls.flatMap((w) => [w.ring, ...w.holes || []]), ...plan.fills];
       const cs = new CrossSection(all, "NonZero").offset(CLOSE, "Miter", 4).offset(-CLOSE, "Miter", 4).simplify(0.01), sides = plan.walls.flatMap((w) => w.sides.map((side) => ({ ...side, name: `w${w.id}.${side.name}`, from: w.from }))), origins = /* @__PURE__ */ new Map(), rings2 = cs.toPolygons().filter((ring) => area(ring) > 0 || area(ring) < -SPECK).map((ring) => ({
         ring,
         names: ring.map((a, i) => {
@@ -39274,7 +39302,7 @@ ${xref}
     dxfHeader(writer);
     Matrix.each(
       State.doc.objects,
-      (object) => Walls.is(object) ? Walls.Geo.prims(object).forEach((piece) => dxfEntity(writer, piece)) : dxfEntity(writer, object)
+      (object) => Walls.any(object) ? Walls.Geo.prims(object).forEach((piece) => dxfEntity(writer, piece)) : dxfEntity(writer, object)
     );
     writer.write(0, "ENDSEC");
     writer.write(0, "EOF");
@@ -45092,6 +45120,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           items.push(item("edit.cut"), item("edit.copy"), item("edit.duplicate"), item("edit.delete"), item("modify.lock"), { sep: 1 });
           if (object.pdf) items.push(item("pdf.explode"), { sep: 1 });
           items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
+          if (Cmd.can("wall.fromShapes")) items.push(item("wall.fromShapes"));
+          if (Cmd.can("wall.toShapes")) items.push(item("wall.toShapes"));
           items.push(item("solid.make"));
           if (Cmd.can("views3d.marker")) items.push(item("views3d.marker"));
           items.push(
@@ -48348,6 +48378,430 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
   };
 
+  // model/walls-shape.js
+  var WallShape = /* @__PURE__ */ (() => {
+    const SAME = 1e-3, FLAT = 0.01, PARALLEL = 0.9998, SHORTEST = 20, MOST = 600;
+    const memo = /* @__PURE__ */ new WeakMap();
+    const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+    const isShape = (object) => !!(object && object.kind === "poly" && object.closed && object.wall && object.wall.shape === 1 && object.points);
+    const fits = (object) => (object.kind === "rect" || object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2) && !object.callout && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
+    function make(object) {
+      if (object.kind === "rect") {
+        Object.assign(object, {
+          kind: "poly",
+          points: rectCorners(object),
+          closed: 1
+        });
+        delete object.start;
+        delete object.end;
+      }
+      object.wall = { shape: 1 };
+    }
+    const undo2 = (object) => delete object.wall;
+    function loops(points) {
+      const corners = points.map((point, index) => ({ point, index })).filter(({ point }, i) => vecDistance(point, points[(i + 1) % points.length]) > SAME), count = corners.length, next = corners.map((_, i) => (i + 1) % count), prev = corners.map((_, i) => (i + count - 1) % count), alive = corners.map(() => true), name = (point) => point[0].toFixed(2) + "," + point[1].toFixed(2), seen = /* @__PURE__ */ new Map(), link = (a, b) => (next[a] = b, prev[b] = a);
+      for (let i = 0; i < count; i++) {
+        const from = name(corners[i].point), to = name(corners[(i + 1) % count].point), back = seen.get(to + " " + from);
+        if (back === void 0 || !alive[back]) {
+          seen.set(from + " " + to, i);
+          continue;
+        }
+        const [beforeI, afterI, beforeBack, afterBack] = [prev[i], next[i], prev[back], next[back]];
+        alive[i] = alive[back] = false;
+        if (afterBack !== i) link(beforeI, afterBack);
+        if (afterI !== back) link(beforeBack, afterI);
+      }
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        if (!alive[i]) continue;
+        const loop = [];
+        for (let at = i; alive[at]; at = next[at]) {
+          alive[at] = false;
+          loop.push(corners[at]);
+        }
+        if (loop.length > 2) out.push(loop);
+      }
+      return out;
+    }
+    function straightened(loop) {
+      const kept = [];
+      loop.forEach((corner2, i) => {
+        const before = (kept[kept.length - 1] || loop[loop.length - 1]).point, after = loop[(i + 1) % loop.length].point, a = vecSub(corner2.point, before), b = vecSub(after, corner2.point), whole = vecDistance(before, after) || 1;
+        if (vecDot(a, b) <= 0 || Math.abs(cross(a, b)) / whole > FLAT) kept.push(corner2);
+      });
+      return kept.length > 2 ? kept : loop;
+    }
+    const boxOf = (rings) => boxOfPoints(rings.flat());
+    function fromCorners(rings) {
+      const edges = [];
+      for (const ring of rings) {
+        const first = edges.length;
+        ring.forEach(({ point }, i) => {
+          const end = ring[(i + 1) % ring.length].point, len = vecDistance(point, end) || 1e-9;
+          edges.push({
+            index: edges.length,
+            a: point,
+            b: end,
+            len,
+            dir: vecScale(vecSub(end, point), 1 / len),
+            next: first + (i + 1) % ring.length
+          });
+        });
+      }
+      const list = rings.map((ring) => ring.map((corner2) => corner2.point)), area = list.reduce((total, ring) => total + ringArea(ring), 0);
+      return { rings: list, edges, side: area < 0 ? -1 : 1, area: Math.abs(area), box: boxOf(list), legs: null };
+    }
+    const outline = (rings) => fromCorners(rings.map((ring) => straightened(ring.map((point) => ({ point })))));
+    function read(object) {
+      const points = object.points, held = memo.get(object);
+      if (held && held.points.length === points.length && held.points.every(([x, y], i) => x === points[i][0] && y === points[i][1]))
+        return held;
+      const made = { ...fromCorners(loops(points).map(straightened)), points: points.map((point) => [point[0], point[1]]) };
+      memo.set(object, made);
+      return made;
+    }
+    function clearStretches(shape, a, b, normal, d, range) {
+      const near = Math.max(FLAT, d * 0.02);
+      let parts = [range];
+      for (const edge of shape.edges) {
+        if (edge === a || edge === b) continue;
+        const from = vecSub(edge.a, a.a), to = vecSub(edge.b, a.a), [t0, t1] = [vecDot(from, a.dir), vecDot(to, a.dir)], [e0, e1] = [vecDot(from, normal), vecDot(to, normal)];
+        if (Math.max(e0, e1) <= near || Math.min(e0, e1) >= d - near) continue;
+        const at = (e) => Math.max(0, Math.min(1, (e - e0) / (e1 - e0))), [r0, r1] = Math.abs(e1 - e0) < 1e-9 ? [0, 1] : [at(near), at(d - near)], ends = [t0 + (t1 - t0) * r0, t0 + (t1 - t0) * r1], [low, high] = [Math.min(...ends), Math.max(...ends)];
+        parts = parts.flatMap(
+          ([p, q]) => high <= p || low >= q ? [[p, q]] : [
+            [p, low],
+            [high, q]
+          ].filter(([x, y]) => y - x > 1e-6)
+        );
+      }
+      return parts;
+    }
+    function legsBetween(shape, a, b) {
+      if (vecDot(a.dir, b.dir) > -PARALLEL) return [];
+      const normal = [-a.dir[1] * shape.side, a.dir[0] * shape.side], d = vecDot(vecSub(vecMid(b.a, b.b), a.a), normal);
+      if (d < 1) return [];
+      const t = [b.a, b.b].map((point) => vecDot(vecSub(point, a.a), a.dir)), range = [Math.max(0, Math.min(...t)), Math.min(a.len, Math.max(...t))];
+      if (range[1] - range[0] < Math.max(d * 0.999, SHORTEST)) return [];
+      return clearStretches(shape, a, b, normal, d, range).filter(([t0, t1]) => t1 - t0 >= Math.max(d * 0.999, SHORTEST)).map(([t0, t1]) => ({
+        faces: [a, b],
+        offset: t0,
+        f: {
+          start: vecAdd(vecAdd(a.a, vecScale(a.dir, t0)), vecScale(normal, d / 2)),
+          dir: a.dir,
+          normal: [-a.dir[1], a.dir[0]],
+          len: t1 - t0,
+          edges: [d / 2, -d / 2],
+          lo: -d / 2,
+          hi: d / 2
+        }
+      }));
+    }
+    function legs(shape) {
+      if (shape.legs) return shape.legs;
+      const sides = shape.edges.length > MOST ? [...shape.edges].sort((a, b) => b.len - a.len).slice(0, MOST) : shape.edges, out = [];
+      sides.forEach((a, i) => {
+        for (const b of sides.slice(i + 1)) pushAll(out, a.index < b.index ? legsBetween(shape, a, b) : legsBetween(shape, b, a));
+      });
+      return shape.legs = out;
+    }
+    const covers = (shape, point) => shape.rings.reduce((inside, ring) => inside !== pointInPolygon(point, ring), false);
+    function faceAt(shape, from, to) {
+      if (!covers(shape, to) && nearestSegment(
+        shape.edges.map((edge) => [edge.a, edge.b]),
+        to
+      ).distance > Walls.TOL)
+        return null;
+      const reach = vecDistance(from, to) || 1, end = vecAdd(to, vecScale(vecSub(to, from), 2 * Walls.TOL / reach));
+      let best = null, last = -1;
+      shape.edges.forEach((edge, i) => {
+        const met = segmentIntersection(from, end, edge.a, edge.b);
+        if (!met || met.t < 0 || met.t > 1 || met.u < -1e-9 || met.u > 1 + 1e-9 || met.t <= last) return;
+        last = met.t;
+        best = {
+          edge: i,
+          point: edge.a,
+          dir: edge.dir,
+          normal: [-edge.dir[1], edge.dir[0]]
+        };
+      });
+      return best;
+    }
+    function merged(cuts) {
+      const out = [];
+      for (const cut of [...cuts].sort((a, b) => a.from - b.from)) {
+        const last = out.findLast((item) => item.leg === cut.leg);
+        if (last && cut.from <= last.to) last.to = Math.max(last.to, cut.to);
+        else out.push({ ...cut });
+      }
+      return out;
+    }
+    function cutLoops(shape, cuts) {
+      const stops = shape.edges.map(() => []), onSide = (edge, point) => Math.max(0, Math.min(edge.len, vecDot(vecSub(point, edge.a), edge.dir)));
+      merged(cuts).forEach(({ leg, from, to }, i) => {
+        const [a, b] = leg.faces, [ia, ib] = [a.index, b.index], across = (t) => onSide(b, vecAdd(a.a, vecScale(a.dir, t)));
+        stops[ia].push({
+          out: leg.offset + from,
+          link: i + "x",
+          back: leg.offset + to,
+          name: i + "y"
+        });
+        stops[ib].push({
+          out: across(leg.offset + to),
+          link: i + "y",
+          back: across(leg.offset + from),
+          name: i + "x"
+        });
+      });
+      const parts = [], first = [], named = /* @__PURE__ */ new Map();
+      shape.edges.forEach((edge, i) => {
+        let from = 0;
+        first.push(parts.length);
+        for (const stop of stops[i].sort((x, y) => x.out - y.out)) {
+          parts.push({ edge: i, from, to: stop.out, link: stop.link });
+          named.set(stop.name, parts.length);
+          from = stop.back;
+        }
+        parts.push({ edge: i, from, to: edge.len });
+      });
+      const at = (part, d) => vecAdd(shape.edges[part.edge].a, vecScale(shape.edges[part.edge].dir, d)), done = /* @__PURE__ */ new Set(), out = [];
+      parts.forEach((_, begin) => {
+        const loop = [];
+        for (let i = begin; !done.has(i); ) {
+          done.add(i);
+          const part = parts[i], following = part.link ? named.get(part.link) : first[shape.edges[part.edge].next], [a, b] = [at(part, part.from), at(part, part.to)];
+          if (part.to - part.from > SAME) loop.push({ a, b, edge: part.edge, from: part.from, to: part.to });
+          if (part.link) {
+            const over = at(parts[following], parts[following].from);
+            loop.push({ a: b, b: over, edge: -1, from: 0, to: vecDistance(b, over) });
+          }
+          i = following;
+        }
+        if (loop.length > 2 && Math.abs(ringArea(loop.map((side) => side.a))) > 1) out.push(loop);
+      });
+      return out;
+    }
+    function linesOf(loop, gaps, keep = () => true) {
+      const mine = gaps.filter((gap) => loop.some((side) => side.edge === gap.edge && gap.to > side.from && gap.from < side.to));
+      if (!mine.length && loop.every(keep)) return [{ points: loop.map((side) => side.a), closed: 1 }];
+      const runs = [];
+      let run = null;
+      const add = (a, b) => {
+        if (run && vecDistance(run[run.length - 1], a) < SAME) run.push(b);
+        else runs.push(run = [a, b]);
+      };
+      for (const side of loop.filter(keep)) {
+        let parts = [[side.from, side.to]];
+        if (side.edge >= 0) {
+          for (const gap of mine)
+            if (gap.edge === side.edge)
+              parts = parts.flatMap(
+                ([p, q]) => gap.to <= p || gap.from >= q ? [[p, q]] : [
+                  [p, gap.from],
+                  [gap.to, q]
+                ].filter(([x, y]) => y - x > SAME)
+              );
+        }
+        const dir = vecUnit(vecSub(side.b, side.a)), at = (d) => vecAdd(side.a, vecScale(dir, d - side.from));
+        for (const [p, q] of parts) add(at(p), at(q));
+      }
+      const last = runs[runs.length - 1];
+      if (runs.length > 1 && vecDistance(last[last.length - 1], runs[0][0]) < SAME) runs[0] = [...runs.pop(), ...runs[0].slice(1)];
+      return runs.map((points) => ({ points, closed: 0 }));
+    }
+    return { isShape, fits, make, undo: undo2, read, outline, legs, covers, faceAt, cutLoops, linesOf };
+  })();
+  Walls.provide("Shape", WallShape);
+
+  // model/walls-merge.js
+  var WallMerge = (() => {
+    const TOUCH = 1, PROBE = 1.5;
+    const outlines = /* @__PURE__ */ new WeakMap();
+    let held = null;
+    const { read, covers } = Walls.Shape;
+    const apart = (a, b, by) => a[2] + by < b[0] || b[2] + by < a[0] || a[3] + by < b[1] || b[3] + by < a[1];
+    const boxOfEdge = ({ a, b }) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+    function touch(a, b) {
+      if (apart(a.box, b.box, TOUCH)) return false;
+      const [ea, eb] = [
+        [a, b],
+        [b, a]
+      ].map(([own, other]) => own.edges.filter((edge) => !apart(boxOfEdge(edge), other.box, TOUCH)));
+      const near = (list, others) => list.some((edge) => others.some((other) => distToSegment(edge.a, [other.a, other.b]) <= TOUCH));
+      return near(ea, eb) || near(eb, ea) || covers(a, b.edges[0].a) || covers(b, a.edges[0].a) || ea.some(
+        (x) => eb.some((y) => {
+          const met = segmentIntersection(x.a, x.b, y.a, y.b);
+          return !!met && met.t >= 0 && met.t <= 1 && met.u >= 0 && met.u <= 1;
+        })
+      );
+    }
+    function stitched(reads) {
+      const points = [], rings = reads.map(
+        (shape) => shape.rings.map(
+          (ring) => ring.map((point) => {
+            const same = points.find((other) => Math.abs(other[0] - point[0]) <= TOUCH && vecDistance(other, point) <= TOUCH);
+            if (!same) points.push(point);
+            return same || point;
+          })
+        )
+      );
+      return rings.map(
+        (own) => own.map(
+          (ring) => ring.flatMap((a, i) => {
+            const b = ring[(i + 1) % ring.length], box = boxOfEdge({ a, b }), dir = vecSub(b, a);
+            const between = points.filter((p) => p !== a && p !== b && !apart([...p, ...p], box, TOUCH) && distToSegment(p, [a, b]) <= TOUCH).sort((p, q) => vecDot(vecSub(p, a), dir) - vecDot(vecSub(q, a), dir));
+            return a === b ? [] : [a, ...between];
+          })
+        )
+      );
+    }
+    function region(shapes, test) {
+      const flat = shapes.flatMap((rings, at) => rings.map((ring) => ({ ring, at }))).filter(({ ring }) => ring.length > 2);
+      return ViewportBounds.region(flat, (flags) => {
+        const inside = shapes.map(() => false);
+        flags.forEach((flag, i) => flag && (inside[flat[i].at] = !inside[flat[i].at]));
+        return test(inside);
+      });
+    }
+    function groupOf(members) {
+      const reads = members.map(read);
+      if (members.length === 1) return { members, outline: reads[0], rings: /* @__PURE__ */ new Map([[members[0], reads[0].rings]]), alone: true };
+      const known = outlines.get(reads[0]);
+      let made = known && known.reads.length === reads.length && known.reads.every((shape, i) => shape === reads[i]) ? known : null;
+      if (!made) {
+        const rings = stitched(reads);
+        made = { reads, rings, outline: Walls.Shape.outline(region(rings, (inside) => inside.some(Boolean))) };
+        outlines.set(reads[0], made);
+      }
+      return {
+        members,
+        outline: made.outline,
+        rings: new Map(members.map((member, i) => [member, made.rings[i]])),
+        alone: false
+      };
+    }
+    function make(shapes, reads) {
+      const at = shapes.map((_, i) => i), root = (i) => at[i] === i ? i : at[i] = root(at[i]);
+      for (let i = 0; i < shapes.length; i++)
+        for (let j = i + 1; j < shapes.length; j++)
+          if (shapes[i].layer === shapes[j].layer && root(i) !== root(j) && touch(reads[i], reads[j])) at[root(j)] = root(i);
+      const members = /* @__PURE__ */ new Map();
+      shapes.forEach((shape, i) => members.set(root(i), [...members.get(root(i)) || [], shape]));
+      return [...members.values()].map(groupOf);
+    }
+    function current(doc) {
+      const objects = doc.objects, epoch = geometryEpoch();
+      if (held && held.objects === objects && held.epoch === epoch && !drawingRepaintPending()) return held;
+      const shapes = objects.filter(Walls.isShape), reads = shapes.map(read);
+      const same = held && held.shapes.length === shapes.length && shapes.every((shape, i) => shape === held.shapes[i] && reads[i] === held.reads[i] && shape.layer === held.layers[i]);
+      if (same) return Object.assign(held, { objects, epoch });
+      const groups = make(shapes, reads);
+      held = {
+        objects,
+        epoch,
+        shapes,
+        reads,
+        layers: shapes.map((shape) => shape.layer),
+        groups,
+        of: new Map(groups.flatMap((group) => group.members.map((member) => [member, group])))
+      };
+      return held;
+    }
+    const of = (wall) => current(State.doc).of.get(wall) || groupOf([wall]);
+    function memberAt(wall, point) {
+      const { members } = of(wall);
+      return members.find((member) => covers(read(member), point)) || members.reduce((best, member) => hitDistance(member, point) < hitDistance(best, point) ? member : best);
+    }
+    const cutRing = ({ leg: { f }, from, to }) => [
+      [from, f.lo - TOUCH],
+      [to, f.lo - TOUCH],
+      [to, f.hi + TOUCH],
+      [from, f.hi + TOUCH]
+    ].map(([t, e]) => Walls.at(f, t, e));
+    function split(side, shapes, away) {
+      const dir = vecUnit(vecSub(side.b, side.a)), len = vecDistance(side.a, side.b), box = boxOfEdge(side), stops = [0, len];
+      for (const rings of shapes)
+        for (const ring of rings)
+          ring.forEach((p, i) => {
+            const q = ring[(i + 1) % ring.length];
+            if (apart(boxOfEdge({ a: p, b: q }), box, TOUCH)) return;
+            if (distToSegment(p, [side.a, side.b]) <= TOUCH) stops.push(vecDot(vecSub(p, side.a), dir));
+            const met = segmentIntersection(side.a, side.b, p, q);
+            if (met && met.t > 0 && met.t < 1 && met.u >= 0 && met.u <= 1) stops.push(met.t * len);
+          });
+      const at = (t) => vecAdd(side.a, vecScale(dir, t)), kept = stops.filter((t) => t >= 0 && t <= len).sort((a, b) => a - b), out = [];
+      kept.forEach((t, i) => {
+        const from = out.length ? out[out.length - 1].end : 0;
+        if (!i || t - from < 0.01) return;
+        out.push({
+          a: at(from),
+          b: at(t),
+          end: t,
+          edge: side.edge,
+          from: side.from + from,
+          to: side.from + t,
+          beside: vecAdd(at((from + t) / 2), away)
+        });
+      });
+      return out;
+    }
+    const inward = (side, turn, by) => {
+      const dir = vecUnit(vecSub(side.b, side.a));
+      return [-dir[1] * turn * by, dir[0] * turn * by];
+    };
+    const holds = (rings, point) => covers({ rings }, point);
+    function owned(group, record) {
+      if (record.loops) return record.loops;
+      const shapes = group.members.map((member) => group.rings.get(member));
+      return record.loops = Walls.Shape.cutLoops(group.outline, record.openings).map(
+        (loop) => loop.flatMap(
+          (side) => split(side, shapes, inward(side, group.outline.side, PROBE)).map((part) => {
+            const at = shapes.findIndex((rings) => holds(rings, part.beside));
+            return { ...part, owner: at < 0 ? memberAt(group.members[0], part.beside) : group.members[at] };
+          })
+        )
+      );
+    }
+    function dividing(group, member, record, look) {
+      const at = group.members.indexOf(member), own = look(member), others = group.members.filter((other) => other !== member), before = group.members.slice(0, at).filter((other) => look(other) !== own);
+      if (!before.length) return [];
+      const mates = others.filter((other) => look(other) === own), rings = (other) => group.rings.get(other), cuts = record.openings.map((cut) => [cutRing(cut)]), shapes = [...others.map(rings), ...cuts], { side: turn } = read(member);
+      const kept = (part) => before.some((other) => holds(rings(other), part.beside)) && !mates.some((other) => holds(rings(other), part.beside)) && !cuts.some((cut) => holds(cut, vecMid(part.a, part.b)));
+      return rings(member).flatMap((ring) => {
+        const loop = ring.flatMap((a, i) => {
+          const side = { a, b: ring[(i + 1) % ring.length], edge: -1, from: 0 };
+          return split(side, shapes, inward(side, turn, -PROBE));
+        });
+        return Walls.Shape.linesOf(loop, [], kept);
+      });
+    }
+    function pieces(group, member, record, look) {
+      if (group.alone) {
+        const loops = Walls.Shape.cutLoops(group.outline, record.openings), around = loops.map((loop) => loop.map((side) => side.a)).map((ring) => group.outline.side < 0 ? [...ring].reverse() : ring);
+        return { fills: Bool.bridgeHoles(around), lines: loops.flatMap((loop) => Walls.Shape.linesOf(loop, record.gaps)) };
+      }
+      const own = look(member), mates = group.members.filter((other) => look(other) === own), rings = mates.map((other) => group.rings.get(other)), cuts = record.openings.map((cut) => [cutRing(cut)]);
+      return {
+        fills: mates[0] === member ? Bool.bridgeHoles(
+          region(
+            [...rings, ...cuts],
+            (inside) => inside.slice(0, rings.length).some(Boolean) && !inside.slice(rings.length).some(Boolean)
+          )
+        ) : [],
+        lines: [
+          ...owned(group, record).flatMap((loop) => Walls.Shape.linesOf(loop, record.gaps, (side) => side.owner === member)),
+          ...dividing(group, member, record, look)
+        ]
+      };
+    }
+    function single(member, openings) {
+      const cuts = openings.map((cut) => [cutRing(cut)]), rings = region([read(member).rings, ...cuts], ([yes, ...cut]) => yes && !cut.some(Boolean));
+      return { fills: Bool.bridgeHoles(rings), lines: rings.map((points) => ({ points, closed: 1 })) };
+    }
+    return { of, groups: (doc) => current(doc).groups, memberAt, pieces, single };
+  })();
+  Walls.provide("Merge", WallMerge);
+
   // model/walls-geom.js
   var WallGeo = /* @__PURE__ */ (() => {
     let cache = null;
@@ -48477,6 +48931,27 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
       return null;
     }
+    function shapeAt(a, groups, info) {
+      const other = a.which ? a.wall.start : a.wall.end;
+      for (const { members, outline } of groups) {
+        if (members[0].layer !== a.wall.layer) continue;
+        const face = Walls.Shape.faceAt(outline, other, a.point);
+        if (face) return { record: info.get(members[0]), face };
+      }
+      return null;
+    }
+    function teeIntoShape(a, { record, face }, data) {
+      if (Walls.joinOf(a.wall, a.which) === "none" || Math.abs(vecDot(a.inward, face.normal)) < 0.2) return;
+      const cap = butt(a, face), along = cap.pts.map(
+        ([e, s]) => vecDot(vecSub(vecAdd(a.point, vecAdd(vecScale(a.left, e), vecScale(a.inward, s))), face.point), face.dir)
+      );
+      data.set(a, cap);
+      record.gaps.push({
+        edge: face.edge,
+        from: Math.min(...along),
+        to: Math.max(...along)
+      });
+    }
     function teeInto(a, wall, info, data) {
       const record = info.get(wall);
       if (Walls.joinOf(a.wall, a.which) == "none" || Math.abs(vecDot(a.inward, record.f.dir)) > 0.9998) return;
@@ -48484,35 +48959,52 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       data.set(a, cap);
       gapFor(record, a, cap);
     }
-    function tees(lone, walls, info, data) {
+    function tees(lone, walls, groups, info, data) {
       for (const a of lone) {
         const wall = Walls.joinOf(a.wall, a.which) == "none" ? null : throughWall(a.point, a.wall.layer, [a.wall], walls, info);
         if (wall) teeInto(a, wall, info, data);
+        const shape = wall ? null : shapeAt(a, groups, info);
+        if (shape) teeIntoShape(a, shape, data);
       }
     }
     function openings(objects, info) {
       const anchors = objects.filter((object) => object.anchor && object.wall != null && object.wallCut !== 0);
       if (!anchors.length) return;
       const byId = /* @__PURE__ */ new Map(), members = /* @__PURE__ */ new Map();
-      for (const [wall, data] of info) byId.set(wall.id, data);
+      for (const [wall, data] of info) byId.set(wall.id, { data, wall });
       for (const object of objects)
         if (object.blockInstance != null && !object.anchor) {
           if (!members.has(object.blockInstance)) members.set(object.blockInstance, []);
           members.get(object.blockInstance).push(object);
         }
       for (const anchor of anchors) {
-        const data = byId.get(anchor.wall);
-        if (!data || anchor.layer !== data.wall.layer) continue;
-        const span = Walls.Geo.spanOf(members.get(anchor.blockInstance) || [], data.f);
+        const { data, wall } = byId.get(anchor.wall) || {};
+        if (!data || anchor.layer !== wall.layer) continue;
+        const leg = data.shape ? Walls.Host.legOf(wall, anchor) : null;
+        if (data.shape && !leg) continue;
+        const f = leg ? leg.f : data.f, span = Walls.Geo.spanOf(members.get(anchor.blockInstance) || [], f);
+        if (leg) {
+          if (span && span[1] > 0 && span[0] < f.len)
+            data.openings.push({
+              leg,
+              from: Math.max(0, span[0]),
+              to: Math.min(f.len, span[1])
+            });
+          continue;
+        }
         if (span && span[1] > 0 && span[0] < data.f.len) data.openings.push([Math.max(0, span[0]), Math.min(data.f.len, span[1])]);
       }
     }
     function analyse(doc) {
-      const objects = doc.objects, walls = objects.filter(Walls.is), info = /* @__PURE__ */ new Map(), data = /* @__PURE__ */ new Map(), ends = [];
+      const objects = doc.objects, walls = objects.filter(Walls.is), groups = objects.some(Walls.isShape) ? Walls.Merge.groups(doc) : [], info = /* @__PURE__ */ new Map(), data = /* @__PURE__ */ new Map(), ends = [];
       for (const wall of walls) {
         const kind = Walls.kindOf(wall, doc), f = Walls.frame(wall, kind);
         info.set(wall, { wall, kind, f, gaps: [], openings: [], caps: null });
         ends.push(endOf(wall, 0, f), endOf(wall, 1, f));
+      }
+      for (const group of groups) {
+        const record = { group, shape: true, gaps: [], openings: [] };
+        for (const member of group.members) info.set(member, record);
       }
       const lone = [];
       for (const node of nodesOf(ends)) {
@@ -48523,10 +49015,12 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           walls,
           info
         ) : null;
+        const inShapes = !through && node.ends.length > 1 && groups.length ? node.ends.map((a) => shapeAt(a, groups, info)) : [];
         if (through) node.ends.forEach((a) => teeInto(a, through, info, data));
+        else if (inShapes.length && inShapes.every(Boolean)) node.ends.forEach((a, i) => teeIntoShape(a, inShapes[i], data));
         else pushAll(lone, node.ends.length == 1 ? node.ends : joinNode(node.ends, node.point, info, data));
       }
-      tees(lone, walls, info, data);
+      tees(lone, walls, groups, info, data);
       openings(objects, info);
       for (const a of ends) {
         const cap = data.get(a) || {
@@ -48550,6 +49044,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function infoOf(wall) {
       const held = current(), found = held.info.get(wall);
       if (found) return found;
+      if (Walls.isShape(wall)) return { group: Walls.Merge.of(wall), shape: true, gaps: [], openings: [], alone: true };
       const kind = Walls.kindOf(wall), f = Walls.frame(wall, kind), square = (e) => ({
         pts: [
           [f.lo, e],
@@ -48580,7 +49075,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       openings: (wall) => infoOf(wall).openings.slice(),
       near(point, list) {
         let found = null;
-        for (const object of list || State.doc.objects) if (Walls.is(object) && Walls.hit(object, point) <= 1e-9) found = object;
+        for (const object of list || State.doc.objects) if (Walls.any(object) && Walls.hit(object, point) <= 1e-9) found = object;
         return found;
       }
     };
@@ -48671,16 +49166,78 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
       return [...fills, ...lines];
     }
+    const LOOK = ["type", "lineStyleFrom", "colour", "weight", "lineStyle", "fillFrom", ...FILL_COPY];
+    const MORE_FILL = [
+      "hatchScale",
+      "hatchOriginX",
+      "hatchOriginY",
+      "hatchLines",
+      "fillImage",
+      "fillImageTile",
+      "fillImageBox",
+      "fillTile",
+      "fillMesh"
+    ];
+    function shapeLook(wall) {
+      const kind = wall.wall.kind && Walls.kindById(wall.wall.kind);
+      if (!kind) return {};
+      const layer = kind.layers.reduce((best, item) => +item.thickness > +best.thickness ? item : best);
+      return { fill: "", ...lineLook(layer, wall), ...fillLook(layer) };
+    }
+    const ownLook = (wall) => ({
+      ...Object.fromEntries([...LOOK, ...MORE_FILL].filter((key) => wall[key] !== void 0).map((key) => [key, wall[key]])),
+      ...shapeLook(wall)
+    });
+    const lookText = (wall) => JSON.stringify(Object.entries(ownLook(wall)).sort(([a], [b]) => a < b ? -1 : 1));
+    function buildShape(wall, info, single) {
+      const { group, openings, gaps } = info, look = shapeLook(wall);
+      if (!openings.length && !gaps.length && (group.alone || single)) {
+        const piece = { ...wall, ...look, wallOf: wall.id };
+        delete piece.wall;
+        delete piece.id;
+        return [piece];
+      }
+      const { fills, lines } = single ? Walls.Merge.single(wall, openings) : Walls.Merge.pieces(group, wall, info, lookText), base = {
+        ...ownLook(wall),
+        kind: "poly",
+        layer: wall.layer,
+        wallOf: wall.id
+      }, filled = !!base.fill || base.fillFrom === "type";
+      return [
+        ...filled ? fills.map((points) => ({
+          ...base,
+          points,
+          closed: 1,
+          lineStyleFrom: "object",
+          lineStyle: LineStyle.NONE
+        })) : [],
+        ...lines.map(({ points, closed }) => ({
+          ...base,
+          points,
+          closed,
+          fillFrom: "object",
+          fill: ""
+        }))
+      ];
+    }
     Object.assign(Walls.Geo, {
       prims(wall) {
-        if (!Walls.is(wall)) return [];
+        if (!Walls.any(wall)) return [];
         const held = Walls.Geo.current(), cached = held.prims.get(wall);
         if (cached) return cached;
-        const made = build(wall, Walls.Geo.infoOf(wall));
+        const info = Walls.Geo.infoOf(wall), made = info.shape ? buildShape(wall, info) : build(wall, info);
         if (held.info.has(wall)) held.prims.set(wall, made);
         return made;
       },
-      flat: (objects) => objects.some(Walls.is) ? objects.flatMap((object) => Walls.is(object) ? Walls.Geo.prims(object) : [object]) : objects,
+      flat(objects) {
+        if (!objects.some(Walls.any)) return objects;
+        const listed = new Set(objects);
+        return objects.flatMap((object) => {
+          if (!Walls.any(object)) return [object];
+          const info = Walls.isShape(object) ? Walls.Geo.infoOf(object) : null;
+          return info && !info.group.members.every((member) => listed.has(member)) ? buildShape(object, info, true) : Walls.Geo.prims(object);
+        });
+      },
       snaps(wall) {
         const info = Walls.Geo.infoOf(wall), f = info.f;
         return [
@@ -48700,29 +49257,109 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // model/walls-host.js
   var WallHost = /* @__PURE__ */ (() => {
-    const KEYS = ["wall", "wallAt", "wallRef", "wallCut"];
+    const KEYS = ["wall", "wallAt", "wallRef", "wallCut", "wallLeg"];
     const sameLayer = (anchor, wall) => anchor.layer === wall.layer;
     const lineOf = (wall) => [wall.start[0], wall.start[1], wall.end[0], wall.end[1]];
     const middle = (f) => (f.lo + f.hi) / 2, place = (f, point) => {
       const { t, e } = Walls.local(f, point);
       return { t, e: e - middle(f) };
     };
+    function framesOf(objects, layer) {
+      const out = [], seen = /* @__PURE__ */ new Set();
+      for (const object of objects || []) {
+        if (!Walls.any(object) || layer !== void 0 && object.layer !== layer) continue;
+        if (!Walls.isShape(object)) {
+          out.push({ wall: object, f: Walls.frame(object) });
+          continue;
+        }
+        const group = Walls.Merge.of(object);
+        if (seen.has(group)) continue;
+        seen.add(group);
+        for (const { f } of Walls.Shape.legs(group.outline)) out.push({ wall: object, f });
+      }
+      return out;
+    }
     function nearest(point, objects, tol, layer) {
       let found = null, best = Infinity;
-      for (const object of objects || []) {
-        if (!Walls.is(object) || layer !== void 0 && object.layer !== layer || Walls.hit(object, point) > tol + 1e-9) continue;
-        const f = Walls.frame(object), { t, e } = Walls.local(f, point), along = t < 0 ? -t : t > f.len ? t - f.len : 0, distance = Math.hypot(along, e - middle(f));
+      for (const { wall, f } of framesOf(objects, layer)) {
+        if (Walls.hitFrame(f, point) > tol + 1e-9) continue;
+        const { t, e } = Walls.local(f, point), along = t < 0 ? -t : t > f.len ? t - f.len : 0, distance = Math.hypot(along, e - middle(f));
         if (distance <= best + 1e-9) {
           best = distance;
-          found = object;
+          found = { wall, f };
         }
+      }
+      return found && Walls.isShape(found.wall) ? { ...found, wall: Walls.Merge.memberAt(found.wall, point) } : found;
+    }
+    const sideOf = (wall, i) => [wall.points[i], wall.points[(i + 1) % wall.points.length]];
+    function legOf(wall, anchor, tol = Walls.TOL) {
+      const ref = anchor.wallRef, dir = ref && vecUnit([ref[2] - ref[0], ref[3] - ref[1]]);
+      let found = null, best = Infinity;
+      for (const leg of Walls.Shape.legs(Walls.Merge.of(wall).outline)) {
+        const off = Walls.hitFrame(leg.f, anchor.position);
+        if (off > tol) continue;
+        const score = off + Math.abs(Walls.local(leg.f, anchor.position).e) + (dir && Math.abs(vecDot(leg.f.dir, dir)) < 0.99 ? 1e9 : 0);
+        if (score < best) [best, found] = [score, leg];
       }
       return found;
     }
+    function frameFor(wall, anchor, tol) {
+      if (!Walls.isShape(wall)) return Walls.frame(wall);
+      const leg = legOf(wall, anchor, tol);
+      return leg && leg.f;
+    }
+    function tie(anchor, wall, f) {
+      const count = wall.points.length;
+      let side = 0, best = Infinity;
+      for (let i = 0; i < count; i++) {
+        const [a2, b2] = sideOf(wall, i);
+        if (vecDistance(a2, b2) < 1) continue;
+        const along = Math.abs(vecDot(vecUnit(vecSub(b2, a2)), f.dir)), score = (along > 0.99 ? 0 : 1e9 * (1 - along)) + distToSegment(anchor.position, [a2, b2]);
+        if (score < best) [best, side] = [score, i];
+      }
+      const [a, b] = sideOf(wall, side), { t, e } = Walls.local(frameOfRef([...a, ...b]), anchor.position);
+      Object.assign(anchor, { wall: wall.id, wallAt: [t, e], wallRef: [a[0], a[1], b[0], b[1]], wallLeg: [side, count] });
+    }
+    function syncShape(doc, anchor, wall) {
+      const at = anchor.wallAt || [0, 0], ref = anchor.wallRef, [side, count] = anchor.wallLeg || [], known = ref && count === wall.points.length, line = known ? sideOf(wall, side).flat() : ref, moved = !known || ref.some((value, i) => Math.abs(value - line[i]) > 1e-6), stays = known && near(Object.values(Walls.local(frameOfRef(ref), anchor.position)), at, 1e-4);
+      let changed = null, own = anchor;
+      if (known && moved && stays) {
+        const [old, now] = [frameOfRef(ref), frameOfRef(line)], done = moveInstance(
+          doc,
+          anchor,
+          (point) => {
+            const { t, e: e2 } = Walls.local(old, point);
+            return Walls.at(now, t, e2);
+          },
+          0
+        );
+        own = done.anchor;
+        own.wallRef = line;
+        changed = done.news;
+      }
+      const leg = legOf(wall, own);
+      if (!leg) {
+        const other = Walls.Geo.near(
+          own.position,
+          doc.objects.filter((object) => sameLayer(own, object))
+        );
+        other ? attach(own, other) : release(own);
+        return changed || [own];
+      }
+      const { e } = Walls.local(leg.f, own.position);
+      if (Math.abs(e) > 1e-4) {
+        const done = moveInstance(doc, own, (point) => vecAdd(point, vecScale(leg.f.normal, -e)), 1);
+        own = done.anchor;
+        changed = done.news;
+      }
+      if (!changed && !moved && stays) return [];
+      tie(own, Walls.Merge.memberAt(wall, own.position), leg.f);
+      return changed || [own];
+    }
     function fit(point, objects, tol = 0, layer) {
-      const wall = nearest(point, objects, tol, layer);
-      if (!wall) return null;
-      const f = Walls.frame(wall), { t: rawT, e } = Walls.local(f, point), t = Math.max(0, Math.min(f.len, rawT));
+      const found = nearest(point, objects, tol, layer);
+      if (!found) return null;
+      const { wall, f } = found, { t: rawT, e } = Walls.local(f, point), t = Math.max(0, Math.min(f.len, rawT));
       return {
         wall,
         point: Walls.at(f, t, middle(f)),
@@ -48731,7 +49368,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       };
     }
     function attach(anchor, wall) {
-      const { t, e } = place(Walls.frame(wall), anchor.position);
+      const found = nearest(anchor.position, [wall], Infinity);
+      if (!found) return;
+      const { f } = found, { t, e } = place(f, anchor.position);
+      delete anchor.wallLeg;
+      if (Walls.isShape(found.wall)) return tie(anchor, found.wall, f);
       anchor.wall = wall.id;
       anchor.wallAt = [t, e];
       anchor.wallRef = lineOf(wall);
@@ -48749,7 +49390,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return { olds, news, anchor: news[olds.indexOf(anchor)] };
     }
     function syncOne(doc, anchor, walls) {
-      const wall = walls.get(anchor.wall);
+      const wall = walls.get(anchor.wall), shape = wall && Walls.isShape(wall);
       if (!wall || !sameLayer(anchor, wall)) {
         const other = Walls.Geo.near(
           anchor.position,
@@ -48759,7 +49400,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         else release(anchor);
         return [anchor];
       }
-      const f = Walls.frame(wall), now = place(f, anchor.position), ref = anchor.wallRef || lineOf(wall), at = anchor.wallAt || [now.t, now.e], moved = ref.some((value, i) => Math.abs(value - lineOf(wall)[i]) > 1e-6), tol = 1e-4;
+      if (shape) return syncShape(doc, anchor, wall);
+      const f = Walls.frame(wall), now = place(f, anchor.position), line = lineOf(wall), ref = anchor.wallRef || line, at = anchor.wallAt || [now.t, now.e], moved = ref.some((value, i) => Math.abs(value - line[i]) > 1e-6), tol = 1e-4;
       if (moved && !near([now.t, now.e], at, tol)) {
         const old = frameOfRef(ref), oldBand = { lo: f.lo, hi: f.hi }, placed = place({ ...old, lo: f.lo, hi: f.hi }, anchor.position);
         if (near([placed.t, placed.e], at, tol)) {
@@ -48768,7 +49410,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             return Walls.at(f, t, e + middle(f) - middle(oldBand));
           };
           const done = moveInstance(doc, anchor, map, 0);
-          done.anchor.wallRef = lineOf(wall);
+          done.anchor.wallRef = line;
           return done.news;
         }
       }
@@ -48785,17 +49427,17 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (Math.abs(now.e - at[1]) > tol) {
         const shift = vecScale(f.normal, at[1] - now.e), done = moveInstance(doc, anchor, (point) => vecAdd(point, shift), 1);
         done.anchor.wallAt = [now.t, at[1]];
-        done.anchor.wallRef = lineOf(wall);
+        done.anchor.wallRef = line;
         return done.news;
       }
       anchor.wallAt = [now.t, now.e];
-      anchor.wallRef = lineOf(wall);
+      anchor.wallRef = line;
       return [anchor];
     }
     function sync(doc) {
       const anchors = doc.objects.filter((object) => object.anchor && object.wall != null);
       if (!anchors.length) return [];
-      const walls = new Map(doc.objects.filter(Walls.is).map((wall) => [wall.id, wall])), out = [];
+      const walls = new Map(doc.objects.filter(Walls.any).map((wall) => [wall.id, wall])), out = [];
       for (const anchor of anchors) {
         const live = doc.objects.find((object) => object.id === anchor.id && object.anchor);
         if (live && live.wall != null) pushAll(out, syncOne(doc, live, walls));
@@ -48827,22 +49469,24 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function hold(doc, instance) {
       const anchor = doc.objects.find((object) => object.anchor && object.blockInstance === instance && object.wall != null);
-      const wall = anchor && doc.objects.find((object) => object.id === anchor.wall && Walls.is(object));
-      if (!wall) return;
-      const f = Walls.frame(wall), now = place(f, anchor.position), at = anchor.wallAt || [now.t, now.e], base = Math.max(0, Math.min(f.len, now.t)), t = base + overhang(doc, anchor, f, base - now.t), shift = vecSub(Walls.at(f, t, at[1] + middle(f)), anchor.position);
+      const wall = anchor && doc.objects.find((object) => object.id === anchor.wall && Walls.any(object)), f = wall && frameFor(wall, anchor, Infinity);
+      if (!f) return;
+      const shape = Walls.isShape(wall), now = place(f, anchor.position), at = shape ? [now.t, 0] : anchor.wallAt || [now.t, now.e], base = Math.max(0, Math.min(f.len, now.t)), t = base + overhang(doc, anchor, f, base - now.t), shift = vecSub(Walls.at(f, t, at[1] + middle(f)), anchor.position);
       if (Math.hypot(shift[0], shift[1]) > 1e-6) {
         const done = moveInstance(doc, anchor, (point) => vecAdd(point, shift), 1);
+        if (shape) return tie(done.anchor, Walls.Merge.memberAt(wall, done.anchor.position), f);
         done.anchor.wallAt = [t, at[1]];
         done.anchor.wallRef = lineOf(wall);
-      } else {
+      } else if (shape) tie(anchor, Walls.Merge.memberAt(wall, anchor.position), f);
+      else {
         anchor.wallAt = [now.t, now.e];
         anchor.wallRef = lineOf(wall);
       }
     }
     function flip(doc, anchor, how) {
-      const wall = doc.objects.find((object) => object.id === anchor.wall && Walls.is(object));
-      if (!wall) return [];
-      const f = Walls.frame(wall), span = memberSpan(doc, anchor, f), across = how !== "along", dir = across ? f.dir : f.normal, origin = across || !span ? anchor.position : Walls.at(f, (span[0] + span[1]) / 2, middle(f)), map = (point) => {
+      const wall = doc.objects.find((object) => object.id === anchor.wall && Walls.any(object)), f = wall && frameFor(wall, anchor);
+      if (!f) return [];
+      const span = memberSpan(doc, anchor, f), across = how !== "along", dir = across ? f.dir : f.normal, origin = across || !span ? anchor.position : Walls.at(f, (span[0] + span[1]) / 2, middle(f)), map = (point) => {
         const offset = vecSub(point, origin);
         return vecSub(vecAdd(origin, vecScale(dir, 2 * vecDot(offset, dir))), offset);
       };
@@ -48852,16 +49496,21 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     const carry = (from, to) => KEYS.forEach((key) => from[key] !== void 0 && (to[key] = from[key]));
     function hosts(doc, wall) {
-      const f = Walls.frame(wall), out = [];
+      const out = [];
       for (const anchor of doc.objects)
         if (anchor.anchor && anchor.wall === wall.id && anchor.wallCut !== 0 && sameLayer(anchor, wall)) {
-          const span = memberSpan(doc, anchor, f);
-          if (span) out.push({ anchor, span: [Math.max(0, span[0]), Math.min(f.len, span[1])] });
+          const f = frameFor(wall, anchor), span = f && memberSpan(doc, anchor, f);
+          if (span)
+            out.push({
+              anchor,
+              f,
+              span: [Math.max(0, span[0]), Math.min(f.len, span[1])]
+            });
         }
       return out;
     }
     function check(doc) {
-      const walls = new Map(doc.objects.filter(Walls.is).map((wall) => [wall.id, wall])), issues = [];
+      const walls = new Map(doc.objects.filter(Walls.any).map((wall) => [wall.id, wall])), issues = [];
       for (const anchor of doc.objects) {
         if (!anchor.anchor || anchor.wall == null) continue;
         const name = (anchor.blockName || "Block") + " #" + anchor.id, wall = walls.get(anchor.wall);
@@ -48873,8 +49522,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             text: name + " is on layer \u201C" + anchor.layer + "\u201D but its wall is on \u201C" + wall.layer + "\u201D."
           });
         else {
-          const f = Walls.frame(wall), span = memberSpan(doc, anchor, f);
-          if (span && span[1] - span[0] > f.len + 1e-6) issues.push({ id: anchor.id, kind: "wide", text: name + " is wider than its wall." });
+          const f = frameFor(wall, anchor), span = f && memberSpan(doc, anchor, f);
+          if (span && span[1] - span[0] > f.len + 1e-6)
+            issues.push({
+              id: anchor.id,
+              kind: "wide",
+              text: name + " is wider than its wall."
+            });
           else if (span && (span[0] < -1e-6 || span[1] > f.len + 1e-6))
             issues.push({ id: anchor.id, kind: "overhang", text: name + " runs past the end of its wall." });
         }
@@ -48882,22 +49536,25 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return issues;
     }
     function repair(doc, issues) {
-      const out = [], walls = new Map(doc.objects.filter(Walls.is).map((wall) => [wall.id, wall]));
+      const out = [], walls = new Map(doc.objects.filter(Walls.any).map((wall) => [wall.id, wall]));
       for (const issue of issues) {
         const anchor = doc.objects.find((object) => object.id === issue.id && object.anchor);
         if (!anchor) continue;
         if (issue.kind === "overhang") {
-          const wall = walls.get(anchor.wall);
-          if (!wall) continue;
-          const f = Walls.frame(wall), by = overhang(doc, anchor, f), done = moveInstance(doc, anchor, (point) => vecAdd(point, vecScale(f.dir, by)), 1);
-          done.anchor.wallAt = [(anchor.wallAt ? anchor.wallAt[0] : 0) + by, anchor.wallAt ? anchor.wallAt[1] : 0];
-          done.anchor.wallRef = lineOf(wall);
+          const wall = walls.get(anchor.wall), f = wall && frameFor(wall, anchor);
+          if (!f) continue;
+          const by = overhang(doc, anchor, f), done = moveInstance(doc, anchor, (point) => vecAdd(point, vecScale(f.dir, by)), 1);
+          if (Walls.isShape(wall)) tie(done.anchor, wall, f);
+          else {
+            done.anchor.wallAt = [(anchor.wallAt ? anchor.wallAt[0] : 0) + by, anchor.wallAt ? anchor.wallAt[1] : 0];
+            done.anchor.wallRef = lineOf(wall);
+          }
           pushAll(out, done.news);
         } else if (issue.kind !== "wide") pushAll(out, syncOne(doc, anchor, walls));
       }
       return out;
     }
-    return { KEYS, fit, attach, release, sync, drop, hold, flip, carry, sameLayer, hosts, check, repair };
+    return { KEYS, legOf, fit, attach, release, sync, drop, hold, flip, carry, sameLayer, hosts, check, repair };
   })();
   Walls.provide("Host", WallHost);
 
@@ -55081,27 +55738,51 @@ line 0,D/2, W,D/2`;
       bind("wallAlign", "align");
       bind("wallJoinStart", "joinStart");
       bind("wallJoinEnd", "joinEnd");
-      const hosts = walls.length == 1 ? Walls.Host.hosts(State.doc, walls[0]) : [];
-      if (hosts.length) {
-        const list = document.createElement("div");
-        list.className = "block-info wall-hosts";
-        list.innerHTML = "<b>Cut by</b>" + hosts.map(
-          ({ anchor, span }) => `<div><button type="button" data-wall-command="host" data-id="${esc(anchor.id)}" data-tip="Select|Select this block">${esc(anchor.blockName || "Block")}</button> ${WallsUI.fmtMM(span[0])} to ${WallsUI.fmtMM(span[1])} \xB7 layer ${esc(anchor.layer)}</div>`
-        ).join("");
-        card.appendChild(list);
-      }
+      const hosts = walls.length === 1 && hostList(walls);
+      if (hosts) card.appendChild(hosts);
       card.onclick = (event) => {
         const button = event.target.closest("[data-wall-command]");
         if (!button) return;
         const command = button.dataset.wallCommand;
-        if (command == "host") {
-          const anchor = State.doc.objects.find((object) => String(object.id) === button.dataset.id);
-          if (anchor) Select.set(State.doc.objects.filter((object) => object.blockInstance === anchor.blockInstance).map((object) => object.id));
-          return;
-        }
+        if (command == "host") return selectHost(button);
         if (command == "flip") Walls.Act.flip(ids);
         else if (command == "edit" && kind) WallsUI.editor(kind.id);
         else if (command == "types") WallsUI.showTab();
+      };
+      return card;
+    }, hostList = function(walls) {
+      const hosts = walls.flatMap((wall) => Walls.Host.hosts(State.doc, wall));
+      if (!hosts.length) return null;
+      const list = document.createElement("div");
+      list.className = "block-info wall-hosts";
+      list.innerHTML = "<b>Cut by</b>" + hosts.map(
+        ({ anchor, span }) => `<div><button type="button" data-wall-command="host" data-id="${esc(anchor.id)}" data-tip="Select|Select this block">${esc(anchor.blockName || "Block")}</button> ${WallsUI.fmtMM(span[0])} to ${WallsUI.fmtMM(span[1])} \xB7 layer ${esc(anchor.layer)}</div>`
+      ).join("");
+      return list;
+    }, selectHost = function(button) {
+      const anchor = State.doc.objects.find((object) => String(object.id) === button.dataset.id);
+      if (anchor) Select.set(State.doc.objects.filter((object) => object.blockInstance === anchor.blockInstance).map((object) => object.id));
+    }, shapeCard = function(walls) {
+      const ids = walls.map((wall) => wall.id), group = walls.length === 1 ? Walls.Merge.of(walls[0]) : null, thick = group ? [...new Set(Walls.Shape.legs(group.outline).map(({ f }) => Math.round(f.hi - f.lo)))].sort((a, b) => a - b) : [], joined = group && !group.alone ? "joined with " + (group.members.length - 1) + " beside it \xB7 " : "", card = document.createElement("div");
+      card.className = "block-popup-card wall-card";
+      card.innerHTML = `<b>Custom wall${walls.length > 1 ? "s (" + walls.length + ")" : ""}</b><div class="block-info">${thick.length ? thick.slice(0, 4).map(WallsUI.fmtMM).join(", ") + " thick \xB7 " : ""}${joined}edit the outline like any polygon</div>` + select(
+        "wallLook",
+        "Look",
+        {
+          drawn: "As drawn",
+          ...Object.fromEntries(Walls.kinds().map((kind) => [kind.id, kind.name]))
+        },
+        same(walls, (wall) => Walls.kindById(wall.wall.kind) ? wall.wall.kind : "drawn"),
+        "Look|The polygon\u2019s own fill and line, or those of the main layer of a wall type"
+      ) + `<div class="block-buttons"><button type="button" data-wall-command="polygon" data-tip="Back to polygon|A plain polygon again, with its own fill and line">Back to polygon</button></div>`;
+      card.querySelector('[data-control="wallLook"]').onchange = (event) => event.target.value && Walls.Act.setLook(ids, event.target.value === "drawn" ? "" : event.target.value);
+      const hosts = group && hostList(group.members);
+      if (hosts) card.appendChild(hosts);
+      card.onclick = (event) => {
+        const button = event.target.closest("[data-wall-command]");
+        if (!button) return;
+        if (button.dataset.wallCommand === "host") selectHost(button);
+        else Walls.Act.toShapes(ids);
       };
       return card;
     }, hostCard = function(anchor) {
@@ -55122,8 +55803,9 @@ line 0,D/2, W,D/2`;
     const select = (control, label, names, value, tip) => `<div class="row"><label data-tip="${esc(tip)}">${esc(label)} <select data-control="${control}">${value === "" ? option("", "\u2014", "") : ""}${Object.entries(names).map(([key, name]) => option(key, name, value)).join("")}</select></label></div>`;
     Bus.subscribe("ui:props", (detail) => {
       if (detail.sheet || !detail.panel) return;
-      const objects = detail.objects || [], walls = objects.filter(Walls.is), anchors = objects.filter((object) => object.anchor && object.wall != null);
+      const objects = detail.objects || [], walls = objects.filter(Walls.is), shapes = objects.filter(Walls.isShape), anchors = objects.filter((object) => object.anchor && object.wall != null);
       if (anchors.length == 1) detail.panel.insertBefore(hostCard(anchors[0]), detail.panel.firstChild);
+      if (shapes.length) detail.panel.insertBefore(shapeCard(shapes), detail.panel.firstChild);
       if (walls.length) detail.panel.insertBefore(wallCard(walls), detail.panel.firstChild);
     });
     const fillKinds = () => {
@@ -57697,6 +58379,12 @@ line 0,D/2, W,D/2`;
     });
     def("ocr.cancel", "Stop reading text", () => void OcrRun.cancel(), { isDisabled: () => !OcrRun.busy() });
     def("wall.flip", "Flip wall (mirror its layers)", () => Walls.Act.flip(), { isDisabled: () => inSheet() || !Walls.Act.selected().length });
+    def("wall.fromShapes", "Convert polygons to walls", () => void Walls.Act.fromShapes(), {
+      isDisabled: () => inSheet() || !Walls.Act.canConvert()
+    });
+    def("wall.toShapes", "Turn walls back into polygons", () => Walls.Act.toShapes(), {
+      isDisabled: () => inSheet() || !Walls.Act.selectedShapes().length
+    });
     def("wall.types", "Wall types\u2026", () => UiServices.showWallKinds(), { isDisabled: () => inSheet() });
     def("wall.check", "Check wall hosting", () => Walls.Act.check(), { isDisabled: () => inSheet() });
     def("matrix.make", "Arrange selection as a matrix", () => MatrixRun.make(), { isDisabled: () => inSheet() || !hasSel() });
@@ -58258,7 +58946,7 @@ line 0,D/2, W,D/2`;
         toolId("zoom"),
         "-",
         submenu("Lines", toolId("line"), toolId("dline"), toolId("poly"), toolId("free"), toolId("bezier")),
-        submenu("Walls", toolId("wall"), "wall.types", "wall.flip", "wall.check"),
+        submenu("Walls", toolId("wall"), "wall.types", "wall.flip", "wall.check", "-", "wall.fromShapes", "wall.toShapes"),
         submenu("Rectangles", toolId("rect"), toolId("rrect"), toolId("rotrect")),
         submenu("Circles & arcs", toolId("circle"), toolId("oval"), toolId("arc"), toolId("qarc"), toolId("spiral")),
         submenu(
@@ -58326,7 +59014,7 @@ line 0,D/2, W,D/2`;
         submenu("Repeating patterns", "pattern.new", "pattern.fromSelection", "pattern.edit"),
         submenu("Trace bitmap", toolId("trace"), "trace.create", "trace.cancel", "ocr.read", "ocr.cancel"),
         "pdf.explode",
-        submenu("Convert", "modify.combine", "modify.toBezier", "modify.toPlain", "-", "nodes.plain", "nodes.bezier"),
+        submenu("Convert", "modify.combine", "modify.toBezier", "modify.toPlain", "wall.fromShapes", "-", "nodes.plain", "nodes.bezier"),
         "edit.duplicate",
         "edit.group",
         "edit.ungroup",
@@ -58966,6 +59654,7 @@ line 0,D/2, W,D/2`;
     if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawObject(original, highlight, tiny));
     if (typeHid(original) || original.anchor && !highlight) return;
     if (original.wall && original.kind === "line") return drawWall(original, highlight);
+    if (original.wall && Walls.isShape(original)) return drawWallShape(original, highlight, tiny);
     if (original.revCloud && original.revCloud.hidden && !highlight) return drawGhost(original);
     const effective = paintCacheOf(original);
     let object = effective.effectiveObject;
@@ -59003,6 +59692,11 @@ line 0,D/2, W,D/2`;
     canvasContext.lineTo(end[0], end[1]);
     canvasContext.stroke();
     canvasContext.restore();
+  }
+  function drawWallShape(wall, highlight, tiny) {
+    const pieces = Walls.Geo.prims(wall);
+    for (const piece of pieces)
+      drawObject(piece, pieces.length > 1 && LineStyle.isNone(piece.lineStyle) && piece.fill !== "" ? null : highlight, tiny);
   }
   var ObjDraw = {
     circle: (object) => drawCircle(object),
@@ -61742,7 +62436,7 @@ line 0,D/2, W,D/2`;
 
   // controller/walls-run.js
   var WallAct = /* @__PURE__ */ (() => {
-    const selectedWalls = () => State.doc.objects.filter((object) => DocView.selection.has(object.id) && Walls.is(object));
+    const selectedOf = (test) => State.doc.objects.filter((object) => DocView.selection.has(object.id) && test(object)), selectedWalls = () => selectedOf(Walls.is), selectedShapes = () => selectedOf(Walls.isShape);
     const ids = (list) => new Set(list || selectedWalls().map((object) => object.id));
     const currentKind = () => {
       const id = Opts.wallKind;
@@ -61775,6 +62469,35 @@ line 0,D/2, W,D/2`;
       if (wall.align == "centre") delete wall.align;
     });
     const flip = (list) => change(list, (wall) => wall.flip ? delete wall.flip : wall.flip = 1, "Wall flipped: its layers are mirrored across its line") || msg("Select a wall to flip.");
+    const canConvert = () => DocView.selection.size > 0 && State.doc.objects.some((object) => DocView.selection.has(object.id) && Walls.Shape.fits(object));
+    function fromShapes() {
+      const chosen = selectedOf((object) => !object.anchor), wanted = new Set(chosen.filter(Walls.Shape.fits).map((object) => object.id)), left = chosen.length - wanted.size;
+      if (!wanted.size) {
+        msg(
+          selectedShapes().length ? "These are custom walls already." : "Select one or more closed polygons or rectangles, each the outline of a wall. Explode a block first."
+        );
+        return 0;
+      }
+      Model.edit((doc) => doc.objects.filter((object) => wanted.has(object.id)).forEach(Walls.Shape.make), "selection");
+      const done = wanted.size === 1 ? "The polygon is now a custom wall" : wanted.size + " polygons are now custom walls";
+      msg(done + ": doors and windows placed in it cut it." + (left ? " " + left + " of the selected objects could not be converted." : ""));
+      return wanted.size;
+    }
+    function toShapes(list) {
+      const wanted = new Set(list || selectedShapes().map((object) => object.id));
+      if (!wanted.size) return msg("Select a custom wall.");
+      Model.edit(
+        (doc) => doc.objects.filter((object) => wanted.has(object.id) && Walls.isShape(object)).forEach(Walls.Shape.undo),
+        [...wanted].every((id) => DocView.selection.has(id)) ? "selection" : void 0
+      );
+      msg("A plain polygon again; blocks that sat in the wall stay where they are.");
+    }
+    const setLook = (list, kind) => Model.edit((doc) => {
+      if (kind) Walls.ensure(doc);
+      const changed = doc.objects.filter((object) => list.includes(object.id) && Walls.isShape(object));
+      for (const object of changed) object.wall = kind ? { shape: 1, kind } : { shape: 1 };
+      Changes.touch(changed);
+    });
     const uniqueName = (name, list) => {
       let candidate = name, n = 2;
       while (list.some((kind) => kind.name === candidate)) candidate = name + " " + n++;
@@ -61806,11 +62529,11 @@ line 0,D/2, W,D/2`;
     function deleteKind(id) {
       const list = Walls.kinds();
       if (list.length < 2) return msg("A drawing keeps at least one wall type.");
-      const used = State.doc.objects.filter((object) => Walls.is(object) && object.wall.kind === id).length;
+      const used = State.doc.objects.filter((object) => Walls.any(object) && object.wall.kind === id).length;
       Model.edit((doc) => {
         const kept = Walls.ensure(doc).filter((kind) => kind.id !== id), fallback = kept[0].id;
         doc.wallKinds = kept;
-        for (const object of doc.objects) if (Walls.is(object) && object.wall.kind === id) object.wall = { ...object.wall, kind: fallback };
+        for (const object of doc.objects) if (Walls.any(object) && object.wall.kind === id) object.wall = { ...object.wall, kind: fallback };
       });
       msg(
         used ? "Wall type deleted; its " + used + " wall" + (used > 1 ? "s" : "") + " now use \u201C" + Walls.kinds()[0].name + "\u201D." : "Wall type deleted."
@@ -61861,7 +62584,26 @@ line 0,D/2, W,D/2`;
       );
       return issues;
     }
-    return { currentKind, record, use, set, flip, saveKind, addKind, deleteKind, setCut, release, flipBlock, check, selected: selectedWalls };
+    return {
+      currentKind,
+      record,
+      use,
+      set,
+      flip,
+      saveKind,
+      addKind,
+      deleteKind,
+      setCut,
+      release,
+      flipBlock,
+      check,
+      canConvert,
+      fromShapes,
+      toShapes,
+      setLook,
+      selected: selectedWalls,
+      selectedShapes
+    };
   })();
   Walls.provide("Act", WallAct);
   {
@@ -61913,7 +62655,7 @@ line 0,D/2, W,D/2`;
     10,
     () => {
       if (activeSheet()) return;
-      const walls = new Map(State.doc.objects.filter(Walls.is).map((wall) => [wall.id, wall])), wrongLayer = State.doc.objects.filter(
+      const walls = new Map(State.doc.objects.filter(Walls.any).map((wall) => [wall.id, wall])), wrongLayer = State.doc.objects.filter(
         (object) => object.anchor && walls.has(object.wall) && !Walls.Host.sameLayer(object, walls.get(object.wall))
       ).length, changed = Walls.Host.sync(State.doc);
       if (!changed.length) return;
