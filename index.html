@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b540"><meta name="drafter-build" content="b540"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b541"><meta name="drafter-build" content="b541"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-0wI5x2C99GOA9SM/DsIFWyok+udkY97pOapOSTOg+UA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-u1GpdlSv0ObcpsHKRr2FLgHiUoa0yBfzqKhEUaQYhrQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -638,9 +638,15 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 #tools{--cell:calc(30*var(--u)*var(--tg));--hdr:calc(140*var(--u));width:max(var(--hdr),calc(var(--tc)*var(--cell) + (var(--tc) - 1)*4*var(--u) + 2*var(--pal-pad) + 2px))}
 #tools .palette-titlebar{gap:calc(2*var(--u));padding-left:calc(5*var(--u));padding-right:calc(2*var(--u))}#tools .palette-grip{font-size:.8em;letter-spacing:0}
 #tools .palette-tools{justify-content:center}
-/* the drawers' headings: a line above each but the first; one that is shut over the tool in use is in the accent */
-#tools .fold-heading{grid-column:1/-1;justify-self:stretch}#tools .fold-heading~.fold-heading{margin-top:calc(1*var(--u));border-top:1px solid var(--line);border-radius:0}
+/* the drawers' headings: a line above each but the first; one with the tool in use hidden in it is in the accent */
+#tools .fold-heading{grid-column:1/-1;justify-self:center;width:100cqw}#tools [data-fold]~[data-fold]{margin-top:calc(1*var(--u));border-top:1px solid var(--line);border-radius:0}
 #tools .fold-heading.holds-tool{color:var(--opton)}#tools .fold-heading.holds-tool::after{content:"";flex:none;width:calc(6*var(--u));height:calc(6*var(--u));margin-left:auto;border-radius:50%;background:currentColor}
+/* the kinds of tool in an open drawer: smaller headings with the chevron at the end; without one where nothing is folded */
+#tools [data-kind]{color:var(--ink)}#tools [data-kind]::before{order:1;margin-left:auto}#tools [data-kind]:disabled{opacity:1;background:transparent;cursor:default}#tools [data-kind]:disabled::before{content:none}
+/* more tools under a row: the tops of the next ones, fading out */
+#tools .more-tools{grid-column:1/-1;justify-self:stretch;display:grid;grid-template-columns:repeat(auto-fill,var(--cell));gap:calc(4*var(--u));justify-content:center;justify-items:center;align-items:start;width:100%;min-width:0;min-height:0;height:calc(17*var(--u)*var(--tg));padding:calc(2*var(--u)*var(--tg)) 0 0;overflow:hidden;border:0;border-radius:calc(4*var(--u));background:transparent;box-shadow:none;color:inherit;-webkit-mask-image:linear-gradient(#000 15%,transparent);mask-image:linear-gradient(#000 15%,transparent)}
+#tools .more-tools svg.acad-icon{--iw:.72;--iwh:.72;display:block;width:calc(22.5*var(--u)*var(--tg));height:calc(22.5*var(--u)*var(--tg));fill:none;stroke:var(--ic);stroke-width:calc(1.3px*var(--iw,1));stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#tools .more-tools:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 #tools .toolbar-button:disabled{opacity:.4}
 #toolLook{--lw:3.6em;font-size:.8em;letter-spacing:-.03em;margin:0 calc(4*var(--u)) calc(8*var(--u));margin-top:calc(6*var(--u));padding-top:calc(6*var(--u));border-top:1px solid var(--line);font-size:.85em}
 #toolLook:empty{display:none}
@@ -689,7 +695,7 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .lc-pick{display:flex;align-items:center;gap:calc(8*var(--u));margin:calc(4*var(--u)) calc(2*var(--u))}.lc-pick input{width:calc(34*var(--u));height:calc(24*var(--u));padding:1px;background:var(--bg);border:1px solid var(--line);border-radius:calc(4*var(--u))}.lc-pick span{flex:1;color:var(--mute)}.lc-pick code{font-size:.9em}
 .lc-wide{display:flex;align-items:center;justify-content:center;gap:calc(6*var(--u));width:100%;height:calc(24*var(--u));margin-top:calc(6*var(--u))}.lc-wide svg{width:calc(14*var(--u));height:calc(14*var(--u));fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 
-.palette-tools .tool-separator{grid-column:1/-1;height:1px;background:var(--line);margin:calc(2*var(--u)*var(--tg)) calc(2*var(--u))}#tools .palette-tools{grid-auto-rows:auto;row-gap:calc(1*var(--u)*var(--tg))}#tools .palette-tools .toolbar-button{height:calc(25.7*var(--u)*var(--tg))}/* touch: the 36 px minimum height made the rows far taller than the (scaled) icons; the space around each icon is halved (icon + half of the old gap) */body.touch #tools .palette-tools .toolbar-button{min-height:0;height:calc(22.5*var(--u)*var(--tg) + (max(36*var(--u),25.7*var(--u)*var(--tg)) - 22.5*var(--u)*var(--tg))/2)}.palette-tools{display:grid;grid-template-columns:repeat(auto-fill,var(--cell));grid-auto-rows:var(--cell);gap:calc(4*var(--u));align-content:start;justify-content:start}
+#tools .palette-tools{grid-auto-rows:auto;row-gap:calc(1*var(--u)*var(--tg))}#tools .palette-tools .toolbar-button{height:calc(25.7*var(--u)*var(--tg))}/* touch: the 36 px minimum height made the rows far taller than the (scaled) icons; the space around each icon is halved (icon + half of the old gap) */body.touch #tools .palette-tools .toolbar-button{min-height:0;height:calc(22.5*var(--u)*var(--tg) + (max(36*var(--u),25.7*var(--u)*var(--tg)) - 22.5*var(--u)*var(--tg))/2)}.palette-tools{display:grid;grid-template-columns:repeat(auto-fill,var(--cell));grid-auto-rows:var(--cell);gap:calc(4*var(--u));align-content:start;justify-content:start}
 /* Layers, Types, Properties */
 .palette-form .row{display:flex;align-items:center;gap:calc(5*var(--u));margin:calc(3*var(--u)) 0;min-width:0}
 .palette-form .row label{display:flex;align-items:center;gap:calc(5*var(--u));flex:1 1 auto;min-width:0;line-height:1.2}
@@ -13996,8 +14002,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     interfaceScale: 100,
     toolGridScale: 100,
     toolGridColumns: 3,
-    toolDrawersShut: "solid",
-    // the drawers of the Tools palette that are shut (view/tool-drawers.js), by id with commas between
+    // the Tools palette (view/tool-drawers.js):
+    toolDrawersShut: "basics,solid",
+    // the drawers that are shut, by id with commas between
+    toolKindOpen: "",
+    // the kind that is unfolded in the open drawer
+    toolsOut: {},
+    // the last tools used, by drawer and by kind: a row of them is kept out
     theme: "auto",
     accent: "",
     // '#rrggbb'; empty: the default green
@@ -28386,101 +28397,202 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       id: "basics",
       name: "Basics",
       about: "Moving about, the main shapes and the everyday changes",
-      groups: [
-        ["select", "pan", "zoom"],
-        ["line", "poly", "arc", "rect", "circle", "wall"],
-        ["reshape", "move", "rotate", "scale", "mirror", "offset", "split", "trim", "connect"]
+      whole: true,
+      out: ["line", "rect", "move", "circle", "offset", "trim"],
+      kinds: [
+        { id: "view", name: "Select and view", tools: ["select", "pan", "zoom"] },
+        { id: "shapes", name: "Draw", tools: ["line", "poly", "arc", "rect", "circle", "wall"] },
+        { id: "change", name: "Change", tools: ["reshape", "move", "rotate", "scale", "mirror", "offset", "split", "trim", "connect"] }
       ]
     },
     {
       id: "flat",
       name: "2D only",
       about: "Drafting, fills, text, dimensions and markers on the plan",
-      groups: [
-        [
-          "dline",
-          "free",
-          "qarc",
-          "spiral",
-          "rrect",
-          "rotrect",
-          "oval",
-          "polygon",
-          "dpoly",
-          "reg",
-          "fill",
-          "cloud",
-          "region",
-          "mesh",
-          "fillxf",
-          "eye",
-          "similar",
-          "vis"
-        ],
-        ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "loc", "block", "mvp", "detail", "section", "elevation", "room", "trace"],
-        ["fillet", "chamfer", "clip", "matrix", "align", "vrot"]
+      out: ["dim", "text", "fillet", "fill", "polygon", "callout"],
+      kinds: [
+        {
+          id: "draw",
+          name: "Draw",
+          tools: ["dline", "free", "qarc", "spiral", "rrect", "rotrect", "oval", "polygon", "dpoly", "reg", "cloud", "loc"]
+        },
+        { id: "fill", name: "Fill", tools: ["fill", "region", "mesh", "fillxf", "eye", "trace"] },
+        {
+          id: "notes",
+          name: "Text and markers",
+          tools: ["text", "callout", "dim", "cdim", "adim", "rdim", "ddim", "detail", "section", "elevation", "room"]
+        },
+        {
+          id: "edit",
+          name: "Edit and place",
+          tools: ["fillet", "chamfer", "clip", "matrix", "align", "similar", "block", "mvp", "vis", "vrot"]
+        }
       ]
     },
-    { id: "solid", name: "3D only", about: "Tools of the 3D model; each opens the model", groups: [] }
+    {
+      id: "solid",
+      name: "3D only",
+      about: "Tools of the 3D model; each opens the model",
+      solid: true,
+      out: ["push", "make", "walls", "rect", "move", "erase"],
+      kinds: [
+        { id: "face", name: "Draw on a face", tools: ["rect", "circle", "line", "walls", "surface"] },
+        { id: "solids", name: "Shape", tools: ["select", "push", "make"] },
+        { id: "parts", name: "Move and erase", tools: ["move", "copy", "erase"] }
+      ]
+    }
   ];
   var ToolDrawers = (() => {
-    const grid = queryOne("#tools"), listed = new Set(TOOL_DRAWERS.flatMap((drawer) => drawer.groups.flat())), known = new Map(ToolInfo.list().map((tool) => [tool.id, tool]));
-    let lent = null;
-    const isOpen = (id) => id === lent || !UiPrefs.toolDrawersShut.split(",").includes(id), homeOf = (toolId) => (TOOL_DRAWERS.find((drawer) => drawer.groups.some((group) => group.includes(toolId))) || TOOL_DRAWERS[1]).id;
+    const grid = queryOne("#tools"), RESTING = ["select", "pan", "zoom"], REMEMBERED = 12, toolOf = /* @__PURE__ */ new Map(), unique = (list) => [...new Set(list)], one = (html) => {
+      const host = document.createElement("div");
+      host.innerHTML = html;
+      return host.firstElementChild;
+    };
+    let columns = 0;
     const flatButton = ({ id, title }, drawer) => `<button class="toolbar-button" data-drawer="${drawer}" data-tool="${id}" aria-label="${title}">${iconSvg(id)}</button>`;
     const solidButton = ({ id, title, help }, drawer) => `<button class="toolbar-button" data-drawer="${drawer}" data-tool3d="${id}" aria-label="${title}" data-tip="${title}|${help}">${iconSvg("3d-" + id, ActionIcon.building(id, 22))}</button>`;
-    function contents({ id, groups }) {
-      if (id === "solid")
-        return ToolInfo.list3d().map((tool) => solidButton(tool, id)).join("");
-      const rest = id === "flat" ? ToolInfo.list().filter((tool) => !listed.has(tool.id)) : [];
-      return [...groups.map((ids) => ids.map((toolId) => known.get(toolId)).filter(Boolean)), rest].filter((group) => group.length).map((group) => group.map((tool) => flatButton(tool, id)).join("")).join(`<div class="tool-separator" data-drawer="${id}" role="separator"></div>`);
+    const moreStrip = (key, name) => one(
+      `<button type="button" class="more-tools" data-more="${key}" tabindex="-1" aria-label="Show all: ${name}" data-tip="More tools|Show all of ${name}"></button>`
+    );
+    const drawers = TOOL_DRAWERS.map((drawer) => {
+      const known = drawer.solid ? ToolInfo.list3d() : ToolInfo.list(), listed = new Set(
+        (drawer.solid ? [drawer] : TOOL_DRAWERS.filter((other) => !other.solid)).flatMap((other) => other.kinds.flatMap((kind) => kind.tools))
+      ), rest = drawer.whole ? [] : known.filter((tool) => !listed.has(tool.id)).map((tool) => tool.id), kinds = drawer.kinds.map((kind, i) => {
+        const tools = [...kind.tools, ...i === drawer.kinds.length - 1 ? rest : []].filter((id) => known.some((tool) => tool.id === id));
+        for (const id of tools) {
+          const tool = known.find((item) => item.id === id);
+          toolOf.set(drawer.id + "/" + id, {
+            id,
+            drawer: drawer.id,
+            kind: kind.id,
+            button: one(drawer.solid ? solidButton(tool, drawer.id) : flatButton(tool, drawer.id))
+          });
+        }
+        return {
+          ...kind,
+          tools,
+          heading: one(Button.fold(kind.name, false, `data-drawer="${drawer.id}" data-kind="${kind.id}"`)),
+          more: moreStrip(kind.id, kind.name)
+        };
+      });
+      return {
+        ...drawer,
+        kinds,
+        tools: kinds.flatMap((kind) => kind.tools),
+        heading: one(Button.fold(drawer.name, false, `data-fold="${drawer.id}" data-tip="${drawer.name}|${drawer.about}"`)),
+        more: moreStrip(drawer.id, drawer.name)
+      };
+    });
+    const homeOf = (toolId) => toolOf.get("basics/" + toolId) || toolOf.get("flat/" + toolId), openDrawer = () => ["flat", "basics", "solid"].find((id) => !UiPrefs.toolDrawersShut.split(",").includes(id)), remembered = (key) => Array.isArray(UiPrefs.toolsOut[key]) ? UiPrefs.toolsOut[key] : [], ranked = ({ id, out = [], tools }) => unique([...remembered(id), ...out, ...tools]).filter((tool) => tools.includes(tool)), keep = () => Math.ceil(3 / columns) * columns;
+    function countColumns() {
+      const now = getComputedStyle(grid.querySelector(".palette-tools") || grid).gridTemplateColumns.split(" ").filter((track) => parseFloat(track) > 0).length;
+      return now || columns || UiPrefs.toolGridColumns;
     }
-    grid.innerHTML = TOOL_DRAWERS.map(
-      (drawer) => Button.fold(drawer.name, isOpen(drawer.id), `data-fold="${drawer.id}" data-tip="${drawer.name}|${drawer.about}"`) + contents(drawer)
-    ).join("");
-    function show() {
-      const inUse = homeOf(UiState.tool);
-      for (const { id } of TOOL_DRAWERS) {
-        const open = isOpen(id), heading = grid.querySelector(`[data-fold="${id}"]`);
-        Button.unfold(heading, open);
-        heading.classList.toggle("holds-tool", !open && id === inUse);
-        for (const element of grid.querySelectorAll(`[data-drawer="${id}"]`)) element.hidden = !open;
+    function folded(drawer, part) {
+      const list = ranked(part), count = keep(), buttons = list.map((id) => toolOf.get(drawer.id + "/" + id).button), next = buttons.slice(count, count + columns);
+      buttons.forEach((button, i) => button.hidden = i >= count);
+      part.more.hidden = !next.length;
+      const pictures = next.map((button) => button.innerHTML).join("");
+      if (part.pictures !== pictures) part.more.innerHTML = part.pictures = pictures;
+      return [...buttons.slice(0, count), part.more, ...buttons.slice(count)];
+    }
+    function contents(drawer, open) {
+      if (!open) {
+        for (const kind of drawer.kinds) kind.heading.hidden = kind.more.hidden = true;
+        return [...folded(drawer, drawer), ...drawer.kinds.flatMap((kind) => [kind.heading, kind.more])];
       }
+      drawer.more.hidden = true;
+      return [
+        drawer.more,
+        ...drawer.kinds.flatMap((kind) => {
+          const whole = drawer.whole || kind.tools.length <= keep(), unfolded = whole || UiPrefs.toolKindOpen === kind.id;
+          kind.heading.hidden = false;
+          kind.heading.disabled = whole;
+          Button.unfold(kind.heading, unfolded);
+          if (!unfolded) return [kind.heading, ...folded(drawer, kind)];
+          kind.more.hidden = true;
+          const buttons = kind.tools.map((id) => toolOf.get(drawer.id + "/" + id).button);
+          for (const button of buttons) button.hidden = false;
+          return [kind.heading, ...buttons, kind.more];
+        })
+      ];
     }
-    function toggle(id) {
-      const shut = new Set(UiPrefs.toolDrawersShut.split(",").filter(Boolean));
-      if (isOpen(id)) shut.add(id);
-      else shut.delete(id);
-      if (lent === id) lent = null;
-      Settings.set("toolDrawersShut", [...shut].join());
+    function order(elements) {
+      const body = grid.querySelector(".palette-tools") || grid, focused = document.activeElement, skip = (element) => {
+        while (element && element.id === "toolSlot") element = element.nextElementSibling;
+        return element;
+      };
+      let at = skip(body.firstElementChild);
+      for (const element of elements)
+        if (element === at) at = skip(at.nextElementSibling);
+        else body.insertBefore(element, at);
+      if (focused !== document.activeElement && body.contains(focused)) focused.focus({ preventScroll: true });
+    }
+    function show() {
+      columns = countColumns();
+      const home = homeOf(UiState.tool), openId = openDrawer();
+      order(
+        drawers.flatMap((drawer) => {
+          const open = drawer.id === openId, inside = contents(drawer, open);
+          Button.unfold(drawer.heading, open);
+          drawer.heading.classList.toggle("holds-tool", !!home && home.drawer === drawer.id && home.button.hidden);
+          return [drawer.heading, ...inside];
+        })
+      );
+    }
+    function bringOut({ id, drawer: drawerId, kind: kindId }) {
+      const drawer = drawers.find((item) => item.id === drawerId), parts = drawer.whole ? [drawer] : [drawer, drawer.kinds.find((kind) => kind.id === kindId)], hidden = parts.filter((part) => !ranked(part).slice(0, keep()).includes(id));
+      if (!hidden.length || !drawer.solid && RESTING.includes(id)) return;
+      const lists = hidden.map((part) => [part.id, [id, ...ranked(part).filter((other) => other !== id)].slice(0, REMEMBERED)]);
+      Settings.set("toolsOut", { ...UiPrefs.toolsOut, ...Object.fromEntries(lists) });
+    }
+    function changed() {
       show();
       Bus.emit("drawers:changed");
     }
+    function toggle(id) {
+      const open = openDrawer() === id ? "" : id;
+      Settings.set(
+        "toolDrawersShut",
+        drawers.map((drawer) => drawer.id).filter((other) => other !== open).join()
+      );
+      changed();
+    }
+    function toggleKind(id) {
+      Settings.set("toolKindOpen", UiPrefs.toolKindOpen === id ? "" : id);
+      changed();
+    }
     grid.onclick = (event) => {
-      const button = event.target.closest("button"), { fold, tool, tool3d } = button ? button.dataset : {};
-      if (fold) {
-        toggle(fold);
+      const button = event.target.closest("button"), { fold, kind, more, tool, tool3d } = button ? button.dataset : {};
+      if (fold || kind || more) {
+        if (fold || drawers.some((drawer) => drawer.id === more)) toggle(fold || more);
+        else toggleKind(kind || more);
         if (event.detail) button.blur();
       }
       if (tool) Cmd.run("tool." + tool);
-      else if (tool3d) Cmd.run(ToolInfo.command3d(tool3d));
+      else if (tool3d) {
+        Cmd.run(ToolInfo.command3d(tool3d));
+        bringOut(toolOf.get("solid/" + tool3d));
+        show();
+      }
     };
     grid.addEventListener("keydown", (event) => {
-      if ((event.key === "Enter" || event.key === " ") && event.target.closest("[data-fold]")) event.stopPropagation();
+      if ((event.key === "Enter" || event.key === " ") && event.target.closest(".fold-heading")) event.stopPropagation();
     });
     Bus.subscribe("ui:render", () => {
       for (const button of grid.querySelectorAll("[data-tool3d]")) button.disabled = !Cmd.can(ToolInfo.command3d(button.dataset.tool3d));
     });
-    toolTips();
     show();
+    toolTips();
+    new ResizeObserver(() => countColumns() !== columns && changed()).observe(grid);
     return {
       show,
-      // the tool in use changed: withOptions says that its row is needed
-      follow(toolId, withOptions) {
-        const home = homeOf(toolId), before = lent;
-        if (home !== lent || !withOptions) lent = withOptions && !isOpen(home) ? home : null;
+      // the tool in use changed: it comes out, so its row is there for its options
+      follow(toolId) {
+        const home = homeOf(toolId), rows = () => grid.querySelectorAll(".toolbar-button:not([hidden])").length, before = rows();
+        if (home) bringOut(home);
         show();
-        if (lent !== before) layoutPals();
+        if (rows() !== before) layoutPals();
       }
     };
   })();
@@ -31702,7 +31814,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     // the running height animation (resize)
     element: () => queryOne("#toolSlot"),
     grid: () => Palettes.tools && Palettes.tools.body || queryOne("#tools .palette-tools"),
-    // the drawer headings, buttons and separators of the grid in order, the slot left out
+    // the headings, buttons and strips of the grid in order, the slot left out
     items: (grid) => [...grid.children].filter((element) => element.id != "toolSlot"),
     isTool: (element) => element.classList.contains("toolbar-button"),
     // the element the slot goes after: the last of the selected tool's row, within its group
@@ -31821,7 +31933,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     refreshPickers();
     showSpecks();
     queryOne("#toolOptionsFields").hidden = !ids.length;
-    if (ToolSlot.followed !== UiState.tool) ToolDrawers.follow(ToolSlot.followed = UiState.tool, ids.length > 0);
+    if (ToolSlot.followed !== UiState.tool) ToolDrawers.follow(ToolSlot.followed = UiState.tool);
     ToolSlot.show(ids.length ? UiState.tool : null, from);
   }
   function fillMarkerTypes() {
