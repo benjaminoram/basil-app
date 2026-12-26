@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b552"><meta name="drafter-build" content="b552"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b553"><meta name="drafter-build" content="b553"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-jA3qruaCHgefWywrSC6UE0sdS2khWyG08kX7eWOusng=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-K+4pdfNeynbHFfH5t0JGEGyqQejWZVd3DDAxD4uEklU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1801,7 +1801,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
   })();
   var TabScope = (() => {
-    const suffix = PageConfig.tab ? "@" + PageConfig.tab : "", PER_DOCUMENT = ["doc", "basilDocBak", "basilLastDrawing", "basilStarter"];
+    const suffix = PageConfig.tab ? "@" + PageConfig.tab : "", PER_DOCUMENT = ["doc", "editDraft", "basilDocBak", "basilLastDrawing", "basilStarter"];
     return { suffix, PER_DOCUMENT, key: (name) => suffix && PER_DOCUMENT.includes(name) ? name + suffix : name };
   })();
   var Store = {
@@ -2002,7 +2002,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var State = {
     drawing: { doc: null, hist: [], redo: [] },
     draft: null,
-    // {doc, hist, redo, place: where the person was in the drawing, saved: the drawing document autosave has written since the draft was opened}
+    // {doc, hist, redo, place: where the person was in the drawing, saved: the drawing document autosave has written since the draft was opened,
+    // resumed: it was begun before Basil was closed}
     get doc() {
       return (State.draft || State.drawing).doc;
     },
@@ -16441,6 +16442,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const work = (known) => (text) => BlockParams.calc(text, known);
     let settled = /* @__PURE__ */ new Set(), drawnFrom = "";
     const settle = (doc, list) => Formulas.settle(list, work(scope(doc))).problems;
+    function resume(doc) {
+      settled = /* @__PURE__ */ new Set();
+      drawnFrom = "";
+      doc.currentLayer = planLayer(doc);
+      for (const layer of doc.layers) if (layer.blockFace) layer.visible = 0;
+      sync(doc);
+    }
     function begin(doc, def) {
       settled = /* @__PURE__ */ new Set();
       drawnFrom = "";
@@ -16667,6 +16675,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       faceLayer,
       planLayer,
       begin,
+      resume,
       is,
       sync,
       settle,
@@ -20440,7 +20449,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       doc.currentType = null;
       for (const layer of doc.layers) Object.assign(layer, { visible: 1, locked: 0 });
       Changes.wide();
-      State.draft = { doc, hist: [], redo: [], place, saved: null };
+      State.draft = { doc, hist: [], redo: [], place, saved: null, resumed: false };
     }
     function close() {
       const closed = { doc: State.draft.doc, base };
@@ -20449,19 +20458,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return closed;
     }
     const plain = (table, entry) => table === "layers" ? { ...entry, visible: 0, locked: 0, id: 0 } : entry;
-    function bring({ doc: draft, base: from }) {
-      const doc = State.doc;
-      for (const [table, key] of Object.entries(TABLES)) {
-        const entries = (value) => key ? (value || []).map((entry) => [entry[key], entry]) : Object.entries(value || {}), before = new Map(entries(from[table])), news = entries(draft[table]).filter(
-          ([name, entry]) => !entry.blockFace && !(before.has(name) && SameValue.equal(plain(table, before.get(name)), plain(table, entry)))
+    const entriesOf = (table, value) => TABLES[table] ? (value || []).map((entry) => [entry[TABLES[table]], entry]) : Object.entries(value || {});
+    function news(draft, from) {
+      const out = {};
+      for (const table of Object.keys(TABLES)) {
+        const before = new Map(entriesOf(table, from[table])), found = entriesOf(table, draft[table]).filter(
+          ([name, entry]) => !(before.has(name) && SameValue.equal(plain(table, before.get(name)), plain(table, entry)))
         );
-        if (!news.length) continue;
+        if (found.length) out[table] = found;
+      }
+      return out;
+    }
+    function put(doc, changes) {
+      for (const [table, found] of Object.entries(changes)) {
+        const key = TABLES[table];
         if (!key) {
-          doc[table] = { ...doc[table], ...Object.fromEntries(news) };
+          doc[table] = { ...doc[table], ...Object.fromEntries(found) };
           continue;
         }
         const list = (doc[table] || []).slice();
-        for (const [name, entry] of news) {
+        for (const [name, entry] of found) {
           const at = list.findIndex((item) => item[key] === name), next = { ...entry };
           if (at >= 0) {
             if (table === "layers") for (const own of ["visible", "locked", "id"]) next[own] = list[at][own];
@@ -20473,10 +20489,29 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
         doc[table] = list;
       }
+    }
+    function bring({ doc: draft, base: from }) {
+      const doc = State.doc, changes = news(draft, from);
+      if (changes.layers) changes.layers = changes.layers.filter(([, layer]) => !layer.blockFace);
+      put(doc, changes);
       for (const key of COUNTERS2) if (+draft[key] > (+doc[key] || 0)) doc[key] = draft[key];
       FontBook.sync();
     }
-    return { open, close, bring };
+    function record() {
+      const { doc } = State.draft, own = {};
+      for (const key of Object.keys(doc)) if (!(key in TABLES)) own[key] = doc[key];
+      return JSON.stringify({ own, changes: news(doc, base) });
+    }
+    function resume(text) {
+      const { own, changes } = JSON.parse(text), { doc } = State.draft;
+      Object.assign(doc, own, { nextId: Math.max(+doc.nextId || 1, +own.nextId || 1) });
+      put(doc, changes);
+      State.draft.doc = normDoc(doc, { keepSession: true });
+      State.draft.resumed = true;
+      FontBook.sync();
+      Changes.wide();
+    }
+    return { open, close, bring, record, resume };
   })();
 
   // controller/cmd.js
@@ -20601,16 +20636,81 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         saveNow(true);
         Select.clear();
       },
-      changed: () => Model.history().hist.length > 0,
-      leave() {
+      changed: () => !!State.draft && (State.draft.resumed || State.draft.hist.length > 0),
+      // saved: what was edited is about to be stored, not dropped
+      leave(saved = false) {
         const draft = DraftDoc.close();
         Workspace.back(place, ["selection", "camera"]);
         Select.keepIn(State.doc.objects);
         place = null;
         EditLog.hold(false);
+        Bus.emit("stage:closed", saved);
         return draft;
       },
       bring: DraftDoc.bring
+    };
+  })();
+
+  // controller/draft-keeper.js
+  var DraftKeeper = (() => {
+    const KEY = "editDraft", WAIT = 700, AFTER_SAVE = 5e3;
+    const editors = /* @__PURE__ */ new Map();
+    let timer = 0, dropTimer = 0, kept = false;
+    const open = () => [...editors].map(([kind, editor]) => ({ kind, about: editor.about() })).find((entry) => entry.about);
+    function drop() {
+      clearTimeout(dropTimer);
+      dropTimer = 0;
+      kept = false;
+      keyValueStore.del(KEY);
+    }
+    function keep() {
+      clearTimeout(timer);
+      timer = 0;
+      const entry = State.draft && open();
+      if (!entry) return;
+      if (!EditStage.changed()) return void (kept && drop());
+      clearTimeout(dropTimer);
+      dropTimer = 0;
+      kept = true;
+      const { x, y, z, r } = DocView.camera;
+      keyValueStore.set(KEY, { ...entry, about: deepClone(entry.about), drawingId: BASIL_CLOUD.currentId, camera: { x, y, z, r }, draft: DraftDoc.record() }).then((stored) => stored || dbg("draft-keeper", new Error("the draft could not be stored")));
+    }
+    const soon = () => {
+      if (State.draft && !timer) timer = setTimeout(keep, WAIT);
+    };
+    ["doc:before", "doc:changed", "doc:restored", "view:paint"].forEach((name) => Bus.subscribe(name, soon));
+    Bus.subscribe("stage:closed", (saved) => {
+      clearTimeout(timer);
+      timer = 0;
+      if (!saved) return drop();
+      clearTimeout(dropTimer);
+      dropTimer = setTimeout(drop, AFTER_SAVE);
+    });
+    Bus.subscribe("page:hidden", () => {
+      if (State.draft) keep();
+      else if (dropTimer) drop();
+    });
+    async function resume(drawingId) {
+      const record = await keyValueStore.get(KEY), editor = record && editors.get(record.kind);
+      if (!editor || record.drawingId !== drawingId) return;
+      await BlockStore.ready();
+      if (State.draft || FrozenDoc.on || BASIL_CLOUD.currentId !== drawingId) return;
+      try {
+        editor.resume(record.about, () => DraftDoc.resume(record.draft));
+        Camera.restore(record.camera);
+        kept = true;
+        redraw();
+        msg("Basil closed while you were editing this, so it is open again as you left it. Save when done, or Cancel.");
+      } catch (error) {
+        console.error(error);
+        if (State.draft) editor.abandon();
+        drop();
+        msg("What you were editing when Basil closed could not be opened again. The drawing is not affected.");
+      }
+    }
+    Bus.subscribe("drawing:applied", (record) => record && resume(record.id).catch((error) => dbg("draft-keeper", error)));
+    return {
+      register: (kind, editor) => void editors.set(kind, editor)
     };
   })();
 
@@ -22357,7 +22457,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (onCancel) onCancel();
     }
   };
-  var BlockEditor = /* @__PURE__ */ (() => {
+  var BlockEditor = (() => {
     const utils = BlockUtil, Geom = BlockGeom;
     let best = null, bar = null;
     function ensureLayers(def) {
@@ -22403,6 +22503,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       redraw();
       msg("Block editor: draw or edit the geometry. The red cross is the base point. Save when done.");
       if (solid) openSolid();
+    }
+    function resume({ ref, def, isNew }, putBack) {
+      const gone = !!ref && !BlockSource.find(ref.library, ref.id);
+      buildBar();
+      best = { ref: gone ? null : ref, def, isNew: isNew || gone };
+      EditStage.enter();
+      putBack();
+      BlockDraft.resume(State.doc);
+      UiServices.showBlockEditBar(def.name);
+      refreshPanels();
     }
     const openSolid = () => best && BuildingRun.open("select", subject());
     const subject = () => ({
@@ -22461,7 +22571,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ))
         return;
       if (best !== cur) return;
-      const draft = finish();
+      const draft = finish(true);
       Model.undoStep();
       EditStage.bring(draft);
       let stored;
@@ -22491,14 +22601,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       finish();
       msg("Block editing cancelled.");
     }
-    function finish() {
+    function finish(saved = false) {
       BuildingRun.leaveSurface();
       best = null;
-      const draft = EditStage.leave();
+      const draft = EditStage.leave(saved);
       UiServices.hideBlockEditBar();
       drawingChanged();
       return draft;
     }
+    DraftKeeper.register("block", { about: () => best, resume, abandon: finish });
     function startParametric(ref) {
       if (!EditStage.free()) return;
       return BlockParamEdit.start(ref);
@@ -30958,7 +31069,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         for (const id of Object.keys(seen)) {
           if (seen[id] > old || all[id]) continue;
           for (const name of TabScope.PER_DOCUMENT) {
-            if (name === "doc") await keyValueStore.dropRaw("doc@" + id);
+            if (name === "doc" || name === "editDraft") await keyValueStore.dropRaw(name + "@" + id);
             else Store.del(name + "@" + id);
           }
           await keyValueStore.dropRaw("revision@" + id);
@@ -45830,6 +45941,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const [width, height] = CanvasArea.visibleSize(), z = Math.max(5e-4, Math.min(200, Math.min(width / (tile.width * 3.6), height / (tile.height * 3.6))));
       Camera.anchor([tile.width / 2, tile.height / 2], [width / 2, CanvasArea.visibleTop() + height / 2], z);
     }
+    const showBar = () => UiServices.showPatternBar(now.title, { size: setSize, fit, save: () => save(false), saveas: () => save(true), cancel });
     function start({ name = null, tile = null, objects = null }) {
       if (DrawingLock.held || !EditStage.free()) return;
       const source = tile || name && TilePattern.find(name), selected = fillable(), size = TilePattern.size(source || { width: newSize(), height: newSize(), shift: 0 }), own = name && !PanelData.tilePreset(name);
@@ -45844,22 +45956,25 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       now = {
         name: own || name && tile && !TilePattern.find(name) ? name : null,
         suggested: name ? name + " copy" : "Pattern",
+        title: "",
         targets: objects ? [] : (name ? selected.filter((object) => (patternOf(object) || {}).name === name) : selected).map((object) => object.id)
       };
+      now.title = now.name || (name ? now.suggested : "New pattern");
       EditStage.enter();
       TilePattern.setEdit(frame);
       Model.setObjs(content.map((object) => ({ ...deepClone(object), id: Model.nextId(), layer: State.doc.currentLayer })));
-      UiServices.showPatternBar(now.name || (name ? now.suggested : "New pattern"), {
-        size: setSize,
-        fit,
-        save: () => save(false),
-        saveas: () => save(true),
-        cancel
-      });
+      showBar();
       refreshPanels();
       show(frame);
       redraw();
       msg("Pattern editor: draw one tile with any tool; it repeats as you draw. Drag the frame\u2019s handles to size it. Save when done.");
+    }
+    function resume(about, putBack) {
+      now = about;
+      EditStage.enter();
+      putBack();
+      showBar();
+      refreshPanels();
     }
     function setSize(patch) {
       const tile = TilePattern.editing();
@@ -45895,7 +46010,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           return;
       }
       const targets = new Set(now.targets);
-      const draft = finish();
+      const draft = finish(true);
       const count = Model.edit(() => {
         EditStage.bring(draft);
         const found = TilePattern.save(name, { ...size, objects }), shapes = State.doc.objects.filter((object) => targets.has(object.id) && (patternOf(object) || {}).name !== name);
@@ -45917,13 +46032,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       finish();
       msg("Pattern editing cancelled.");
     }
-    function finish() {
+    function finish(saved = false) {
       now = null;
-      const draft = EditStage.leave();
+      const draft = EditStage.leave(saved);
       UiServices.hidePatternBar();
       drawingChanged();
       return draft;
     }
+    DraftKeeper.register("pattern", { about: () => now, resume, abandon: finish });
     Bus.subscribe("ui:render", () => now && TilePattern.editing() && UiServices.showPatternSize(TilePattern.editing()));
     return {
       start,
@@ -52689,9 +52805,13 @@ const passes = (value, test, wanted) => {
   })();
 
   // infra/lifecycle.js
-  addEventListener("pagehide", () => saveNow(true));
+  var pageHidden = () => {
+    saveNow(true);
+    Bus.emit("page:hidden");
+  };
+  addEventListener("pagehide", pageHidden);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState == "hidden") saveNow(true);
+    if (document.visibilityState === "hidden") pageHidden();
   });
 
   // view/access-gate-screen.js
