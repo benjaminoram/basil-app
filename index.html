@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b553"><meta name="drafter-build" content="b553"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b554"><meta name="drafter-build" content="b554"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-K+4pdfNeynbHFfH5t0JGEGyqQejWZVd3DDAxD4uEklU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-htSyXUj0OE4TW+O+S2w44Z+5KuVWm6XhmEfZFLmXxaY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2376,6 +2376,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         walls: '<path d="M4 20V8l8-4 8 4v12M4 8l8 4 8-4M12 12v8"/>',
         plan: '<path d="M4 4h16v16H4zM4 12h7M15 12h5M11 4v8"/>',
         floor: '<path d="m3 12 9-5 9 5-9 5zM3 12v3l9 5 9-5v-3"/>',
+        hole: '<path d="m3 12 9-5 9 5-9 5zM3 12v3l9 5 9-5v-3M9 12l3-1.700 3 1.700-3 1.700z"/>',
         roof: '<path d="m3 13 9-7 9 7M6 12v7h12v-7"/>',
         surface: '<path d="M4 5h16v14H4z"/><path d="M8 15.500 15 8.500l1.500 1.500-7 7H8z"/>',
         make: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
@@ -3106,6 +3107,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       offsetDistance: "0",
       polygonSides: "6",
       spiralTurns: "3",
+      openingShape: "rect",
       cloudBillow: "300",
       cloudStyle: "convex",
       gapAutoClose: true,
@@ -8390,7 +8392,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       [x + r, y + r],
       [x - r, y + r]
     ];
-    function climb(item, path, { frame, kit }, smooth) {
+    function flights(item, path, smooth) {
       const points = corners(path);
       if (path.closed) throw Error("it needs an open line, from the bottom to the top");
       const half = item.width / 2, legs = points.slice(1).map((b, i) => {
@@ -8399,8 +8401,35 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         return { a, d, from, to };
       }), total = legs.reduce((sum, leg) => sum + leg.to - leg.from, 0), count = Math.round(item.steps || 0);
       if (!smooth && !(count >= legs.length && count <= 500)) throw Error("it needs at least one step in each flight, and at most 500");
-      const parts = [];
       let level = 0, gone = 0, used = 0;
+      return legs.map((leg, i) => {
+        gone += leg.to - leg.from;
+        const last = i === legs.length - 1, n = smooth ? 1 : last ? count - used : Math.max(1, Math.min(count - used - (legs.length - 1 - i), Math.round(count * gone / total) - used)), rise = smooth ? item.height * (leg.to - leg.from) / total : item.height / count * n, flight = { ...leg, level, rise, n, going: (leg.to - leg.from) / n, step: rise / n, last };
+        level += rise;
+        used += n;
+        return flight;
+      });
+    }
+    function well(item, path, clear, side) {
+      const smooth = item.kind === "ramp", legs = flights(item, path, smooth), half = item.width / 2 + side, rings = [], strip = ({ a, d }, from, to) => rings.push(
+        [
+          [from, -half],
+          [to, -half],
+          [to, half],
+          [from, half]
+        ].map(([along2, across]) => [a[0] + d[0] * along2 - d[1] * across, a[1] + d[1] * along2 + d[0] * across])
+      );
+      for (const leg of legs) {
+        const { level, rise, going, step, from, to } = leg, over = clear - level;
+        if (level + rise <= clear + 0.01) continue;
+        const start = smooth ? Math.max(0, over / rise) * (to - from) : Math.max(0, Math.floor(over / step + 1e-6)) * going;
+        strip(leg, from + start, to);
+        if (!leg.last) strip(leg, to - 1, to + item.width + side);
+      }
+      return { rings, dir: legs[legs.length - 1].d };
+    }
+    function climb(item, path, { frame, kit }, smooth) {
+      const half = item.width / 2, parts = [];
       const cut = (k, ring, names, leg) => {
         const side = {
           o: SolidMath.toWorld(frame, [leg.a[0] + leg.d[1] * half, leg.a[1] - leg.d[0] * half]),
@@ -8412,9 +8441,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           kit.prism(item.id, [{ ring, names: names.map((name) => k + name) }], side, -item.width, 0, { end: k + "right", start: k + "left" })
         );
       };
-      legs.forEach((leg, i) => {
-        gone += leg.to - leg.from;
-        const last = i === legs.length - 1, n = smooth ? 1 : last ? count - used : Math.max(1, Math.min(count - used - (legs.length - 1 - i), Math.round(count * gone / total) - used)), rise = smooth ? item.height * (leg.to - leg.from) / total : item.height / count * n, going = (leg.to - leg.from) / n, step = rise / n, k = i ? `f${i}.` : "", ring = [], names = [];
+      flights(item, path, smooth).forEach((leg, i) => {
+        const { level, rise, n, going, step, last } = leg, top = level + rise, k = i ? `f${i}.` : "", ring = [], names = [];
         if (smooth) ring.push([leg.from, level], [leg.to, level + rise]), names.push("slope");
         else
           for (let j = 0; j < n; j++) {
@@ -8432,14 +8460,12 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         }
         names.length = ring.length;
         cut(k, ring.reverse(), names.slice(0, -1).reverse().concat(names.at(-1)), leg);
-        level += rise;
-        used += n;
         if (!last) {
-          const low = !smooth && item.thickness > 0 ? Math.max(-SINK, level - item.thickness) : -SINK, box = [
+          const low = !smooth && item.thickness > 0 ? Math.max(-SINK, top - item.thickness) : -SINK, box = [
             [leg.to - 1, low],
             [leg.to + item.width, low],
-            [leg.to + item.width, level],
-            [leg.to - 1, level]
+            [leg.to + item.width, top],
+            [leg.to - 1, top]
           ];
           cut(`l${i}.`, box, ["under", "far", "top", "near"], leg);
         }
@@ -8704,7 +8730,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       if (made.solid.status() !== "NoError" || made.solid.isEmpty()) throw Error("the solid could not be made");
       return made;
     }
-    return { KINDS, create, fits, make, UP };
+    return { KINDS, create, fits, make, well, UP };
   })();
 
   // model/solid-source.js
@@ -8766,7 +8792,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       };
     };
     function object(doc, item, list, origin) {
-      const face = item.via && list.find((other) => other.id === item.via), wanted = item.from && new Set(item.from), drawn = doc.objects.filter((each) => wanted ? wanted.has(each.id) : face && each.layer === face.layer), by = [0, 1].map((k) => (item.shift ? item.shift[k] : 0) - (item.via ? 0 : origin[k]));
+      const face = item.via && list.find((other) => other.id === item.via), wanted = item.from && new Set(item.from), drawn = doc.objects.filter((each) => wanted ? wanted.has(each.id) : face && each.layer === face.layer && !each.opening), by = [0, 1].map((k) => (item.shift ? item.shift[k] : 0) - (item.via ? 0 : origin[k]));
       return { ...item, source: moved(read(drawn), by), ...drawn.length ? {} : { gone: true } };
     }
     const surfaceOf = (doc, layer) => (doc.model3d ? doc.model3d.list : []).find((item) => item.op === "surface" && item.layer === layer) || null;
@@ -10930,6 +10956,52 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   }
 
+  // model/opening-shape.js
+  var OpeningShape = /* @__PURE__ */ (() => {
+    const NEAR = 1e-6;
+    const isClosed = (object) => object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && !!object.closed && Array.isArray(object.points);
+    const is = (object) => !!(object && object.opening && isClosed(object));
+    const fits = (object) => isClosed(object) && !object.opening && !object.callout && !object.cloud && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
+    function inside(points, a, b) {
+      const dir = vecSub(b, a), cross2 = (u, v) => u[0] * v[1] - u[1] * v[0], places = [0, 1];
+      points.forEach((from, i) => {
+        const side = vecSub(points[(i + 1) % points.length], from), den = cross2(dir, side);
+        if (Math.abs(den) < NEAR) return;
+        const off = vecSub(from, a), t = cross2(off, side) / den, u = cross2(off, dir) / den;
+        if (t > 0 && t < 1 && u > -NEAR && u < 1 + NEAR) places.push(t);
+      });
+      places.sort((x, y) => x - y);
+      const at = (t) => vecAdd(a, vecScale(dir, t)), holds = ([x, y]) => points.reduce((odd, p, i) => {
+        const q = points[(i + 1) % points.length];
+        return p[1] > y !== q[1] > y && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0] ? !odd : odd;
+      }, false), spans = [];
+      places.slice(1).forEach((end, i) => {
+        const start = places[i];
+        if (end - start < NEAR || !holds(at((start + end) / 2))) return;
+        const last = spans[spans.length - 1];
+        if (last && start - last[1] < NEAR) last[1] = end;
+        else spans.push([start, end]);
+      });
+      return spans.map(([start, end]) => ({ kind: "line", start: at(start), end: at(end) }));
+    }
+    function cross(object) {
+      if (object.kind === "circle") {
+        const { centre, radius } = object, arm = radius * Math.SQRT1_2;
+        return [1, -1].map((sign) => ({
+          kind: "line",
+          start: [centre[0] - arm, centre[1] - arm * sign],
+          end: [centre[0] + arm, centre[1] + arm * sign]
+        }));
+      }
+      const points = object.kind === "rect" ? rectCorners(object) : object.points;
+      if (points.length < 3) return [];
+      if (points.length === 4) return [...inside(points, points[0], points[2]), ...inside(points, points[1], points[3])];
+      const [x0, y0, x1, y1] = boxOfPoints(points);
+      return [...inside(points, [x0, y0], [x1, y1]), ...inside(points, [x0, y1], [x1, y0])];
+    }
+    return { is, fits, cross };
+  })();
+
   // model/annot.js
   var CAPS = [
     ["none", "None"],
@@ -11064,6 +11136,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (endLook.startCap && endLook.startCap != "none") out.push(...Ann.cap(endLook.startCap, ends[0].tip, ends[0].from, size));
         if (endLook.endCap && endLook.endCap != "none") out.push(...Ann.cap(endLook.endCap, ends[1].tip, ends[1].from, size));
       }
+      if (OpeningShape.is(object)) out.push(...OpeningShape.cross(object));
       return out;
     },
     // SVG for primitives. P(p) -> [x,y] output coordinates, k scales sizes, c colour, sw stroke width
@@ -13549,6 +13622,113 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { layers, origin, resolve, openings };
   })();
 
+  // model/floor-openings.js
+  var FloorOpenings = (() => {
+    const { area } = SolidMath, THICKEST = 1e3, SAME = 0.01, HEADROOM = 2e3, USUAL = 300;
+    const listOf = (doc) => doc.model3d ? doc.model3d.list : [], pick = (list, id) => list.find((item) => item.id === id), levelOf = (item) => item.on && item.on.point ? item.on.point[2] : 0, isLevel = (item) => !item.on || (item.on.normal || [0, 0, 1])[2] > 0.999;
+    function floorOf(doc, list, item) {
+      const made = (bottom, top, more) => ({ id: item.id, name: item.name, layer: null, bottom, top, own: false, plain: true, ...more });
+      if (item.op === "floor") {
+        const under = pick(list, item.on);
+        if (!under) return null;
+        const top = under.op === "plan" ? under.base || 0 : levelOf(under);
+        return made(top - item.thickness, top, { layer: under.op === "plan" ? under.layer : null });
+      }
+      if (item.op === "object" && item.kind === "slab" && !item.cut) {
+        const sheet = item.via && pick(list, item.via);
+        if (item.via ? !sheet || sheet.upright || !isLevel(sheet) : !isLevel(item)) return null;
+        const from = sheet ? null : doc.objects.find((object) => (item.from || []).includes(object.id)), bottom = (sheet ? levelOf(sheet) + (sheet.lift || 0) : levelOf(item)) + (item.base || 0);
+        return made(bottom, bottom + item.thickness, { layer: sheet ? sheet.layer : from ? from.layer : null, own: !!sheet });
+      }
+      if (item.op === "push" && item.depth && !item.through && isLevel(item) && Math.abs(item.depth) <= THICKEST) {
+        if (item.on && item.depth < 0) return null;
+        const ends = [levelOf(item), levelOf(item) + item.depth];
+        return made(Math.min(...ends), Math.max(...ends), { plain: false });
+      }
+      return null;
+    }
+    const floors = (doc, list) => list.map((item) => floorOf(doc, list, item)).filter(Boolean);
+    const canFollow = (item) => !!item && item.op === "object" && (item.kind === "stair" || item.kind === "ramp") && !item.via && !item.cut && isLevel(item);
+    const stairs = (doc, list, ids) => list.filter((item) => canFollow(item) && (item.from || []).some((id) => ids.has(id)));
+    const climbs = (item) => {
+      const foot = levelOf(item) + (item.base || 0);
+      return { foot, head: foot + item.height };
+    };
+    function reaches(floor, item) {
+      const { foot, head } = climbs(item);
+      return floor.plain && !floor.own && floor.top > foot + 10 && floor.bottom < head;
+    }
+    function cutIn(all, list, object) {
+      const { cuts, stair } = object.opening, open = all.filter((floor) => !floor.own || floor.layer === object.layer);
+      if (cuts === "all") return open.filter((floor) => floor.plain);
+      const named = Array.isArray(cuts) ? open.filter((floor) => cuts.includes(floor.id)) : [];
+      if (named.length) return named;
+      const item = stair && pick(list, stair.id);
+      if (canFollow(item)) return open.filter((floor) => reaches(floor, item));
+      return open.filter((floor) => floor.plain && floor.layer === object.layer);
+    }
+    const cutBy = (doc, list, object) => cutIn(floors(doc, list), list, object);
+    function holes(doc, { list, origin }) {
+      const out = /* @__PURE__ */ new Map(), drawn = doc.objects.filter(OpeningShape.is), all = drawn.length ? floors(doc, list) : [];
+      for (const object of drawn) {
+        const [outline] = SolidSource.read([object]).outlines;
+        if (!outline) continue;
+        for (const floor of cutIn(all, list, object)) {
+          const { holeShift } = pick(list, floor.id), by = [0, 1].map((k) => (holeShift && holeShift.id === object.id ? holeShift.by[k] : 0) - (floor.own ? 0 : origin[k]));
+          if (!out.has(floor.id)) out.set(floor.id, []);
+          out.get(floor.id).push({ ...outline, ring: outline.ring.map((p) => [p[0] + by[0], p[1] + by[1]]) });
+        }
+      }
+      return out;
+    }
+    function boxAlong(rings, [dx, dy]) {
+      const turned = rings.flat().map(([x, y]) => [x * dx + y * dy, y * dx - x * dy]), [x0, y0, x1, y1] = boxOfPoints(turned);
+      return [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ].map(([x, y]) => [x * dx - y * dy, x * dy + y * dx]);
+    }
+    function outlineFor(doc, list, item, object) {
+      const path = SolidSource.read(doc.objects.filter((each) => item.from.includes(each.id))).paths[0];
+      if (!path) return { error: "The line of the stair is no longer in the drawing." };
+      const { foot, head } = climbs(item), { headroom, side, square } = object.opening.stair, above = cutBy(doc, list, object), under = above.length ? Math.min(...above.map((floor) => floor.bottom)) : head - USUAL;
+      let well;
+      try {
+        well = SolidObjects.well(item, path, under - headroom - foot, side);
+      } catch (error) {
+        return { error: `The stair cannot be made: ${error.message}.` };
+      }
+      if (!well.rings.length) return { error: "The stair ends too far below the floor to need an opening." };
+      const rings = square ? [boxAlong(well.rings, well.dir)] : ViewportBounds.region(well.rings.map((ring) => ({ ring }))).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a))), points = rings[0].map((p) => p.map((value) => Math.round(value * 1e3) / 1e3)), corners = points.filter((p, i) => {
+        const a = points[(i + points.length - 1) % points.length], b = points[(i + 1) % points.length];
+        return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > SAME * Math.hypot(b[0] - a[0], b[1] - a[1]);
+      });
+      return { points: corners };
+    }
+    const tied = (object, points) => ({ ...object.opening, stair: { ...object.opening.stair, h: ptsPrint(points) } });
+    function forStair(doc, list, item, { headroom = HEADROOM, side = 0, square, layer } = {}) {
+      const path = SolidSource.read(doc.objects.filter((each) => item.from.includes(each.id))).paths[0], wide = square ?? !!(path && path.points.length > 3), object = { kind: "poly", closed: 1, layer, opening: { stair: { id: item.id, headroom, side, square: wide } } }, { error, points } = outlineFor(doc, list, item, object);
+      return error ? { error } : { kind: "poly", closed: 1, points, opening: tied(object, points) };
+    }
+    const alike = (a, b) => a.length === b.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.1);
+    function stale(doc) {
+      const out = [], list = listOf(doc);
+      for (const object of doc.objects) {
+        if (!OpeningShape.is(object) || !object.opening.stair) continue;
+        const { stair } = object.opening, item = pick(list, stair.id), now = canFollow(item) ? outlineFor(doc, list, item, object) : { error: "gone" }, points = object.kind === "poly" ? object.points : [];
+        if (now.points && alike(now.points, points)) {
+          if (stair.h !== ptsPrint(points)) out.push({ object, opening: tied(object, points) });
+        } else if (stair.h !== ptsPrint(points)) out.push({ object, why: "hand" });
+        else if (now.points) out.push({ object, points: now.points, opening: tied(object, now.points) });
+        else if (!canFollow(item)) out.push({ object, why: "gone" });
+      }
+      return out;
+    }
+    return { floors, cutBy, holes, stairs, canFollow, forStair, stale };
+  })();
+
   // model/building.js
   var Building = /* @__PURE__ */ (() => {
     const OPS = /* @__PURE__ */ new Set(["plan", "walls", "floor", "shape", "line", "push", "copy", "roof", "surface", "object", "block", "blocks"]);
@@ -13602,11 +13782,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return def;
     }
-    const resolve = (doc, model) => model.list.map((item) => {
-      if (item.op === "plan") return { ...item, plan: SolidPlan.resolve(doc, item, model.origin) };
-      if (item.op === "surface") return SolidSource.surface(doc, item, model.origin);
-      return item.op === "object" ? SolidSource.object(doc, item, model.list, model.origin) : item;
-    });
+    function resolve(doc, model) {
+      const holes = FloorOpenings.holes(doc, model);
+      return model.list.map((item) => {
+        const cut = holes.get(item.id);
+        if (cut) item = { ...item, holes: cut };
+        if (item.op === "plan") return { ...item, plan: SolidPlan.resolve(doc, item, model.origin) };
+        if (item.op === "surface") return SolidSource.surface(doc, item, model.origin);
+        return item.op === "object" ? SolidSource.object(doc, item, model.list, model.origin) : item;
+      });
+    }
     const LABEL = {
       plan: "Walls from plan",
       walls: "Walls",
@@ -15239,7 +15424,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     "mirror",
     "vrot",
     "alignco",
-    "split"
+    "split",
+    "opening"
   ]);
   var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "qarc", "clip", "mvp"]);
   var LOCI_T = /* @__PURE__ */ new Set([...RAY_TOOLS, ...BOX_TOOLS_SNAP, "text", "loc", "block"]);
@@ -17044,7 +17230,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const ring = ViewportBounds.ringOf(object), area = ring && Walls.Shape.read({ points: ring }).rings, { met, spans } = area ? Bool.spansOf(area, from, to) : { met: false };
     const rings = met && spans.some((span) => span.cut) ? Bool.cutRings(area, [[from, to]]) : [];
-    return rings.length < 2 ? met ? "through" : "missed" : rings.map((points) => ({ kind: "poly", points, closed: 1, ...look, ...Bool.pictureLook([object]), ...object.hole ? { hole: 1 } : {} }));
+    return rings.length < 2 ? met ? "through" : "missed" : rings.map((points) => ({
+      kind: "poly",
+      points,
+      closed: 1,
+      ...look,
+      ...Bool.pictureLook([object]),
+      ...object.hole ? { hole: 1 } : {},
+      ...object.opening ? { opening: deepClone(object.opening) } : {}
+    }));
   }
   function cutAlong(from, to) {
     const limited = DocView.selection.size > 0, box = boxOfPoints([from, to]), near = (object) => {
@@ -17752,6 +17946,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     { id: "reg", title: "Regular polygon", key: "Alt+Shift+R" },
     { id: "spiral", title: "Spiral", key: "Alt+Shift+S" },
     { id: "fill", title: "Filled polygon", key: "" },
+    { id: "opening", title: "Floor opening", key: "" },
     { id: "cloud", title: "Revision cloud", key: "" },
     { id: "mesh", title: "Gradient mesh fill (click a closed shape)", key: "" },
     { id: "region", title: "Fill region (click inside an area)", key: "" },
@@ -17817,6 +18012,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       key: "o",
       help: "Choose a kind of object, such as a slab, stair or roof, then draw its outline, line or point."
     },
+    { id: "hole", title: "Hole in a floor", key: "h", help: "Drag a rectangle on a floor or slab. The opening is drawn on the plan too." },
     { id: "walls", title: "3D walls", key: "w", help: "Tap wall corners. Tap the first to close, or press Finish." },
     { id: "move", title: "Move part", key: "m", help: "Drag a part. What stands on it comes along." },
     { id: "copy", title: "Copy part", key: "k", help: "Drag a part to place a copy. Copies follow the original." },
@@ -21576,6 +21772,28 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     };
     PLAY.blocks = PLAY.block;
+    function pierced(step, f, tools) {
+      const frame = f.via ? step.sheets.get(f.via).frame : GROUND;
+      if (frame.n[2] < 0.999) return tools;
+      const facing = f.holes.map(({ ring }) => area(ring) < 0 ? ring.slice().reverse() : ring), sides = f.holes.flatMap(
+        ({ id, ring, names }) => ring.map((a, i) => ({ a, b: ring[(i + 1) % ring.length], name: `o${id}.${names ? names[i] : i}` }))
+      ), rings2 = new CrossSection(facing, "NonZero").toPolygons().filter((ring) => Math.abs(area(ring)) > 1).map((ring) => ({
+        ring,
+        names: ring.map((a, i) => {
+          const b = ring[(i + 1) % ring.length], hit = sides.find((side) => toSegment(a, side.a, side.b) < 0.02 && toSegment(b, side.a, side.b) < 0.02);
+          return hit ? hit.name : "edge.o" + i;
+        })
+      }));
+      if (!rings2.length) return tools;
+      return tools.map((tool) => {
+        const { min, max } = tool.solid.boundingBox(), [low, high] = [min[2] - frame.o[2], max[2] - frame.o[2]], hole = prism(f.id, rings2, frame, low - 1, high + 1, { base: low, end: "open.top", start: "open.foot" }), solid = tool.solid.subtract(hole.solid), frames = new Map(tool.frames);
+        hole.solid.delete();
+        tool.solid.delete();
+        if (solid.isEmpty()) throw Error("its openings leave nothing of it");
+        for (const [key, fr] of hole.frames) if (!key.includes("/open.")) frames.set(key, { ...flipped(fr), curved: fr.curved });
+        return { ...tool, solid, frames };
+      });
+    }
     const blank = () => ({
       body: null,
       frames: /* @__PURE__ */ new Map(),
@@ -21617,6 +21835,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         else
           try {
             const out = PLAY[f.op](prev, f);
+            if (out.tools && f.holes && f.holes.length) out.tools = pierced(prev, f, out.tools);
             if (out.tools) {
               step.made = out.tools;
               let raw = prev.body;
@@ -21824,8 +22043,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const cut = key.indexOf("/"), item = Building.pick(items, key.slice(0, cut)), part = key.slice(cut + 1);
       if (!item) return [];
       if (item.op === "copy") return sources(part.replace(/^\d+\./, "").replace(".", "/"), items, idsOf, null);
+      const opening = part.match(/^o(\d+)\./);
+      if (opening) return [+opening[1]];
       if (item.op === "plan") {
-        const named = part.match(/^[wo](\d+)\./);
+        const named = part.match(/^w(\d+)\./);
         if (named) return [+named[1]];
         const wall = point && item.plan.walls.find((one) => SolidMath.inRings(ringsOf(one), point));
         return wall ? [+wall.id] : [];
@@ -21875,6 +22096,149 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return { sources, patch, select };
   })();
+
+  // controller/derive.js
+  var Derive = (() => {
+    const steps = [];
+    let timer = 0, queuedByUndoOnly = true, running = false;
+    function register(name, rank, step, options = {}) {
+      steps.push({ name, rank, step, afterUndo: options.afterUndo !== false });
+      steps.sort((left, right) => left.rank - right.rank);
+    }
+    function run() {
+      timer = 0;
+      const undoOnly = queuedByUndoOnly;
+      queuedByUndoOnly = true;
+      if (!State.doc) return;
+      let drawing = false, paint = false;
+      running = true;
+      try {
+        for (const item of steps) {
+          if (undoOnly && !item.afterUndo) continue;
+          const result = item.step();
+          if (result === "drawing") drawing = true;
+          else if (result === "paint") paint = true;
+        }
+        if (drawing) drawingChanged();
+        else if (paint) redraw();
+      } finally {
+        running = false;
+      }
+    }
+    const queue = (byUndo) => {
+      if (running) return;
+      if (!byUndo) queuedByUndoOnly = false;
+      if (!timer) timer = setTimeout(run, 0);
+    };
+    Bus.subscribe("doc:changed", () => queue(false));
+    Bus.subscribe("doc:adopted", () => queue(false));
+    Bus.subscribe("doc:restored", () => queue(true));
+    return { register, run };
+  })();
+
+  // controller/openings-run.js
+  var OpeningRun = (() => {
+    const listNow = () => Building.of(State.doc).list, chosen = (test) => State.doc.objects.filter((object) => DocView.selection.has(object.id) && test(object)), selected = () => chosen(OpeningShape.is), floors = () => FloorOpenings.floors(State.doc, listNow()), cutBy = (object) => FloorOpenings.cutBy(State.doc, listNow(), object);
+    function made(doc, layer, floor = null) {
+      const all = FloorOpenings.floors(doc, Building.of(doc).list), usable = all.filter((one) => one.plain && !one.own), byLayer = all.filter((one) => one.plain && one.layer === layer);
+      if (floor) return byLayer.length === 1 && byLayer[0].id === floor ? {} : { cuts: [floor] };
+      return !byLayer.length && usable.length === 1 ? { cuts: [usable[0].id] } : {};
+    }
+    const names = (list) => list.map((floor) => `\u201C${floor.name}\u201D`).join(", ");
+    function report(object, start) {
+      const cut = cutBy(object);
+      if (cut.length) return msg(`${start} It cuts ${names(cut)} in the 3D model.`);
+      msg(
+        start + (floors().length ? " Choose in Properties which floor it cuts." : " It cuts the floor of its layer once the 3D model has one.")
+      );
+    }
+    function add(shape) {
+      const layer = State.doc.currentLayer;
+      Model.add({ ...shape, opening: made(State.doc, layer) }, { drawn: true });
+      const object = State.doc.objects[State.doc.objects.length - 1];
+      if (OpeningShape.is(object)) report(object, "Floor opening drawn.");
+    }
+    function change(ids, fn) {
+      const wanted = new Set(ids);
+      Model.edit((doc) => {
+        const changed = doc.objects.filter((object) => wanted.has(object.id) && OpeningShape.is(object));
+        changed.forEach(fn);
+        Changes.touch(changed);
+      });
+    }
+    const canConvert = () => DocView.selection.size > 0 && State.doc.objects.some((o) => DocView.selection.has(o.id) && OpeningShape.fits(o));
+    function fromShapes() {
+      const found = chosen(OpeningShape.fits);
+      if (!found.length) return msg("Select closed shapes first: rectangles, circles or polygons.");
+      Model.edit((doc) => {
+        for (const object of found) object.opening = made(doc, object.layer);
+        Changes.touch(found);
+      });
+      report(found[0], found.length === 1 ? "The shape is now a floor opening." : found.length + " shapes are now floor openings.");
+    }
+    function toShapes(ids = selected().map((object) => object.id)) {
+      change(ids, (object) => delete object.opening);
+      msg("A plain shape again: it no longer cuts a floor.");
+    }
+    const setCuts = (ids, cuts) => change(ids, (object) => {
+      const { cuts: _, ...rest } = object.opening;
+      object.opening = { ...rest, ...cuts ? { cuts: cuts === "all" ? "all" : [cuts] } : {} };
+    });
+    const stairs = () => DocView.selection.size ? FloorOpenings.stairs(State.doc, listNow(), DocView.selection) : [];
+    const followed = (id) => State.doc.objects.find((object) => OpeningShape.is(object) && object.opening.stair && object.opening.stair.id === id);
+    function forStair(id) {
+      const list = listNow(), item = id ? Building.pick(list, id) : stairs()[0];
+      if (!FloorOpenings.canFollow(item)) return msg("Select the line of a stair or ramp that is in the 3D model."), false;
+      if (followed(item.id)) return msg(`\u201C${item.name}\u201D has an opening that follows it already.`), false;
+      const from = State.doc.objects.find((object) => item.from.includes(object.id)), shape = FloorOpenings.forStair(State.doc, list, item);
+      if (shape.error) return msg(shape.error), false;
+      const probe = { ...shape, layer: from.layer }, cut = cutBy(probe), home = cut.map((floor) => layerOf(floor.layer)).find((layer2) => layer2 && layer2.name === cut[0].layer && !layer2.locked), layer = home ? home.name : from.layer;
+      if (layerOf(layer).locked) return msg(`The layer \u201C${layer}\u201D is locked, and the opening goes on it.`), false;
+      Model.edit((doc) => {
+        const object = newObj(shape);
+        object.layer = layer;
+        doc.objects.push(object);
+      });
+      msg(
+        cut.length ? `Opening made on the layer \u201C${layer}\u201D. It cuts ${names(cut)} and follows \u201C${item.name}\u201D.` : `Opening made on the layer \u201C${layer}\u201D. It follows \u201C${item.name}\u201D, and cuts the floor at its top once there is one.`
+      );
+      return true;
+    }
+    function untied(object) {
+      const { stair: _, ...rest } = object.opening, before = cutBy(object).map((floor) => floor.id), after = cutBy({ ...object, opening: rest }).map((floor) => floor.id);
+      return !rest.cuts && before.length && before.join() !== after.join() ? { ...rest, cuts: before } : rest;
+    }
+    function follow() {
+      const stale = FloorOpenings.stale(State.doc);
+      for (const { object, points, opening, why } of stale) {
+        if (points) object.points = points;
+        object.opening = opening || untied(object);
+        if (why === "hand") msg("The opening was changed by hand, so it no longer follows the stair.");
+        if (why === "gone") msg("The stair is gone: its opening stays as it was.");
+      }
+      Changes.touch(stale.map(({ object }) => object));
+      return stale.length > 0;
+    }
+    function setStair(id, patch) {
+      change([id], (object) => object.opening = { ...object.opening, stair: { ...object.opening.stair, ...patch } });
+    }
+    const release = (ids) => change(ids, (object) => object.opening = untied(object));
+    Derive.register("stair openings", 15, () => State.doc.annotationViewport ? void 0 : follow() ? "drawing" : void 0, {
+      afterUndo: false
+    });
+    return { add, made, floors, cutBy, selected, canConvert, fromShapes, toShapes, setCuts, stairs, followed, forStair, setStair, release };
+  })();
+  Object.assign(Act, {
+    openingFloors: () => OpeningRun.floors(),
+    openingCutBy: (object) => OpeningRun.cutBy(object),
+    openingCuts: (ids, cuts) => OpeningRun.setCuts(ids, cuts),
+    openingStair: (id, patch) => OpeningRun.setStair(id, patch),
+    openingRelease: (ids) => OpeningRun.release(ids),
+    openingToShapes: (ids) => OpeningRun.toShapes(ids)
+  });
+  addToolHints({
+    opening: ["First corner of the opening", "Next corner (a polygon is finished with Enter, a double click or its first corner)"]
+  });
 
   // controller/building-run.js
   var BuildingRun = (() => {
@@ -21962,6 +22326,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       SolidEngine.rebuild(now);
       SolidEngine.remember(now);
       const shifts = edited.list.filter((item) => item.shift).map((item) => ({ ids: new Set(sourceOf(item, edited.list)), by: takeShift(item) }));
+      for (const item of edited.list)
+        if (item.holeShift) {
+          if (!shifts.some(({ ids }) => ids.has(item.holeShift.id))) shifts.push({ ids: /* @__PURE__ */ new Set([item.holeShift.id]), by: item.holeShift.by });
+          delete item.holeShift;
+        }
       Model.edit((doc) => {
         for (const { ids, by } of shifts)
           doc.objects = doc.objects.map(
@@ -22048,6 +22417,37 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       );
       return made;
     }
+    function redraw3d(fn, words) {
+      if (DrawingLock.held) return void msg("This drawing cannot be changed here.");
+      Model.edit(fn);
+      say(words);
+      sync();
+    }
+    const floorNow = (id) => FloorOpenings.floors(State.doc, model.list).find((floor) => floor.id === id);
+    function addOpening(id, drawn) {
+      const floor = floorNow(id), home = floor.layer && layerOf(floor.layer), layer = home && home.name === floor.layer && !home.locked ? home : layerOf(surfaces.planLayer);
+      if (layer.locked) return say(`The current layer \u201C${layer.name}\u201D is locked, and the opening goes on it.`);
+      redraw3d((doc) => {
+        const object = newObj({ ...drawn, opening: OpeningRun.made(doc, layer.name, id) });
+        object.layer = layer.name;
+        doc.objects.push(object);
+      }, `Opening made in \u201C${floor.name}\u201D. It is on the layer \u201C${layer.name}\u201D of the plan too.`);
+      chosen = id;
+      changed();
+    }
+    const openingsIn = (id) => {
+      const floor = model.list.length && floorNow(id);
+      return floor ? State.doc.objects.filter(
+        (object) => OpeningShape.is(object) && FloorOpenings.cutBy(State.doc, model.list, object).some((cut) => cut.id === id)
+      ) : [];
+    };
+    const removeOpening = (id) => redraw3d((doc) => doc.objects = doc.objects.filter((object) => object.id !== id), "The opening is gone: the floor is whole there.");
+    function showDrawn(ids) {
+      if (!docked) close();
+      if (activeSheet()) goModel();
+      Model.select(ids);
+      zoomSelection();
+    }
     const LIES = /* @__PURE__ */ new Set(["slab", "roof", "beam"]);
     function addSheet(where, layer) {
       const name = layer || SolidSource.newLayer(State.doc);
@@ -22105,10 +22505,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const item = Building.pick(model.list, id), ids = sourceOf(item, model.list).filter((number) => State.doc.objects.some((object) => object.id === number));
       if (item.via) return surfaces.open(item.via, ids);
       if (!ids.length) return say("What it was made from is no longer in the drawing.");
-      if (!docked) close();
-      if (activeSheet()) goModel();
-      Model.select(ids);
-      zoomSelection();
+      showDrawn(ids);
     }
     function say(words) {
       text = words;
@@ -22313,6 +22710,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       setFormula: (id, key, text2) => change((items2) => ({ refused: BlockDraft.setFormula(State.doc, Building.pick(items2, id), key, text2) })),
       makeFrom,
       makeDrawn,
+      floorNow,
+      addOpening,
+      openingsIn,
+      removeOpening,
+      showDrawn,
+      // a stair that can have an opening over it, and has none
+      canOpenFor: (item) => !subject && FloorOpenings.canFollow(item) && !OpeningRun.followed(item.id),
+      openingFor: (id) => {
+        if (OpeningRun.forStair(id)) say("The opening follows the stair. Its headroom is in Properties, on the plan.");
+        sync();
+      },
       addSurface,
       placeLayer,
       askPlace,
@@ -22797,6 +23205,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     block: 1
   };
   var POLYS = ["poly", "polygon", "dpoly", "fill", "cloud", "cdim", "detail"];
+  var drawsCorners = () => POLYS.includes(UiState.tool) || UiState.tool === "opening" && Opts.openingShape === "poly";
   addToolHints({
     pan: "Drag to pan the view.",
     zoom: "Click to zoom in (Shift/Alt-click zooms out). Drag a box to zoom to it.",
@@ -23262,7 +23671,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
 
   // controller/dynamic-input.js
-  var BOX_TOOLS = ["rect", "rrect", "oval"];
+  var BOX_TOOLS = ["rect", "rrect", "oval", "opening"];
   var wrapAngle = (angle) => {
     angle %= 2 * Math.PI;
     if (angle > Math.PI) angle -= 2 * Math.PI;
@@ -23309,7 +23718,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         first: 1
       } : null;
     const first = Input.points[0], last = Input.points[count - 1], length = { label: "Length", kind: "length" }, radius = { label: "Radius", kind: "length" }, angle = { label: "Angle", kind: "angle" }, width = { label: "Width", kind: "value" }, height = { label: "Height", kind: "value" }, pointSpec = (origin, fields, x) => ({ kind: "polar", origin, fields, baseAngle: 0, ...x });
-    if (UiState.tool == "line" || UiState.tool == "wall" || POLYS.includes(UiState.tool)) return pointSpec(last, [length, angle]);
+    if (UiState.tool == "line" || UiState.tool == "wall" || drawsCorners()) return pointSpec(last, [length, angle]);
     if (BOX_TOOLS.includes(UiState.tool)) return count == 1 ? { kind: "box", origin: first, fields: [angle, width, height] } : null;
     switch (UiState.tool) {
       case "circle":
@@ -23382,7 +23791,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   };
   function boxGeom(vector) {
     const origin = Input.points[0], radians = vector[0] * DEGREE, along = [zeroSmall(Math.cos(radians)), zeroSmall(Math.sin(radians))], across = [-along[1], along[0]], width = vector[1], height = vector[2];
-    if (UiState.tool == "rect") {
+    if (UiState.tool == "rect" || UiState.tool === "opening") {
       const corners = [
         origin,
         vecAdd(origin, vecScale(along, width)),
@@ -23571,45 +23980,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const unitName = unit();
     return String(+(value / UNIT_MM[unitName]).toFixed(unitName == "mm" ? 1 : unitName == "cm" ? 2 : 3) || 0);
   };
-
-  // controller/derive.js
-  var Derive = (() => {
-    const steps = [];
-    let timer = 0, queuedByUndoOnly = true, running = false;
-    function register(name, rank, step, options = {}) {
-      steps.push({ name, rank, step, afterUndo: options.afterUndo !== false });
-      steps.sort((left, right) => left.rank - right.rank);
-    }
-    function run() {
-      timer = 0;
-      const undoOnly = queuedByUndoOnly;
-      queuedByUndoOnly = true;
-      if (!State.doc) return;
-      let drawing = false, paint = false;
-      running = true;
-      try {
-        for (const item of steps) {
-          if (undoOnly && !item.afterUndo) continue;
-          const result = item.step();
-          if (result === "drawing") drawing = true;
-          else if (result === "paint") paint = true;
-        }
-        if (drawing) drawingChanged();
-        else if (paint) redraw();
-      } finally {
-        running = false;
-      }
-    }
-    const queue = (byUndo) => {
-      if (running) return;
-      if (!byUndo) queuedByUndoOnly = false;
-      if (!timer) timer = setTimeout(run, 0);
-    };
-    Bus.subscribe("doc:changed", () => queue(false));
-    Bus.subscribe("doc:adopted", () => queue(false));
-    Bus.subscribe("doc:restored", () => queue(true));
-    return { register, run };
-  })();
 
   // controller/matrix-run.js
   var MatrixRun = (() => {
@@ -28124,6 +28494,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
             { drawn: true }
           );
         else if (UiState.tool == "cloud") Model.addMany([CloudShape.make(points, +Opts.cloudBillow || 300, Opts.cloudStyle)], { drawn: true });
+        else if (UiState.tool === "opening") OpeningRun.add({ kind: "poly", points, closed: 1 });
         else if (UiState.tool == "fill") Model.addMany([{ kind: "poly", points, closed: 1, ...currentFillDefaults() }], { drawn: true });
         else Model.addMany([polyFromNodes(drawnNodes(points), closed)], { drawn: true });
       },
@@ -28203,8 +28574,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         msg(`Aligned ${callouts.length} callout${callouts.length > 1 ? "s" : ""} to the line.`);
         refreshPanels();
       },
-      clip(corners) {
-        const minX = Math.min(corners[0][0], corners[1][0]), maxX = Math.max(corners[0][0], corners[1][0]), minY = Math.min(corners[0][1], corners[1][1]), maxY = Math.max(corners[0][1], corners[1][1]);
+      clip(corners2) {
+        const minX = Math.min(corners2[0][0], corners2[1][0]), maxX = Math.max(corners2[0][0], corners2[1][0]), minY = Math.min(corners2[0][1], corners2[1][1]), maxY = Math.max(corners2[0][1], corners2[1][1]);
         Model.edit((drawing) => {
           const out = [], cutWalls = [];
           for (const object of drawing.objects) {
@@ -28279,7 +28650,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         return Input.points.length == 1 ? { kind: "rect", start: Input.points[0], end: Input.snapped } : null;
       }
     });
-    api.def(POLYS, {
+    const corners = {
       click(point) {
         if (Input.points.length > 2 && vecDistance(point, Input.points[0]) < (UiState.touchUI ? 18 : 10) / DocView.camera.z) {
           api.commitPoly([...Input.points], 1);
@@ -28294,6 +28665,25 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         if (!Input.points.length) return null;
         const nodes = drawnNodes(ToolsSt.nodePull ? Input.points : [...Input.points, Input.snapped]);
         return nodes.length > 1 ? polyFromNodes(nodes, 0) : null;
+      }
+    };
+    api.def(POLYS, corners);
+    api.def("opening", {
+      click(point) {
+        if (drawsCorners()) return corners.click(point);
+        ToolInput.addPoint(point);
+        if (Input.points.length === 2) {
+          const [start, end] = Input.points;
+          ToolInput.resetPoints();
+          if (start[0] !== end[0] && start[1] !== end[1]) OpeningRun.add({ kind: "rect", start, end });
+        }
+        showToolHint();
+      },
+      preview() {
+        if (drawsCorners()) return corners.preview();
+        if (!Input.points.length) return null;
+        const spec = dynInputSpec(), shape = spec && spec.kind === "box" ? boxGeom(liveDynamicValues())[0] : { kind: "rect", start: Input.points[0], end: Input.snapped };
+        return { ...shape, opening: {} };
       }
     });
     api.def("line", {
@@ -29003,6 +29393,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     reg: '<circle class="icon-stroke icon-dashed" cx="12" cy="12" r="9.200"/><path class="icon-white" d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z"/><rect class="icon-dot" x="10.30" y="10.30" width="3.4" height="3.4"/>',
     spiral: '<path d="M12 12.500a1 1 0 0 1 1-1 2 2 0 0 1 2 2 3.500 3.500 0 0 1-3.500 3.500 5 5 0 0 1-5-5 6.500 6.500 0 0 1 6.500-6.500 8 8 0 0 1 8 8"/><rect class="icon-dot" x="10.30" y="10.80" width="3.4" height="3.4"/>',
     fill: '<path class="icon-fill" d="M5 8.500L14 4l6 5.500-3 9.500H7.500z"/><path class="icon-stroke" d="M8 15l6-8M10.500 17.500l7-9" stroke-width="1"/>',
+    // floor opening: a hole with its cross, in a piece of floor
+    opening: '<path class="icon-fill" d="M2.500 4h19v16h-19z"/><path class="icon-white" d="M7 8h10v8H7z"/><path class="icon-stroke" d="M7 8l10 8M17 8L7 16"/>',
     cloud: '<path class="icon-white" d="M6 17a3 3 0 0 1-.5-5.700A3.500 3.500 0 0 1 10 6.500a3.500 3.500 0 0 1 6 1A3.500 3.500 0 0 1 18.500 14 3 3 0 0 1 16 17z"/>',
     mesh: '<path class="icon-white" d="M4 4h16v16H4z"/><path class="icon-stroke" d="M4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16" stroke-width="1"/><rect class="icon-dot" x="7.600" y="7.600" width="3.400" height="3.400"/><rect class="icon-dot" x="13" y="13" width="3.400" height="3.400"/>',
     // fill region: a paint bucket pouring into a dashed area
@@ -29060,6 +29452,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     "3d-push": '<path class="icon-white" d="M12 10l9 4.500v3L12 22l-9-4.500v-3z"/><path d="M3 14.500l9 4.500 9-4.500M12 19v3"/><path class="icon-stroke" d="M12 14.500V2M8.800 5.200 12 2l3.200 3.200"/>',
     "3d-surface": '<path d="M3.500 5.500 20.500 3.500v15l-17 2z"/><path class="icon-fill" d="M8 16.500l.700-3 6-6 2.300 2.300-6 6z"/>',
     "3d-make": '<path d="M3 20.500V14l4.500-2 4.500 2v6.500zM7.500 12v8.500"/><circle class="icon-fill" cx="17" cy="16.500" r="4"/><path class="icon-fill" d="M12 3l4 7H8z"/>',
+    "3d-hole": '<path d="M2.500 10 12 5.200 21.500 10 12 14.800zM2.500 10v4L12 18.800l9.500-4.800v-4"/><path class="icon-fill" d="M7.500 10 12 7.700l4.500 2.300-4.500 2.300z"/>',
     "3d-walls": '<path class="icon-white" d="M3 8.500l9-4.500 9 4.500v8L12 12l-9 4.500z"/><path d="M12 4v8"/><path class="icon-stroke icon-dashed" d="M3 16.500l9 4.500 9-4.500"/><rect class="icon-dot" x="10.300" y="10.300" width="3.4" height="3.4"/>',
     "3d-move": '<path class="icon-white" d="M9 6l6.500 3.250v6.500L9 19l-6.500-3.250v-6.500z"/><path d="M2.500 9.250 9 12.500l6.500-3.250M9 12.500V19"/><path class="icon-stroke" d="M15.500 19.500l6-3M18.600 16.200l2.900.3-1.600 2.500"/>',
     "3d-copy": '<path class="icon-stroke icon-dashed" d="M16 2.500l5.500 2.750v5.500L16 13.500"/><path class="icon-stroke icon-dashed" d="M10.500 5.250 16 2.500"/><path class="icon-white" d="M8.500 8l6 3v6.500l-6 3-6-3V11z"/><path d="M2.500 11l6 3 6-3M8.500 14v6.500"/>',
@@ -29487,7 +29880,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         {
           id: "draw",
           name: "Draw",
-          tools: ["dline", "free", "qarc", "spiral", "rrect", "rotrect", "oval", "polygon", "dpoly", "reg", "cloud", "loc"]
+          tools: ["dline", "free", "qarc", "spiral", "rrect", "rotrect", "oval", "polygon", "dpoly", "reg", "opening", "cloud", "loc"]
         },
         { id: "fill", name: "Fill", tools: ["fill", "region", "mesh", "fillxf", "eye", "trace"] },
         {
@@ -29511,7 +29904,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       out: ["push", "make", "walls", "rect", "move", "erase"],
       kinds: [
         { id: "face", name: "Draw on a face", tools: ["rect", "circle", "line", "walls", "surface"] },
-        { id: "solids", name: "Shape", tools: ["select", "push", "make"] },
+        { id: "solids", name: "Shape", tools: ["select", "push", "hole", "make"] },
         { id: "parts", name: "Move and erase", tools: ["move", "copy", "erase"] }
       ]
     }
@@ -29739,7 +30132,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   function submitCmd(value, dry) {
     if (dry) return !!parseCmd(value, true);
     if (!value) {
-      if (POLYS.includes(UiState.tool)) finishPoly();
+      if (drawsCorners()) finishPoly();
       return false;
     }
     const parsed = parseCmd(value);
@@ -32665,6 +33058,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       { id: "polygonSides", kind: "number", label: "Polygon sides", step: "1", min: "3" },
       { id: "spiralTurns", kind: "number", label: "Spiral turns", step: "any", min: ".25" },
       {
+        id: "openingShape",
+        kind: "list",
+        label: "Draw as",
+        title: "A rectangle from two corners, or any shape corner by corner",
+        choices: [
+          ["rect", "Rectangle"],
+          ["poly", "Polygon"]
+        ]
+      },
+      {
         id: "cloudBillow",
         kind: "number",
         label: "Cloud billow (mm)",
@@ -32894,6 +33297,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     offset: ["offsetDistance"],
     reg: ["polygonSides"],
     spiral: ["spiralTurns"],
+    opening: ["openingShape"],
     cloud: ["cloudBillow", "cloudStyle"],
     region: ["gapAutoClose", "gapSize"],
     vis: ["visibilityTarget", "visibilityInViewport"],
@@ -38484,7 +38888,9 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         return `<line x1="${format(from[0])}" y1="${format(from[1])}" x2="${format(endPoint[0])}" y2="${format(endPoint[1])}" ${text}/>`;
       }, ann = () => Ann.svg(Ann.extras(original), { transform: context.transform, scale: context.scale, colour, strokeWidth });
       const renderer = SvgObj.kinds[object.kind];
-      return renderer ? renderer(object, { attributes: text, colour, format, context, xy: toXy, segmentSvg: segment, ann }) : "";
+      if (!renderer) return "";
+      const own = renderer(object, { attributes: text, colour, format, context, xy: toXy, segmentSvg: segment, ann });
+      return OpeningShape.is(object) && object.kind !== "poly" ? own + ann() : own;
     },
     // per-type markup; x = {attributes: attribute string, colour, format: number formatter, context, xy: point -> "x,y", segmentSvg: segment -> <line>, ann: annotation extras}
     kinds: {
@@ -40184,7 +40590,7 @@ ${xref}
         write(0, "SEQEND");
         write(8, name(object.layer));
       }
-      if (object.kind === "poly") ann(object);
+      if (object.kind === "poly" || OpeningShape.is(object)) ann(object);
     } else if (object.kind === "text") ann(object);
     else if (isExtraDim(object.kind)) {
       const geom = ExtraDims.geom(object), height = object.textHeight || textHeightModel();
@@ -46092,6 +46498,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
           if (Cmd.can("wall.fromShapes")) items.push(item("wall.fromShapes"));
           if (Cmd.can("wall.toShapes")) items.push(item("wall.toShapes"));
+          for (const id of ["opening.fromShapes", "opening.toShapes", "opening.forStair"]) if (Cmd.can(id)) items.push(item(id));
           items.push(item("solid.make"));
           if (Cmd.can("views3d.marker")) items.push(item("views3d.marker"));
           items.push(
@@ -46367,7 +46774,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     redo: () => SyncedUndo.redo(),
     done() {
       if (activeSheet()) return;
-      if (POLYS.includes(UiState.tool)) finishPoly();
+      if (drawsCorners()) finishPoly();
       else {
         ToolInput.resetPoints();
         showToolHint();
@@ -49370,7 +49777,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     const memo = /* @__PURE__ */ new WeakMap();
     const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
     const isShape = (object) => !!(object && object.kind === "poly" && object.closed && object.wall && object.wall.shape === 1 && object.points);
-    const fits = (object) => (object.kind === "rect" || object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2) && !object.callout && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
+    const fits = (object) => (object.kind === "rect" || object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2) && !object.callout && !object.revCloud && !object.wall && !object.opening && object.blockInstance == null && objectArea(object) > 1;
     function make(object) {
       if (object.kind === "rect") {
         Object.assign(object, {
@@ -57324,6 +57731,51 @@ line 0,D/2, W,D/2`;
     UiServices.showWallKinds = () => WallsUI.showTab();
   }
 
+  // view/opening-card.js
+  {
+    let card = function(openings) {
+      const box = document.createElement("div"), ids = openings.map((object) => object.id), [first] = openings, floors = Act.openingFloors().filter((floor) => !floor.own || openings.every((object) => object.layer === floor.layer)), cutsOf = (object) => Array.isArray(object.opening.cuts) ? object.opening.cuts[0] : object.opening.cuts || "", same = openings.every((object) => cutsOf(object) === cutsOf(first)), stair = openings.length === 1 && first.opening.stair, cut = Act.openingCutBy(first).map((floor) => floor.name), choices = [
+        ...same ? [] : [["mixed", "\u2014"]],
+        ["", stair ? "Where the stair arrives" : "The floor of its layer"],
+        ["all", "All floors"],
+        ...floors.map((floor) => [floor.id, floor.name])
+      ];
+      box.className = "block-popup-card wall-card opening-card";
+      box.innerHTML = `<b>Floor opening${openings.length > 1 ? "s (" + openings.length + ")" : ""}</b>` + (openings.length === 1 ? `<div class="block-info">${cut.length ? "Cuts " + esc(cut.join(", ")) : "Cuts no floor of the 3D model yet"}</div>` : "") + row(
+        "Cuts",
+        `<select data-control="openingCuts">${Field.options(choices, same ? cutsOf(first) : "mixed")}</select>`,
+        "Cuts|The floor of the 3D model this opening goes through: the one under the walls of its layer, all of them, or the one chosen here"
+      ) + (stair ? `<div class="block-info">Follows its stair. Changing the outline by hand lets go of it.</div>` + row(
+        "Headroom (mm)",
+        number("headroom", stair.headroom),
+        "Headroom|The opening begins where there is less than this between a step and the floor above"
+      ) + row(
+        "Room at the sides (mm)",
+        number("side", stair.side),
+        "Room at the sides|How much wider than the stair the opening is, on each side"
+      ) + `<div class="row"><label class="check-label"><input type="checkbox" data-control="square"${stair.square ? " checked" : ""}> One rectangle round the stair</label></div>` : "") + `<div class="block-buttons">${stair ? '<button type="button" data-opening-command="release">Stop following</button>' : ""}<button type="button" data-opening-command="shape">Back to a shape</button></div>`;
+      box.onchange = ({ target }) => {
+        const key = target.dataset.control;
+        if (key === "openingCuts") {
+          if (target.value !== "mixed") Act.openingCuts(ids, target.value);
+        } else if (key === "square") Act.openingStair(first.id, { square: target.checked });
+        else if (parseFloat(target.value) >= 0) Act.openingStair(first.id, { [key]: parseFloat(target.value) });
+      };
+      box.onclick = (event) => {
+        const button = event.target.closest("[data-opening-command]");
+        if (button) button.dataset.openingCommand === "shape" ? Act.openingToShapes(ids) : Act.openingRelease(ids);
+      };
+      return box;
+    };
+    const row = (label, control, tip) => `<div class="row"><label data-tip="${esc(tip)}">${esc(label)} ${control}</label></div>`;
+    const number = (key, value) => `<input type="number" step="any" min="0" data-control="${key}" value="${+(+value).toFixed(2)}">`;
+    Bus.subscribe("ui:props", (detail) => {
+      if (detail.sheet || !detail.panel) return;
+      const openings = (detail.objects || []).filter(OpeningShape.is);
+      if (openings.length) detail.panel.insertBefore(card(openings), detail.panel.firstChild);
+    });
+  }
+
   // view/building-scene.js
   var BuildingScene = (() => {
     const { shapeRing, toWorld } = SolidMath, FIELD = 38, HOME = { azimuth: -0.95, height: 0.36, distance: 16e3 }, HOME_SMALL = { azimuth: -0.95, height: 0.5, distance: 4500 };
@@ -57676,7 +58128,28 @@ line 0,D/2, W,D/2`;
           button("Pull all", () => run.addAll(item.id, false)),
           button("Cut all through", () => run.addAll(item.id, true))
         ];
-      return item.op === "object" ? [button("Show in drawing", () => run.showSource(item.id))] : [];
+      if (item.op !== "object") return [];
+      return [
+        button("Show in drawing", () => run.showSource(item.id)),
+        run.canOpenFor(item) && button("Opening for this stair", () => run.openingFor(item.id))
+      ].filter(Boolean);
+    }
+    function holesOf(item, run) {
+      const openings = run.openingsIn(item.id);
+      if (!openings.length) return "";
+      const size = (object) => {
+        const [x0, y0, x1, y1] = bbox(object);
+        return `${Math.round(x1 - x0).toLocaleString("en-GB")} \xD7 ${Math.round(y1 - y0).toLocaleString("en-GB")}`;
+      }, button = (act, id, label) => `<button type="button" data-hole="${act}" data-id="${id}">${label}</button>`;
+      return Field.fold(
+        `Openings (${openings.length})`,
+        Field.table(
+          ["Size", "", ""],
+          openings.map(
+            (object) => `<tr><td>${size(object)}${object.opening.stair ? ", over a stair" : ""}</td><td>${button("show", object.id, "Show in drawing")}</td><td>${button("remove", object.id, "Delete")}</td></tr>`
+          ).join("")
+        )
+      );
     }
     function editor(item, run) {
       const box = document.createElement("div"), parameters = run.subject && run.subject.parameters;
@@ -57695,7 +58168,7 @@ line 0,D/2, W,D/2`;
         ({ key, label, options }) => Field.row(label, `<select id="building-${key}" data-choice="${key}">${Field.options(options, item[key])}</select>`, {
           id: "building-" + key
         })
-      ).join("") + Building.checks(item).map(({ key, label }) => Field.check(label, `id="building-${key}" data-check="${key}"${item[key] ? " checked" : ""}`)).join("") + (item.op === "plan" ? openingsOf(item, run) : "") + (item.op === "block" ? valuesOf(item, run) : "") + cornersOf(item, input) + (parameters ? Field.row("Only if", input("show", "Only if", "buildingShow"), { id: "buildingShow" }) : "");
+      ).join("") + Building.checks(item).map(({ key, label }) => Field.check(label, `id="building-${key}" data-check="${key}"${item[key] ? " checked" : ""}`)).join("") + (item.op === "plan" ? openingsOf(item, run) : "") + holesOf(item, run) + (item.op === "block" ? valuesOf(item, run) : "") + cornersOf(item, input) + (parameters ? Field.row("Only if", input("show", "Only if", "buildingShow"), { id: "buildingShow" }) : "");
       const buttons = buttonsOf(item, run);
       if (buttons.length) {
         const row = document.createElement("div");
@@ -57708,6 +58181,10 @@ line 0,D/2, W,D/2`;
         fold.open = open.has(item.id);
         fold.addEventListener("toggle", () => fold.open ? open.add(item.id) : open.delete(item.id));
       }
+      box.addEventListener("click", (event) => {
+        const hole = event.target.closest("[data-hole]");
+        if (hole) hole.dataset.hole === "show" ? run.showDrawn([+hole.dataset.id]) : run.removeOpening(+hole.dataset.id);
+      });
       box.addEventListener("change", (event) => {
         const { target } = event, value = parseFloat(target.value);
         if (target.id === "buildingName") run.rename(item.id, target.value);
@@ -58589,6 +59066,7 @@ line 0,D/2, W,D/2`;
             closed: 1,
             ...pictureLook,
             ...lead.type ? { type: lead.type } : {},
+            ...lead.opening ? { opening: deepClone(lead.opening) } : {},
             ...holes && ViewportBounds.area(ring) < 0 ? { hole: 1 } : {}
           });
           created.layer = lead.layer;
@@ -59004,11 +59482,22 @@ line 0,D/2, W,D/2`;
       const first = toFace(at.frame, toWorld(act.at.frame, act.points[0]));
       if (Math.abs(first[2]) < 0.5) Object.assign(act, onFace(at), { points: [first.slice(0, 2)] });
     }
+    function floorAt(at) {
+      const id = at.key && at.key.split("/")[0], floor = id && BuildingRun.floorNow(id);
+      if (BuildingRun.subject) return say("Openings are for the floors of a building. In a block, push a shape right through.");
+      if (!floor || at.frame.n[2] < 0.999)
+        return say("Point at the top of a floor or a slab. Turn the walls above it off in the list if they hide it.");
+      if (floor.own)
+        return say("This slab is drawn on a placed layer: draw the opening there with the Floor opening tool (Edit drawing in the list).");
+      return floor;
+    }
     function beginDraw(ray, at) {
       if (tool === "walls" && at.frame.n[2] < 0.99) return say("Walls stand on the ground or on a level face.");
       if (tool === "make" && at.frame.n[2] < 0.999)
         return say("Objects stand on the ground or a level face. To build on this one, use \u201CDraw on a face\u201D first, then Edit drawing.");
-      act = { tool: tool === "make" ? SolidObjects.KINDS[kind].draw : tool, points: [], ...onFace(at) };
+      const floor = tool === "hole" && floorAt(at);
+      if (tool === "hole" && !floor) return;
+      act = { tool: tool === "hole" ? "rect" : tool === "make" ? SolidObjects.KINDS[kind].draw : tool, floor, points: [], ...onFace(at) };
       act.points = [snap(at.p, null, ray)];
       moveDraw(ray);
     }
@@ -59035,15 +59524,21 @@ line 0,D/2, W,D/2`;
       BuildingRun.makeDrawn(kind, drawn, reference(at));
       set("select");
     }
+    function rectOnPlan(shape, frame) {
+      const ring = shapeRing(shape).ring.map((p) => onPlan(p, frame));
+      return Math.abs(frame.x[0]) > 1 - 1e-9 ? { kind: "rect", start: ring[0], end: ring[2] } : { kind: "poly", points: ring, closed: 1 };
+    }
     function endShape() {
-      const { shape, at } = act;
+      const { shape, at, floor } = act;
       cancel();
       if (shape.kind === "rect" ? shape.w < 1 || shape.h < 1 : shape.r < 1) return;
       if (tool === "make") {
         if (shape.kind === "circle") return endMake({ kind: "circle", centre: onPlan([shape.x, shape.y], at.frame), radius: shape.r }, at);
-        const ring = shapeRing(shape).ring.map((p) => onPlan(p, at.frame));
-        const level = Math.abs(at.frame.x[0]) > 1 - 1e-9;
-        return endMake(level ? { kind: "rect", start: ring[0], end: ring[2] } : { kind: "poly", points: ring, closed: 1 }, at);
+        return endMake(rectOnPlan(shape, at.frame), at);
+      }
+      if (tool === "hole") {
+        set("select");
+        return BuildingRun.addOpening(floor.id, rectOnPlan(shape, at.frame));
       }
       BuildingRun.change(
         (list, { newId }) => BuildingRun.insert(list, {
@@ -59168,6 +59663,10 @@ line 0,D/2, W,D/2`;
       const s = Math.max(0, Math.min(1, den < 1e-9 ? 0 : (dot(u, w) - ud * dot(ray.d, w)) / den)), p = add(a, u, s), t = dot(add(p, ray.o, -1), ray.d);
       return t > 0 ? { t, point: p, pixels: Math.hypot(...add(p, add(ray.o, ray.d, t), -1)) / (t * ray.pixel) } : null;
     }
+    const openingOf = (key) => {
+      const [id, part = ""] = key.split("/"), named = part.match(/^o(\d+)\./), item = named && Building.pick(BuildingRun.list, id);
+      return item && item.op !== "plan" ? +named[1] : null;
+    };
     function edgeAt(ray) {
       const { result } = BuildingRun, hit = hitSolid(ray), reach = ray.touch ? 18 : 10;
       let best = null, far = reach;
@@ -59187,14 +59686,21 @@ line 0,D/2, W,D/2`;
         offer(a, b, 6, () => ({ kind: "line", id, index, segments: [[add(a, n, 3), add(b, n, 3)]] }));
       for (const face of result.view.faces)
         for (const edge of face.edges)
-          offer(edge.a, edge.b, 0, () => ({ kind: "part", id: SolidEngine.makerOf(result, face, edge), segments: null }));
-      if (best && best.kind === "part") best.segments = edgesOf(best.id);
+          offer(edge.a, edge.b, 0, () => {
+            const side = [edge.own, edge.beside].find((key) => openingOf(key) !== null);
+            return side ? { kind: "opening", id: side.split("/")[0], opening: openingOf(side), segments: null } : { kind: "part", id: SolidEngine.makerOf(result, face, edge), segments: null };
+          });
+      if (best && !best.segments) best.segments = edgesOf(best.id, best.opening);
       return best;
     }
-    const edgesOf = (id) => BuildingRun.result.view.faces.flatMap(
-      (face) => face.edges.filter((edge) => edge.own.split("/")[0] === id || edge.beside.split("/")[0] === id).map((edge) => [edge.a, edge.b])
-    );
+    const edgesOf = (id, opening) => {
+      const its = (key) => opening ? openingOf(key) === opening : key.split("/")[0] === id;
+      return BuildingRun.result.view.faces.flatMap(
+        (face) => face.edges.filter((edge) => its(edge.own) || its(edge.beside)).map((edge) => [edge.a, edge.b])
+      );
+    };
     function erase(found) {
+      if (found.kind === "opening") return BuildingRun.removeOpening(found.opening);
       const { list } = BuildingRun, item = Building.pick(list, found.id);
       if (!item)
         return found.id === Building.owner(found.id) ? void 0 : say("This is drawn on the face: erase it in its drawing (Edit drawing in the list).");
@@ -59212,7 +59718,28 @@ line 0,D/2, W,D/2`;
       if (open && open.length) return open[open.length - 1].shape.id;
       return near ? near.id : at.key && at.key.split("/")[0];
     }
+    function beginMoveHole(ray, at) {
+      const near = edgeAt(ray), id = at.key && openingOf(at.key) || near && near.opening, object = id && State.doc.objects.find((each) => each.id === id);
+      if (!object) return false;
+      if (object.opening.stair) say("This opening follows its stair: move the stair, or let go of it in Properties on the plan.");
+      else {
+        const floors = FloorOpenings.cutBy(State.doc, BuildingRun.list, object).map((floor) => floor.id);
+        act = {
+          tool: "move",
+          hole: { id, floors },
+          id: floors[0],
+          frame: { ...GROUND, o: toWorld(at.frame, at.p) },
+          before: BuildingRun.list,
+          upto: BuildingRun.upto,
+          delta: [0, 0],
+          shown: floors[0]
+        };
+        show({ mark: [], lines: [] });
+      }
+      return true;
+    }
     function beginMove(ray, at) {
+      if (!copying && beginMoveHole(ray, at)) return;
       const { list, result } = BuildingRun, found = Building.owner(partAt(ray, at)), root = Building.root(list, found);
       const id = root.error && copying && Building.pick(list, found) && Building.pick(list, found).op !== "surface" ? found : root.id;
       if (!id) return say(root.error);
@@ -59222,6 +59749,10 @@ line 0,D/2, W,D/2`;
       show({ mark: [], lines: [] });
     }
     function moved(list, newId) {
+      if (act.hole) {
+        for (const id2 of act.hole.floors) Building.pick(list, id2).holeShift = { id: act.hole.id, by: act.delta.slice() };
+        return;
+      }
       if (!act.copying) return Building.shift(list, act.id, act.delta);
       const item = Building.pick(list, act.id), users = Building.usersOf(list, act.id), at = act.upto === null ? list.length : act.upto, id = newId(), source = users.length ? users[0].id : act.id;
       let copy = {
@@ -60367,6 +60898,15 @@ line 0,D/2, W,D/2`;
     def("wall.toShapes", "Turn walls back into polygons", () => Walls.Act.toShapes(), {
       isDisabled: () => inSheet() || !Walls.Act.selectedShapes().length
     });
+    def("opening.fromShapes", "Convert to floor openings", () => OpeningRun.fromShapes(), {
+      isDisabled: () => inSheet() || !OpeningRun.canConvert()
+    });
+    def("opening.toShapes", "Turn floor openings back into shapes", () => OpeningRun.toShapes(), {
+      isDisabled: () => inSheet() || !OpeningRun.selected().length
+    });
+    def("opening.forStair", "Opening for this stair", () => OpeningRun.forStair(), {
+      isDisabled: () => inSheet() || !OpeningRun.stairs().length
+    });
     def("wall.types", "Wall types\u2026", () => UiServices.showWallKinds(), { isDisabled: () => inSheet() });
     def("wall.check", "Check wall hosting", () => Walls.Act.check(), { isDisabled: () => inSheet() });
     def("matrix.make", "Arrange selection as a matrix", () => MatrixRun.make(), { isDisabled: () => inSheet() || !hasSel() });
@@ -60930,6 +61470,7 @@ line 0,D/2, W,D/2`;
         "-",
         submenu("Lines", toolId("line"), toolId("dline"), toolId("poly"), toolId("free"), toolId("bezier")),
         submenu("Walls", toolId("wall"), "wall.types", "wall.flip", "wall.check", "-", "wall.fromShapes", "wall.toShapes"),
+        submenu("Floor openings", toolId("opening"), "opening.fromShapes", "opening.toShapes", "-", "opening.forStair"),
         submenu("Rectangles", toolId("rect"), toolId("rrect"), toolId("rotrect")),
         submenu("Circles & arcs", toolId("circle"), toolId("oval"), toolId("arc"), toolId("qarc"), toolId("spiral")),
         submenu(
@@ -60997,7 +61538,17 @@ line 0,D/2, W,D/2`;
         submenu("Repeating patterns", "pattern.new", "pattern.fromSelection", "pattern.edit"),
         submenu("Trace bitmap", toolId("trace"), "trace.create", "trace.cancel", "ocr.read", "ocr.cancel"),
         "pdf.explode",
-        submenu("Convert", "modify.combine", "modify.toBezier", "modify.toPlain", "wall.fromShapes", "-", "nodes.plain", "nodes.bezier"),
+        submenu(
+          "Convert",
+          "modify.combine",
+          "modify.toBezier",
+          "modify.toPlain",
+          "wall.fromShapes",
+          "opening.fromShapes",
+          "-",
+          "nodes.plain",
+          "nodes.bezier"
+        ),
         "edit.duplicate",
         "edit.group",
         "edit.ungroup",
@@ -61643,7 +62194,7 @@ line 0,D/2, W,D/2`;
     const effective = paintCacheOf(original);
     let object = effective.effectiveObject;
     const layer = layerOf(object.layer);
-    if (Paint.batchOn && (object.kind === "line" || object.kind === "rect" || object.kind === "poly") && !object.startCap && !object.endCap && !object.callout && (tiny || !(object.fill && (object.kind === "rect" || object.closed)))) {
+    if (Paint.batchOn && (object.kind === "line" || object.kind === "rect" || object.kind === "poly") && !object.startCap && !object.endCap && !object.callout && (tiny || !object.opening) && (tiny || !(object.fill && (object.kind === "rect" || object.closed)))) {
       strokeBatched(object, layer, highlight);
       return;
     }
@@ -61657,7 +62208,7 @@ line 0,D/2, W,D/2`;
       if (draw(object, original, effective, highlight) === "done") return;
     } else drawPath(object, highlight);
     canvasContext.setLineDash([]);
-    if (object.kind === "line" || object.kind === "poly") {
+    if (object.kind === "line" || object.kind === "poly" || object.opening) {
       const extras = extrasOf(effective, original);
       if (extras.length) drawPrims(extras);
     }
@@ -63824,7 +64375,7 @@ line 0,D/2, W,D/2`;
       let finished = false;
       const pickAt = Input.pan.picks && !Input.pan.moved && Input.pan.startScreen;
       if (Input.pan.btn == 2 && !Input.pan.moved) {
-        if (POLYS.includes(UiState.tool) && Input.points.length) {
+        if (drawsCorners() && Input.points.length) {
           finished = true;
           finishPoly();
         } else if (Input.points.length) {
@@ -64253,7 +64804,7 @@ line 0,D/2, W,D/2`;
       editTextObject(object);
       return;
     }
-    if (POLYS.includes(UiState.tool)) finishPoly();
+    if (drawsCorners()) finishPoly();
   };
   Pointer.wheel = (event) => {
     event.preventDefault();
@@ -64300,7 +64851,7 @@ line 0,D/2, W,D/2`;
     "edit.finish",
     "Finish shape",
     () => {
-      if (POLYS.includes(UiState.tool)) finishPoly();
+      if (drawsCorners()) finishPoly();
       else if (UiState.tool == "trace")
         TraceRun.commit();
       else if (UiState.tool === "placepdf") PdfPlace.finish();
