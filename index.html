@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b550"><meta name="drafter-build" content="b550"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b551"><meta name="drafter-build" content="b551"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-78ASyNH3XaowfyFSRpRnF8Z33mLN7meHdxPElkYIWe4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ruEhuxztOSeeC5na4Fvu3WpCLB01R4cswqSuL5qmnqI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2000,9 +2000,27 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return winding !== 0;
   };
   var State = {
-    doc: null,
-    hist: [],
-    redo: []
+    drawing: { doc: null, hist: [], redo: [] },
+    draft: null,
+    // {doc, hist, redo, place: where the person was in the drawing, saved: the drawing document autosave has written since the draft was opened}
+    get doc() {
+      return (State.draft || State.drawing).doc;
+    },
+    set doc(doc) {
+      (State.draft || State.drawing).doc = doc;
+    },
+    get hist() {
+      return (State.draft || State.drawing).hist;
+    },
+    set hist(steps) {
+      (State.draft || State.drawing).hist = steps;
+    },
+    get redo() {
+      return (State.draft || State.drawing).redo;
+    },
+    set redo(steps) {
+      (State.draft || State.drawing).redo = steps;
+    }
   };
   var SCHEMA = 8;
   var DEFAULT_INK = "#222222";
@@ -6446,6 +6464,45 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         "Keep the area covered by exactly one shape (remove where they overlap)."
       ]
     },
+    // the area where test(flags) holds, flags saying which of the rings cover a point: outlines without holes (bridged)
+    areaOf: (rings, test) => Bool.bridgeHoles(
+      ViewportBounds.region(
+        rings.map((ring) => ({ ring })),
+        test
+      )
+    ),
+    // a closed outline cut by the line from-to: the outlines it falls into, or 'missed' (the line is nowhere inside it) or 'through' (it does not part it).
+    // Only where the line runs right across, from side to side, does it cut; where it stops inside, or spare(point in the middle of the crossing) says so,
+    // the two sides stay one
+    cutRing(ring, from, to, spare = () => false) {
+      const length = vecDistance(from, to);
+      if (length < COINCIDENT) return "missed";
+      const NEAR = 1e-3, BESIDE = 0.01, dir = vecUnit(vecSub(to, from)), normal = [-dir[1], dir[0]], at = (t, e) => vecAdd(from, vecAdd(vecScale(dir, t), vecScale(normal, e))), local = ring.map((point) => [vecDot(vecSub(point, from), dir), vecDot(vecSub(point, from), normal)]), places = [];
+      local.forEach(([t0, e0], i) => {
+        const [t1, e1] = local[(i + 1) % local.length];
+        if (e0 <= 0 !== e1 <= 0) places.push(t0 + (t1 - t0) * e0 / (e0 - e1));
+        if (Math.abs(e0) < NEAR) places.push(t0);
+      });
+      places.sort((a, b) => a - b);
+      const crossings = [];
+      places.slice(1).forEach((end, i) => {
+        const start = places[i], sides = [BESIDE, -BESIDE].map((e) => at((start + end) / 2, e));
+        if (end - start < NEAR || !sides.every((point) => ViewportBounds.inside(ring, point))) return;
+        const reaches = start >= -NEAR && end <= length + NEAR;
+        crossings.push({ sides, met: end > 0 && start < length, cut: reaches && !spare(at((start + end) / 2, 0)) });
+      });
+      if (!crossings.some((crossing) => crossing.met)) return "missed";
+      if (!crossings.some((crossing) => crossing.cut)) return "through";
+      const reach = 2 * largestOf(local, ([t, e]) => Math.hypot(t, e)) + length, half = [at(-reach, 0), at(reach, 0), at(reach, reach), at(-reach, reach)], halves = [([held, left]) => held && left, ([held, left]) => held && !left].map((test) => Bool.areaOf([ring, half], test));
+      let parts = halves.flat().map((piece) => [piece]);
+      for (const { sides, cut } of crossings) {
+        if (cut) continue;
+        const joined = parts.filter((part) => part.some((piece) => sides.some((point) => ViewportBounds.inside(piece, point))));
+        if (joined.length > 1) parts = [...parts.filter((part) => !joined.includes(part)), joined.flat()];
+      }
+      const around = (piece) => piece.reduce((sum, point, i) => sum + vecDistance(point, piece[(i + 1) % piece.length]), 0), out = parts.flatMap((part) => part.length > 1 ? Bool.areaOf(part, (flags) => flags.some(Boolean)) : part).filter((piece) => Math.abs(ViewportBounds.area(piece)) > NEAR * around(piece));
+      return out.length > 1 ? out : "through";
+    },
     // the objects in stacking order, back to front (drawing order), and the index the result goes in at: where the backmost of them was, once they are taken out
     byStack(objects, list) {
       const at = new Map(objects.map((object, i) => [object, i])), sorted = [...list].sort((left, right) => (at.get(left) ?? -1) - (at.get(right) ?? -1)), back = sorted.length ? at.get(sorted[0]) ?? -1 : -1;
@@ -8075,7 +8132,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       doc.objects.splice(doc.objects.indexOf(wall) + 1, 0, second);
       return second;
     }
-    const PARTS = ["Shape", "Merge", "Geo", "Layers", "Host", "Combine", "Act"];
+    const PARTS = ["Shape", "Merge", "Geo", "Layers", "Host", "Combine", "Cut", "Act"];
     function provide(name, part) {
       if (!PARTS.includes(name) || api[name]) throw new Error("Walls.provide: " + name);
       api[name] = part;
@@ -12541,7 +12598,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }).length;
       return { objects: out.slice(0, MAX_OBJECTS), left: flat.length - Math.min(out.length, MAX_OBJECTS), fancy };
     }
-    const editing = () => State.doc.tileEdit || null, setEdit = (patch) => void (State.doc.tileEdit = size({ ...editing(), ...patch })), endEdit = () => void delete State.doc.tileEdit;
+    const editing = () => State.doc.tileEdit || null, setEdit = (patch) => void (State.doc.tileEdit = size({ ...editing(), ...patch }));
     const frame = (tile) => [
       [0, 0],
       [tile.width, 0],
@@ -12593,7 +12650,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       capture,
       editing,
       setEdit,
-      endEdit,
       frame,
       snapGhosts,
       holdGhosts: (hold) => void (held = hold),
@@ -14252,11 +14308,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var SnapCache = { text: null, epoch: -1, doc: null, author: "", objects: null, count: -1, shell: "", fonts: void 0, pdfs: void 0 };
   var snapShell = (doc) => JSON.stringify({ ...doc, objects: 0, fonts: 0, pdfs: 0 });
   Bus.subscribe("doc:before", () => void (SnapCache.text = null));
-  var snapCurrent = () => SnapCache.text !== null && SnapCache.epoch === geometryEpoch() && SnapCache.doc === State.doc && SnapCache.author === authorEmail() && !drawingRepaintPending() && SnapCache.objects === State.doc.objects && SnapCache.count === State.doc.objects.length && SnapCache.fonts === State.doc.fonts && SnapCache.pdfs === State.doc.pdfs && SnapCache.shell === snapShell(State.doc);
+  var snapCurrent = () => SnapCache.text !== null && SnapCache.epoch === geometryEpoch() && SnapCache.doc === State.drawing.doc && SnapCache.author === authorEmail() && !drawingRepaintPending() && SnapCache.objects === State.drawing.doc.objects && SnapCache.count === State.drawing.doc.objects.length && SnapCache.fonts === State.drawing.doc.fonts && SnapCache.pdfs === State.drawing.doc.pdfs && SnapCache.shell === snapShell(State.drawing.doc);
   var recordSnapCurrent = () => snapCurrent();
   var keepSnap = (text, epoch, doc, author) => {
     if (text.length > KeepText.max) SnapCache.text = null;
-    else if (epoch === geometryEpoch() && doc === State.doc && !drawingRepaintPending())
+    else if (epoch === geometryEpoch() && doc === State.drawing.doc && !drawingRepaintPending())
       Object.assign(SnapCache, {
         text,
         epoch,
@@ -14330,7 +14386,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   })();
   async function recordSnapSliced(stop) {
     if (snapCurrent()) return { text: SnapCache.text, busy: 0 };
-    const epoch = geometryEpoch(), doc = State.doc, author = authorEmail();
+    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
     let made = null;
     if (RecordOffload.ready)
       try {
@@ -14345,7 +14401,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   async function recordSnapOffloaded() {
     if (snapCurrent()) return SnapCache.text;
     if (!RecordOffload.ready) return null;
-    const epoch = geometryEpoch(), doc = State.doc, author = authorEmail();
+    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
     try {
       const made = await RecordOffload.make(doc, author);
       return made && keepSnap(made.text, epoch, doc, author);
@@ -14356,7 +14412,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   var recordSnap = () => {
     if (snapCurrent()) return SnapCache.text;
-    const epoch = geometryEpoch(), doc = State.doc, author = authorEmail();
+    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
     FileEnc.prepare(doc, author);
     return keepSnap(FileEnc.recordJSON(doc), epoch, doc, author);
   };
@@ -14365,6 +14421,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return cam.r ? { x: cam.x, y: cam.y, z: cam.z, r: cam.r } : { x: cam.x, y: cam.y, z: cam.z };
   };
   var currentSheetId = () => DocView.sheetId || State.doc.annotationViewport && State.doc.annotationSheet || null;
+  var drawingPlace = () => State.draft ? State.draft.place : { modelView: modelCamera(), currentSheet: currentSheetId(), selection: [...DocView.selection] };
 
   // model/persistence.js
   var UiPrefs = {
@@ -14509,14 +14566,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   Bus.subscribe("doc:before", () => (PersistenceSt.jsonEp = -1, PersistenceSt.beforeN++));
   var SaveHooks = {
     guards: [],
-    after: [],
-    aside: [],
-    get setAside() {
-      return SaveHooks.aside.some((test) => test());
-    }
+    after: []
   };
+  var draftOnly = () => !!State.draft && State.draft.saved === State.drawing.doc;
   function saveNow(...args) {
     if (SaveHooks.guards.some((guard) => guard())) return;
+    if (!args[1] && draftOnly()) return savePrefs();
     saveCore(...args);
     SaveHooks.after.forEach((callback) => callback());
   }
@@ -14531,9 +14586,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     savePrefs();
     if (!UiPrefs.autosave && !force) return;
     let json = PersistenceSt.json;
-    if (!force && !json && PersistenceSt.jsonEp === geometryEpoch() && PersistenceSt.jsonDoc === State.doc) return;
-    if (force || !json || PersistenceSt.jsonEp !== geometryEpoch() || PersistenceSt.jsonDoc !== State.doc) {
-      if (!sync && !force && (State.doc.objects || []).length >= SLICE_MIN && PersistenceSt.aborts < 3) {
+    if (!force && !json && PersistenceSt.jsonEp === geometryEpoch() && PersistenceSt.jsonDoc === State.drawing.doc) return;
+    if (force || !json || PersistenceSt.jsonEp !== geometryEpoch() || PersistenceSt.jsonDoc !== State.drawing.doc) {
+      if (!sync && !force && !State.draft && (State.drawing.doc.objects || []).length >= SLICE_MIN && PersistenceSt.aborts < 3) {
         sliceSave();
         return;
       }
@@ -14542,24 +14597,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       PersistenceSt.cost = performance.now() - began;
       PersistenceSt.json = json;
       PersistenceSt.jsonEp = geometryEpoch();
-      PersistenceSt.jsonDoc = State.doc;
+      PersistenceSt.jsonDoc = State.drawing.doc;
       PersistenceSt.aborts = 0;
     }
+    if (State.draft) State.draft.saved = State.drawing.doc;
     writeRecord(json, sync, force);
   }
   async function sliceSave() {
     if (PersistenceSt.job) return;
-    const doc = State.doc, epoch = geometryEpoch(), before = PersistenceSt.beforeN;
+    const doc = State.drawing.doc, epoch = geometryEpoch(), before = PersistenceSt.beforeN;
     PersistenceSt.job = 1;
     let made = null;
     try {
-      made = await recordSnapSliced(() => geometryEpoch() !== epoch || State.doc !== doc || PersistenceSt.beforeN !== before);
+      made = await recordSnapSliced(() => geometryEpoch() !== epoch || State.drawing.doc !== doc || PersistenceSt.beforeN !== before);
     } catch (err) {
       console.warn("sliced save failed", err);
     }
     PersistenceSt.job = 0;
+    if (draftOnly()) return;
     const moved = PersistenceSt.beforeN !== before || geometryEpoch() !== epoch;
-    if (!made || State.doc !== doc || moved && !made.whole) {
+    if (!made || State.drawing.doc !== doc || moved && !made.whole) {
       PersistenceSt.aborts++;
       schedSave();
       return;
@@ -14575,16 +14632,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (moved) schedSave();
   }
   function writeRecord(json, sync, force) {
-    const currentView = modelCamera();
-    const key = JSON.stringify(currentView) + currentSheetId() + JSON.stringify(activeSheet() ? activeSheet().view : 0) + [...DocView.selection].join();
+    const place = drawingPlace();
+    const key = JSON.stringify(place.modelView) + place.currentSheet + JSON.stringify(activeSheet() ? activeSheet().view : 0) + place.selection.join();
     if (key === PersistenceSt.lastSaveKey && json === PersistenceSt.lastSavedJson && !force) return;
     PersistenceSt.lastSavedJson = json.length > KeepText.max ? null : json;
     if (json.length > KeepText.max && PersistenceSt.json === json) PersistenceSt.json = null;
     const rec = {
       drawing: json,
-      modelView: currentView,
-      currentSheet: currentSheetId(),
-      selection: [...DocView.selection],
+      ...place,
       savedAt: Date.now(),
       drawingId: BASIL_CLOUD.currentId || ""
     };
@@ -15134,7 +15189,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     "scale",
     "mirror",
     "vrot",
-    "alignco"
+    "alignco",
+    "split"
   ]);
   var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "qarc", "clip", "mvp"]);
   var LOCI_T = /* @__PURE__ */ new Set([...RAY_TOOLS, ...BOX_TOOLS_SNAP, "text", "loc", "block"]);
@@ -16362,11 +16418,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       });
       sync(doc);
     }
-    function end(doc) {
-      delete doc.blockEdit;
-      delete doc.model3d;
-      doc.layers = doc.layers.filter((layer) => !layer.blockFace);
-    }
     function hold(doc) {
       const known = scope(doc), held = [], now = /* @__PURE__ */ new Set();
       for (const object of own(doc)) {
@@ -16567,7 +16618,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       faceLayer,
       planLayer,
       begin,
-      end,
       is,
       sync,
       settle,
@@ -16717,41 +16767,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       nextId() {
         return State.doc.nextId++;
       },
-      // undo / redo stacks (a block-edit session swaps them out and restores them)
+      // undo / redo stacks of what is drawn on (a block or a pattern being edited has its own)
       history() {
         return { hist: State.hist, redo: State.redo };
       },
-      setHistory(hist, redo) {
-        State.hist = hist;
-        State.redo = redo;
-      },
-      // the drawing's 3D model, set aside and put back (undefined: there is none)
-      setBuilding(model) {
-        if (model) State.doc.model3d = model;
-        else delete State.doc.model3d;
-      },
-      // the block being edited (objects, parameters and 3D shape) is put in the empty drawing, and taken out again (model/block-draft.js)
+      // the block being edited (objects, parameters and 3D shape) is put in the draft it is drawn on (model/block-draft.js)
       beginBlock(definition) {
         BlockDraft.begin(State.doc, definition);
-      },
-      endBlock() {
-        BlockDraft.end(State.doc);
-      },
-      // layer visibility / lock flags: snapshot, show-and-unlock everything, restore
-      layerFlags() {
-        return State.doc.layers.map((layer) => [layer, layer.visible, layer.locked]);
-      },
-      openAllLayers() {
-        State.doc.layers.forEach((layer) => {
-          layer.visible = 1;
-          layer.locked = 0;
-        });
-      },
-      setLayerFlags(flags) {
-        flags.forEach(([layer, value, key]) => {
-          layer.visible = value;
-          layer.locked = key;
-        });
       },
       showAllLayers() {
         State.doc.layers.forEach((layer) => layer.visible = 1);
@@ -16888,7 +16910,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     Model.changed();
   }
   var outlineOf = (object) => object.kind === "line" ? [object.start, object.end] : object.kind === "rect" ? rectCorners(object) : object.kind === "poly" ? object.points : null;
+  function replaceWall(wall, left) {
+    if (typeof left === "string") return left === "opening" ? "cutOpening" : left === "through" ? "cutThrough" : "cutMissed";
+    Model.undoStep();
+    Walls.Cut.swap(State.doc, wall, left);
+    Select.clear();
+    Model.changed();
+  }
   function splitObj(object, point) {
+    if (Walls.any(object)) return replaceWall(object, Walls.Cut.at(object, point));
     if (object.kind === "circle") {
       replaceObject(object, [
         {
@@ -16907,6 +16937,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       start,
       vecScale(difference, Math.max(0, Math.min(1, vecDot(vecSub(point, start), difference) / vecDot(difference, difference))))
     ), count = outline.length;
+    if (!closed && [outline[0], outline[count - 1]].some((end2) => vecDistance(end2, sum) < COINCIDENT)) return "cutMissed";
     if (closed) {
       const result = [sum];
       for (let step = 1; step <= count; step++) result.push(outline[(bestIndex + step) % count]);
@@ -16920,23 +16951,98 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         )
       );
   }
+  var isCuttable = (object) => {
+    const layer = layerOf(object.layer);
+    return !!layer && !!layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object) && ["line", "rect", "poly", "circle"].includes(object.kind) && object.blockInstance == null && // a block stays whole
+    !object.callout && !object.revCloud && !object.matrix && object.markerHost == null;
+  };
+  function cutOpen(points, from, to) {
+    const pieces = [[points[0]]];
+    for (const [start, end] of polyObject(points, 0)) {
+      const met = segmentIntersection(start, end, from, to), last = pieces[pieces.length - 1];
+      if (met && met.u >= -NEAR_ZERO && met.u <= 1 + NEAR_ZERO && met.t >= 0 && met.t <= 1) {
+        const point = vecAdd(start, vecScale(vecSub(end, start), met.t));
+        if ([points[0], points[points.length - 1], last[0]].every((other) => vecDistance(other, point) > COINCIDENT)) {
+          if (vecDistance(last[last.length - 1], point) > COINCIDENT) last.push(point);
+          pieces.push([point]);
+        }
+      }
+      const open = pieces[pieces.length - 1];
+      if (vecDistance(open[open.length - 1], end) > COINCIDENT) open.push(end);
+    }
+    return pieces.length > 1 ? pieces.map(
+      (piece) => piece.length === 2 ? { kind: "line", start: [...piece[0]], end: [...piece[1]] } : { kind: "poly", points: piece.map((vertex) => [...vertex]), closed: 0 }
+    ) : null;
+  }
+  function cutPieces(object, from, to) {
+    if (Walls.any(object)) return Walls.Cut.along(object, from, to);
+    const look = lookOf(object);
+    if (object.kind === "line" || object.kind === "poly" && !object.closed) {
+      const pieces = cutOpen(outlineOf(object), from, to);
+      return pieces ? pieces.map((piece) => ({ ...piece, ...look })) : "missed";
+    }
+    const ring = ViewportBounds.ringOf(object), rings = ring ? Bool.cutRing(ring, from, to) : "missed";
+    return typeof rings === "string" ? rings : rings.map((points) => ({ kind: "poly", points, closed: 1, ...look, ...Bool.pictureLook([object]), ...object.hole ? { hole: 1 } : {} }));
+  }
+  function cutAlong(from, to) {
+    const limited = DocView.selection.size > 0, box = boxOfPoints([from, to]), near = (object) => {
+      const own = bbox(object), reach = Walls.any(object) ? Walls.is(object) && Walls.thickness(Walls.kindOf(object)) : 0;
+      return !!own && own[0] - reach <= box[2] && own[2] + reach >= box[0] && own[1] - reach <= box[3] && own[3] + reach >= box[1];
+    }, cuts = /* @__PURE__ */ new Map(), refused = /* @__PURE__ */ new Set();
+    for (const object of State.doc.objects) {
+      if (limited && !DocView.selection.has(object.id) || !isCuttable(object) || !near(object)) continue;
+      const pieces = cutPieces(object, from, to);
+      typeof pieces === "string" ? refused.add(pieces) : cuts.set(object, pieces);
+    }
+    if (!cuts.size)
+      return {
+        reason: refused.has("opening") ? "cutOpening" : refused.has("through") ? "cutThrough" : limited ? "cutMissedSelection" : "cutMissed",
+        count: 0
+      };
+    Model.undoStep();
+    const gone = new Set([...cuts.keys()].map((object) => object.id)), kept = [...DocView.selection].filter((id) => !gone.has(id));
+    for (const [object, pieces] of cuts) {
+      if (Walls.any(object)) Walls.Cut.swap(State.doc, object, pieces);
+      else {
+        for (const piece of pieces) piece.id = State.doc.nextId++;
+        State.doc.objects = State.doc.objects.flatMap((other) => other === object ? pieces : [other]);
+      }
+    }
+    if (limited) Select.set([...kept, ...[...cuts.values()].flat().map((piece) => piece.id)]);
+    Model.changed();
+    return { reason: "cut", count: cuts.size };
+  }
+  function crossingsOf(object, start, end) {
+    if (object.kind === "circle") {
+      const dir = vecSub(end, start), difference = vecSub(start, object.centre), dotProduct = vecDot(dir, dir), linear = 2 * vecDot(difference, dir), discriminant = linear * linear - 4 * dotProduct * (vecDot(difference, difference) - object.radius * object.radius);
+      return discriminant >= 0 ? [-1, 1].map((sign) => (-linear + sign * Math.sqrt(discriminant)) / (2 * dotProduct)) : [];
+    }
+    return crossingsWith(segmentsOf(object), start, end);
+  }
+  var crossingsWith = (segments, start, end) => segments.map(([otherStart, otherEnd]) => segmentIntersection(start, end, otherStart, otherEnd)).filter((hit) => hit && hit.u >= -NEAR_ZERO && hit.u <= 1 + NEAR_ZERO).map((hit) => hit.t);
+  var isCuttingEdge = (object) => layerOf(object.layer).visible && LayerMode.editable(object);
+  function trimWall(wall, point) {
+    const own = new Set(State.doc.objects.filter((object) => object.anchor && object.wall === wall.id).map((object) => object.blockInstance)), edges = State.doc.objects.filter((object) => object !== wall && !own.has(object.blockInstance) && isCuttingEdge(object)), stopsOf = (start, end) => edges.flatMap(
+      (object) => Walls.any(object) ? Walls.Cut.stops(object, start, end, Walls.isShape(wall)) : crossingsOf(object, start, end).map((t) => ({ t, before: t, after: t }))
+    );
+    return replaceWall(wall, Walls.Cut.trim(wall, point, stopsOf));
+  }
   function trimObj(object, point) {
+    if (Walls.any(object)) return trimWall(object, point);
     if (!["line", "rect", "poly"].includes(object.kind)) return;
     const segments = segmentsOf(object);
     const { index: bestIndex } = nearestSegment(segments, point, 1e18);
     const [start, end] = segments[bestIndex], dir = vecSub(end, start), ratios = [];
-    for (const other of State.doc.objects) {
-      if (!layerOf(other.layer).visible || !LayerMode.editable(other)) continue;
-      if (other.kind === "circle") {
-        const difference = vecSub(start, other.centre), dotProduct = vecDot(dir, dir), linear = 2 * vecDot(difference, dir), discriminant = linear * linear - 4 * dotProduct * (vecDot(difference, difference) - other.radius * other.radius);
-        if (discriminant >= 0)
-          ratios.push((-linear - Math.sqrt(discriminant)) / (2 * dotProduct), (-linear + Math.sqrt(discriminant)) / (2 * dotProduct));
-      } else
-        (other === object ? segments.filter((_, i) => i != bestIndex) : segmentsOf(other)).forEach(([otherStart, otherEnd]) => {
-          const hit = segmentIntersection(start, end, otherStart, otherEnd);
-          if (hit && hit.u >= -NEAR_ZERO && hit.u <= 1 + NEAR_ZERO) ratios.push(hit.t);
-        });
-    }
+    for (const other of State.doc.objects)
+      if (isCuttingEdge(other))
+        pushAll(
+          ratios,
+          other === object ? crossingsWith(
+            segments.filter((_, i) => i !== bestIndex),
+            start,
+            end
+          ) : crossingsOf(other, start, end)
+        );
     const clickRatio = Math.max(0, Math.min(1, vecDot(vecSub(point, start), dir) / vecDot(dir, dir))), lower = Math.max(0, ...ratios.filter((item) => item >= 0 && item < clickRatio - NEAR_ZERO)), upper = Math.min(1, ...ratios.filter((item) => item <= 1 && item > clickRatio + NEAR_ZERO)), pieces = [];
     if (lower > NEAR_ZERO) pieces.push([start, vecAdd(start, vecScale(dir, lower))]);
     if (upper < 1 - NEAR_ZERO) pieces.push([vecAdd(start, vecScale(dir, upper)), end]);
@@ -17537,6 +17643,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // Polyline / 2D polygon: a placed point (the array in Input.points) -> where its outgoing handle was pulled to; plain points are not in it
     nodePull: null,
     // where the pointer went down on the node whose handles are being pulled out
+    cutFrom: null,
+    // Split: where the pointer went down (drawing units) while a cut line is dragged
     meshNode: void 0,
     meshNodes: [],
     meshDrag: void 0
@@ -19671,7 +19779,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       on: false,
       // is this drawing logged (not a shared or view-only one)?
       held: false,
-      // the block editor shows other geometry
+      // the steps being made are a draft's, not the drawing's
       open: null,
       // the step being made: {entry, serial, before}
       queue: [],
@@ -20187,7 +20295,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       allow(on) {
         if (S.on !== !!on) Object.assign(S, { on: !!on, open: null, queue: [], out: [], log: [] });
       },
-      // the block editor puts the drawing's objects aside, and back
+      // a block or a pattern is being edited on a draft of its own (model/draft-doc.js), or no longer
       hold(on) {
         if (on && active() && S.open) close(takeSnapshot(), true);
         S.held = !!on;
@@ -20241,6 +20349,75 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
       }
     };
+  })();
+
+  // model/draft-doc.js
+  var DraftDoc = /* @__PURE__ */ (() => {
+    const LEFT_OUT = ["objects", "model3d", "sheets", "views3d", "savedViews", "revSnaps", "repaired", "integrity"], SHARED = ["fonts", "pdfs"], TABLES = {
+      layers: "name",
+      types: "name",
+      wallKinds: "id",
+      appearanceSets: "name",
+      dashPatterns: "id",
+      keynotes: "id",
+      fonts: "id",
+      pdfs: "id",
+      blocks: null,
+      matrices: null,
+      hatchPatterns: null,
+      tilePatterns: null,
+      gradientPresets: null
+    }, COUNTERS2 = ["nextGroupId", "nextBlockInstanceId"];
+    let base = null;
+    function open(place) {
+      if (State.draft) throw Error("a draft is open already");
+      base = State.drawing.doc;
+      const doc = {};
+      for (const key of Object.keys(base))
+        if (SHARED.includes(key)) doc[key] = base[key];
+        else if (!LEFT_OUT.includes(key)) doc[key] = deepClone(base[key]);
+      doc.objects = [];
+      doc.sheets = [];
+      doc.currentType = null;
+      for (const layer of doc.layers) Object.assign(layer, { visible: 1, locked: 0 });
+      Changes.wide();
+      State.draft = { doc, hist: [], redo: [], place, saved: null };
+    }
+    function close() {
+      const closed = { doc: State.draft.doc, base };
+      State.draft = base = null;
+      Changes.wide();
+      return closed;
+    }
+    const plain = (table, entry) => table === "layers" ? { ...entry, visible: 0, locked: 0, id: 0 } : entry;
+    function bring({ doc: draft, base: from }) {
+      const doc = State.doc;
+      for (const [table, key] of Object.entries(TABLES)) {
+        const entries = (value) => key ? (value || []).map((entry) => [entry[key], entry]) : Object.entries(value || {}), before = new Map(entries(from[table])), news = entries(draft[table]).filter(
+          ([name, entry]) => !entry.blockFace && !(before.has(name) && SameValue.equal(plain(table, before.get(name)), plain(table, entry)))
+        );
+        if (!news.length) continue;
+        if (!key) {
+          doc[table] = { ...doc[table], ...Object.fromEntries(news) };
+          continue;
+        }
+        const list = (doc[table] || []).slice();
+        for (const [name, entry] of news) {
+          const at = list.findIndex((item) => item[key] === name), next = { ...entry };
+          if (at >= 0) {
+            if (table === "layers") for (const own of ["visible", "locked", "id"]) next[own] = list[at][own];
+            list[at] = next;
+          } else {
+            if (key === "name" && next.id !== void 0 && list.some((item) => item.id === next.id)) delete next.id;
+            list.push(next);
+          }
+        }
+        doc[table] = list;
+      }
+      for (const key of COUNTERS2) if (+draft[key] > (+doc[key] || 0)) doc[key] = draft[key];
+      FontBook.sync();
+    }
+    return { open, close, bring };
   })();
 
   // controller/cmd.js
@@ -20345,54 +20522,36 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // controller/edit-stage.js
   var EditStage = (() => {
     const BUSY = "Finish or cancel what you are editing first.", WHOLE = /^(file|drawing|revisions)\.|^window\.(duplicate|close)$/;
-    let kept = null;
-    SaveHooks.guards.push(() => !!kept);
-    SaveHooks.aside.push(() => !!kept);
-    Cmd.guards.push((commandId) => kept && WHOLE.test(commandId) ? BUSY : "");
+    let place = null;
+    Cmd.guards.push((commandId) => place && WHOLE.test(commandId) ? BUSY : "");
     return {
       get active() {
-        return !!kept;
+        return !!place;
       },
-      // false (and a message) while something is being edited already
       free() {
-        if (kept) msg(BUSY);
-        return !kept;
+        if (place) msg(BUSY);
+        return !place;
       },
       enter() {
-        saveNow(true);
-        if (activeSheet()) goModel();
+        const stored = drawingPlace();
+        if (State.doc.annotationViewport || activeSheet()) goModel();
         setToolRaw("select");
-        kept = {
-          objects: State.doc.objects,
-          building: State.doc.model3d,
-          place: Workspace.keep(),
-          layer: State.doc.currentLayer,
-          type: State.doc.currentType,
-          history: { ...Model.history() },
-          flags: Model.layerFlags()
-        };
+        place = Workspace.keep();
         EditLog.hold(true);
-        Model.openAllLayers();
-        Model.setObjs([]);
-        Model.setBuilding(void 0);
-        Model.setHistory([], []);
+        DraftDoc.open(stored);
+        saveNow(true);
         Select.clear();
-        Model.setCurK(null);
       },
-      // anything changed since enter()?
       changed: () => Model.history().hist.length > 0,
       leave() {
-        const { objects, building, place, layer, type, history: history2, flags } = kept;
-        Model.setObjs(objects);
-        Model.setBuilding(building);
-        Model.setCur(layer);
-        Model.setCurK(type);
-        Model.setHistory(history2.hist, history2.redo);
-        Model.setLayerFlags(flags);
+        const draft = DraftDoc.close();
         Workspace.back(place, ["selection", "camera"]);
-        kept = null;
+        Select.keepIn(State.doc.objects);
+        place = null;
         EditLog.hold(false);
-      }
+        return draft;
+      },
+      bring: DraftDoc.bring
     };
   })();
 
@@ -22214,6 +22373,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     async function save(asNew) {
       if (!best) return;
+      const cur = best;
       BlockParameters.sync();
       const made = BlockDraft.definition(State.doc, best.def);
       if (!made.objects.length) {
@@ -22233,20 +22393,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         name = nameAndLib.name;
         libraryKey = nameAndLib.library;
       }
-      const def = { ...made, name };
-      const cur = best;
-      finish();
+      const def = { ...made, name }, same = useNew && BlockSource.exists(libraryKey, name);
+      if (same && !await UiServices.askBlockQuestion(
+        "A block named \u201C" + name + "\u201D already exists in " + BlockSource.label(libraryKey) + ". Replace it?",
+        {
+          confirmLabel: "Replace"
+        }
+      ))
+        return;
+      if (best !== cur) return;
+      const draft = finish();
       Model.undoStep();
+      EditStage.bring(draft);
       let stored;
       if (useNew) {
-        const same = BlockSource.exists(libraryKey, name);
-        if (same && !await UiServices.askBlockQuestion(
-          "A block named \u201C" + name + "\u201D already exists in " + BlockSource.label(libraryKey) + ". Replace it?",
-          {
-            confirmLabel: "Replace"
-          }
-        ))
-          return;
         def.id = same ? same.id : utils.uid();
         stored = same ? BlockSource.put(libraryKey, def) : BlockSource.add(libraryKey, def);
       } else stored = BlockSource.put(libraryKey, def);
@@ -22268,16 +22428,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!best) return;
       if (EditStage.changed() && !await UiServices.askBlockQuestion("Discard your changes to this block?", { confirmLabel: "Discard", danger: 1 }))
         return;
+      if (!best) return;
       finish();
       msg("Block editing cancelled.");
     }
     function finish() {
       BuildingRun.leaveSurface();
-      Model.endBlock();
       best = null;
-      EditStage.leave();
+      const draft = EditStage.leave();
       UiServices.hideBlockEditBar();
       drawingChanged();
+      return draft;
     }
     function startParametric(ref) {
       if (!EditStage.free()) return;
@@ -22497,7 +22658,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       "Click the pattern start point, then a point whose direction sets the rotation and whose distance sets the spacing"
     ],
     reshape: "Click an object to select it, then drag its vertices or curve handles. Click a node to pick it: Tool options makes it plain or Bezier, as Cmd-click (Ctrl-click) does. Drag a marquee to pick several, then drag one to move them all. Click a line segment to insert a new point.",
-    split: "Click an object where it should be split.",
+    split: "Drag a line to cut what it crosses, only the selected objects if there are any. Or click an object where it should be split.",
     connect: ["Click the first line", "Click the second line to join them at a corner"],
     trim: "Click the part of a line to remove. All other objects act as cutting edges.",
     fillet: ["Click the first line", "Click the second line"],
@@ -22968,7 +23129,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (UiState.tool == "offset")
       return Input.pending && Input.pending.object && offsetSide(Input.pending.object, Input.raw) ? { kind: "offset", fields: [{ label: "Distance", kind: "value" }], noMode: 1 } : null;
     if (!count)
-      return LOCI_T.has(UiState.tool) ? {
+      return LOCI_T.has(UiState.tool) && UiState.tool !== "split" ? {
         kind: "xy",
         origin: [0, 0],
         fields: [
@@ -27508,11 +27669,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     open: () => "That area is not fully enclosed. Close any gaps, or turn on Auto-close gaps.",
     untraced: () => "Could not trace that area.",
     filled: () => "Fill region created. Change its fill color in Properties.",
+    cut: ({ count }) => count === 1 ? "Cut 1 object." : "Cut " + count + " objects.",
+    cutMissed: () => "Nothing to cut there.",
+    cutMissedSelection: () => "The line crosses none of the selected objects. Deselect to cut everything it crosses.",
+    cutThrough: () => "Draw the line right through a closed shape to cut it.",
+    cutOpening: () => "A wall is not cut through a door or window in it.",
     combineNeedsLines: () => "Select two or more lines or open polylines.",
     bezierNeedsPolylines: () => "Select polylines or polygons first."
   };
-  var reportEdit = (reason) => {
-    if (reason && EDIT_MESSAGES[reason]) msg(EDIT_MESSAGES[reason]());
+  var reportEdit = (reason, detail) => {
+    if (reason && EDIT_MESSAGES[reason]) msg(EDIT_MESSAGES[reason](detail));
   };
 
   // controller/move-by.js
@@ -27749,6 +27915,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         ToolInput.setPending(null);
         ToolsSt.eyedropperAnchor = null;
         ToolsSt.nodePull = null;
+        ToolsSt.cutFrom = null;
       },
       click(point) {
         if (BlockPick.hit(point)) return;
@@ -27867,7 +28034,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       clip(corners) {
         const minX = Math.min(corners[0][0], corners[1][0]), maxX = Math.max(corners[0][0], corners[1][0]), minY = Math.min(corners[0][1], corners[1][1]), maxY = Math.max(corners[0][1], corners[1][1]);
         Model.edit((drawing) => {
-          const out = [];
+          const out = [], cutWalls = [];
           for (const object of drawing.objects) {
             if (!DocView.selection.has(object.id)) {
               out.push(object);
@@ -27879,6 +28046,19 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
               continue;
             }
             if (box[0] >= minX && box[2] <= maxX && box[1] >= minY && box[3] <= maxY) {
+              out.push(object);
+              continue;
+            }
+            if (Walls.any(object)) {
+              cutWalls.push([
+                object,
+                Walls.Cut.inside(object, [
+                  [minX, minY],
+                  [maxX, minY],
+                  [maxX, maxY],
+                  [minX, maxY]
+                ])
+              ]);
               out.push(object);
               continue;
             }
@@ -27901,6 +28081,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
             );
           }
           drawing.objects = out;
+          for (const [wall, pieces] of cutWalls) Walls.Cut.swap(drawing, wall, pieces);
           Select.clear();
         });
       }
@@ -28316,13 +28497,17 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     api.def("split", {
       click() {
         const object = pickObj();
-        if (object) splitObj(object, Input.raw);
+        if (object) reportEdit(splitObj(object, Input.raw));
+      },
+      // the cut line being dragged (controller/tool-gestures.js)
+      preview() {
+        return ToolsSt.cutFrom && Input.points.length ? { kind: "line", start: Input.points[0], end: Input.snapped } : null;
       }
     });
     api.def("trim", {
       click() {
         const object = pickObj();
-        if (object) trimObj(object, Input.raw);
+        if (object) reportEdit(trimObj(object, Input.raw));
       }
     });
     api.def(["offset", "fillet", "chamfer", "connect"], {
@@ -29677,11 +29862,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       id: projectId || crypto.randomUUID(),
       name: (name || "Untitled drawing").trim().slice(0, 100) || "Untitled drawing",
       folder: folder || "",
-      thumb: CanvasArea.thumbnail(),
+      thumb: State.draft ? "" : CanvasArea.thumbnail(),
       drawing: drawing || recordSnap(),
-      modelView: modelCamera(),
-      currentSheet: currentSheetId(),
-      selection: [...DocView.selection],
+      ...drawingPlace(),
       updated_at: cloudNow(),
       dirty: true,
       owner_id: BASIL_CLOUD.user?.id || null
@@ -29691,11 +29874,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   function takeRange(record) {
     if (!BASIL_CLOUD.user) return;
     const range = DeviceKey.range(), used = +(record && record.idNext || {})[DeviceKey.win()] || 0;
-    DocMerge.enterLane(State.doc, range);
-    if (DocMerge.inLane(used, range) && used > State.doc.nextId) State.doc.nextId = used;
+    DocMerge.enterLane(State.drawing.doc, range);
+    if (DocMerge.inLane(used, range) && used > State.drawing.doc.nextId) State.drawing.doc.nextId = used;
   }
   Bus.subscribe("doc:before", () => {
-    if (BASIL_CLOUD.user && BASIL_CLOUD.currentId && !BASIL_CLOUD.readOnly && !DocMerge.inLane(State.doc.nextId, DeviceKey.range()))
+    if (BASIL_CLOUD.user && BASIL_CLOUD.currentId && !BASIL_CLOUD.readOnly && !DocMerge.inLane(State.drawing.doc.nextId, DeviceKey.range()))
       takeRange(currentRecord());
   });
   var visibleToMe = (record) => {
@@ -29717,20 +29900,18 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     return libLock(() => saveCurrentProjectLocked(offload));
   }
   async function saveCurrentProjectLocked(offload) {
-    if (SaveHooks.setAside) return;
     endPreview();
     if (!BASIL_CLOUD.currentId || BASIL_CLOUD.readOnly) return;
     const old = (await localAll()).find((x) => x.id === BASIL_CLOUD.currentId);
-    if (SaveHooks.setAside) return;
     if (old) Bus.emit("drawing:before-save", old);
-    const doc = State.doc, id = BASIL_CLOUD.currentId, drawing = offload ? await recordSnapOffloaded() : null;
-    if (State.doc !== doc || BASIL_CLOUD.currentId !== id || BASIL_CLOUD.readOnly || SaveHooks.setAside) return;
+    const doc = State.drawing.doc, id = BASIL_CLOUD.currentId, drawing = offload ? await recordSnapOffloaded() : null;
+    if (State.drawing.doc !== doc || BASIL_CLOUD.currentId !== id || BASIL_CLOUD.readOnly) return;
     const record = makeRecord(old?.name || "Untitled drawing", id, "", drawing);
     record.folder = old?.folder || "";
     if (old) {
       for (const key of SYNC_FIELDS) if (old[key] !== void 0) record[key] = old[key];
       if (old.owner_id) record.owner_id = old.owner_id;
-      if (old.temp && !State.doc.objects.length && !(State.doc.sheets || []).length) {
+      if (old.temp && !doc.objects.length && !(doc.sheets || []).length) {
         record.temp = true;
         record.dirty = false;
         record.tempAt = old.tempAt;
@@ -29740,7 +29921,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     const done = EditLog.take(record.edits);
     if (BASIL_CLOUD.user || record.version) record.edits = done.edits;
     if (BASIL_CLOUD.user && DocMerge.inLane(doc.nextId, DeviceKey.range())) record.idNext = { ...record.idNext, [DeviceKey.win()]: doc.nextId };
-    record.thumb = CanvasArea.thumbnail();
+    if (State.draft && old) record.thumb = old.thumb;
     record.win = PageConfig.windowKey;
     if (await localPut(record)) done.stored();
     BASIL_CLOUD.projects = await localList();
@@ -29753,7 +29934,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     return true;
   }
   function applyProject(record) {
-    if (SaveHooks.setAside) {
+    if (State.draft) {
       cloudMsg("Finish or cancel what you are editing first.");
       return false;
     }
@@ -29809,22 +29990,24 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     const data = JSON.parse(rec.drawing);
     dropEditorData(data);
     if (keepUndo) keepCounters(data);
-    State.doc = normDoc(data);
-    State.doc.sheets = State.doc.sheets || [];
+    const drawing = State.drawing;
+    drawing.doc = normDoc(data);
+    drawing.doc.sheets = drawing.doc.sheets || [];
     takeRange(rec);
     if (!keepUndo) {
-      State.hist = [];
-      State.redo = [];
+      drawing.hist = [];
+      drawing.redo = [];
       EditLog.swapped();
     }
+    PersistenceSt.lastSaveKey = "";
+    if (State.draft) return schedSave();
     if (DocView.sheetId && !State.doc.sheets.some((sheet) => sheet.id == DocView.sheetId)) Place.openSheet(null);
     Select.keepIn(State.doc.objects);
-    PersistenceSt.lastSaveKey = "";
     Bus.emit("doc:restored");
     drawingChanged();
   }
   function restoreSnapshot(snapshot) {
-    if (SaveHooks.setAside) return false;
+    if (State.draft) return false;
     endPreview();
     if (!BASIL_CLOUD.currentId || BASIL_CLOUD.readOnly) return false;
     JSON.parse(snapshot);
@@ -29885,7 +30068,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     clearTimeout(CloudSt.cloudSaveTimer);
     CloudSt.cloudSaveTimer = setTimeout(() => {
       if (SaveHooks.guards.some((guard) => guard())) return queueCloudSave();
-      if (cloudSaveWaits < 6 && (PersistenceSt.job || UiPrefs.autosave && !recordSnapCurrent())) {
+      if (cloudSaveWaits < 6 && !draftOnly() && (PersistenceSt.job || UiPrefs.autosave && !recordSnapCurrent())) {
         cloudSaveWaits++;
         if (!PersistenceSt.job) saveNow();
         return queueCloudSave();
@@ -29908,10 +30091,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     })
   );
   async function syncCloud(show = true) {
-    if (SaveHooks.setAside) {
-      if (show) cloudMsg("Your drawing is synced when you finish what you are editing.");
-      return;
-    }
     for (const item of SyncHooks.before) await item();
     const out = await syncCore(show);
     for (const item of SyncHooks.after) await item();
@@ -29985,20 +30164,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
     throw new Error("The drawing changed again while merging; it will retry on the next sync.");
   }
-  function notSetAside() {
-    if (SaveHooks.setAside) throw Error("a block or pattern is being edited; the drawing is synced when you finish");
-  }
   async function mergeRemote(record, remote, author) {
     const live = record.id === BASIL_CLOUD.currentId;
-    if (live) notSetAside();
     if (live) await saveCurrentProject();
     return libLock(() => mergeRemoteLocked(record, remote, author, live));
   }
   async function mergeRemoteLocked(record, remote, author, live) {
-    if (live) {
-      record = (await localAll()).find((x) => x.id === record.id) || record;
-      notSetAside();
-    }
+    if (live) record = (await localAll()).find((x) => x.id === record.id) || record;
     const theirs = recRead(remote.document) || {};
     const res = DocMerge.merge(record.baseDrawing || "{}", record.drawing, theirs.drawing);
     const json = JSON.stringify(res.doc);
@@ -30019,8 +30191,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       dirty: json !== theirs.drawing || !!(record.edits && record.edits.length) || name !== remote.name || !foreign2 && folder !== (theirs.folder || ""),
       updated_at: json !== theirs.drawing ? cloudNow() : remote.updated_at || record.updated_at
     };
-    if (live && res.taken + res.renumbered > 0) reloadCurrent(rec, false);
     await localPut(rec);
+    if (live && res.taken + res.renumbered > 0) reloadCurrent(rec, false);
     if (res.taken + res.renumbered + res.conflicts > 0)
       Bus.emit("cloud:merged", {
         id: record.id,
@@ -30769,13 +30941,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
     const lane = () => {
       try {
-        if (live && BASIL_CLOUD.currentId && openElsewhere(BASIL_CLOUD.currentId)) DocMerge.enterLane(State.doc, DeviceKey.range());
+        if (live && BASIL_CLOUD.currentId && openElsewhere(BASIL_CLOUD.currentId)) DocMerge.enterLane(State.drawing.doc, DeviceKey.range());
       } catch (error) {
         dbg("tabs:lane", error);
       }
     };
     function mergeIn(stored) {
-      if (SaveHooks.setAside) return false;
       const record = recRead(stored), theirs = record.drawing;
       if (record.win === me) return false;
       if (!base || sameDoc(theirs, base)) {
@@ -31184,7 +31355,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return false;
     }
     const STARTER = "basilStarter";
-    const blankNow = () => !State.doc.objects.length && !(State.doc.sheets && State.doc.sheets.length) && !State.hist.length;
+    const blankNow = () => {
+      const { doc, hist } = State.drawing;
+      return !doc.objects.length && !(doc.sheets && doc.sheets.length) && !hist.length;
+    };
     async function createFirst(name) {
       let rec = null;
       try {
@@ -31214,7 +31388,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     const starterId = () => Store.text(STARTER, "");
     const starterOpen = () => !!starterId() && cloudState.currentId === starterId() && blankNow();
     async function adoptExisting() {
-      if (!starterOpen()) return false;
+      if (State.draft || !starterOpen()) return false;
       cloudState.projects = await localList();
       const sid = starterId(), others = mine().filter((x) => x.id !== sid);
       if (!others.length) return false;
@@ -31239,6 +31413,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       cloudState.projects = await localList();
     }
     async function forgetAccount(user, signOut) {
+      if (!EditStage.free()) return null;
       if (!user) return { removed: 0, kept: 0 };
       try {
         await saveCurrentProject();
@@ -31433,6 +31608,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         ];
       } else {
         const cur = drs.find((item) => item.id === cloudState.currentId);
+        if (cur && !EditStage.free()) return;
         for (const item of drs.filter((x) => x !== cur)) await remove(item, { confirmed: true });
         if (cur) await remove(cur, { confirmed: true });
         DrawingStoreSt.folderNames = DrawingStoreSt.folderNames.filter((folderName) => !inSub(folderName));
@@ -31535,6 +31711,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         setDrawingStatus("\u201C" + record.name + "\u201D is open in another window. Close that window first.", true);
         return;
       }
+      if (record.id === cloudState.currentId && !EditStage.free()) return;
       const cur = record.id === cloudState.currentId, cloud = !!record.owner_id, foreign2 = cloud && !!cloudState.user && record.owner_id !== cloudState.user.id;
       if (foreign2) {
         if (!await UiServices.askYes(
@@ -41343,10 +41520,10 @@ ${xref}
     const record = currentRecord(), base = String(FrozenDoc.name || record && record.name || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 100);
     return (base || "drawing") + extension;
   };
-  var inlineText = () => FileEnc.stringify(FileFmt.toFile(State.doc, fileMeta()).file);
+  var inlineText = () => FileEnc.stringify(FileFmt.toFile(State.drawing.doc, fileMeta()).file);
   var saveInline = () => UiServices.downloadFile(downloadName(".json"), inlineText(), "application/json");
   var saveJSON = () => {
-    if (FileEnc.imageBytes(State.doc) >= BIG_IMAGES) {
+    if (FileEnc.imageBytes(State.drawing.doc) >= BIG_IMAGES) {
       saveBundle(false);
       msg(
         'This drawing has large images, so it was saved as a bundle (.basil: drawing.json plus the images as files). Use "Save a copy with images inside" for a single .json.'
@@ -41354,7 +41531,7 @@ ${xref}
     } else saveInline();
   };
   var bundleBytes = (withHistory = true) => {
-    const file = FileFmt.toFile(State.doc, fileMeta({ assets: true })), enc = new TextEncoder(), revisions = withHistory ? BundleHistory.forSave(State.doc, fileMeta().author) : [], history2 = revisions.length > 1 ? [{ name: BundleHistory.PATH, bytes: enc.encode(JSON.stringify(BundleHistory.pack(revisions))) }] : [];
+    const file = FileFmt.toFile(State.drawing.doc, fileMeta({ assets: true })), enc = new TextEncoder(), revisions = withHistory ? BundleHistory.forSave(State.drawing.doc, fileMeta().author) : [], history2 = revisions.length > 1 ? [{ name: BundleHistory.PATH, bytes: enc.encode(JSON.stringify(BundleHistory.pack(revisions))) }] : [];
     if (withHistory) BundleHistory.carried = revisions;
     return {
       bytes: Zip.write([
@@ -41409,7 +41586,7 @@ ${xref}
       theirs.push({ at: new Date(file.lastModified || Date.now()).toISOString(), by: "", label: "", json });
     const before = BundleHistory.carried.length;
     BundleHistory.carried = BundleHistory.trim(
-      BundleHistory.merge(BundleHistory.carried.length ? BundleHistory.carried : BundleHistory.forSave(State.doc, ""), theirs)
+      BundleHistory.merge(BundleHistory.carried.length ? BundleHistory.carried : BundleHistory.forSave(State.drawing.doc, ""), theirs)
     );
     msg("History merged: " + before + " \u2192 " + BundleHistory.carried.length + " revisions.");
   }
@@ -41487,6 +41664,7 @@ ${xref}
     msg("Exported DXF in millimetres.");
   };
   function openDXF(input, opts) {
+    if (!EditStage.free()) return;
     const imported = importDXF(input, opts);
     if (!imported) return;
     if (imported.empty) {
@@ -41528,6 +41706,7 @@ ${xref}
     );
   };
   function openDraw(bytes, name) {
+    if (!EditStage.free()) return;
     const drawing = DrawFile.parse(bytes);
     if (!drawing) {
       msg("That is not a RISC OS Draw file.");
@@ -45396,6 +45575,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (gesture) gesture.up(event);
         return !!gesture;
       },
+      drop() {
+        const gesture = gestures.find((item) => item.active && item.active());
+        if (gesture && gesture.drop) gesture.drop();
+      },
       changesDrawing: () => gestures.some((item) => item.changesDrawing && item.changesDrawing())
     };
   })();
@@ -45448,6 +45631,34 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (vecDistance(Input.raw, ToolsSt.freehand[ToolsSt.freehand.length - 1]) > 3 / DocView.camera.z) ToolsSt.freehand.push(Input.raw);
     },
     up: () => endFree()
+  });
+  ToolGestures.register({
+    tool: "split",
+    down(event) {
+      Gesture.setShift(event.shiftKey);
+      ToolsSt.cutFrom = [...Input.raw];
+      ToolInput.setPoints([[...Input.snapped]]);
+    },
+    active: () => !!ToolsSt.cutFrom,
+    drop() {
+      ToolsSt.cutFrom = null;
+      ToolInput.resetPoints();
+    },
+    up() {
+      const pressed = ToolsSt.cutFrom, [start] = Input.points, end = [...Input.snapped];
+      ToolsSt.cutFrom = null;
+      ToolInput.resetPoints();
+      if (start) {
+        if (vecDistance(pressed, Input.raw) * DocView.camera.z < (UiState.touchUI ? 10 : 4)) {
+          Cursor.setRaw(pressed);
+          toolClick(pressed);
+        } else {
+          const { reason, count } = cutAlong(start, end);
+          reportEdit(reason, { count });
+        }
+      }
+      redraw();
+    }
   });
   ToolGestures.register({
     tool: "mesh",
@@ -45623,8 +45834,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           return;
       }
       const targets = new Set(now.targets);
-      finish();
+      const draft = finish();
       const count = Model.edit(() => {
+        EditStage.bring(draft);
         const found = TilePattern.save(name, { ...size, objects }), shapes = State.doc.objects.filter((object) => targets.has(object.id) && (patternOf(object) || {}).name !== name);
         TilePattern.apply(shapes, name);
         return found + shapes.length;
@@ -45646,10 +45858,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function finish() {
       now = null;
-      TilePattern.endEdit();
-      EditStage.leave();
+      const draft = EditStage.leave();
       UiServices.hidePatternBar();
       drawingChanged();
+      return draft;
     }
     Bus.subscribe("ui:render", () => now && TilePattern.editing() && UiServices.showPatternSize(TilePattern.editing()));
     return {
@@ -45788,7 +46000,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         (viewport) => viewport.id == DocView.soleVpId && ViewportBounds.HANDLES.some((item) => vecDistance(w2s(worldPoint), w2s(ViewportBounds.handlePt(viewport, item))) < 22) || DocView.selectedVpIds.includes(viewport.id) && ViewportBounds.hit(viewport, worldPoint)
       );
     }
-    if (UiState.tool == "free" || bezierNodesOn() || UiState.tool == "reshape") return true;
+    if (UiState.tool == "free" || bezierNodesOn() || UiState.tool == "reshape" || UiState.tool == "split") return true;
     if (UiState.tool != "select") return false;
     if (gripAt(worldPoint) !== -1 || TileFrame.at(worldPoint)) return true;
     const object = objectAtPoint(worldPoint);
@@ -45797,6 +46009,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   function abortTouch() {
     if (PointerSt.touchPoints) {
       clearTimeout(PointerSt.touchPoints.timer);
+      ToolGestures.drop();
       if (PointerSt.touchPoints.mode == "fwd" || PointerSt.touchPoints.mode == "box") replayAsMouse("mouseup", PointerSt.touchPoints.point);
     }
     PointerSt.touchPoints = null;
@@ -45807,7 +46020,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     clearTimeout(touchState.timer);
     replayAsMouse("mousedown", touchState.startScreen, { altKey: PointerSt.vpPan });
     if (touchState.point !== touchState.startScreen) replayAsMouse("mousemove", touchState.point);
-    if (!activeSheet() && (UiState.tool == "reshape" || bezierNodesOn() || UiState.tool == "mesh" || UiState.tool == "select" && Input.grip)) {
+    if (!activeSheet() && (UiState.tool == "reshape" || bezierNodesOn() || UiState.tool == "mesh" || UiState.tool == "split" || UiState.tool == "select" && Input.grip)) {
       touchState.loupe = true;
       touchState.timer = setTimeout(() => {
         if (!PointerSt.touchPoints || PointerSt.touchPoints.id != touchState.id || PointerSt.touchPoints.mode != "fwd") return;
@@ -45933,6 +46146,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     PointerSt.touchPoints = null;
     if (touchState.mode == "pan") Rubber.settle();
     if (event.type == "pointercancel") {
+      ToolGestures.drop();
       if (touchState.mode == "fwd" || touchState.mode == "box") replayAsMouse("mouseup", touchState.point);
     } else if (touchState.mode == "fwd" || touchState.mode == "box") {
       replayAsMouse("mousemove", screenPoint);
@@ -46860,7 +47074,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   // controller/file-link.js
   var FileLink = (() => {
     let link = null, dirty = false, loading = false, generation = 0, timer = 0, recentList = [];
-    const docHash = () => FileEnc.contentHash(JSON.parse(FileEnc.recordJSON(State.doc)));
+    const docHash = () => FileEnc.contentHash(JSON.parse(FileEnc.recordJSON(State.drawing.doc)));
     const show = () => LocalFiles.show(link ? { name: link.name, dirty } : null);
     const check = () => {
       clearTimeout(timer);
@@ -46977,7 +47191,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (!opened && link && link.drawingId !== BASIL_CLOUD.currentId) attach(BASIL_CLOUD.currentId);
       }
       if (!opened) return false;
-      FileFmt.toFile(State.doc, fileMeta());
+      FileFmt.toFile(State.drawing.doc, fileMeta());
       await tie(handle, kind, docHash());
       return true;
     }
@@ -50511,6 +50725,121 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   })();
   Walls.provide("Combine", WallCombine);
 
+  // model/walls-cut.js
+  var WallCut = /* @__PURE__ */ (() => {
+    const EDGE = 0.05;
+    const blocksIn = (wall) => Walls.Host.hosts(State.doc, wall), inOpening = (hosts, point) => hosts.some(({ f, span }) => {
+      const { t, e } = Walls.local(f, point);
+      return t > span[0] && t < span[1] && e >= f.lo - EDGE && e <= f.hi + EDGE;
+    });
+    function clear(wall) {
+      const { caps } = Walls.Geo.infoOf(wall), along2 = (i) => caps[i].pts.map(([, t]) => t);
+      return [Math.max(...along2(0)), Math.min(...along2(1))];
+    }
+    function lineLeft(wall, from, to) {
+      const f = Walls.frame(wall), [first, last] = clear(wall), out = [];
+      if (from > first + Walls.TOL) {
+        const piece = deepClone(wall);
+        piece.end = Walls.at(f, from, 0);
+        delete piece.wall.joinEnd;
+        out.push(piece);
+      }
+      if (to < last - Walls.TOL) {
+        const piece = deepClone(wall);
+        piece.start = Walls.at(f, to, 0);
+        delete piece.wall.joinStart;
+        out.push(piece);
+      }
+      return out;
+    }
+    const asWalls = (wall, rings) => rings.map((ring) => Walls.Combine.asShape(wall, ring, [{ object: wall, ring: wall.points }]));
+    function stretchAt(wall, point) {
+      let best = null, nearest = Infinity;
+      for (const { f } of Walls.Shape.legs(Walls.Shape.read(wall))) {
+        const distance = Walls.hitFrame(f, point);
+        if (distance < nearest) [best, nearest] = [f, distance];
+      }
+      return best;
+    }
+    function along(wall, from, to) {
+      const hosts = blocksIn(wall);
+      if (Walls.isShape(wall)) {
+        let opening = false;
+        const rings = Bool.cutRing(wall.points, from, to, (middle2) => {
+          const held = inOpening(hosts, middle2);
+          opening = opening || held;
+          return held;
+        });
+        if (Array.isArray(rings)) return asWalls(wall, rings);
+        return opening ? "opening" : rings;
+      }
+      const f = Walls.frame(wall), middle = (f.lo + f.hi) / 2, met = segmentIntersection(Walls.at(f, 0, middle), Walls.at(f, f.len, middle), from, to);
+      if (!met || met.u < 0 || met.u > 1 || met.t < 0 || met.t > 1) return "missed";
+      const t = met.t * f.len, [first, last] = clear(wall);
+      if (t <= first + Walls.TOL || t >= last - Walls.TOL) return "missed";
+      return inOpening(hosts, Walls.at(f, t, middle)) ? "opening" : lineLeft(wall, t, t);
+    }
+    function at(wall, point) {
+      const f = Walls.isShape(wall) ? stretchAt(wall, point) : Walls.frame(wall);
+      if (!f) return "through";
+      const { t } = Walls.local(f, point);
+      return along(wall, Walls.at(f, t, f.lo - EDGE), Walls.at(f, t, f.hi + EDGE));
+    }
+    function trim(wall, point, stopsOf) {
+      const shape = Walls.isShape(wall), f = shape ? stretchAt(wall, point) : Walls.frame(wall);
+      if (!f) return "through";
+      const t = Math.max(0, Math.min(f.len, Walls.local(f, point).t)), stops2 = stopsOf(Walls.at(f, 0, 0), Walls.at(f, f.len, 0)).map((stop) => ({
+        t: stop.t * f.len,
+        before: stop.before * f.len,
+        after: stop.after * f.len
+      })), from = Math.max(0, ...stops2.filter((stop) => stop.t < t - NEAR_ZERO).map((stop) => stop.before)), to = Math.min(f.len, ...stops2.filter((stop) => stop.t > t + NEAR_ZERO).map((stop) => stop.after));
+      if (!shape) return lineLeft(wall, from, to);
+      const taken = [
+        [from, f.lo - EDGE],
+        [to, f.lo - EDGE],
+        [to, f.hi + EDGE],
+        [from, f.hi + EDGE]
+      ].map(([along2, across]) => Walls.at(f, along2, across));
+      return asWalls(
+        wall,
+        Bool.areaOf([wall.points, taken], ([held, gone]) => held && !gone)
+      );
+    }
+    function faces(f, start, end) {
+      return [f.lo, f.hi].map((e) => segmentIntersection(start, end, Walls.at(f, 0, e), Walls.at(f, f.len, e))).map((met) => met.t).sort((a, b) => a - b);
+    }
+    function stops(wall, start, end, atFaces) {
+      if (Walls.isShape(wall)) {
+        const { edges } = Walls.Shape.read(wall), places = edges.map((edge) => segmentIntersection(start, end, edge.a, edge.b)).filter((met2) => met2 && met2.u >= 0 && met2.u < 1).map((met2) => met2.t).sort((a, b) => a - b), shape = Walls.Shape.read(wall), out = [];
+        places.slice(1).forEach((next, i) => {
+          const t = (places[i] + next) / 2;
+          if (Walls.Shape.covers(shape, vecAdd(start, vecScale(vecSub(end, start), t)))) out.push({ t, before: t, after: t });
+        });
+        return out;
+      }
+      const met = segmentIntersection(start, end, wall.start, wall.end);
+      if (!met || met.u < -NEAR_ZERO || met.u > 1 + NEAR_ZERO) return [];
+      if (!atFaces) return [{ t: met.t, before: met.t, after: met.t }];
+      const [before, after] = faces(Walls.frame(wall), start, end);
+      return [{ t: met.t, before, after }];
+    }
+    function inside(wall, ring) {
+      const [own] = Walls.Combine.shapesOf([wall]);
+      if (!own) return [];
+      const shapes = [own, { object: {}, ring }];
+      return Bool.areaOf([own.ring, ring], (flags) => flags.every(Boolean)).flatMap(
+        (part) => Walls.Combine.wallsFor(part, wall, shapes, "intersect")
+      );
+    }
+    function swap(doc, wall, pieces) {
+      Walls.Combine.numbered(doc, pieces);
+      doc.objects = doc.objects.flatMap((object) => object === wall ? pieces : [object]);
+      Walls.Combine.rehost(doc, [wall], pieces);
+    }
+    return { along, at, trim, stops, inside, swap };
+  })();
+  Walls.provide("Cut", WallCut);
+
   // controller/markers-run.js
   var MarkerTools = (() => {
     const KIND = { detail: "detail", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
@@ -52772,6 +53101,7 @@ const passes = (value, test, wanted) => {
       if (pick == "wipe") {
         cloudMsg("Saving, then removing local copies\u2026");
         best = await DrawLib.forgetAccount(user, out);
+        if (!best) return cloudMsg("Finish or cancel what you are editing first, then sign out.");
       } else await out();
       renderCloud();
       renderDrawings();
