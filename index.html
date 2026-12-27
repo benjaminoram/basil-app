@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b569"><meta name="drafter-build" content="b569"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b570"><meta name="drafter-build" content="b570"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-vBBMO3/o/lP82v7bm+cG9jH2RrjyBw7YVK/pIHdx/7I=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-tvPAMiiqpoDRjgs1H6H4yryJZI5QAEE+QJQkevLNIOg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -815,7 +815,8 @@ body:is(.solid-only,.split-front) .block-tile[data-flat]{opacity:.45}
 .block-ghost svg{width:100%;height:100%}
 /* block editor bar */
 #blockEditBar,.edit-bar{position:absolute;z-index:var(--z-edit-bar);left:50%;top:calc(6*var(--u));transform:translateX(-50%);display:none;align-items:center;gap:calc(8*var(--u));flex-wrap:wrap;justify-content:center;max-width:96%;padding:calc(6*var(--u)) calc(10*var(--u));background:var(--panel);border:2px solid var(--acc);border-radius:calc(10*var(--u));box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(0,0,0,.3)}
-body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #patternEditBar,body.surface-editing #surfaceBar{display:flex}
+body.block-editing:not(.pattern-editing):not(.detail-editing) #blockEditBar,body.pattern-editing #patternEditBar,body.detail-editing #detailEditBar,body.surface-editing #surfaceBar{display:flex}
+.detail-scales{display:flex;gap:calc(2*var(--u))}.detail-scales button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}.detail-stale{color:var(--warn);font-weight:600}
 #blockEditBar #surfaceBar{position:static;transform:none;flex-basis:100%;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}body.surface-editing #blockEditBar [data-action=base]{display:none}#blockEditBar #surfaceBar{order:1}#blockEditBar #blockParameterPanel{order:2}@media(max-width:560px){body.surface-editing #blockEditBar>:is([data-action=save],[data-action=saveas],[data-action=cancel]){display:none}}
 .edit-bar,#blockEditBar{width:max-content}@media(max-width:560px){#blockEditBar{gap:calc(5*var(--u));padding:calc(5*var(--u))}#blockEditBar .block-edit-words{display:none}#blockEditBar>button{padding-inline:calc(7*var(--u))}}
 .edit-bar label{display:flex;align-items:center;gap:calc(4*var(--u));white-space:nowrap}.edit-bar label input{width:calc(64*var(--u));min-height:calc(26*var(--u))}
@@ -5933,7 +5934,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // model/viewport-content.js
   var VpContent = /* @__PURE__ */ (() => {
-    let own = { scaled: () => true, title: () => "", box: () => null, svg: () => "", segments: () => [], version: () => 0 };
+    let own = {
+      scaled: () => true,
+      title: () => "",
+      box: () => null,
+      svg: () => "",
+      segments: () => [],
+      objects: () => [],
+      stale: () => null,
+      version: () => 0
+    };
     const is = (viewport) => !!viewport && viewport.view3d != null, scale = (viewport) => is(viewport) && !own.scaled(viewport) ? "Not to scale" : "1:" + viewport.scale;
     return {
       provide(given) {
@@ -5948,6 +5958,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       box: (viewport) => own.box(viewport),
       svg: (viewport, context) => own.svg(viewport, context),
       segments: (viewport) => own.segments(viewport),
+      objects: (viewport) => is(viewport) ? own.objects(viewport) : [],
+      stale: (viewport) => is(viewport) ? own.stale(viewport) : null,
       version: () => own.version()
     };
   })();
@@ -13374,7 +13386,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/views3d.js
   var Views3d = (() => {
-    const ISO = toDegrees(Math.atan(1 / Math.SQRT2)), KINDS = ["perspective", "parallel", "elevation", "section", "plan"], STANDARD = {
+    const ISO = toDegrees(Math.atan(1 / Math.SQRT2)), KINDS = ["perspective", "parallel", "elevation", "section", "plan", "detail"], STANDARD = {
       perspective: { label: "Perspective", kind: "perspective", azimuth: -55, height: 20 },
       isoSW: { label: "Isometric from the south-west", kind: "parallel", azimuth: -135, height: ISO, axes: 1 },
       isoSE: { label: "Isometric from the south-east", kind: "parallel", azimuth: -45, height: ISO, axes: 1 },
@@ -13387,7 +13399,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       roof: { label: "Roof plan", kind: "plan", azimuth: -90, height: 90 },
       floor: { label: "Floor plan cut from the model", kind: "plan", azimuth: -90, height: 90, level: 1200 }
     };
-    const all = (doc) => Array.isArray(doc.views3d) ? doc.views3d : [], find = (doc, id) => all(doc).find((view) => view.id === id) || null, is = (viewport) => !!viewport && viewport.view3d != null, of = (doc, viewport) => is(viewport) ? find(doc, viewport.view3d) : null, nameOf = (doc, viewport) => (of(doc, viewport) || { name: "3D view" }).name, level = (view) => Math.abs(view.height) < 1e-6, trueScale = (view) => view.kind !== "perspective" && (!!view.axes || level(view) || Math.abs(Math.abs(view.height) - 90) < 1e-6);
+    const all = (doc) => Array.isArray(doc.views3d) ? doc.views3d : [], find = (doc, id) => all(doc).find((view) => view.id === id) || null, is = (viewport) => !!viewport && viewport.view3d != null, of = (doc, viewport) => is(viewport) ? find(doc, viewport.view3d) : null, nameOf = (doc, viewport) => (of(doc, viewport) || { name: "3D view" }).name, level = (view) => Math.abs(view.height) < 1e-6, trueScale = (view) => view.kind === "detail" || view.kind !== "perspective" && (!!view.axes || level(view) || Math.abs(Math.abs(view.height) - 90) < 1e-6), detailable = (view) => !!view && view.kind !== "detail" && view.kind !== "perspective" && view.kind !== "plan" && level(view) && !!view.at;
+    function geometry(doc, view) {
+      if (!view || view.kind !== "detail") return view;
+      const from = find(doc, view.detailOf);
+      return detailable(from) ? { ...from, id: view.id, crop: view.crop } : null;
+    }
     const KIND_OF = { section: "section", elevation: "elevation" };
     const markerKind = (doc, anchor) => {
       const def = anchor && anchor.anchor && (doc.blocks || {})[anchor.blockName];
@@ -13477,8 +13494,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!Array.isArray(value)) return null;
       const seen = /* @__PURE__ */ new Set(), list = value.filter((view) => {
         if (!view || typeof view !== "object" || !KINDS.includes(view.kind) || !number(view.id) || seen.has(view.id)) return false;
-        if (!number(view.azimuth) || !number(view.height)) return false;
+        if (view.kind !== "detail" && (!number(view.azimuth) || !number(view.height))) return false;
         if (view.kind === "perspective" && !(point(view.target, 3) && view.distance > 0 && number(view.distance))) return false;
+        if (view.kind === "detail") {
+          if (!number(view.detailOf) || !point(view.crop, 4) || !(view.crop[2] > view.crop[0] && view.crop[3] > view.crop[1])) return false;
+          if (!(number(view.scale) && view.scale > 0)) view.scale = 10;
+          view.objects = Array.isArray(view.objects) ? view.objects.filter((item) => item && typeof item === "object" && typeof item.kind === "string") : [];
+          if (typeof view.cutPrint !== "string") delete view.cutPrint;
+          if (!Array.isArray(view.cutKept) || !view.cutKept.every((line) => point(line, 4))) delete view.cutKept;
+        }
         if (view.at !== void 0 && !point(view.at, 2)) delete view.at;
         if (view.frame !== void 0 && !(point(view.frame, 2) && view.frame.every((v) => v > 0))) delete view.frame;
         for (const key of ["depth", "level"]) if (view[key] !== void 0 && !number(view[key])) delete view[key];
@@ -13496,6 +13520,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       of,
       nameOf,
       trueScale,
+      detailable,
+      geometry,
       fromMarker,
       markers,
       stale,
@@ -14180,6 +14206,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ["callout", "legendId"],
       ["wall"],
       ["view3d"],
+      ["detailOf"],
       ["path", "from"],
       ["revCloud", "vp"],
       ["revCloud", "ids"],
@@ -15020,6 +15047,141 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   })();
 
+  // model/details.js
+  var Details = /* @__PURE__ */ (() => {
+    const SCALES = [5, 10, 20, 2, 1], MOST_KEPT = 4e3, TEXT = 3, near = (value) => Math.round(value * 10) / 10;
+    function clipLine([x1, y1, x2, y2], [left, bottom, right, top]) {
+      const dx = x2 - x1, dy = y2 - y1;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [
+        [-dx, x1 - left],
+        [dx, right - x1],
+        [-dy, y1 - bottom],
+        [dy, top - y1]
+      ]) {
+        if (p === 0) {
+          if (q < 0) return null;
+          continue;
+        }
+        const t = q / p;
+        if (p < 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+        if (t0 > t1) return null;
+      }
+      return [x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1];
+    }
+    function clipRing(points, [left, bottom, right, top]) {
+      const edges = [
+        [(p) => p[0] >= left, (a, b) => cross(a, b, 0, left)],
+        [(p) => p[0] <= right, (a, b) => cross(a, b, 0, right)],
+        [(p) => p[1] >= bottom, (a, b) => cross(a, b, 1, bottom)],
+        [(p) => p[1] <= top, (a, b) => cross(a, b, 1, top)]
+      ];
+      let out = points;
+      for (const [inside, meet] of edges) {
+        const list = out;
+        out = [];
+        list.forEach((point, i) => {
+          const prev = list[(i + list.length - 1) % list.length];
+          if (inside(point)) {
+            if (!inside(prev)) out.push(meet(prev, point));
+            out.push(point);
+          } else if (inside(prev)) out.push(meet(prev, point));
+        });
+        if (!out.length) break;
+      }
+      return out.length > 2 ? out : [];
+    }
+    function cross(a, b, k, value) {
+      const t = (value - a[k]) / (b[k] - a[k]);
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    const pairs = (flat) => {
+      const out = [];
+      for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
+      return out;
+    };
+    function crop(shot, box) {
+      const lines = {};
+      for (const [kind, list] of Object.entries(shot.lines)) lines[kind] = list.map((line) => clipLine(line, box)).filter(Boolean);
+      const cut = shot.cut.map((flat) => clipRing(pairs(flat), box).flat()).filter((flat) => flat.length), faces = shot.faces.map((face) => ({ ...face, points: clipRing(face.points, box) })).filter((face) => face.points.length), layers = (shot.layers || []).map((piece) => ({ ...piece, points: clipRing(piece.points, box) })).filter((piece) => piece.points.length);
+      return { ...shot, lines, cut, faces, layers, box: box.slice() };
+    }
+    const roundLine = (line, by) => {
+      const [x1, y1, x2, y2] = line.map(by);
+      return x1 < x2 || x1 === x2 && y1 <= y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+    };
+    const cutLines = (shot) => [...shot.lines.cut, ...shot.lines.outline];
+    function print(shot) {
+      const text = cutLines(shot).map((line) => roundLine(line, Math.round).join(",")).filter((line) => {
+        const [x1, y1, x2, y2] = line.split(",").map(Number);
+        return x1 !== x2 || y1 !== y2;
+      }).sort().join(";");
+      return RecordText.hashText(text).slice(0, 16);
+    }
+    const kept = (shot) => cutLines(shot).slice(0, MOST_KEPT).map((line) => roundLine(line, near));
+    const stale = (view, shot) => !!view && !!shot && !!view.cutPrint && view.objects && view.objects.length > 0 && print(shot) !== view.cutPrint;
+    const of = (doc, viewId) => Views3d.all(doc).filter((view) => view.kind === "detail" && view.detailOf === viewId);
+    function callouts(doc, view, scale) {
+      const out = [];
+      for (const detail of of(doc, view.id)) {
+        const [x0, y0, x1, y1] = detail.crop, height = TEXT * scale;
+        out.push(
+          {
+            id: -1,
+            kind: "rect",
+            start: [x0, y0],
+            end: [x1, y1],
+            layer: "0",
+            colour: "#111111",
+            weight: 1,
+            lineStyle: 1,
+            lineStyleFrom: "object"
+          },
+          { id: -1, kind: "text", position: [x0, y1 + height * 0.5], text: detail.name, height, layer: "0", colour: "#111111" }
+        );
+      }
+      return out;
+    }
+    const store = (objects) => objects.map((object) => {
+      const { id, layer, ...rest } = deepClone(object);
+      return rest;
+    });
+    const unstore = (objects, layer, nextId) => objects.map((object) => ({ ...deepClone(object), id: nextId(), layer }));
+    const editing = () => State.doc.detailEdit || null, setEdit = (patch) => void (State.doc.detailEdit = { ...editing(), ...patch });
+    return { editing, setEdit, scales: SCALES, clipLine, clipRing, crop, print, kept, stale, of, callouts, store, unstore };
+  })();
+
+  // model/detail-guide.js
+  var DetailGuide = /* @__PURE__ */ (() => {
+    let shot = null, view = null, objects = [];
+    return {
+      show(picture, detail) {
+        shot = picture;
+        view = detail;
+        objects = [];
+        for (const kind of ["cut", "outline", "edge"])
+          for (const [x1, y1, x2, y2] of picture.lines[kind])
+            objects.push({ id: -1 - objects.length, kind: "line", start: [x1, y1], end: [x2, y2], layer: "0" });
+      },
+      clear() {
+        shot = view = null;
+        objects = [];
+      },
+      get shot() {
+        return shot;
+      },
+      get view() {
+        return view;
+      },
+      get kept() {
+        return view && view.cutKept || [];
+      },
+      stale: (crop) => !!shot && !!view && !!view.cutPrint && view.objects.length > 0 && Details.print(Details.crop(shot, crop)) !== view.cutPrint,
+      objects: () => objects
+    };
+  })();
+
   // model/paper-snap.js
   var PaperSnap = /* @__PURE__ */ (() => {
     const MAX = 6e3;
@@ -15139,7 +15301,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       // everything the snap engine may land on: the document objects, plus the ghosts in paper space
       all() {
         const objs = PaperSnap.objs();
-        const face = SurfaceGuide.objects();
+        const face = SurfaceGuide.objects().length ? SurfaceGuide.objects() : DetailGuide.objects();
         if (face.length) {
           if (!all || allK !== State.doc.objects || all.face !== face || all.length !== State.doc.objects.length + face.length) {
             allK = State.doc.objects;
@@ -42780,6 +42942,11 @@ ${xref}
     const solid = VpContent.is(viewport);
     if (solid) text += VpContent.svg(viewport, context);
     const every = viewport.paper || solid ? [] : Walls.Geo.flat(Matrix.flat(State.doc.objects)), lists = viewport.paper || solid ? [] : State.doc.layers.filter((layer) => VpVis.get(viewport, "layer", layer.name) != 0).map((layer) => [layer, every.filter((object) => object.layer == layer.name && !VpVis.hides(viewport, object)), 0]);
+    for (const group of VpContent.objects(viewport)) {
+      const byLayer = /* @__PURE__ */ new Map();
+      for (const object of group.objects) byLayer.set(object.layer, [...byLayer.get(object.layer) || [], object]);
+      for (const [name, objs] of byLayer) lists.push([State.doc.layers.find((layer) => layer.name === name) || ANN_LAYER, objs, group.scale]);
+    }
     lists.push([ANN_LAYER, viewport.annotations || [], viewport.scale]);
     Paint.apSet = ApSet.forOwner(viewport);
     const sized = BlockDoc.paperScaler(viewport.scale);
@@ -43311,6 +43478,65 @@ ${xref}
     return { tab };
   })();
 
+  // model/cut-layers.js
+  var CutLayers = /* @__PURE__ */ (() => {
+    const LOOK_LEFT_OUT = /* @__PURE__ */ new Set(["id", "kind", "points", "closed", "start", "end"]);
+    function inside(points, at, along) {
+      const across = [-along[1], along[0]], hits = [];
+      points.forEach((a, i) => {
+        const b = points[(i + 1) % points.length], da = (a[0] - at[0]) * across[0] + (a[1] - at[1]) * across[1], db = (b[0] - at[0]) * across[0] + (b[1] - at[1]) * across[1];
+        if (da < 0 === db < 0 || da === db) return;
+        const t = da / (da - db), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        hits.push((p[0] - at[0]) * along[0] + (p[1] - at[1]) * along[1]);
+      });
+      hits.sort((x, y) => x - y);
+      const out = [];
+      for (let i = 0; i + 1 < hits.length; i += 2) if (hits[i + 1] - hits[i] > 1e-6) out.push([hits[i], hits[i + 1]]);
+      return out;
+    }
+    const pieceLook = (piece) => Object.fromEntries(Object.entries(piece).filter(([key]) => !LOOK_LEFT_OUT.has(key)));
+    function bands(doc, view, origin, lens) {
+      if (!Views3d.detailable(view) || doc !== State.doc) return [];
+      const a = toRadians(view.azimuth), along = [-Math.sin(a), Math.cos(a)], out = [];
+      for (const item of Building.of(doc).list) {
+        if (item.op !== "plan" || !(item.height > 0)) continue;
+        const base = item.base || 0, top = base + item.height;
+        for (const wall of doc.objects) {
+          if (!Walls.any(wall) || wall.layer !== item.layer) continue;
+          for (const piece of Walls.Geo.prims(wall)) {
+            if (piece.kind !== "poly" || !piece.closed || !piece.points || piece.points.length < 3) continue;
+            for (const [s0, s1] of inside(piece.points, view.at, along)) {
+              const point = (s, z) => lens.project([view.at[0] + along[0] * s - origin[0], view.at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+              out.push({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], look: pieceLook(piece) });
+            }
+          }
+        }
+      }
+      return out;
+    }
+    function of(doc, view, origin, lens, cut) {
+      const list = bands(doc, view, origin, lens), pieces = [];
+      if (!list.length) return pieces;
+      for (const flat of cut) {
+        const xs = [flat[0], flat[2], flat[4]], ys = [flat[1], flat[3], flat[5]], low = [Math.min(...xs), Math.min(...ys)], high = [Math.max(...xs), Math.max(...ys)];
+        for (const { box, look } of list) {
+          if (high[0] <= box[0] || low[0] >= box[2] || high[1] <= box[1] || low[1] >= box[3]) continue;
+          const points = Details.clipRing(
+            [
+              [flat[0], flat[1]],
+              [flat[2], flat[3]],
+              [flat[4], flat[5]]
+            ],
+            box
+          );
+          if (points.length) pieces.push({ ...look, points });
+        }
+      }
+      return pieces;
+    }
+    return { of };
+  })();
+
   // model/solid-view.js
   var SolidView = (() => {
     const { dot, cross, add, neg } = SolidMath, TOUCH = 0.02, BEHIND = 0.5, SHORT = 0.5, MOST_SPLIT = 5e3;
@@ -43596,6 +43822,7 @@ ${xref}
       wait: "Drawing the 3D view\u2026",
       empty: "The 3D model is empty",
       gone: "This 3D view was deleted",
+      parent: "The view this detail was cut from was deleted",
       none: "Nothing of the 3D model lies in this view"
     };
     const kept = /* @__PURE__ */ new Map();
@@ -43607,6 +43834,7 @@ ${xref}
     function of(viewport) {
       const view = Views3d.of(State.doc, viewport);
       if (!view) return { shot: null, note: NOTES.gone };
+      if (!Views3d.geometry(State.doc, view)) return { shot: null, note: NOTES.parent };
       if (!hasModel()) return { shot: null, note: NOTES.empty };
       const entry = kept.get(keyOf(viewport)), failed = problem && problem.epoch === geometryEpoch();
       if (!isNow(entry) && !failed) {
@@ -43617,8 +43845,9 @@ ${xref}
       if (shot) return { shot: shot.box ? shot : null, note: shot.box ? "" : NOTES.none };
       return { shot: null, note: failed ? problem.words : NOTES.wait };
     }
-    function current() {
-      const { origin, list } = Building.of(State.doc), items = BlockSolid.resolve(State.doc, { origin, list }, Building.resolve(State.doc, { origin, list })), text = JSON.stringify([origin, items]);
+    function current(doc = State.doc) {
+      const { origin, list } = Building.of(doc), items = BlockSolid.resolve(doc, { origin, list }, Building.resolve(doc, { origin, list })), text = JSON.stringify([origin, items]);
+      if (doc !== State.doc) return { text, origin, items, bounds: void 0 };
       if (!model || model.text !== text) model = { text, origin, items, bounds: void 0 };
       return model;
     }
@@ -43633,13 +43862,20 @@ ${xref}
         radius: Math.hypot(...min.map((low, k) => max[k] - low)) / 2
       };
     }
-    function make(now, key, { view, shaded }) {
-      const look = Views3d.look(view, now.origin), planes = Views3d.planes(view, now.origin), text = JSON.stringify([look, planes]) + now.text, held = kept.get(key);
+    function draw(now, view, shaded, doc) {
+      const look = Views3d.look(view, now.origin), planes = Views3d.planes(view, now.origin), lens = SolidView.lens(look), roofs = new Set(now.items.filter((item) => item.op === "roof" || item.kind === "roof").map((item) => item.id)), tintOf = (face) => roofs.has(face.split("/")[0]) && !face.includes("gable") ? ROOF : PLAIN, shot = SolidView.draw(SolidEngine.cutAway(rebuilt(now), planes), lens, { shaded, tintOf });
+      shot.layers = shot.box ? CutLayers.of(doc, view, now.origin, lens, shot.cut) : [];
+      return shot;
+    }
+    function make(now, key, { view: own, shaded }) {
+      const view = Views3d.geometry(State.doc, own);
+      if (!view) return false;
+      const look = Views3d.look(view, now.origin), planes = Views3d.planes(view, now.origin), text = JSON.stringify([look, planes, view.crop || null]) + now.text, held = kept.get(key);
       if (held && held.text === text) {
         Object.assign(held, { epoch: geometryEpoch(), doc: State.doc });
         return false;
       }
-      const roofs = new Set(now.items.filter((item) => item.op === "roof" || item.kind === "roof").map((item) => item.id)), tintOf = (face) => roofs.has(face.split("/")[0]) && !face.includes("gable") ? ROOF : PLAIN, result = rebuilt(now), shot = SolidView.draw(SolidEngine.cutAway(result, planes), SolidView.lens(look), { shaded, tintOf });
+      const whole = draw(now, view, shaded, State.doc), shot = view.crop && whole.box ? Details.crop(whole, view.crop) : whole;
       kept.delete(key);
       kept.set(key, { text, shot, epoch: geometryEpoch(), doc: State.doc });
       if (kept.size > KEPT) kept.delete(kept.keys().next().value);
@@ -43730,9 +43966,32 @@ ${xref}
         const shot = shotOf(viewport);
         return shot ? [...shot.lines.cut, ...shot.lines.outline, ...shot.lines.edge] : [];
       },
+      // drawn over the picture, as drawing objects in its mm: the layers of the walls it cuts, a detail's linework, the frames of the details cut from it
+      objects(viewport) {
+        const view = Views3d.of(State.doc, viewport), shot = shotOf(viewport);
+        if (!view) return [];
+        const groups = [];
+        if (shot && shot.layers && shot.layers.length)
+          groups.push({ scale: 0, objects: shot.layers.map((piece) => ({ id: -1, kind: "poly", closed: 1, ...piece })) });
+        if (view.kind === "detail" && view.objects && view.objects.length)
+          groups.push({ scale: view.scale || viewport.scale, objects: Details.unstore(view.objects, "0", () => -1) });
+        const callouts = Details.callouts(State.doc, view, viewport.scale);
+        if (callouts.length) groups.push({ scale: viewport.scale, objects: callouts });
+        return groups;
+      },
+      stale(viewport) {
+        const view = Views3d.of(State.doc, viewport), shot = shotOf(viewport);
+        return view && view.kind === "detail" && Details.stale(view, shot) ? { kept: view.cutKept || [] } : null;
+      },
       version: () => version
     });
-    return { PENS, POCHE, of, ready, measure, build, fail, prime, bounds: () => hasModel() ? sizeOf(current()) : null };
+    function picture(doc, own) {
+      const view = Views3d.geometry(doc, own);
+      if (!view || !(doc.model3d && doc.model3d.list.length)) return null;
+      const shot = draw(current(doc), view, false, doc);
+      return shot.box ? shot : null;
+    }
+    return { PENS, POCHE, of, ready, measure, build, fail, prime, picture, shotOf, bounds: () => hasModel() ? sizeOf(current()) : null };
   })();
 
   // view/sheets-ui.js
@@ -46813,6 +47072,252 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     };
   })();
 
+  // controller/detail-edit.js
+  var DetailFrame = (() => {
+    const REACH = 9, KINDS = [
+      ["corner", 0, 0],
+      ["corner", 1, 0],
+      ["corner", 1, 1],
+      ["corner", 0, 1],
+      ["move", 0.5, 1]
+      // the middle of the top edge: inside, it would cover what is drawn
+    ];
+    let drag = null;
+    function handles() {
+      const edit = Details.editing();
+      if (!edit || UiState.tool !== "select") return [];
+      const [x0, y0, x1, y1] = edit.crop;
+      return KINDS.map(([kind, x, y]) => ({ kind, x, y, at: w2s([x0 + (x1 - x0) * x, y0 + (y1 - y0) * y]) }));
+    }
+    function at(point) {
+      const screen = w2s(point), reach = UiState.touchUI ? 22 : REACH;
+      return handles().find((handle) => vecDistance(handle.at, screen) < reach) || null;
+    }
+    ToolGestures.register({
+      active: () => !!drag,
+      move() {
+        if (!drag.pushed) {
+          Model.undoStep();
+          drag.pushed = true;
+        }
+        const [x0, y0, x1, y1] = drag.from, least = 10 / DocView.camera.z, p = Input.snapped;
+        let crop;
+        if (drag.kind === "move") {
+          const dx = p[0] - drag.at[0], dy = p[1] - drag.at[1];
+          crop = [x0 + dx, y0 + dy, x1 + dx, y1 + dy];
+        } else {
+          const xs = drag.x ? [x0, Math.max(x0 + least, p[0])] : [Math.min(x1 - least, p[0]), x1], ys = drag.y ? [y0, Math.max(y0 + least, p[1])] : [Math.min(y1 - least, p[1]), y1];
+          crop = [xs[0], ys[0], xs[1], ys[1]];
+        }
+        Details.setEdit({ crop });
+        DetailEditor.refreshBar();
+      },
+      up() {
+        const moved = drag.pushed;
+        drag = null;
+        if (moved) Model.changed();
+        redraw();
+      },
+      changesDrawing: () => !!drag
+    });
+    return {
+      handles,
+      at,
+      // a press with the Select tool: true when it took a handle
+      press(point) {
+        const handle = at(point);
+        if (!handle) return false;
+        drag = { kind: handle.kind, x: handle.x, y: handle.y, from: Details.editing().crop.slice(), at: point.slice(), pushed: false };
+        return true;
+      }
+    };
+  })();
+  var DetailEditor = (() => {
+    let now = null;
+    const MOST = 2e5;
+    function show(crop) {
+      const [width, height] = CanvasArea.visibleSize(), across = crop[2] - crop[0], up = crop[3] - crop[1], z = Math.max(5e-4, Math.min(200, Math.min(width / (across * 1.5), height / (up * 1.5))));
+      Camera.anchor([(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2], [width / 2, CanvasArea.visibleTop() + height / 2], z);
+    }
+    const bar = () => UiServices.showDetailBar(now.name, { scale: setScale, fit, save, cancel });
+    const scaleNow = () => (Details.editing() || {}).scale || 10;
+    function refreshBar() {
+      if (!now) return;
+      const edit = Details.editing();
+      if (edit) UiServices.showDetailState({ scale: edit.scale, stale: DetailGuide.stale(edit.crop) });
+    }
+    async function picture(doc, view) {
+      try {
+        await SolidKit.load();
+      } catch (error) {
+        msg(error.message);
+        return null;
+      }
+      const shot = SolidShots.picture(doc, view);
+      if (!shot) msg("Nothing of the 3D model lies in this view, so there is no cut to draw a detail on.");
+      return shot;
+    }
+    function open(view, shot) {
+      DetailGuide.show(shot, deepClone(view));
+      EditStage.enter();
+      Details.setEdit({ crop: view.crop.slice(), scale: view.scale || 10 });
+      Model.setObjs(Details.unstore(view.objects || [], State.doc.currentLayer, () => Model.nextId()));
+      Paint.annScaleDen = scaleNow();
+      bar();
+      refreshBar();
+      refreshPanels();
+    }
+    async function start(viewId, sheetId = null) {
+      if (DrawingLock.held || !EditStage.free()) return;
+      const view = Views3d.find(State.doc, viewId);
+      if (!view || view.kind !== "detail") return;
+      if (!Views3d.geometry(State.doc, view)) return msg("The view this detail was cut from was deleted, so it cannot be edited.");
+      const doc = State.doc, shot = await picture(doc, view);
+      if (!shot || State.doc !== doc || !EditStage.free()) return;
+      now = { viewId, sheetId: sheetId === null ? DocView.sheetId : sheetId, name: view.name };
+      open(view, shot);
+      show(view.crop);
+      redraw();
+      msg(
+        DetailGuide.stale(view.crop) ? "The model has changed since this detail was saved: the old cut is dashed. Check the linework; Save accepts the new cut." : "Detail editor: draw over the cut with any tool. Drag the frame\u2019s corners to choose what the detail shows. Save when done."
+      );
+    }
+    function resume(about, putBack) {
+      now = about;
+      const view = Views3d.find(State.drawing.doc, about.viewId);
+      if (!view) throw Error("the detail is gone");
+      EditStage.enter();
+      putBack();
+      Paint.annScaleDen = scaleNow();
+      bar();
+      refreshBar();
+      refreshPanels();
+      picture(State.drawing.doc, view).then((shot) => {
+        if (!now || !shot) return;
+        DetailGuide.show(shot, deepClone(view));
+        refreshBar();
+        redraw();
+      });
+    }
+    function setScale(scale) {
+      if (!now || !Details.scales.includes(scale)) return;
+      Model.edit(() => Details.setEdit({ scale }));
+      Paint.annScaleDen = scale;
+      refreshBar();
+      redraw();
+    }
+    function fit() {
+      const box = BlockGeom.bounds(State.doc.objects);
+      if (!box || !(box[2] > box[0]) || !(box[3] > box[1])) return msg("Draw something first; the frame then fits round it.");
+      const margin = 10 * scaleNow();
+      Model.edit(() => Details.setEdit({ crop: [box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin] }));
+      show(Details.editing().crop);
+      refreshBar();
+      redraw();
+    }
+    function save() {
+      if (!now) return;
+      const { crop, scale } = Details.editing(), objects = Details.store(State.doc.objects), shot = DetailGuide.shot, { viewId, sheetId, name } = now;
+      if (crop[2] - crop[0] > MOST || crop[3] - crop[1] > MOST) return msg("The frame is too large for a detail. Make it smaller first.");
+      const draft = finish(true);
+      Model.edit((doc) => {
+        EditStage.bring(draft);
+        const view = Views3d.find(doc, viewId);
+        if (!view) return;
+        Object.assign(view, { crop: crop.slice(), scale, objects });
+        if (shot) {
+          const cut = Details.crop(shot, crop);
+          Object.assign(view, { cutPrint: Details.print(cut), cutKept: Details.kept(cut) });
+        }
+        for (const sheet of doc.sheets)
+          for (const viewport of sheet.viewports) if (viewport.view3d === viewId) fitViewport(viewport, crop, scale);
+      });
+      back(sheetId);
+      msg(`Detail \u201C${name}\u201D saved.`);
+    }
+    function fitViewport(viewport, crop, scale) {
+      const width = (crop[2] - crop[0]) / scale, height = (crop[3] - crop[1]) / scale, top = viewport.y + viewport.height;
+      Object.assign(viewport, { scale, width, height, y: top - height, centreX: (crop[0] + crop[2]) / 2, centreY: (crop[1] + crop[3]) / 2 });
+    }
+    async function cancel() {
+      if (!now) return;
+      if (EditStage.changed() && !await UiServices.askYes("Discard your changes to this detail?", { confirmLabel: "Discard", danger: true }))
+        return;
+      if (!now) return;
+      const { sheetId } = now;
+      finish();
+      back(sheetId);
+      msg("Detail editing cancelled.");
+    }
+    function finish(saved = false) {
+      now = null;
+      const draft = EditStage.leave(saved);
+      DetailGuide.clear();
+      Paint.annScaleDen = 0;
+      UiServices.hideDetailBar();
+      drawingChanged();
+      return draft;
+    }
+    function back(sheetId) {
+      if (sheetId != null && State.doc.sheets.some((sheet) => sheet.id === sheetId)) goSheet(sheetId);
+      refreshPanels();
+      redraw();
+    }
+    DraftKeeper.register("detail", { about: () => now, resume, abandon: finish });
+    Bus.subscribe("ui:render", () => {
+      if (!now || !Details.editing()) return;
+      Paint.annScaleDen = scaleNow();
+      refreshBar();
+    });
+    return {
+      start,
+      save,
+      cancel,
+      fit,
+      refreshBar,
+      get active() {
+        return !!now;
+      }
+    };
+  })();
+  Object.assign(Act, {
+    // can a detail be cut from what this viewport shows?
+    detailFrom: (viewport) => !!viewport && Views3d.detailable(Views3d.of(State.doc, viewport)),
+    detailOf: (viewport) => {
+      const view = viewport && Views3d.of(State.doc, viewport);
+      return view && view.kind === "detail" ? view : null;
+    },
+    async detailNew(viewport) {
+      const sheet = activeSheet(), from = viewport && Views3d.of(State.doc, viewport);
+      if (DrawingLock.held || !sheet || !Views3d.detailable(from)) return;
+      const scale = await UiServices.askChoice(
+        "A detail shows part of \u201C" + from.name + "\u201D at a larger scale. Choose its scale; drag its frame in the editor to choose what it shows.",
+        Details.scales.slice(0, 3).map((value) => ({ label: "1:" + value, value })),
+        { title: "New detail" }
+      );
+      if (!scale || activeSheet() !== sheet) return;
+      const side = 100 * scale, middle = [viewport.centreX, viewport.centreY], crop = [middle[0] - side / 2, middle[1] - side / 2, middle[0] + side / 2, middle[1] + side / 2];
+      let id = null;
+      Model.edit((doc) => {
+        const number = Views3d.all(doc).filter((view) => view.kind === "detail").length + 1;
+        id = Views3d.put(doc, {
+          name: Views3d.uniqueName(doc, "Detail " + number),
+          kind: "detail",
+          detailOf: from.id,
+          crop,
+          scale,
+          objects: []
+        }).id;
+      });
+      const placed = await Act.view3dPlace(sheet, "view:" + id);
+      await DetailEditor.start(id, placed ? sheet.id : null);
+    },
+    detailEdit(viewport) {
+      const view = Act.detailOf(viewport);
+      if (view) return DetailEditor.start(view.id, DocView.sheetId);
+    }
+  });
+
   // controller/context-menu.js
   var CtxMenu = {
     item: (commandId) => {
@@ -46831,6 +47336,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (context)
           items.push(
             item("layout.annotate"),
+            ...["views3d.detailNew", "views3d.detailEdit"].filter((id) => Cmd.can(id)).map(item),
             item("layout.editBoundary"),
             item("layout.vpFit"),
             item("layout.vpModelView"),
@@ -46938,7 +47444,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     if (UiState.tool == "free" || bezierNodesOn() || UiState.tool == "reshape" || UiState.tool == "split") return true;
     if (UiState.tool != "select") return false;
-    if (gripAt(worldPoint) !== -1 || TileFrame.at(worldPoint)) return true;
+    if (gripAt(worldPoint) !== -1 || TileFrame.at(worldPoint) || DetailFrame.at(worldPoint)) return true;
     const object = objectAtPoint(worldPoint);
     return !!object && DocView.selection.has(object.id);
   }
@@ -47002,7 +47508,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return;
     }
     if (UiState.tool != "mesh" && hitSomething(s2w(screenPoint))) {
-      if (UiState.tool == "free" || bezierNodesOn() || UiState.tool == "reshape" || !activeSheet() && UiState.tool == "select" && (gripAt(s2w(screenPoint)) !== -1 || TileFrame.at(s2w(screenPoint))))
+      if (UiState.tool == "free" || bezierNodesOn() || UiState.tool == "reshape" || !activeSheet() && UiState.tool == "select" && (gripAt(s2w(screenPoint)) !== -1 || TileFrame.at(s2w(screenPoint)) || DetailFrame.at(s2w(screenPoint))))
         startFwd(PointerSt.touchPoints);
       else {
         PointerSt.touchPoints.mode = "pend";
@@ -52785,6 +53291,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     trace: () => TraceRun.view(),
     // the handles of the tile being edited, in canvas px: [{kind: width | height | corner | shift, at, foot}]
     tileHandles: () => TileFrame.handles(),
+    // the handles of the frame of the detail being edited, in canvas px: [{kind: corner | move, at}]
+    detailHandles: () => DetailFrame.handles(),
     // the PDF pages waiting to be placed, at the pointer: [{position, width, height, source}]
     pdfPages: () => PdfPlace.ghost(),
     // pointer / interaction state
@@ -56396,6 +56904,147 @@ const passes = (value, test, wanted) => {
     return { sync, schedule };
   })();
 
+  // model/detail-parts.js
+  var DetailParts = /* @__PURE__ */ (() => {
+    const FOLDER = "Detail parts";
+    const PARTS = [
+      {
+        name: "Timber section",
+        description: "Sawn timber cut across, with its cross. Base point: bottom left",
+        src: `# Sawn timber cut across. Base point = bottom left.
+param W = 47, "Width", 10, 600
+param H = 150, "Depth", 10, 1200
+rect 0,0, W,H
+line 0,0, W,H
+line W,0, 0,H`
+      },
+      {
+        name: "Insulation quilt",
+        description: "Soft insulation as a zig-zag between its faces. Base point: bottom left",
+        src: `# Mineral wool or quilt insulation. Base point = bottom left.
+param L = 600, "Length", 20, 20000
+param T = 100, "Thickness", 10, 600
+let n = max(1, min(240, round(L/(T/2))))
+let s = L/n
+line 0,0, L,0
+line 0,T, L,T
+line s*i,0, s*i+s/2,T  rep n
+line s*i+s/2,T, s*(i+1),0  rep n`
+      },
+      {
+        name: "Insulation board",
+        description: "Rigid insulation board with its crossing lines. Base point: bottom left",
+        src: `# Rigid insulation board. Base point = bottom left.
+param L = 600, "Length", 20, 20000
+param T = 100, "Thickness", 10, 400
+let n = max(1, min(240, floor(L/T)))
+let s = L/n
+rect 0,0, L,T
+line s*i,0, s*(i+1),T  rep n
+line s*i,T, s*(i+1),0  rep n`
+      },
+      {
+        name: "Board",
+        description: "Plasterboard, plywood or sheathing cut across. Base point: bottom left",
+        src: `# A board cut across. Base point = bottom left.
+param L = 600, "Length", 20, 20000
+param T = 12.5, "Thickness", 3, 60
+rect 0,0, L,T`
+      },
+      {
+        name: "Membrane",
+        description: "Damp-proof course, vapour control layer or breather membrane. Base point: the left end",
+        src: `# A membrane or damp-proof course. Base point = the left end.
+param L = 600, "Length", 20, 20000
+param G = 1.5, "Drawn thickness", 0.5, 10
+line 0,0, L,0
+line 0,G, L,G
+line 30*i,0, 30*i+15,G  rep min(480, floor(L/30))`
+      },
+      {
+        name: "Brick",
+        description: "A brick cut across, hatched. Base point: bottom left",
+        src: `# A brick cut across. Base point = bottom left.
+param L = 215, "Length", 50, 600
+param H = 65, "Height", 20, 300
+let g = 12
+rect 0,0, L,H
+line g*i,0, min(g*i+H, L),min(H, L-g*i)  rep floor(L/g)
+line 0,g*(i+1), H-g*(i+1),H  rep floor(H/g) if g*(i+1) < H`
+      },
+      {
+        name: "Blockwork",
+        description: "A concrete block cut across, with its cross. Base point: bottom left",
+        src: `# A concrete block cut across. Base point = bottom left.
+param L = 100, "Width", 50, 600
+param H = 215, "Height", 50, 600
+rect 0,0, L,H
+line 0,0, L,H
+line L,0, 0,H`
+      },
+      {
+        name: "Concrete",
+        description: "Concrete cut across, with aggregate dots. Base point: bottom left",
+        src: `# Concrete cut across. Base point = bottom left.
+param L = 600, "Length", 50, 20000
+param H = 150, "Depth", 30, 2000
+rect 0,0, L,H
+circle 4+mod(i*137.5, L-8), 4+mod(i*61.8, H-8), 2.5  rep min(400, floor(L*H/2500))`
+      },
+      {
+        name: "Screw",
+        description: "A screw or nail seen from the side. Base point: under its head",
+        src: `# A screw from the side. Base point = under the head.
+param L = 60, "Length", 10, 400
+param D = 5, "Diameter", 2, 20
+rect -D*0.4,-D, D*0.4,D*2
+rect 0,-D/2, L-D,D
+poly L-D,-D/2, L,0, L-D,D/2, close
+line D*i+D,-D/2, D*i+D*1.5,D/2  rep floor((L-2*D)/D)`
+      },
+      {
+        name: "Steel angle",
+        description: "An equal or unequal steel angle cut across. Base point: the heel",
+        src: `# A steel angle cut across. Base point = the heel.
+param A = 100, "Leg across", 20, 400
+param B = 100, "Leg up", 20, 400
+param T = 10, "Thickness", 3, 40
+poly 0,0, A,0, A,T, T,T, T,B, 0,B, close`
+      },
+      {
+        name: "Sealant and backing rod",
+        description: "A sealed joint: the backing rod and the sealant over it. Base point: bottom left of the joint",
+        src: `# A sealed joint. Base point = bottom left of the joint.
+param W = 20, "Joint width", 5, 60
+circle W/2,W*0.45, W*0.45
+poly 0,W*0.9, W,W*0.9, W,W*1.4, W/2,W*1.25, 0,W*1.4, close`
+      },
+      {
+        name: "Flashing",
+        description: "A metal flashing with an upstand. Base point: the foot of the upstand",
+        src: `# A flashing. Base point = the foot of the upstand.
+param L = 300, "Length", 30, 3000
+param U = 100, "Upstand", 0, 600
+param T = 1, "Drawn thickness", 0.5, 5
+poly 0,U, 0,0, L,0, L,-20, L+T,-20, L+T,T, T,T, T,U, close`
+      }
+    ];
+    const builtins = () => PARTS.map(
+      (item) => BlockParams.apply(
+        BlockGeom.mkDef(item.name, [], {
+          id: "bi-detail-" + item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          description: item.description,
+          tags: ["detail"],
+          folder: FOLDER,
+          upd: "2026-12-27T00:00:00.000Z"
+        }),
+        item.src
+      )
+    );
+    return { FOLDER, PARTS, builtins };
+  })();
+  BlockStore.addBuiltins(3, DetailParts.builtins);
+
   // view/pdf-import-dialog.js
   var PdfImport = /* @__PURE__ */ (() => {
     const KEY = "basilPdfImport", LAYOUTS = [
@@ -57765,6 +58414,43 @@ line 0,D/2, W,D/2`;
   UiServices.showPatternBar = (...args) => PatternEditBar.show(...args);
   UiServices.showPatternSize = (tile) => PatternEditBar.size(tile);
   UiServices.hidePatternBar = () => PatternEditBar.hide();
+
+  // view/detail-editbar.js
+  var DetailEditBar = /* @__PURE__ */ (() => {
+    const ABOUT = "Draw over the cut with any drawing tool: the lines of the cut can be snapped to. Text and pens are sized for the scale chosen here. The dashed frame is what the detail shows on its sheet: drag its corners, or its middle to move it. When the model changes after the detail is saved, the old cut shows dashed in orange until the detail is saved again.";
+    let bar = null, actions = {};
+    function build() {
+      bar = document.createElement("div");
+      bar.id = "detailEditBar";
+      bar.className = "edit-bar";
+      bar.innerHTML = '<span>Detail <b></b></span><span class="detail-scales">' + Details.scales.slice(0, 3).map((scale) => Button.html("1:" + scale, { action: "scale", words: true, attrs: `data-scale="${scale}" aria-pressed="false"` })).join("") + '</span><span class="detail-stale" hidden>Model changed since this detail was saved</span>' + InfoTip.html(ABOUT, "Drawing a detail") + Button.html("Fit frame", { action: "fit", attrs: 'title="Fit the frame round what is drawn"' }) + Button.html("Save detail", { action: "save", kind: "on" }) + Button.cancel("cancel");
+      queryOne("#canvasStage").append(bar);
+      bar.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        if (button.dataset.action === "scale") actions.scale(+button.dataset.scale);
+        else actions[button.dataset.action]();
+      });
+    }
+    function state({ scale, stale }) {
+      if (!bar) return;
+      for (const button of bar.querySelectorAll("[data-scale]")) Button.press(button, +button.dataset.scale === scale);
+      bar.querySelector(".detail-stale").hidden = !stale;
+    }
+    return {
+      show(name, acts) {
+        if (!bar) build();
+        actions = acts;
+        bar.querySelector("b").textContent = name;
+        document.body.classList.add("block-editing", "detail-editing");
+      },
+      state,
+      hide: () => document.body.classList.remove("block-editing", "detail-editing")
+    };
+  })();
+  UiServices.showDetailBar = (...args) => DetailEditBar.show(...args);
+  UiServices.showDetailState = (state) => DetailEditBar.state(state);
+  UiServices.hideDetailBar = () => DetailEditBar.hide();
 
   // view/blocks-wizard.js
   var BlockWizard = (() => {
@@ -61681,25 +62367,26 @@ line 0,D/2, W,D/2`;
 
   // controller/act-views3d.js
   {
-    let windowFor = function(sheet, [x0, y0, x1, y1], scaled) {
-      const page = shDims(sheet), area = { x: 15, y: 42, width: page.width - 30, height: page.height - 57 }, size = (scale2) => [(x1 - x0) * ROOM / scale2, (y1 - y0) * ROOM / scale2], fits = (scale2) => size(scale2)[0] <= area.width && size(scale2)[1] <= area.height, first = SHEET_SCALES.find(fits) || Math.ceil(Math.max((x1 - x0) * ROOM / area.width, (y1 - y0) * ROOM / area.height)), others = sheet.viewports;
+    let windowFor = function(sheet, [x0, y0, x1, y1], scaled, fixed = 0) {
+      const SCALES = fixed ? [fixed] : SHEET_SCALES;
+      const page = shDims(sheet), area = { x: 15, y: 42, width: page.width - 30, height: page.height - 57 }, size = (scale2) => [(x1 - x0) * ROOM / scale2, (y1 - y0) * ROOM / scale2], fits = (scale2) => size(scale2)[0] <= area.width && size(scale2)[1] <= area.height, first = fixed || SCALES.find(fits) || Math.ceil(Math.max((x1 - x0) * ROOM / area.width, (y1 - y0) * ROOM / area.height)), others = sheet.viewports;
       const box = (scale2, at) => {
         const [width2, height2] = size(scale2).map((v) => Math.max(20, v));
         return { scale: scale2, width: width2, height: height2, x: at ? at[0] : area.x + (area.width - width2) / 2, y: at ? at[1] : area.y + (area.height - height2) / 2 };
       };
       if (!others.length) {
-        const scale2 = SHEET_SCALES.find((value) => size(value)[0] <= area.width * SHARE && size(value)[1] <= area.height * SHARE) || first;
+        const scale2 = SCALES.find((value) => size(value)[0] <= area.width * SHARE && size(value)[1] <= area.height * SHARE) || first;
         return box(scale2, [area.x, area.y + area.height - box(scale2).height]);
       }
       const same = others.find((viewport) => scaled && VpContent.scale(viewport) !== "Not to scale"), wish = Math.max(first, same ? same.scale : 0), gap = 8;
-      for (const scale2 of SHEET_SCALES.filter((value) => value >= wish).slice(0, 4)) {
+      for (const scale2 of (fixed ? SCALES : SCALES.filter((value) => value >= wish)).slice(0, 4)) {
         const { width: width2, height: height2 } = box(scale2);
         for (let y = area.y + area.height - height2; y >= area.y; y -= 5)
           for (let x = area.x; x + width2 <= area.x + area.width; x += 5)
             if (!others.some((o) => x < o.x + o.width + 5 && x + width2 + 5 > o.x && y < o.y + o.height + gap && y + height2 + gap > o.y))
               return box(scale2, [x, y]);
       }
-      const half = SHEET_SCALES.find((scale2) => size(scale2)[0] <= area.width / 2 && size(scale2)[1] <= area.height / 2) || first * 2, { scale, width, height } = box(Math.max(half, wish)), shared = (a, b, c, d) => Math.max(0, Math.min(a + b, c + d) - Math.max(a, c));
+      const half = fixed || SCALES.find((scale2) => size(scale2)[0] <= area.width / 2 && size(scale2)[1] <= area.height / 2) || first * 2, { scale, width, height } = box(fixed || Math.max(half, wish)), shared = (a, b, c, d) => Math.max(0, Math.min(a + b, c + d) - Math.max(a, c));
       let best = null;
       for (let y = area.y + area.height - height; y >= area.y; y -= 5)
         for (let x = area.x; x + width <= area.x + area.width; x += 5) {
@@ -61786,8 +62473,8 @@ line 0,D/2, W,D/2`;
           if (!view) return;
           viewport = { ...blankVp(sheet), view3d: view.id };
           SolidShots.prime(viewport);
-          const box = VpContent.box(viewport) || [-5e3, -5e3, 5e3, 5e3];
-          Object.assign(viewport, windowFor(sheet, box, Views3d.trueScale(view)), {
+          const box = view.kind === "detail" && view.crop || VpContent.box(viewport) || [-5e3, -5e3, 5e3, 5e3];
+          Object.assign(viewport, windowFor(sheet, box, Views3d.trueScale(view), view.kind === "detail" ? view.scale : 0), {
             centreX: (box[0] + box[2]) / 2,
             centreY: (box[1] + box[3]) / 2
           });
@@ -62334,6 +63021,16 @@ line 0,D/2, W,D/2`;
       return current && current.anchor && Views3d.fromMarker(State.doc, current.anchor) ? current.anchor : null;
     };
     def("layout.add3dView", "3D view\u2026", () => void Act.view3dAsk(), { isDisabled: () => !inSheet() });
+    const selectedViewport = () => {
+      const sheet = inSheet() ? activeSheet() : null;
+      return sheet && DocView.soleVpId != null ? sheet.viewports.find((viewport) => viewport.id === DocView.soleVpId) || null : null;
+    };
+    def("views3d.detailNew", "New detail from this view\u2026", () => void Act.detailNew(selectedViewport()), {
+      isDisabled: () => EditStage.active || !Act.detailFrom(selectedViewport())
+    });
+    def("views3d.detailEdit", "Edit detail\u2026", () => void Act.detailEdit(selectedViewport()), {
+      isDisabled: () => EditStage.active || !Act.detailOf(selectedViewport())
+    });
     def("views3d.edit", "Edit 3D views\u2026", () => void Act.views3dEdit(), { isDisabled: () => !Views3d.all(State.doc).length });
     def("views3d.marker", "Put the marker\u2019s 3D view on a sheet\u2026", () => void Act.view3dMarker(selectedMarker()), {
       isDisabled: () => EditStage.active || !selectedMarker()
@@ -63166,6 +63863,8 @@ line 0,D/2, W,D/2`;
           "Viewport",
           "layout.addViewport",
           "layout.add3dView",
+          "views3d.detailNew",
+          "views3d.detailEdit",
           "layout.vpFit",
           "layout.vpModelView",
           "layout.editBoundary",
@@ -65109,9 +65808,9 @@ line 0,D/2, W,D/2`;
       const base = [(shot.box[0] + shot.box[2]) / 2, (shot.box[1] + shot.box[3]) / 2], ring = (path, points) => {
         points.forEach(([x, y], i) => i ? path.lineTo(x - base[0], y - base[1]) : path.moveTo(x - base[0], y - base[1]));
         path.closePath();
-      }, stroke = (lines) => {
+      }, stroke = (lines2) => {
         const path = new Path2D();
-        for (const [x1, y1, x2, y2] of lines) {
+        for (const [x1, y1, x2, y2] of lines2) {
           path.moveTo(x1 - base[0], y1 - base[1]);
           path.lineTo(x2 - base[0], y2 - base[1]);
         }
@@ -65122,20 +65821,22 @@ line 0,D/2, W,D/2`;
         if (!last || last.colour !== colour) faces.push({ colour, path });
         ring(path, points);
       }
-      for (const [x1, y1, x2, y2, x3, y3] of shot.cut)
-        ring(cut, [
-          [x1, y1],
-          [x2, y2],
-          [x3, y3]
-        ]);
-      made = { base, faces, cut, lines: Object.fromEntries(Object.entries(shot.lines).map(([kind, lines]) => [kind, stroke(lines)])) };
+      for (const flat of shot.cut) {
+        const points = [];
+        for (let i = 0; i + 1 < flat.length; i += 2) points.push([flat[i], flat[i + 1]]);
+        ring(cut, points);
+      }
+      made = { base, faces, cut, lines: Object.fromEntries(Object.entries(shot.lines).map(([kind, lines2]) => [kind, stroke(lines2)])) };
       paths.set(shot, made);
       return made;
     }
     function draw(viewport, paperZ) {
       const { shot, note } = SolidShots.of(viewport);
       if (!shot) return drawNote(viewport, note, paperZ);
-      const { base, faces, cut, lines } = pathsOf(shot), z = activeView().z, [x, y] = w2v(base);
+      paint(shot, paperZ);
+    }
+    function paint(shot, paperZ) {
+      const { base, faces, cut, lines: lines2 } = pathsOf(shot), z = activeView().z, [x, y] = w2v(base);
       canvasContext.save();
       canvasContext.setLineDash([]);
       canvasContext.lineCap = canvasContext.lineJoin = "round";
@@ -65151,8 +65852,27 @@ line 0,D/2, W,D/2`;
       canvasContext.strokeStyle = "#111";
       for (const kind of ["edge", "outline", "cut"]) {
         canvasContext.lineWidth = Math.max(0.5, SolidShots.PENS[kind] * paperZ) / z;
-        canvasContext.stroke(lines[kind]);
+        canvasContext.stroke(lines2[kind]);
       }
+      canvasContext.restore();
+    }
+    function ghost(viewport) {
+      const stale = VpContent.stale(viewport);
+      if (stale) lines(stale.kept, "#d9822b");
+    }
+    function lines(list, colour) {
+      if (!list.length) return;
+      canvasContext.save();
+      canvasContext.strokeStyle = colour;
+      canvasContext.globalAlpha = 0.7;
+      canvasContext.lineWidth = 1.25;
+      canvasContext.setLineDash([5, 4]);
+      canvasContext.beginPath();
+      for (const [x1, y1, x2, y2] of list) {
+        canvasContext.moveTo(...w2v([x1, y1]));
+        canvasContext.lineTo(...w2v([x2, y2]));
+      }
+      canvasContext.stroke();
       canvasContext.restore();
     }
     function drawNote(viewport, note, paperZ) {
@@ -65165,7 +65885,7 @@ line 0,D/2, W,D/2`;
       canvasContext.fillText(note, x, y);
       canvasContext.restore();
     }
-    return { draw };
+    return { draw, paint, ghost, lines };
   })();
 
   // view/render-sheet.js
@@ -65244,7 +65964,18 @@ line 0,D/2, W,D/2`;
         const wx0 = Math.max(viewport.x, view.x - 2 / view.z), wx1 = Math.min(viewport.x + viewport.width, view.x + width / view.z + 2 / view.z), wy0 = Math.max(viewport.y, view.y - height / view.z - 2 / view.z), wy1 = Math.min(viewport.y + viewport.height, view.y + 2 / view.z), onScr = wx0 < wx1 && wy0 < wy1, clipBox = [...Viewports.toModel(viewport, [wx0, wy0]), ...Viewports.toModel(viewport, [wx1, wy1])], ceps = 0.8 / viewState.z;
         try {
           const shows3d = VpContent.is(viewport);
-          if (shows3d && onScr) View3dRender.draw(viewport, view.z);
+          if (shows3d && onScr) {
+            View3dRender.draw(viewport, view.z);
+            for (const group of VpContent.objects(viewport)) {
+              Paint.annScaleDen = group.scale;
+              Paint.capScaleDen = group.scale ? 0 : viewport.scale;
+              for (const object of group.objects) drawObject(object, null);
+              flushStroke();
+            }
+            Paint.annScaleDen = 0;
+            Paint.capScaleDen = viewport.scale;
+            View3dRender.ghost(viewport);
+          }
           for (const layer of onScr && !shows3d ? State.doc.layers : []) {
             if (VpVis.get(viewport, "layer", layer.name) == 0) continue;
             for (const model of byL.get(layer.name) || []) {
@@ -65569,6 +66300,50 @@ line 0,D/2, W,D/2`;
     canvasContext.stroke();
     canvasContext.restore();
   }
+  function drawDetailGuide() {
+    const shot = DetailGuide.shot, edit = Details.editing();
+    if (!shot || !edit || activeSheet()) return;
+    const z = activeView().z;
+    View3dRender.paint(shot, z * edit.scale);
+    const keep = Paint.annScaleDen;
+    Paint.annScaleDen = 0;
+    for (const piece of shot.layers || []) drawObject({ id: -1, kind: "poly", closed: 1, ...piece }, null);
+    flushStroke();
+    Paint.annScaleDen = keep;
+    if (DetailGuide.stale(edit.crop)) View3dRender.lines(DetailGuide.kept, "#d9822b");
+    const [x0, y0, x1, y1] = edit.crop, corners = [w2v([x0, y0]), w2v([x1, y0]), w2v([x1, y1]), w2v([x0, y1])];
+    canvasContext.save();
+    canvasContext.beginPath();
+    canvasContext.rect(-1e5, -1e5, 3e5, 3e5);
+    corners.forEach((point, i) => canvasContext[i ? "lineTo" : "moveTo"](...point));
+    canvasContext.closePath();
+    canvasContext.fillStyle = "rgba(255,255,255,.55)";
+    canvasContext.fill("evenodd");
+    canvasContext.restore();
+  }
+  function drawDetailFrame() {
+    const edit = Details.editing();
+    if (!edit || !DetailGuide.shot || activeSheet()) return;
+    const [x0, y0, x1, y1] = edit.crop, corners = [w2v([x0, y0]), w2v([x1, y0]), w2v([x1, y1]), w2v([x0, y1])];
+    canvasContext.save();
+    canvasContext.strokeStyle = "#2f6fed";
+    canvasContext.lineWidth = 1.5;
+    canvasContext.setLineDash([7, 4]);
+    canvasContext.beginPath();
+    corners.forEach((point, i) => canvasContext[i ? "lineTo" : "moveTo"](...point));
+    canvasContext.closePath();
+    canvasContext.stroke();
+    canvasContext.setLineDash([]);
+    canvasContext.fillStyle = "#fff";
+    for (const { kind, at } of Preview.detailHandles()) {
+      canvasContext.beginPath();
+      if (kind === "move") canvasContext.arc(at[0], at[1], 6, 0, Math.PI * 2);
+      else canvasContext.rect(at[0] - 5, at[1] - 5, 10, 10);
+      canvasContext.fill();
+      canvasContext.stroke();
+    }
+    canvasContext.restore();
+  }
   function drawOrigin() {
     const origin = w2v([0, 0]);
     canvasContext.strokeStyle = "#e0527a";
@@ -65642,6 +66417,7 @@ line 0,D/2, W,D/2`;
     if (annotationViewport && !annotationViewport.paper) annFrame(annotationViewport, width, height);
   }
   function drawToolPreview() {
+    drawDetailFrame();
     TileRender.drawEditing({
       change: Preview.xform,
       drawing: Preview.temp,
@@ -65852,6 +66628,7 @@ line 0,D/2, W,D/2`;
           drawGrid(width, height);
           drawOrigin();
           drawSurfaceGuide();
+          drawDetailGuide();
           drawObjects(width, height, moving, 0);
         });
         sceneKeep(performance.now() - began, hoverOnly, moving);
@@ -66109,7 +66886,7 @@ line 0,D/2, W,D/2`;
       return true;
     }
     const grip = gripAt(Input.raw);
-    if (grip === -1) return TileFrame.press(Input.raw);
+    if (grip === -1) return TileFrame.press(Input.raw) || DetailFrame.press(Input.raw);
     GripGesture.start(grip);
     return true;
   }
