@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b568"><meta name="drafter-build" content="b568"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b569"><meta name="drafter-build" content="b569"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-hyERM563ktKRX6puGHrqZiiGQUFWJ8+c3UMYdp2qxzk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-vBBMO3/o/lP82v7bm+cG9jH2RrjyBw7YVK/pIHdx/7I=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -39061,7 +39061,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         for (let i = 0; i + 1 < points.length; i++)
           texts.push({
             centre: vecMid(offsetPoints[i], offsetPoints[i + 1]),
-            an: upright(Math.atan2(direction[1], direction[0])),
+            angle: upright(Math.atan2(direction[1], direction[0])),
             content: text(object, fmt(Math.abs(distances[i + 1] - distances[i]) * scale))
           });
         return { lines, texts };
@@ -39078,22 +39078,20 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         }
         lines.push(tick(pointAt(startAngle)), tick(pointAt(startAngle + sweepAngle)));
         const middle = startAngle + sweepAngle / 2;
-        return { lines, texts: [{ centre: pointAt(middle), an: upright(middle + Math.PI / 2), content: text(object, deg(sweepAngle)) }] };
+        return { lines, texts: [{ centre: pointAt(middle), angle: upright(middle + Math.PI / 2), content: text(object, deg(sweepAngle)) }] };
       },
       rdim(object) {
         const shoulder = object.shoulder || null, vector = unit2(object.centre, shoulder || object.through), distance = vecDistance(object.centre, shoulder || object.through), far = Math.max(object.radius, distance), sum = vecAdd(object.centre, vecScale(vector, object.radius)), scale = dimScale(object), lines = [], angle = upright(Math.atan2(vector[1], vector[0])), content = text(object, object.diameter ? "\xD8" + fmt(2 * object.radius * scale) : "R" + fmt(object.radius * scale)), landed = () => {
           const direction = shoulder[0] >= object.centre[0] ? 1 : -1, width = String(content).length * textHeightModel() * 0.6 + textHeightModel() * 0.8;
           lines.push([shoulder, [shoulder[0] + direction * width, shoulder[1]]]);
-          return { centre: [shoulder[0] + direction * width / 2, shoulder[1] + textHeightModel() * 0.6], an: 0, content };
+          return { centre: [shoulder[0] + direction * width / 2, shoulder[1] + textHeightModel() * 0.6], angle: 0, content };
         };
         if (object.diameter) {
           const difference = vecSub(object.centre, vecScale(vector, object.radius));
           lines.push([difference, shoulder || vecAdd(object.centre, vecScale(vector, far))], tick(sum), tick(difference));
           return {
             lines,
-            texts: [
-              shoulder ? landed() : { centre: vecAdd(object.centre, vecScale(vector, far + textHeightModel() * 0.5)), an: angle, content }
-            ]
+            texts: [shoulder ? landed() : { centre: vecAdd(object.centre, vecScale(vector, far + textHeightModel() * 0.5)), angle, content }]
           };
         }
         lines.push(
@@ -39110,7 +39108,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         );
         return {
           lines,
-          texts: [shoulder ? landed() : { centre: vecAdd(object.centre, vecScale(vector, far + textHeightModel() * 0.5)), an: angle, content }]
+          texts: [shoulder ? landed() : { centre: vecAdd(object.centre, vecScale(vector, far + textHeightModel() * 0.5)), angle, content }]
         };
       }
     };
@@ -39298,11 +39296,17 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
   SvgObj.kinds.rect = SvgObj.kinds.poly;
 
   // model/file-io.js
-  function drawingSVG() {
-    const all = Walls.Geo.flat(Matrix.flat(State.doc.objects)), boxes = all.map(bbox).filter(Boolean);
-    if (!boxes.length) return null;
-    const minX = smallestOf(boxes, (box) => box[0]), minY = smallestOf(boxes, (box) => box[1]), maxX = largestOf(boxes, (box) => box[2]), maxY = largestOf(boxes, (box) => box[3]), pad = Math.max(maxX - minX, maxY - minY) * 0.03 + 1;
-    const swu = 1.5 * Math.max(maxX - minX, maxY - minY) / 900, context = {
+  var drawingSVG = () => (drawingPicture() || { svg: null }).svg;
+  function drawingPicture(only) {
+    const all = Walls.Geo.flat(Matrix.flat(State.doc.objects)), boxes = all.map(bbox), drawn = boxes.filter(Boolean);
+    if (!drawn.length) return null;
+    const [minX, minY, maxX, maxY] = only || [
+      smallestOf(drawn, (box) => box[0]),
+      smallestOf(drawn, (box) => box[1]),
+      largestOf(drawn, (box) => box[2]),
+      largestOf(drawn, (box) => box[3])
+    ], size = Math.max(maxX - minX, maxY - minY), pad = only ? 0 : size * 0.03 + 1, width = maxX - minX + 2 * pad, height = maxY - minY + 2 * pad, away = (box) => !!only && !!box && (box[2] < minX || box[0] > maxX || box[3] < minY || box[1] > maxY);
+    const swu = 1.5 * size / 900, context = {
       scale: 1,
       swu,
       swd: 2,
@@ -39315,13 +39319,18 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
       transform: (point) => [+point[0].toFixed(2), +(-point[1]).toFixed(2)]
     };
     let text = "";
-    for (const object of all) {
+    all.forEach((object, i) => {
       const layer = layerOf(object.layer);
-      if (!layer.visible || typeHid(object)) continue;
+      if (!layer.visible || typeHid(object) || away(boxes[i])) return;
       text += SvgObj.emit(object, layer, context);
-    }
-    const formatX = (x) => x.toFixed(2), formatY = (y) => (-y).toFixed(2);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${formatX(minX - pad)} ${formatY(maxY + pad)} ${formatX(maxX - minX + 2 * pad)} ${formatX(maxY - minY + 2 * pad)}"><defs>${context.defs}</defs>${text}</svg>`;
+    });
+    const format = (value) => value.toFixed(2);
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${format(minX - pad)} ${format(-(maxY + pad))} ${format(width)} ${format(height)}"><defs>${context.defs}</defs>${text}</svg>`,
+      box: [minX - pad, minY - pad, maxX + pad, maxY + pad],
+      width,
+      height
+    };
   }
 
   // infra/server-file.js
@@ -52940,46 +52949,640 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   }, 120);
   UiServices.openCommandLine = openCommandLine;
 
-  // model/claude-ops.js
-  var ClaudeOps = /* @__PURE__ */ (() => {
-    const LIMITS = { query: 200, add: 200, change: 100, remove: 100, select: 500 }, KINDS = ["line", "rect", "circle", "poly"], SET_KEYS = ["layer", "type", "colour", "weight", "lineStyle", "start", "end", "centre", "radius", "points", "closed"], SHOWN = [
-      "id",
-      "kind",
-      "layer",
-      "type",
-      "start",
-      "end",
-      "centre",
-      "radius",
-      "points",
-      "closed",
-      "position",
-      "text",
-      "height",
-      "colour",
-      "weight",
-      "lineStyle",
-      "fill",
-      "blockName",
-      "blockInstance"
-    ], ROUND = (value) => typeof value === "number" ? Math.round(value * 1e3) / 1e3 : Array.isArray(value) ? value.map(ROUND) : value;
+  // model/claude-args.js
+  var ClaudeArgs = /* @__PURE__ */ (() => {
     const fail = (message) => {
       throw new Error(message);
     };
-    const isPoint = (value) => Array.isArray(value) && value.length == 2 && value.every((item) => typeof item === "number" && isFinite(item));
-    const num = (value, name) => typeof value === "number" && isFinite(value) ? value : fail(name + " must be a number.");
+    const round = (value) => typeof value === "number" ? Math.round(value * 1e3) / 1e3 : Array.isArray(value) ? value.map(round) : value;
+    const isPoint = (value) => Array.isArray(value) && value.length === 2 && value.every((item) => typeof item === "number" && isFinite(item));
     const point = (value, name) => isPoint(value) ? [value[0], value[1]] : fail(name + " must be [x, y] in drawing units (mm).");
+    const points = (value, name, least = 2, most = 2e3) => Array.isArray(value) && value.length >= least && value.length <= most ? value.map((item, i) => point(item, name + "[" + i + "]")) : fail(name + " must be a list of " + least + " to " + most + " [x, y] points.");
+    const num = (value, name) => typeof value === "number" && isFinite(value) ? value : fail(name + " must be a number.");
+    const positive = (value, name) => num(value, name) > 0 ? value : fail(name + " must be greater than 0.");
+    const colour = (value) => /^#[0-9a-fA-F]{6}$/.test(value) ? value : fail("colour must look like #rrggbb.");
+    const text = (value, name, most = 5e3) => typeof value === "string" && value.trim() ? value.slice(0, most) : fail(name + " must be a text that is not empty.");
+    const oneOf = (value, list2, name) => list2.includes(value) ? value : fail(name + " must be one of " + list2.join(", ") + ".");
+    const box = (value) => Array.isArray(value) && value.length === 4 && value.every((item) => typeof item === "number" && isFinite(item)) ? value.slice() : fail("bbox must be [minX, minY, maxX, maxY].");
+    const list = (value, name, most, build) => {
+      if (!Array.isArray(value) || !value.length) fail(name + " must be a non-empty list.");
+      if (value.length > most) fail("At most " + most + " " + name + " per call.");
+      return value.map((item, i) => {
+        try {
+          return build(item && typeof item === "object" ? item : fail("must be an object."), i);
+        } catch (error) {
+          throw new Error(name + "[" + i + "]: " + error.message);
+        }
+      });
+    };
+    const layerNames = () => State.doc.layers.map((layer2) => layer2.name);
+    const typeNames = () => (State.doc.types || []).map((item) => item.name);
+    const layer = (name) => {
+      if (name !== void 0 && !layerNames().includes(name))
+        fail("There is no layer \u201C" + name + "\u201D. Layers: " + layerNames().join(", ") + ".");
+      return name;
+    };
+    const type = (name) => {
+      if (name !== void 0 && name !== "" && !typeNames().includes(name))
+        fail("There is no type \u201C" + name + "\u201D. Types: " + typeNames().slice(0, 60).join(", ") + ".");
+      return name;
+    };
+    const lineStyle = (value) => {
+      const styles = LineStyle.all(), found = styles.find((item) => item.id === value || item.name.toLowerCase() === String(value).toLowerCase());
+      return found ? found.id : fail("There is no line style \u201C" + value + "\u201D. Line styles: " + styles.map((item) => item.name).join(", ") + ".");
+    };
+    const openLayer = (name) => {
+      const target = layerOf(layer(name) === void 0 ? State.doc.currentLayer : name);
+      if (target.locked) fail("The layer \u201C" + target.name + "\u201D is locked; the person must unlock it first.");
+      return target.name;
+    };
     const inModel = () => {
       if (activeSheet())
         fail("A sheet is open in Basil. Ask the person to switch to the model, or use basil_get_state to see where they are.");
     };
-    const shown = (object) => {
+    const writable = () => {
+      if (DrawingLock.held) fail("A saved revision is on screen in Basil; it can be read, not changed.");
+      if (BASIL_CLOUD.readOnly) fail("This drawing is shared with the person for viewing only.");
+    };
+    const byIds = (ids) => {
+      if (!Array.isArray(ids) || !ids.length) fail("ids must be a non-empty list of object ids.");
+      const want = new Set(ids.map(Number)), found = State.doc.objects.filter((object) => want.has(object.id));
+      if (found.length !== want.size) {
+        const known = new Set(found.map((object) => object.id));
+        fail(
+          "No object with id " + [...want].filter((id) => !known.has(id)).slice(0, 5).join(", ") + "."
+        );
+      }
+      return found;
+    };
+    const unlocked = (found) => {
+      const some = (test, what) => {
+        const held = found.filter(test);
+        if (held.length)
+          fail(
+            "Object " + held.slice(0, 5).map((object) => object.id).join(", ") + what(held[0]) + "; the person must unlock it first."
+          );
+      };
+      some(ObjLock.is, () => " is locked");
+      some(
+        (object) => layerOf(object.layer).locked,
+        (object) => " is on the locked layer \u201C" + object.layer + "\u201D"
+      );
+      some(typeLock, () => " has a locked type");
+    };
+    function onLayer(name, fn) {
+      const before = State.doc.currentLayer;
+      State.doc.currentLayer = openLayer(name);
+      try {
+        return fn();
+      } finally {
+        State.doc.currentLayer = before;
+      }
+    }
+    function change(fn) {
+      Model.undoStep();
+      let ids;
+      try {
+        ids = fn(State.doc);
+      } catch (error) {
+        undo();
+        throw error;
+      }
+      if (ids) Select.set(ids);
+      Model.changed();
+      redraw();
+    }
+    return {
+      fail,
+      round,
+      isPoint,
+      point,
+      points,
+      num,
+      positive,
+      colour,
+      text,
+      oneOf,
+      box,
+      list,
+      layerNames,
+      typeNames,
+      layer,
+      type,
+      lineStyle,
+      openLayer,
+      inModel,
+      writable,
+      byIds,
+      unlocked,
+      onLayer,
+      change
+    };
+  })();
+
+  // model/claude-report.js
+  var ClaudeReport = (() => {
+    const { fail, round } = ClaudeArgs, WHAT = ["wall", "block", "dimension", "text", "shape"], PLAIN = ["id", "kind", "layer", "type", "start", "end", "centre", "radius", "points", "closed", "position"], LOOK = ["text", "height", "colour", "weight", "fill", "blockName", "blockInstance"], MAX_ROOMS = 100, ROOM_MS = 4e3;
+    const m2 = (value) => Math.round(value / 1e3) / 1e3;
+    const isDimension = (object) => object.kind === "dim" || isExtraDim(object.kind);
+    function is(object, what) {
+      if (what === "wall") return Walls.any(object);
+      if (what === "block") return !!object.anchor && object.blockInstance != null;
+      if (what === "dimension") return isDimension(object);
+      if (what === "text") return object.kind === "text";
+      return !WHAT.slice(0, 4).some((other) => is(object, other)) && !object.anchor;
+    }
+    const openingsOf = (wall) => Walls.Host.hosts(State.doc, wall).map(({ anchor, span }) => ({
+      block: anchor.blockName,
+      id: anchor.id,
+      from: round(span[0]),
+      to: round(span[1])
+    }));
+    function wallOf(object) {
+      const shape = Walls.isShape(object), kind = !shape || object.wall.kind ? Walls.kindOf(object) : null, out = kind ? { type: kind.name, thickness: round(Walls.thickness(kind)) } : {};
+      if (shape) out.custom = true;
+      else {
+        out.length = round(vecDistance(object.start, object.end));
+        out.align = object.wall.align || "centre";
+        if (object.wall.flip) out.flipped = true;
+      }
+      const openings = openingsOf(object);
+      if (openings.length) out.openings = openings;
+      return out;
+    }
+    const valuesOf = (def, anchor) => def && BlockParams.is(def) ? round2(BlockParams.values(def.parametric.src, anchor.paramValues)) : null;
+    const round2 = (values) => Object.fromEntries(Object.entries(values).map(([name, value]) => [name, round(value)]));
+    function blockOf(anchor) {
+      const def = BlockDoc.table()[anchor.blockName], out = { name: anchor.blockName };
+      if (Array.isArray(anchor.xAxis) && Array.isArray(anchor.yAxis)) {
+        const { a, b, c, d } = BlockGeom.fromAnchor(anchor).A, mirrored = a * d - b * c < 0;
+        out.rotation = round((toDegrees(mirrored ? Math.atan2(-b, -a) : Math.atan2(b, a)) + 360) % 360);
+        if (mirrored) out.mirrored = true;
+        if (Math.abs(Math.hypot(a, b) - 1) > 1e-6) out.scale = round(Math.hypot(a, b));
+      }
+      const values = valuesOf(def, anchor), numbered = BlockNumbers.list("").find((item) => item.instance === anchor.blockInstance);
+      if (values) out.values = values;
+      if (numbered) out.number = numbered.label;
+      if (anchor.wall != null) out.inWall = anchor.wall;
+      if (def && BlockMarkers.is(def)) out.marker = { kind: BlockMarkers.kindOf(def), ...anchor.marker };
+      return out;
+    }
+    const readingsOf = (object) => object.kind === "dim" ? dimLines(object).map((line) => line.text) : ExtraDims.geom(object).texts.map((item) => item.content);
+    function describe(object) {
       const out = {};
-      for (const key of SHOWN) if (object[key] !== void 0) out[key] = ROUND(object[key]);
+      for (const key of [...PLAIN, ...LOOK]) if (object[key] !== void 0) out[key] = round(object[key]);
+      if (object.lineStyle !== void 0) out.lineStyle = LineStyle.get(object.lineStyle).name;
+      if (Walls.any(object)) out.wall = wallOf(object);
+      else if (is(object, "block")) out.block = blockOf(object);
+      else if (isDimension(object)) {
+        out.reads = readingsOf(object).join(" | ");
+        if (object.through) out.through = round(object.through);
+      } else if (object.callout) out.callout = object.callout.text;
+      else if (object.blockInstance == null) {
+        const area = objectArea(object);
+        if (area) out.areaM2 = m2(area);
+      }
       if (object.anchor) out.blockAnchor = true;
       if (object.locked) out.locked = true;
       return out;
+    }
+    const countBy = (items, nameOf) => {
+      const out = /* @__PURE__ */ new Map();
+      for (const item of items) {
+        const name = nameOf(item);
+        if (!out.has(name)) out.set(name, []);
+        out.get(name).push(item);
+      }
+      return out;
     };
+    const onLayer = (args) => {
+      ClaudeArgs.layer(args.layer);
+      return (object) => args.layer === void 0 || object.layer === args.layer;
+    };
+    function building(args) {
+      const objects = State.doc.objects.filter(onLayer(args)), walls = objects.filter(Walls.any), byKind = countBy(
+        walls.filter((wall) => !Walls.isShape(wall) || wall.wall.kind),
+        (wall) => Walls.kindOf(wall).id
+      ), anchors = objects.filter((object) => is(object, "block"));
+      return {
+        wallTypes: Walls.kinds().map((kind) => {
+          const used = byKind.get(kind.id) || [];
+          return {
+            name: kind.name,
+            thickness: round(Walls.thickness(kind)),
+            layers: kind.layers.map((layer) => ({ name: layer.name, thickness: layer.thickness })),
+            walls: used.length,
+            totalLength: round(used.filter(Walls.is).reduce((total, wall) => total + vecDistance(wall.start, wall.end), 0))
+          };
+        }),
+        wallCount: walls.length,
+        customWalls: walls.filter(Walls.isShape).length,
+        blocks: [...countBy(anchors, (anchor) => anchor.blockName)].map(([name, list]) => ({
+          name,
+          count: list.length,
+          inWalls: list.filter((anchor) => anchor.wall != null).length,
+          ids: list.slice(0, 100).map((anchor) => anchor.id)
+        })),
+        dimensions: objects.filter(isDimension).length,
+        texts: objects.filter((object) => object.kind === "text" && object.blockInstance == null).length,
+        hostingProblems: Walls.Host.check(State.doc).slice(0, 20).map((issue) => issue.text)
+      };
+    }
+    function blocks(args) {
+      const wanted = args.search === void 0 ? "" : String(args.search).toLowerCase(), found = BlockSource.places().flatMap(
+        (place) => BlockSource.list(place.library).filter((def) => def.name.toLowerCase().includes(wanted)).map((def) => ({ place, def }))
+      );
+      return {
+        total: found.length,
+        blocks: found.slice(0, 200).map(({ place, def }) => {
+          const box = def.bounds || BlockGeom.bounds(def.objects || []), out = { name: def.name, library: place.name };
+          if (def.description) out.description = def.description;
+          if (box) Object.assign(out, { bounds: round([...box]), width: round(box[2] - box[0]), depth: round(box[3] - box[1]) });
+          if (BlockParams.is(def))
+            out.parameters = BlockParams.params(def).map(({ name, label, value, min, max }) => ({
+              name,
+              ...label ? { label } : {},
+              value,
+              ...min != null ? { min } : {},
+              ...max != null ? { max } : {}
+            }));
+          return out;
+        })
+      };
+    }
+    function viewportOf(viewport) {
+      const out = { id: viewport.id, title: viewport.title || "", page: round([viewport.x, viewport.y, viewport.width, viewport.height]) };
+      if (VpContent.is(viewport)) out.shows = "3D view";
+      else {
+        out.shows = "drawing";
+        out.scale = "1:" + round(viewport.scale);
+        out.modelBox = round(Viewports.modelBox(viewport));
+        if ((viewport.hiddenLayers || []).length) out.hiddenLayers = viewport.hiddenLayers;
+        if ((viewport.hiddenTypes || []).length) out.hiddenTypes = viewport.hiddenTypes;
+      }
+      const notes = viewport.annotations || [];
+      if (notes.length) out.annotations = notes.slice(0, 100).map(describe);
+      if (notes.length > 100) out.annotationCount = notes.length;
+      return out;
+    }
+    function sheets(args) {
+      const list = State.doc.sheets || [], wanted = args.name === void 0 ? list : list.filter((sheet) => sheet.name === args.name);
+      if (args.name !== void 0 && !wanted.length)
+        fail("There is no sheet \u201C" + args.name + "\u201D. Sheets: " + list.map((sheet) => sheet.name).join(", ") + ".");
+      return {
+        sheets: wanted.map((sheet) => {
+          const { width, height } = shDims(sheet), paper = sheet.paperViewport && sheet.paperViewport.annotations;
+          return {
+            name: sheet.name,
+            paper: paperLabel(sheet),
+            size: round([width, height]),
+            titleBlock: tbItems(sheet).filter((item) => item.text && String(item.text[3]).trim()).map((item) => String(item.text[3])),
+            viewports: (sheet.viewports || []).map(viewportOf),
+            ...paper && paper.length ? { annotations: paper.slice(0, 100).map(describe) } : {}
+          };
+        })
+      };
+    }
+    const sidesOf = (wall) => {
+      if (Walls.isShape(wall)) return Walls.Shape.read(wall).edges.map(({ a: a2, b: b2 }) => [a2, b2]);
+      const [a, b, c, d] = Walls.corners(wall);
+      return [
+        [a, b],
+        [b, d],
+        [d, c],
+        [c, a]
+      ];
+    };
+    const shownObject = (object) => layerOf(object.layer).visible && !typeHid(object);
+    const ringLength = (ring) => ring.reduce((total, point, i) => total + vecDistance(point, ring[(i + 1) % ring.length]), 0);
+    function roomOf(ring, box, objects) {
+      const inside = (object) => {
+        const at = object.frame ? [(object.frame[0] + object.frame[2]) / 2, (object.frame[1] + object.frame[3]) / 2] : object.position;
+        return !!at && at[0] >= box[0] && at[0] <= box[2] && at[1] >= box[1] && at[1] <= box[3] && pointInPolygon(at, ring);
+      }, held = objects.filter((object) => (object.kind === "text" || object.anchor) && inside(object)), texts = held.filter((object) => object.kind === "text").map(
+        (object) => TextLayout.layout(object).lines.map((line) => line.text).join(" ")
+      ), placed = countBy(
+        held.filter((object) => is(object, "block") && object.wall == null),
+        (anchor) => anchor.blockName
+      ), name = held.map((object) => object.anchor && object.marker && object.marker.name).find(Boolean);
+      return {
+        ...name ? { name } : {},
+        ...texts.length ? { texts: texts.slice(0, 20) } : {},
+        areaM2: m2(Math.abs(ringArea(ring))),
+        perimeter: round(ringLength(ring)),
+        width: round(box[2] - box[0]),
+        depth: round(box[3] - box[1]),
+        points: round(ring),
+        ...placed.size ? { blocks: [...placed].map(([block, list]) => ({ name: block, count: list.length })) } : {}
+      };
+    }
+    const besides = (wall) => {
+      const frames = Walls.isShape(wall) ? Walls.Shape.legs(Walls.Merge.of(wall).outline).map((leg) => leg.f) : [Walls.frame(wall)];
+      return frames.flatMap((f) => [0.5, 0.25, 0.75, 0.05, 0.95].flatMap((t) => [f.lo - 1, f.hi + 1].map((e) => Walls.at(f, t * f.len, e))));
+    };
+    function rooms(args) {
+      const mine = onLayer(args), objects = State.doc.objects.filter((object) => shownObject(object) && mine(object)), walls = objects.filter(Walls.any), sides = walls.flatMap(sidesOf);
+      if (args.lines) {
+        for (const object of objects)
+          if (!Walls.any(object) && object.blockInstance == null && !object.anchor && !object.callout) pushAll(sides, Region.objSegs(object));
+      }
+      if (!sides.length)
+        fail("There are no walls" + (args.layer === void 0 ? "" : " on that layer") + ". Pass lines: true to use plain lines.");
+      const labels = State.doc.objects.filter(shownObject), asked = args.points === void 0 ? null : ClaudeArgs.points(args.points, "points", 1, MAX_ROOMS);
+      if (asked)
+        return {
+          rooms: asked.map((at) => {
+            const found = Region.find(sides, at, 0);
+            return found.error ? { at, error: found.error === "line" ? "The point is on a wall or line." : "Nothing encloses this point." } : { at, ...roomOf(found.pts, found.bbox, labels) };
+          })
+        };
+      const until = performance.now() + ROOM_MS, made = [];
+      let complete = true;
+      search: for (const wall of walls)
+        for (const at of besides(wall)) {
+          if (made.some((room) => pointInPolygon(at, room.pts))) continue;
+          if (walls.some((other) => Walls.hit(other, at) <= 0)) continue;
+          if (performance.now() > until || made.length >= MAX_ROOMS) {
+            complete = false;
+            break search;
+          }
+          const found = Region.find(sides, at, 0);
+          if (!found.error) made.push(found);
+        }
+      return {
+        rooms: made.map((found) => roomOf(found.pts, found.bbox, labels)),
+        complete,
+        ...complete ? {} : { note: "Not every room was looked for. Ask layer by layer, or with a point in each room." }
+      };
+    }
+    return { WHAT, object: describe, is, building, blocks, sheets, rooms };
+  })();
+
+  // model/claude-build.js
+  var ClaudeBuild = (() => {
+    const { fail, round, point, points, num, positive, text, oneOf, list, change, onLayer, openLayer } = ClaudeArgs, LIMIT = { walls: 200, blocks: 100, texts: 100, dimensions: 100, layers: 50, viewports: 12 };
+    const typeField = (item) => ClaudeArgs.type(item.type) ? { type: item.type } : {};
+    const wallKind = (name) => {
+      const kinds = Walls.kinds(), found = kinds.find((kind) => kind.name.toLowerCase() === String(name).toLowerCase());
+      return (found || fail("There is no wall type \u201C" + name + "\u201D. Wall types: " + kinds.map((kind) => kind.name).join(", ") + ".")).id;
+    };
+    const wallRecord = (item) => ({
+      kind: item.wallType === void 0 ? Walls.kinds()[0].id : wallKind(item.wallType),
+      ...item.align !== void 0 && oneOf(item.align, Walls.ALIGNS, "align") !== "centre" ? { align: item.align } : {},
+      ...item.flip ? { flip: 1 } : {}
+    });
+    function addWalls(args) {
+      let made = 0;
+      const runs = list(args.walls, "walls", LIMIT.walls, (item) => {
+        const run = points(item.points, "points", 2, LIMIT.walls), last = run[run.length - 1];
+        if (item.closed && run.length < 3) fail("a closed run needs at least 3 points.");
+        if (item.closed && vecDistance(run[0], last) >= COINCIDENT) run.push([...run[0]]);
+        if (run.some((at, i) => i && vecDistance(at, run[i - 1]) < COINCIDENT)) fail("two points that follow each other are the same.");
+        made += run.length - 1;
+        return { run, wall: wallRecord(item), layer: openLayer(item.layer), ...typeField(item) };
+      }), out = [];
+      if (made > LIMIT.walls) fail("At most " + LIMIT.walls + " walls per call.");
+      change((doc) => {
+        Walls.ensure(doc);
+        for (const { run, wall, layer, type } of runs)
+          onLayer(layer, () => {
+            const ids = [];
+            for (let i = 1; i < run.length; i++) {
+              const object = newObj(
+                ObjDefaults.apply({ kind: "line", start: [...run[i - 1]], end: [...run[i]], wall: { ...wall }, ...type ? { type } : {} })
+              );
+              doc.objects.push(object);
+              ids.push(object.id);
+            }
+            out.push(ids);
+          });
+        return out.flat();
+      });
+      return { walls: out };
+    }
+    function findBlock(name, library) {
+      const wanted = String(name).toLowerCase(), places = BlockSource.places().filter((place) => library === void 0 || place.name === library);
+      if (!places.length)
+        fail(
+          "There is no library \u201C" + library + "\u201D. Libraries: " + BlockSource.places().map((place) => place.name).join(", ") + "."
+        );
+      for (const place of places) {
+        const def = BlockSource.list(place.library).find((item) => item.name.toLowerCase() === wanted);
+        if (def) return { def, library: place.library };
+      }
+      return fail("There is no block \u201C" + name + "\u201D. basil_list_blocks names the blocks there are.");
+    }
+    function valuesFor(def, values) {
+      if (values === void 0) return {};
+      if (!values || typeof values !== "object" || Array.isArray(values)) fail("values must be an object of parameter names and numbers.");
+      const known = BlockParams.is(def) ? BlockParams.params(def) : [];
+      for (const [name, value] of Object.entries(values)) {
+        const param = known.find((item) => item.name === name);
+        if (!param)
+          fail(
+            "\u201C" + def.name + "\u201D has no parameter \u201C" + name + "\u201D. " + (known.length ? "It has " + known.map((item) => item.name).join(", ") + "." : "It has none.")
+          );
+        num(value, name);
+        if (param.min != null && value < param.min || param.max != null && value > param.max)
+          fail(name + " must be from " + (param.min ?? "any") + " to " + (param.max ?? "any") + ".");
+      }
+      return values;
+    }
+    function putBlock(doc, item) {
+      const stored = BlockDoc.ensure(item.def, item.library), host = item.inWall === false ? null : Walls.Host.fit(item.position, doc.objects, 1, item.layer);
+      if (item.inWall === true && !host) fail("there is no wall at " + JSON.stringify(item.position) + " on layer \u201C" + item.layer + "\u201D.");
+      const insertion = item.def.insertion || {}, rotation = item.rotation + (host ? host.rotation + (host.side < 0 ? 180 : 0) : 0), context = {
+        rotation,
+        scale: item.scale,
+        mirror: item.mirror,
+        layerMode: insertion.layerMode || "cur",
+        type: item.type || insertion.type || "",
+        paramValues: item.values,
+        ...+insertion.paperScale > 0 ? { paperScale: +insertion.paperScale } : {}
+      };
+      let at = host ? host.point : item.position;
+      const box = item.centred && BlockGeom.bounds(BlockParams.objs(stored, BlockParams.is(stored) ? BlockParams.diff(stored, item.values) : null));
+      if (box) {
+        const matrix = BlockGeom.mat(rotation, item.scale, item.scale, item.mirror), x = (box[0] + box[2]) / 2, y = host ? 0 : (box[1] + box[3]) / 2;
+        at = [at[0] - matrix.a * x - matrix.c * y, at[1] - matrix.b * x - matrix.d * y];
+      }
+      const instance = BlockDoc.insert(stored, at, context).find((object) => object.anchor).blockInstance, anchorNow = () => doc.objects.find((object) => object.anchor && object.blockInstance === instance);
+      if (host) {
+        Walls.Host.attach(anchorNow(), host.wall);
+        Walls.Host.hold(doc, instance);
+      }
+      return anchorNow();
+    }
+    function placeBlocks(args) {
+      const items = list(args.blocks, "blocks", LIMIT.blocks, (item) => {
+        const { def, library } = findBlock(text(item.name, "name"), item.library);
+        return {
+          def,
+          library,
+          position: point(item.position, "position"),
+          rotation: item.rotation === void 0 ? 0 : num(item.rotation, "rotation"),
+          scale: item.scale === void 0 ? 1 : positive(item.scale, "scale"),
+          mirror: !!item.mirror,
+          centred: !!item.centred,
+          inWall: item.inWall,
+          values: valuesFor(def, item.values),
+          layer: openLayer(item.layer),
+          ...typeField(item)
+        };
+      }), instances = [];
+      change((doc) => {
+        items.forEach((item, i) => {
+          try {
+            instances.push(onLayer(item.layer, () => putBlock(doc, item)).blockInstance);
+          } catch (error) {
+            throw new Error("blocks[" + i + "]: " + error.message);
+          }
+        });
+        const mine = new Set(instances);
+        return doc.objects.filter((object) => mine.has(object.blockInstance)).map((object) => object.id);
+      });
+      const anchors = instances.map((instance) => State.doc.objects.find((object) => object.anchor && object.blockInstance === instance)), ids = new Set(anchors.map((anchor) => anchor.id)), problems = Walls.Host.check(State.doc).filter((issue) => ids.has(issue.id));
+      return {
+        placed: anchors.map((anchor) => ({ id: anchor.id, position: round(anchor.position), inWall: anchor.wall != null ? anchor.wall : null })),
+        ...problems.length ? { problems: problems.map((issue) => issue.text) } : {}
+      };
+    }
+    function setBlockValues(args) {
+      const anchor = ClaudeArgs.byIds([args.id])[0];
+      if (!anchor.anchor || anchor.blockInstance == null)
+        fail("Object " + anchor.id + ' is not a block (use the id basil_query_objects gives with is: "block").');
+      ClaudeArgs.unlocked(State.doc.objects.filter((object) => object.blockInstance === anchor.blockInstance));
+      const def = BlockDoc.table()[anchor.blockName] || fail("The drawing has no definition of \u201C" + anchor.blockName + "\u201D.");
+      if (!args.values || !Object.keys(args.values).length) fail("values must name at least one parameter.");
+      const values = { ...anchor.paramValues, ...valuesFor(def, args.values) };
+      change((doc) => {
+        BlockDoc.reparam(anchor, def, values);
+        Walls.Host.hold(doc, anchor.blockInstance);
+        return doc.objects.filter((object) => object.blockInstance === anchor.blockInstance).map((object) => object.id);
+      });
+      return { id: anchor.id, values: BlockParams.values(def.parametric.src, values) };
+    }
+    const ALIGN = { left: "l", centre: "c", right: "r" };
+    function addMade(items) {
+      const ids = [];
+      change((doc) => {
+        for (const { layer, object, drawn } of items)
+          onLayer(layer, () => {
+            const made = newObj(drawn ? { ...ObjDefaults.apply({ kind: "text", text: object.text }), ...object } : object);
+            doc.objects.push(made);
+            ids.push(made.id);
+          });
+        return ids;
+      });
+      return ids;
+    }
+    function addText(args) {
+      const items = list(args.texts, "texts", LIMIT.texts, (item) => {
+        const at = point(item.position, "position"), content = text(item.text, "text"), height = item.height === void 0 ? State.doc.objectDefaults && State.doc.objectDefaults.height || textHeightModel() : positive(item.height, "height"), lines = content.split("\n").length, object = { kind: "text", position: at, text: content, height, font: "sans", ...typeField(item) };
+        if (item.align !== void 0) object.align = ALIGN[oneOf(item.align, Object.keys(ALIGN), "align")];
+        if (item.bold) object.bold = 1;
+        if (item.width !== void 0 || lines > 1 || object.align) {
+          const longest = Math.max(...content.split("\n").map((line) => TextWidth.measure(line, object))), width = item.width === void 0 ? longest + height : positive(item.width, "width");
+          object.frame = [at[0], at[1] - lines * height * 1.6, at[0] + width, at[1]];
+        }
+        return { layer: openLayer(item.layer), object, drawn: true };
+      });
+      return { ids: addMade(items) };
+    }
+    const DIRECTIONS = { aligned: null, horizontal: "h", vertical: "v" };
+    function addDimensions(args) {
+      const items = list(args.dimensions, "dimensions", LIMIT.dimensions, (item) => {
+        const run = points(item.points, "points", 2, 100), [start, end] = [run[0], run[run.length - 1]], orient = DIRECTIONS[oneOf(item.direction === void 0 ? "aligned" : item.direction, Object.keys(DIRECTIONS), "direction")], offset = item.offset === void 0 ? textHeightModel() * 3 : num(item.offset, "offset");
+        if (vecDistance(start, end) < COINCIDENT) fail("the first and last points are the same.");
+        if (run.length > 2 && orient) fail("a chain of dimensions is always aligned; leave direction out.");
+        const along = vecUnit(vecSub(end, start)), normal = orient === "h" ? [0, 1] : orient === "v" ? [1, 0] : [-along[1], along[0]], far = Math[offset < 0 ? "min" : "max"](...run.map((at) => vecDot(at, normal))), through = vecAdd(start, vecScale(normal, far + offset - vecDot(start, normal))), object = run.length > 2 ? { kind: "cdim", points: run, through } : { kind: "dim", start, end, through, ...orient ? { orient } : {} };
+        if (object.kind === "dim" && !(dimSpan(object) > 0)) fail("there is nothing to measure in that direction.");
+        return { layer: openLayer(item.layer), object: { ...object, ...typeField(item) } };
+      }), ids = addMade(items);
+      return { dimensions: ids.map((id) => ({ id, reads: ClaudeReport.object(State.doc.objects.find((object) => object.id === id)).reads })) };
+    }
+    function addLayers(args) {
+      if (args.layers === void 0 && args.current === void 0) fail("Give layers to add, a layer to make current, or both.");
+      const taken = new Set(ClaudeArgs.layerNames()), made = args.layers === void 0 ? [] : list(args.layers, "layers", LIMIT.layers, (item) => {
+        const name = text(item.name, "name", 64).trim();
+        if (taken.has(name)) fail("there is a layer \u201C" + name + "\u201D already.");
+        taken.add(name);
+        return newLayer(name, item.colour === void 0 ? void 0 : ClaudeArgs.colour(item.colour));
+      });
+      if (args.current !== void 0 && !taken.has(args.current)) fail("There is no layer \u201C" + args.current + "\u201D.");
+      change((doc) => {
+        pushAll(doc.layers, made);
+        if (args.current !== void 0) doc.currentLayer = args.current;
+      });
+      return { added: made.map((layer) => layer.name), current: State.doc.currentLayer };
+    }
+    function checkViewport(item, page) {
+      const place = item.page === void 0 ? null : ClaudeArgs.box(item.page);
+      if (place && !(place[2] >= 5 && place[3] >= 5)) fail("page must be [x, y, width, height] in paper mm, at least 5 \xD7 5.");
+      if (place && (place[0] < 0 || place[1] < 0 || place[0] + place[2] > page.width || place[1] + place[3] > page.height))
+        fail("the viewport does not fit the page, which is " + round(page.width) + " \xD7 " + round(page.height) + " mm.");
+      const box = item.bbox === void 0 ? null : ClaudeArgs.box(item.bbox);
+      if (box && !(box[2] > box[0] && box[3] > box[1])) fail("bbox needs a width and a height.");
+      if (item.layers !== void 0 && !Array.isArray(item.layers)) fail("layers must be a list of layer names.");
+      (item.layers || []).forEach(ClaudeArgs.layer);
+      return {
+        place,
+        box,
+        scale: item.scale === void 0 ? null : positive(item.scale, "scale"),
+        title: item.title === void 0 ? "" : String(item.title).slice(0, 200),
+        hidden: item.layers === void 0 ? [] : ClaudeArgs.layerNames().filter((name) => !item.layers.includes(name))
+      };
+    }
+    function putViewport(sheet, item) {
+      const viewport = blankVp(sheet);
+      if (item.place) [viewport.x, viewport.y, viewport.width, viewport.height] = item.place;
+      viewport.title = item.title;
+      viewport.hiddenLayers = item.hidden;
+      item.box ? fitBox(viewport, ...item.box) : fitVp(viewport);
+      if (item.scale) viewport.scale = item.scale;
+      sheet.viewports.push(viewport);
+      return { id: viewport.id, scale: "1:" + round(viewport.scale), modelBox: round(Viewports.modelBox(viewport)) };
+    }
+    function addSheet(args) {
+      const doc = State.doc, name = args.name === void 0 ? "Sheet " + ((doc.sheets || []).length + 1) : text(args.name, "name", 100).trim();
+      if ((doc.sheets || []).some((sheet2) => sheet2.name === name)) fail("There is a sheet \u201C" + name + "\u201D already.");
+      const sheet = {
+        name,
+        paperSize: args.paper === void 0 ? "A3" : oneOf(args.paper, Object.keys(PAPER_SIZES), "paper"),
+        orientation: args.orientation === void 0 || oneOf(args.orientation, ["landscape", "portrait"], "orientation") === "landscape" ? "l" : "p",
+        project: args.project === void 0 ? "Project name" : String(args.project).slice(0, 200),
+        title: args.title === void 0 ? name : String(args.title).slice(0, 200),
+        date: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+        viewports: []
+      }, views = list(
+        args.viewports === void 0 ? [{}] : args.viewports,
+        "viewports",
+        LIMIT.viewports,
+        (item) => checkViewport(item, shDims(sheet))
+      );
+      let made;
+      change(() => {
+        Model.addSheet(Object.assign(sheet, { id: Model.nextId() }));
+        made = views.map((view) => putViewport(sheet, view));
+      });
+      return { sheet: name, viewports: made };
+    }
+    function addViewports(args) {
+      const sheet = (State.doc.sheets || []).find((item) => item.name === args.sheet) || fail("There is no sheet \u201C" + args.sheet + "\u201D. Sheets: " + (State.doc.sheets || []).map((item) => item.name).join(", ") + "."), views = list(args.viewports, "viewports", LIMIT.viewports, (item) => checkViewport(item, shDims(sheet)));
+      let made;
+      change(() => {
+        made = views.map((view) => putViewport(sheet, view));
+      });
+      return { sheet: sheet.name, viewports: made };
+    }
+    return { wallKind, addWalls, placeBlocks, setBlockValues, addText, addDimensions, addLayers, addSheet, addViewports };
+  })();
+
+  // model/claude-ops.js
+  var ClaudeOps = (() => {
+    const LIMITS = { query: 200, add: 200, change: 100, remove: 100, select: 500 }, KINDS = ["line", "rect", "circle", "poly"], LOOK = ["colour", "weight", "lineStyle"], GEOMETRY = ["start", "end", "centre", "points", "radius", "closed"], WALL_KEYS = ["wallType", "align", "flip"], TEXT_KEYS = ["text", "height"], SET_KEYS = ["layer", "type", ...LOOK, ...GEOMETRY, ...TEXT_KEYS, ...WALL_KEYS], PICTURE = { least: 200, most: 2e3, usual: 1400 };
+    const { fail, round, isPoint, point, num, inModel, byIds, unlocked, typeNames } = ClaudeArgs;
+    let drawPicture = null;
     const boxOf = (object) => {
       try {
         const box = bbox(object);
@@ -52987,32 +53590,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       } catch {
         return null;
       }
-    };
-    const layerNames = () => State.doc.layers.map((layer) => layer.name);
-    const typeNames = () => (State.doc.types || []).map((item) => item.name);
-    const noLocked = (found) => {
-      const locked = found.filter(ObjLock.is);
-      if (locked.length)
-        fail(
-          "Object " + locked.slice(0, 5).map((object) => object.id).join(", ") + " is locked; the person must unlock it first."
-        );
-    };
-    const byIds = (ids) => {
-      if (!Array.isArray(ids) || !ids.length) fail("ids must be a non-empty list of object ids.");
-      const want = new Set(ids.map(Number)), found = State.doc.objects.filter((object) => want.has(object.id));
-      if (found.length != want.size)
-        fail(
-          "No object with id " + [...want].filter((i) => !found.some((object) => object.id == i)).slice(0, 5).join(", ") + "."
-        );
-      return found;
-    };
-    const checkLayer = (name) => {
-      if (name !== void 0 && !layerNames().includes(name))
-        fail("There is no layer \u201C" + name + "\u201D. Layers: " + layerNames().join(", ") + ".");
-    };
-    const checkType = (name) => {
-      if (name !== void 0 && name !== "" && !typeNames().some((item) => item === name))
-        fail("There is no type \u201C" + name + "\u201D. Types: " + typeNames().slice(0, 60).join(", ") + ".");
     };
     const OLD_KIND_NAMES = ["line", "rect", "circle", "poly", "text", "dim", "adim", "cdim", "rdim", "loc", "img", "mvp"];
     const oldNames = (value) => {
@@ -53028,41 +53605,124 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
       return out;
     };
-    function build(item, index) {
-      const where = "objects[" + index + "]: ";
-      try {
-        if (!item || typeof item !== "object") fail("must be an object.");
-        if (!KINDS.includes(item.kind)) fail("kind must be one of " + KINDS.join(", ") + ".");
-        const out = { kind: item.kind };
-        if (item.kind === "line" || item.kind === "rect") {
-          out.start = point(item.start, "start");
-          out.end = point(item.end, "end");
-          if (item.kind === "rect" && (out.start[0] == out.end[0] || out.start[1] == out.end[1])) fail("a rect needs a width and a height.");
-        } else if (item.kind === "circle") {
-          out.centre = point(item.centre, "centre");
-          out.radius = num(item.radius, "radius");
-          if (!(out.radius > 0)) fail("radius must be greater than 0.");
-        } else {
-          if (!Array.isArray(item.points) || item.points.length < 2 || item.points.length > 2e3)
-            fail("points must be a list of 2 to 2000 [x, y] points.");
-          out.points = item.points.map((value, i) => point(value, "points[" + i + "]"));
-          out.closed = item.closed ? 1 : 0;
-        }
-        if (item.layer !== void 0) {
-          checkLayer(item.layer);
-          out.layer = item.layer;
-        }
-        if (item.type !== void 0 && item.type !== "") {
-          checkType(item.type);
-          out.type = item.type;
-        }
-        if (item.colour !== void 0)
-          out.colour = /^#[0-9a-fA-F]{6}$/.test(item.colour) ? item.colour : fail("colour must look like #rrggbb.");
-        if (item.weight !== void 0) out.weight = num(item.weight, "weight") >= 0 ? item.weight : fail("weight cannot be negative.");
-        return out;
-      } catch (error) {
-        throw new Error(where + error.message);
+    function lookFrom(item) {
+      const out = {};
+      if (item.colour !== void 0) out.colour = ClaudeArgs.colour(item.colour);
+      if (item.weight !== void 0) out.weight = num(item.weight, "weight") >= 0 ? item.weight : fail("weight cannot be negative.");
+      if (item.lineStyle !== void 0) out.lineStyle = ClaudeArgs.lineStyle(item.lineStyle);
+      return out;
+    }
+    function wear(object, look) {
+      if (!Object.keys(look).length) return;
+      if (object.lineStyleFrom && object.lineStyleFrom !== "object") setSrc(object, "lineStyleFrom", "object");
+      Object.assign(object, look);
+    }
+    function build(item) {
+      if (!KINDS.includes(item.kind))
+        fail("kind must be one of " + KINDS.join(", ") + " (add_walls, place_blocks, add_text and add_dimensions make the rest).");
+      const out = { kind: item.kind };
+      if (item.kind === "line" || item.kind === "rect") {
+        out.start = point(item.start, "start");
+        out.end = point(item.end, "end");
+        if (item.kind === "rect" && (out.start[0] === out.end[0] || out.start[1] === out.end[1])) fail("a rect needs a width and a height.");
+      } else if (item.kind === "circle") {
+        out.centre = point(item.centre, "centre");
+        out.radius = ClaudeArgs.positive(item.radius, "radius");
+      } else {
+        out.points = ClaudeArgs.points(item.points, "points");
+        out.closed = item.closed ? 1 : 0;
       }
+      if (ClaudeArgs.type(item.type)) out.type = item.type;
+      return { object: out, look: lookFrom(item), layer: ClaudeArgs.openLayer(item.layer) };
+    }
+    function wholeBlocks(found, what) {
+      if (found.some((object) => object.blockInstance != null && !object.anchor))
+        fail(
+          "Block geometry cannot be " + what + ' this way (it belongs to a block). Use the id of the block itself (query with is: "block").'
+        );
+      const instances = new Set(found.filter((object) => object.anchor).map((object) => object.blockInstance)), ids = new Set(found.map((object) => object.id)), all = State.doc.objects.filter((object) => ids.has(object.id) || object.blockInstance != null && instances.has(object.blockInstance));
+      unlocked(all);
+      return all;
+    }
+    function changed(object, set, look, move) {
+      let out = { ...object };
+      const name = "Object " + object.id + " (" + object.kind + ")";
+      for (const key of Object.keys(set)) {
+        if (["start", "end", "centre"].includes(key)) {
+          if (!(key in object)) fail(name + " has no " + key + ".");
+          out[key] = point(set[key], key);
+        } else if (key === "points") {
+          if (!Array.isArray(object.points)) fail(name + " has no points.");
+          out.points = ClaudeArgs.points(set.points, "points");
+        } else if (key === "radius") {
+          if (object.kind !== "circle") fail("Object " + object.id + " is not a circle.");
+          out.radius = ClaudeArgs.positive(set.radius, "radius");
+        } else if (key === "closed") out.closed = set.closed ? 1 : 0;
+        else if (key === "type" && set.type === "") delete out.type;
+        else if (key === "type" || key === "layer") out[key] = set[key];
+        else if (TEXT_KEYS.includes(key)) {
+          if (!TextKinds.isPlain(object)) fail(name + " is not a plain text.");
+          if (key === "text") {
+            out.text = ClaudeArgs.text(set.text, "text");
+            delete out.runs;
+          } else out.height = ClaudeArgs.positive(set.height, "height");
+        }
+      }
+      if (WALL_KEYS.some((key) => set[key] !== void 0)) {
+        if (!Walls.is(object)) fail(name + " is not a wall on a line.");
+        out.wall = { ...object.wall };
+        if (set.wallType !== void 0) out.wall.kind = ClaudeBuild.wallKind(set.wallType);
+        if (set.align !== void 0) out.wall.align = ClaudeArgs.oneOf(set.align, Walls.ALIGNS, "align");
+        if (set.flip !== void 0) {
+          if (set.flip) out.wall.flip = 1;
+          else delete out.wall.flip;
+        }
+      }
+      wear(out, look);
+      if (move) out = transformObject(out, (vertex) => [vertex[0] + move[0], vertex[1] + move[1]], 1, 1);
+      return out;
+    }
+    function viewBox() {
+      const [width, height] = CanvasArea.visibleSize(), top = CanvasArea.visibleTop(), corners = [
+        [0, top],
+        [width, top],
+        [0, top + height],
+        [width, top + height]
+      ].map((corner2) => s2w(corner2));
+      return [
+        Math.min(...corners.map((corner2) => corner2[0])),
+        Math.min(...corners.map((corner2) => corner2[1])),
+        Math.max(...corners.map((corner2) => corner2[0])),
+        Math.max(...corners.map((corner2) => corner2[1]))
+      ];
+    }
+    const around = (objects) => objects.map(boxOf).filter(Boolean).reduce(
+      (box, next) => box ? [Math.min(box[0], next[0]), Math.min(box[1], next[1]), Math.max(box[2], next[2]), Math.max(box[3], next[3])] : next,
+      null
+    );
+    function pictureOf(args) {
+      const open = activeSheet(), show = args.show === void 0 ? "view" : ClaudeArgs.oneOf(args.show, ["view", "all"], "show"), model = args.show !== void 0 || args.bbox !== void 0 || args.ids !== void 0;
+      if (args.sheet !== void 0 || open && !model) {
+        const sheet = args.sheet === void 0 ? open : (State.doc.sheets || []).find((item) => item.name === args.sheet);
+        if (!sheet)
+          fail("There is no sheet \u201C" + args.sheet + "\u201D. Sheets: " + (State.doc.sheets || []).map((item) => item.name).join(", ") + ".");
+        return { svg: sheetSVG(sheet), ...shDims(sheet), about: { sheet: sheet.name, unit: "paper mm" } };
+      }
+      const padded = (box2, part) => {
+        const pad = Math.max(box2[2] - box2[0], box2[3] - box2[1], 100) * part;
+        return [box2[0] - pad, box2[1] - pad, box2[2] + pad, box2[3] + pad];
+      };
+      let box;
+      if (args.bbox !== void 0) box = ClaudeArgs.box(args.bbox);
+      else if (args.ids !== void 0) box = padded(around(byIds(args.ids)) || fail("These objects have no size to show."), 0.1);
+      else if (show === "all") {
+        const visible = State.doc.objects.filter((object) => layerOf(object.layer).visible && !typeHid(object));
+        box = padded(around(visible) || fail("There is nothing visible to show."), 0.03);
+      } else if (open) fail('A sheet is open, so the model has no view on screen. Use show: "all", a bbox or the name of a sheet.');
+      else box = viewBox();
+      if (!(box[2] > box[0] && box[3] > box[1])) fail("bbox needs a width and a height.");
+      const drawn = drawingPicture(box) || fail("The drawing is empty.");
+      return { ...drawn, about: { bbox: round(drawn.box), unit: "mm" } };
     }
     const ops = {
       // ----- reading -----
@@ -53075,26 +53735,31 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             drawing: (BASIL_CLOUD.projects.find((project) => project.id === BASIL_CLOUD.currentId) || {}).name || "Untitled drawing",
             units: Opts.get("unit"),
             showing: sheet ? "sheet \u201C" + sheet.name + "\u201D" : "model",
-            view: { left: ROUND(DocView.camera.x), top: ROUND(DocView.camera.y), zoom: ROUND(DocView.camera.z) },
+            view: { left: round(DocView.camera.x), top: round(DocView.camera.y), zoom: round(DocView.camera.z) },
             tool: UiState.tool,
             selection: [...DocView.selection].slice(0, LIMITS.select),
             selectionCount: DocView.selection.size,
             objectCount: State.doc.objects.length,
             objectsByKind: counts,
+            wallCount: State.doc.objects.filter(Walls.any).length,
             currentLayer: State.doc.currentLayer,
             layers: State.doc.layers.map((layer) => ({ name: layer.name, visible: !!layer.visible, locked: !!layer.locked })),
             types: typeNames().slice(0, 300),
+            wallTypes: Walls.kinds().map((kind) => kind.name),
+            lineStyles: LineStyle.all().map((style) => style.name),
             sheets: (State.doc.sheets || []).map((item) => item.name)
           };
         }
       },
       query_objects: {
         run(args = {}) {
-          const limit = Math.min(LIMITS.query, Math.max(1, Math.round(+args.limit) || 50)), offset = Math.max(0, Math.round(+args.offset) || 0), box = args.bbox === void 0 ? null : Array.isArray(args.bbox) && args.bbox.length == 4 && args.bbox.every(isFinite) ? args.bbox.map(Number) : fail("bbox must be [minX, minY, maxX, maxY]."), ids = args.ids === void 0 ? null : new Set(args.ids.map(Number));
+          const limit = Math.min(LIMITS.query, Math.max(1, Math.round(+args.limit) || 50)), offset = Math.max(0, Math.round(+args.offset) || 0), box = args.bbox === void 0 ? null : ClaudeArgs.box(args.bbox), ids = args.ids === void 0 ? null : new Set(args.ids.map(Number)), what = args.is === void 0 ? null : ClaudeArgs.oneOf(args.is, ClaudeReport.WHAT, "is");
           const list = State.doc.objects.filter((object) => {
             if (args.layer !== void 0 && object.layer !== args.layer) return false;
             if (args.type !== void 0 && (object.type || "") !== args.type) return false;
             if (args.kind !== void 0 && object.kind !== args.kind) return false;
+            if (what && !ClaudeReport.is(object, what)) return false;
+            if (args.block !== void 0 && !(ClaudeReport.is(object, "block") && object.blockName === args.block)) return false;
             if (args.selected && !DocView.selection.has(object.id)) return false;
             if (ids && !ids.has(object.id)) return false;
             if (box) {
@@ -53103,12 +53768,27 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             }
             return true;
           });
-          return { total: list.length, offset, objects: list.slice(offset, offset + limit).map(shown) };
+          return { total: list.length, offset, objects: list.slice(offset, offset + limit).map(ClaudeReport.object) };
         }
       },
       get_objects: {
         run(args = {}) {
-          return { objects: byIds((args.ids || []).slice(0, LIMITS.query)).map(shown) };
+          return { objects: byIds((args.ids || []).slice(0, LIMITS.query)).map(ClaudeReport.object) };
+        }
+      },
+      get_building: { run: (args = {}) => ClaudeReport.building(args) },
+      get_rooms: { run: (args = {}) => ClaudeReport.rooms(args) },
+      get_sheets: { run: (args = {}) => ClaudeReport.sheets(args) },
+      list_blocks: { run: (args = {}) => ClaudeReport.blocks(args) },
+      get_picture: {
+        run(args = {}) {
+          if (!drawPicture) fail("Pictures are not available here.");
+          const { svg, width, height, about } = pictureOf(args), longest = args.size === void 0 ? PICTURE.usual : clamp(num(args.size, "size"), PICTURE.least, PICTURE.most);
+          const [across, down] = [width, height].map((value) => Math.max(1, Math.round(value * longest / Math.max(width, height)))), sized = FontBook.embed(svg).replace(
+            /^<svg [^>]*?viewBox="([^"]*)"[^>]*>/,
+            (whole, box) => `<svg xmlns="http://www.w3.org/2000/svg" width="${across}" height="${down}" viewBox="${box}">`
+          );
+          return drawPicture({ svg: sized, width: across, height: down }).then((image) => ({ image, ...about }));
         }
       },
       // ----- viewing -----
@@ -53124,16 +53804,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       zoom: {
         run(args = {}) {
           inModel();
-          let box = null;
-          if (args.bbox !== void 0)
-            box = Array.isArray(args.bbox) && args.bbox.length == 4 && args.bbox.every(isFinite) ? args.bbox.map(Number) : fail("bbox must be [minX, minY, maxX, maxY].");
-          else if (args.ids) {
-            for (const object of byIds(args.ids)) {
-              const found = boxOf(object);
-              if (found)
-                box = box ? [Math.min(box[0], found[0]), Math.min(box[1], found[1]), Math.max(box[2], found[2]), Math.max(box[3], found[3])] : found;
-            }
-          } else fail("Give ids or a bbox to zoom to.");
+          const box = args.bbox !== void 0 ? ClaudeArgs.box(args.bbox) : args.ids ? around(byIds(args.ids)) : fail("Give ids or a bbox to zoom to.");
           if (!box) fail("Nothing to zoom to.");
           const [width, height] = CanvasArea.visibleSize();
           Camera.anchor(
@@ -53142,7 +53813,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             Math.max(5e-4, Math.min(200, Math.min(width / (box[2] - box[0] || 1), height / (box[3] - box[1] || 1)) * 0.85))
           );
           redraw();
-          return { zoom: ROUND(DocView.camera.z) };
+          return { zoom: round(DocView.camera.z) };
         }
       },
       // ----- changing (each one undo step) -----
@@ -53150,13 +53821,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         write: true,
         run(args = {}) {
           inModel();
-          const items = args.objects;
-          if (!Array.isArray(items) || !items.length) fail("objects must be a non-empty list.");
-          if (items.length > LIMITS.add) fail("At most " + LIMITS.add + " objects per call.");
-          const built = items.map(oldNames).map(build);
-          const created = Model.addMany(built, { drawn: true });
+          const built = ClaudeArgs.list(args.objects, "objects", LIMITS.add, (item) => build(oldNames(item)));
+          const created = Model.addMany(
+            built.map((item) => item.object),
+            { drawn: true }
+          );
           created.forEach((object, i) => {
-            if (built[i].layer !== void 0) object.layer = built[i].layer;
+            object.layer = built[i].layer;
+            wear(object, built[i].look);
           });
           Model.changed();
           redraw();
@@ -53167,70 +53839,73 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         write: true,
         run(args = {}) {
           inModel();
-          const found = byIds(args.ids);
-          if (found.length > LIMITS.change) fail("At most " + LIMITS.change + " objects per call.");
+          const named = byIds(args.ids);
+          if (named.length > LIMITS.change) fail("At most " + LIMITS.change + " objects per call.");
           const set = oldNames(args.set || {}), move = args.move;
           if (typeof set !== "object") fail("set must be an object.");
           for (const key of Object.keys(set))
             if (!SET_KEYS.includes(key)) fail("\u201C" + key + "\u201D cannot be set. Allowed: " + SET_KEYS.join(", ") + ".");
           if (move !== void 0 && !isPoint(move)) fail("move must be [dx, dy].");
-          if (found.some((object) => object.anchor || object.blockInstance != null))
-            fail("Block geometry cannot be changed this way (it belongs to a block).");
-          noLocked(found);
-          checkLayer(set.layer);
-          checkType(set.type);
-          if (set.colour !== void 0 && !/^#[0-9a-fA-F]{6}$/.test(set.colour)) fail("colour must look like #rrggbb.");
-          if (set.weight !== void 0 && !(num(set.weight, "weight") >= 0)) fail("weight cannot be negative.");
-          const geometry = ["start", "end", "centre", "points", "radius", "closed"].filter((key) => set[key] !== void 0);
-          const next = found.map((object) => {
-            let out = { ...object };
-            for (const key of Object.keys(set)) {
-              if (["start", "end", "centre"].includes(key)) {
-                if (!(key in object)) fail("Object " + object.id + " (" + object.kind + ") has no " + key + ".");
-                out[key] = point(set[key], key);
-              } else if (key == "points") {
-                if (!Array.isArray(object.points)) fail("Object " + object.id + " (" + object.kind + ") has no points.");
-                out.points = set.points.map((value, i) => point(value, "points[" + i + "]"));
-              } else if (key == "radius") {
-                if (object.kind !== "circle") fail("Object " + object.id + " is not a circle.");
-                out.radius = num(set.radius, "radius") > 0 ? set.radius : fail("radius must be greater than 0.");
-              } else if (key == "closed") out.closed = set.closed ? 1 : 0;
-              else if (key == "type" && set.type === "") delete out.type;
-              else out[key] = set[key];
-            }
-            if (move) out = transformObject(out, (vertex) => [vertex[0] + move[0], vertex[1] + move[1]], 1, 1);
-            return out;
-          });
-          if (geometry.length && found.length > 1 && geometry.some((key) => ["start", "end", "centre", "points"].includes(key)))
+          const found = wholeBlocks(named, "changed");
+          if (Object.keys(set).length && named.some((object) => object.anchor))
+            fail("A block can be moved here, and its parameters set with basil_set_block_values; nothing else of it can be set.");
+          if (set.layer !== void 0) ClaudeArgs.openLayer(set.layer);
+          ClaudeArgs.type(set.type);
+          const look = lookFrom(set);
+          if (named.length > 1 && ["start", "end", "centre", "points"].some((key) => set[key] !== void 0))
             fail("Replace geometry on one object at a time; use move to shift several.");
-          const byId = new Map(next.map((object) => [object.id, object]));
+          const byId = new Map(found.map((object) => [object.id, changed(object, set, look, move)]));
           Model.undoStep();
           Model.mapObjs((object) => byId.get(object.id) || object);
           Model.changed();
           redraw();
-          return { changed: next.length };
+          return { changed: named.length };
         }
       },
       delete_objects: {
         write: true,
         run(args = {}) {
           inModel();
-          const found = byIds(args.ids);
-          if (found.length > LIMITS.remove) fail("At most " + LIMITS.remove + " objects per call.");
-          if (found.some((object) => object.anchor || object.blockInstance != null))
-            fail("Block geometry cannot be deleted this way (it belongs to a block).");
-          noLocked(found);
-          Model.remove(found.map((object) => object.id));
-          return { deleted: found.length };
+          const named = byIds(args.ids);
+          if (named.length > LIMITS.remove) fail("At most " + LIMITS.remove + " objects per call.");
+          Model.remove(wholeBlocks(named, "deleted").map((object) => object.id));
+          return { deleted: named.length };
         }
       }
     };
+    const onModel = (fn) => ({
+      write: true,
+      run(args = {}) {
+        inModel();
+        return fn(args);
+      }
+    });
+    Object.assign(ops, {
+      add_walls: onModel((args) => ClaudeBuild.addWalls(args)),
+      place_blocks: onModel((args) => ClaudeBuild.placeBlocks(args)),
+      set_block_values: onModel((args) => ClaudeBuild.setBlockValues(args)),
+      add_text: onModel((args) => ClaudeBuild.addText(args)),
+      add_dimensions: onModel((args) => ClaudeBuild.addDimensions(args)),
+      add_layers: { write: true, run: (args = {}) => ClaudeBuild.addLayers(args) },
+      add_sheet: { write: true, run: (args = {}) => ClaudeBuild.addSheet(args) },
+      add_viewports: { write: true, run: (args = {}) => ClaudeBuild.addViewports(args) }
+    });
     const run = (op, args) => {
       const found = ops[op];
       if (!found) fail("Unknown operation \u201C" + op + "\u201D. Operations: " + Object.keys(ops).join(", ") + ".");
-      return found.run(op == "query_objects" ? oldNames(args || {}) : args || {});
+      if (found.write) ClaudeArgs.writable();
+      return found.run(op === "query_objects" ? oldNames(args || {}) : args || {});
     };
-    return { run, ops, LIMITS, isWrite: (op) => !!(ops[op] && ops[op].write), names: () => Object.keys(ops) };
+    return {
+      run,
+      ops,
+      LIMITS,
+      isWrite: (op) => !!(ops[op] && ops[op].write),
+      names: () => Object.keys(ops),
+      provide(draw) {
+        drawPicture = draw;
+      }
+    };
   })();
 
   // infra/refresh.js
@@ -53350,9 +54025,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // infra/claude-link.js
   var ClaudeLink = (() => {
-    const KEY = "basilClaude", SLOW = 1800;
+    const KEY = "basilClaude", SLOW = 1800, MOST = 24e4;
     const saved = Store.json(KEY, {}) || {};
-    const S = { on: !!saved.on, edit: !!saved.edit, status: "off", transport: null, lastEdit: -1, busy: 0, last: "", workTimer: 0, token: "" };
+    const S = { on: !!saved.on, edit: !!saved.edit, status: "off", transport: null, busy: 0, last: "", workTimer: 0, token: "", mine: [] };
     const save = () => Store.set(KEY, { on: S.on, edit: S.edit });
     const set = (status, last) => {
       S.status = status;
@@ -53361,6 +54036,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     };
     const state = () => ({ on: S.on, edit: S.edit, status: S.status, last: S.last });
     const reply = (id, body) => S.transport && S.transport.send("res", { id, ...body });
+    const answer = (id, result) => JSON.stringify(result === void 0 ? null : result).length > MOST ? reply(id, { ok: false, error: "The answer is too long to send. Ask for less at a time (a smaller limit, fewer ids, or one layer)." }) : reply(id, { ok: true, result });
+    const mine = () => S.mine = S.mine.filter((serial) => serial <= Model.undoLatest());
     function handle(request) {
       if (!request || typeof request.id !== "string" || typeof request.op !== "string") return;
       if (!Tabs.isFocused()) return;
@@ -53370,6 +54047,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const done = () => {
         S.workTimer = setTimeout(() => S.status == "working" && set("connected"), SLOW);
       };
+      const refuse = (error) => reply(id, { ok: false, error: error && error.message || String(error) });
       try {
         if (op == "ping") {
           reply(id, { ok: true, result: { basil: true, canEdit: S.edit, build: Refresh.BUILD || "" } });
@@ -53378,23 +54056,25 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (op == "undo") {
           if (!S.edit)
             throw new Error("Claude is set to read only in Basil. The person can turn on Settings \u25B8 Claude \u25B8 Let Claude make changes.");
-          if (S.lastEdit < 0 || Model.undoLatest() !== S.lastEdit)
+          if (!mine().length || Model.undoLatest() !== S.mine[S.mine.length - 1])
             throw new Error("The latest change in Basil was not made by Claude, so it was left alone.");
           undo();
-          S.lastEdit = -1;
-          reply(id, { ok: true, result: { undone: true } });
+          S.mine.pop();
+          reply(id, { ok: true, result: { undone: true, left: S.mine.length } });
           return done();
         }
         if (ClaudeOps.isWrite(op) && !S.edit)
           throw new Error("Claude is set to read only in Basil. The person can turn on Settings \u25B8 Claude \u25B8 Let Claude make changes.");
         const result = EditLog.as({ source: "claude" }, () => ClaudeOps.run(op, args));
         if (ClaudeOps.isWrite(op)) {
-          S.lastEdit = Model.undoLatest();
+          mine();
+          S.mine.push(Model.undoLatest());
           msg("Claude changed the drawing (" + op.replace(/_/g, " ") + "). Undo takes it back.");
         }
-        reply(id, { ok: true, result });
+        if (result && typeof result.then === "function") return void result.then((value) => answer(id, value), refuse).then(done);
+        answer(id, result);
       } catch (error) {
-        reply(id, { ok: false, error: error && error.message || String(error) });
+        refuse(error);
       }
       done();
     }
@@ -55317,6 +55997,33 @@ const passes = (value, test, wanted) => {
   });
   Bus.subscribe("drawings:render", paintDrawings);
   UiServices.showDrawings = showDrawings;
+
+  // view/claude-picture.js
+  ClaudeOps.provide(async ({ svg, width, height }) => {
+    const MOST = 19e4, image = new Image(), url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    try {
+      image.src = url;
+      await image.decode().catch(() => {
+        throw new Error("The picture could not be drawn.");
+      });
+      for (let size = 1; size > 0.2; size *= 0.75) {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(width * size));
+        canvas.height = Math.max(1, Math.round(height * size));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const [mime, quality] of [["image/png"], ["image/jpeg", 0.85], ["image/jpeg", 0.65]]) {
+          const data = canvas.toDataURL(mime, quality).split(",")[1];
+          if (data.length <= MOST) return { mime, data, width: canvas.width, height: canvas.height };
+        }
+      }
+      throw new Error("The picture is too big to send. Ask for a smaller area.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
 
   // model/clipboard.js
   var DrawingClipboard = (() => {
