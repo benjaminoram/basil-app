@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b589"><meta name="drafter-build" content="b589"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b591"><meta name="drafter-build" content="b591"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-MWM4AQb6QXCmBiQ61pepc2ifW7KO1OPxIrwWzS0C3IQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-7DFkzN4M+Lh2MONYcSj1Qk82q6lKGgxI4hx96cjq5sI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -5965,37 +5965,13 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { find, objSegs, TOL };
   })();
 
-  // model/basiltem-area.js
-  var BasilTemArea = /* @__PURE__ */ (() => {
-    const KEY = "basiltemArea";
-    const is = (object) => !!(object && object[KEY]), isRectangle = (object) => is(object) && object.markerHost == null && !object.round, box = (object) => boxOfPoints(object.kind === "rect" ? rectCorners(object) : object.points), of = (doc) => doc.objects.filter(is);
-    function mark(area) {
-      const [x0, y0, x1, y1] = box(area), height = Math.max(x1 - x0, y1 - y0) / 16;
-      return { kind: "text", text: area[KEY].name || "Detail", x: x0, y: y1 + height * 0.5, height, align: "l", font: "sans" };
-    }
-    const meets = ([a0, b0, a1, b1], [x0, y0, x1, y1]) => a1 > x0 && a0 < x1 && b1 > y0 && b0 < y1;
-    const extent = (object) => {
-      const found = bbox(object);
-      return found && [found[0], found[1], Math.max(found[2], found[0] + NEAR_ZERO), Math.max(found[3], found[1] + NEAR_ZERO)];
-    };
-    function inside(doc, area) {
-      const bounds = box(area);
-      return doc.objects.filter((object) => {
-        const found = !is(object) && object.layer !== ANN_LAYER_NAME && extent(object);
-        return found && meets(found, bounds);
-      });
-    }
-    return { KEY, is, isRectangle, box, of, mark, extent, meets, inside };
-  })();
-
   // model/viewport-vis.js
   var VpVis = /* @__PURE__ */ (() => {
     const keys = { layer: ["hiddenLayers", "greyLayers"], type: ["hiddenTypes", "greyTypes"] }, has = (list, name) => (list || []).includes(name), get = (value, kind, name) => has(value[keys[kind][0]], name) ? 0 : has(value[keys[kind][1]], name) ? 2 : 1;
     return {
       get,
       // the object is not drawn in this viewport (annotation objects only follow their layer, never a type)
-      hides: (value, object) => !!value && (BasilTemArea.isRectangle(object) || // a working mark
-      get(value, "layer", object.layer) == 0 || object.layer !== ANN_LAYER_NAME && (get(value, "type", object.type || "") == 0 || !!object.blockType && get(value, "type", object.blockType) == 0)),
+      hides: (value, object) => !!value && (get(value, "layer", object.layer) == 0 || object.layer !== ANN_LAYER_NAME && (get(value, "type", object.type || "") == 0 || !!object.blockType && get(value, "type", object.blockType) == 0)),
       grey: (value, object) => !!value && (get(value, "layer", object.layer) == 2 || object.layer !== ANN_LAYER_NAME && (get(value, "type", object.type || "") == 2 || !!object.blockType && get(value, "type", object.blockType) == 2)),
       // map {name: state} for layers or types; the caller wraps it in an undo step
       set(value, kind, map) {
@@ -8171,6 +8147,25 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       shapeRing,
       wallRings
     };
+  })();
+
+  // model/basiltem-area.js
+  var BasilTemArea = /* @__PURE__ */ (() => {
+    const KEY = "basiltemArea";
+    const is = (object) => !!(object && object[KEY]), box = (object) => boxOfPoints(object.kind === "rect" ? rectCorners(object) : object.points), of = (doc) => doc.objects.filter(is);
+    const meets = ([a0, b0, a1, b1], [x0, y0, x1, y1]) => a1 > x0 && a0 < x1 && b1 > y0 && b0 < y1;
+    const extent = (object) => {
+      const found = bbox(object);
+      return found && [found[0], found[1], Math.max(found[2], found[0] + NEAR_ZERO), Math.max(found[3], found[1] + NEAR_ZERO)];
+    };
+    function inside(doc, area) {
+      const bounds = box(area);
+      return doc.objects.filter((object) => {
+        const found = !is(object) && object.layer !== ANN_LAYER_NAME && extent(object);
+        return found && meets(found, bounds);
+      });
+    }
+    return { KEY, is, box, of, extent, meets, inside };
   })();
 
   // model/walls.js
@@ -10638,6 +10633,32 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         }
       return out;
     }
+    function followers(shapes, doc = State.doc) {
+      const links = new Set(shapes.filter((object) => object.markerHost != null).map((object) => object.markerHost));
+      if (!links.size) return [];
+      const instances = new Set(
+        doc.objects.filter((object) => object.anchor && object.marker && links.has(object.marker.host)).map((object) => object.blockInstance)
+      );
+      return instances.size ? doc.objects.filter((object) => instances.has(object.blockInstance)) : [];
+    }
+    function headBox(anchor, def) {
+      const reach = BlockParams.is(def) ? reachOf(def) : [];
+      if (!reach.length) return BlockGeom.bounds(BlockDoc.members(anchor.blockInstance).filter((object) => !object.anchor));
+      const values = { ...anchor.paramValues || {} }, { p: position, A: matrix } = BlockGeom.fromAnchor(anchor);
+      for (const name of reach) values[name] = 0;
+      return BlockGeom.bounds(BlockGeom.place(BlockParams.objs(def, values), matrix, position, [0, 0]));
+    }
+    function scale(anchor, def, factor) {
+      if (!(factor > 0) || !isFinite(factor)) return;
+      const [x, y] = anchor.position, about = (point) => [x + (point[0] - x) * factor, y + (point[1] - y) * factor], reach = BlockParams.is(def) ? reachOf(def) : [];
+      if (!reach.length) {
+        BlockDoc.xformGroup(anchor.blockInstance, about, factor, 1);
+        return;
+      }
+      const values = BlockParams.values(def.parametric.src, anchor.paramValues);
+      for (const name of reach) values[name] /= factor;
+      BlockDoc.reparam({ ...anchor, xAxis: about(anchor.xAxis), yAxis: about(anchor.yAxis) }, def, values);
+    }
     function relink(copies) {
       const map = /* @__PURE__ */ new Map();
       for (const object of copies)
@@ -10829,6 +10850,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       areaOf,
       aim,
       stale,
+      followers,
+      headBox,
+      scale,
       relink,
       toLocal
     };
@@ -11242,7 +11266,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (endLook.endCap && endLook.endCap != "none") out.push(...Ann.cap(endLook.endCap, ends[1].tip, ends[1].from, size));
       }
       if (OpeningShape.is(object)) out.push(...OpeningShape.cross(object));
-      if (BasilTemArea.isRectangle(object)) out.push(BasilTemArea.mark(object));
       return out;
     },
     // SVG for primitives. P(p) -> [x,y] output coordinates, k scales sizes, c colour, sw stroke width
@@ -16964,7 +16987,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function of(objects, by = (p) => p.slice(0, 2)) {
       const lines = [], marks = [];
       for (const object of objects) {
-        if (typeHid(object) || !Formulas.isShown(object) || object.callout || BasilTemArea.isRectangle(object)) continue;
+        if (typeHid(object) || !Formulas.isShown(object) || object.callout) continue;
         const segments = wallFaceSegs(object) || Region.objSegs(object);
         for (const segment of segments) lines.push(segment.map(by));
         if (segments.length && (object.kind === "circle" || segments.length <= MANY)) marks.push(...snapPts(object).map(by));
@@ -17909,7 +17932,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var kname = (key) => key == "box" ? BOUNDS_LABEL : SNAP_LABELS[key] || key;
   var DRAG_SNAP_SAMPLE = 400;
   function dragSnapInit() {
-    const z = DocView.camera.z, original = Input.drag.original, ids = new Set(original.map((object) => object.id)), moving = { points: [], segments: [], circles: [] }, sampled = original.length > DRAG_SNAP_SAMPLE;
+    const z = DocView.camera.z, original = Input.drag.original, ids = new Set([...original, ...BlockMarkers.followers(original)].map((object) => object.id)), moving = { points: [], segments: [], circles: [] }, sampled = original.length > DRAG_SNAP_SAMPLE;
     let bounds = [1e18, 1e18, -1e18, -1e18];
     for (const object of sampled ? evenSample(original, DRAG_SNAP_SAMPLE) : original) {
       const features = snapFeatures(object, z);
@@ -18799,8 +18822,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const anchor = State.doc.objects.find((item) => item.anchor && item.blockInstance === object.blockInstance);
     return !(anchor && (anchor.scaleUnlocked || anchor.stretchParameter));
   }
+  function selectedMarker() {
+    if (!DocView.selection.size || DocView.selection.size > 200) return null;
+    const first = State.doc.objects.find((object) => DocView.selection.has(object.id));
+    if (!first || first.blockInstance == null || !blockRigid(first)) return null;
+    const members = BlockDoc.members(first.blockInstance), anchor = members.find((object) => object.anchor), def = anchor && BlockDoc.table()[anchor.blockName];
+    if (!def || !BlockMarkers.is(def)) return null;
+    return members.filter((object) => DocView.selection.has(object.id)).length === DocView.selection.size ? { anchor, def } : null;
+  }
   function selectionScalable() {
     if (DrawingLock.held) return false;
+    if (selectedMarker()) return true;
     return State.doc.objects.some((object) => DocView.selection.has(object.id) && !blockRigid(object));
   }
   var boundsOf = (objects) => {
@@ -18833,6 +18865,27 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return box;
   }
+  function handleBox() {
+    const marker = selectedMarker();
+    if (!marker) return selectionBounds();
+    const box = BlockMarkers.headBox(marker.anchor, marker.def);
+    if (!box) return null;
+    const least = (UiState.touchUI ? 72 : 40) / DocView.camera.z;
+    for (const axis of [0, 1]) {
+      const short = (least - (box[axis + 2] - box[axis])) / 2;
+      if (short > 0) {
+        box[axis] -= short;
+        box[axis + 2] += short;
+      }
+    }
+    return box;
+  }
+  var handlePoints = (box) => {
+    const all = gripPoints(box).map((point, i) => ({ i, point })), marker = selectedMarker();
+    if (!marker) return all;
+    const least = Math.hypot(box[2] - box[0], box[3] - box[1]) / 4;
+    return all.filter((item) => item.i % 2 === 0 && vecDistance(item.point, marker.anchor.position) >= least);
+  };
   var gripPoints = (box) => [
     [box[0], box[3]],
     [(box[0] + box[2]) / 2, box[3]],
@@ -18845,12 +18898,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   ];
   function gripAt(point) {
     if (UiState.tool != "select" || !DocView.selection.size || !selectionScalable()) return -1;
-    const bounds = selectionBounds();
+    const bounds = handleBox();
     if (!bounds) return -1;
     const tol = (UiState.touchUI ? 17 : 10) / DocView.camera.z;
     let bestIndex = -1, bestDistance = tol;
-    gripPoints(bounds).forEach((item, i) => {
-      const z = vecDistance(point, item);
+    handlePoints(bounds).forEach(({ i, point: at }) => {
+      const z = vecDistance(point, at);
       if (z < bestDistance) {
         bestDistance = z;
         bestIndex = i;
@@ -18858,7 +18911,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     });
     return bestIndex < 0 ? -1 : { i: bestIndex, b: bounds };
   }
+  function resizeMarker({ anchor, def }, grip, point) {
+    const along = vecSub(gripPoints(grip.b)[grip.i], anchor.position), factor = vecDot(vecSub(point, anchor.position), along) / (vecDot(along, along) || 1);
+    BlockMarkers.scale(anchor, def, Math.max(0.1, factor));
+  }
   function resizeSelected(grip, point) {
+    const marker = selectedMarker();
+    if (marker) {
+      resizeMarker(marker, grip, point);
+      return;
+    }
     const box = grip.b, i = grip.i, oldW = box[2] - box[0], oldH = box[3] - box[1];
     let best = null, anchorY = null, handleX = null, handleY = null;
     if ([0, 6, 7].includes(i)) {
@@ -20504,7 +20566,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const renderer = SvgObj.kinds[object.kind];
       if (!renderer) return "";
       const own = renderer(object, { attributes: text, colour, format, context, xy: toXy, segmentSvg: segment, ann });
-      return (OpeningShape.is(object) || BasilTemArea.isRectangle(object)) && object.kind !== "poly" ? own + ann() : own;
+      return OpeningShape.is(object) && object.kind !== "poly" ? own + ann() : own;
     },
     // per-type markup; x = {attributes: attribute string, colour, format: number formatter, context, xy: point -> "x,y", segmentSvg: segment -> <line>, ann: annotation extras}
     kinds: {
@@ -43035,7 +43097,7 @@ ${xref}
         write(0, "SEQEND");
         write(8, name(object.layer));
       }
-      if (object.kind === "poly" || OpeningShape.is(object) || BasilTemArea.isRectangle(object)) ann(object);
+      if (object.kind === "poly" || OpeningShape.is(object)) ann(object);
     } else if (object.kind === "text") ann(object);
     else if (isExtraDim(object.kind)) {
       const geom = ExtraDims.geom(object), height = object.textHeight || textHeightModel();
@@ -52243,7 +52305,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       // the palettes that were closed are hidden again only when the page has loaded (PalVis.apply): before that this one looks open
       settled: new Promise((resolve) => addEventListener("load", () => setTimeout(resolve))),
       window: () => frame.contentWindow,
-      // the detail areas of the drawing: {list: [[id, label]], current: id or ''}
+      // the BasilTEM details of the drawing: {list: [[id, label]], current: id or ''}
       areas({ list, current }) {
         areaList.innerHTML = Field.options([["", "Whole drawing"], ...list], current);
       },
@@ -55520,11 +55582,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       drawingChanged();
       return anchor;
     }
-    function callOut(host, point) {
-      state.host = host;
-      place(plan("detail", [point]));
-      state.host = null;
-    }
     const outline = () => Input.points.filter((point, i) => !i || vecDistance(point, Input.points[i - 1]) > COINCIDENT);
     const corners = (points) => points.length === 2 ? [points[0], [points[1][0], points[0][1]], points[1], [points[0][0], points[1][1]]] : points.length > 2 ? points : null;
     const radiusNow = () => Math.max(0, optionInUnits("detailRadius") || 0);
@@ -55669,25 +55726,25 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (!at) return [];
       return shapes(plan(tool, [...Input.points, at]));
     }
-    return { typeFor, typesFor, plan, shapes, place, callOut, overlay: overlay2, KIND };
-  })();
-  Derive.register(
-    "markers",
-    30,
-    () => {
-      const stale = BlockMarkers.stale(State.doc);
-      if (!stale.length) return;
+    function follow() {
       const changed = [];
-      for (const item of stale) {
-        const out = BlockDoc.reparam(item.anchor, item.def, item.values);
-        if (out) changed.push(...out);
+      for (const item of BlockMarkers.stale(State.doc)) {
+        const before = BlockDoc.members(item.anchor.blockInstance), out = BlockDoc.reparam(item.anchor, item.def, item.values);
+        if (!out) continue;
+        changed.push(...out);
+        if (out.length !== before.length && DocView.selection.has(item.anchor.id)) {
+          const gone = new Set(before.map((object) => object.id));
+          out.forEach((object) => gone.delete(object.id));
+          Select.keep((id) => !gone.has(id));
+          out.forEach((object) => Select.add(object.id));
+        }
       }
-      if (!changed.length) return;
-      Changes.touch(changed);
-      return "drawing";
-    },
-    { afterUndo: false }
-  );
+      if (changed.length) Changes.touch(changed);
+      return changed.length > 0;
+    }
+    return { typeFor, typesFor, plan, shapes, place, overlay: overlay2, follow, KIND };
+  })();
+  Derive.register("markers", 30, () => MarkerTools.follow() ? "drawing" : void 0, { afterUndo: false });
 
   // controller/preview.js
   var Preview = {
@@ -55730,11 +55787,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     get grip() {
       return Input.grip;
     },
-    // the ids of the objects a drag is moving right now (null when none): the view paints everything else once and only these again for every move
+    // the ids of the objects a drag is moving right now, with the callouts that follow them (null when none): the view paints everything else once and
+    // only these again for every move. A big drag moves nothing until it ends, so nothing follows it either
     get dragIds() {
       const drag = Input.drag;
       if (!drag || !drag.original) return null;
-      return drag.idSet || (drag.idSet = new Set(drag.original.map((object) => object.id)));
+      if (!drag.idSet)
+        drag.idSet = new Set([...drag.original, ...drag.deferred ? [] : BlockMarkers.followers(drag.original)].map((object) => object.id));
+      return drag.idSet;
     },
     // a big drag that leaves the drawing as it is until it ends: how far the dragged objects are to be painted from where they are (null otherwise)
     get dragOffset() {
@@ -55771,9 +55831,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     rsSel: (object, i) => reshapeHas(object, i),
     // is control point i of o in the Reshape marquee selection?
     // selection handles
-    selectionBounds: () => selectionBounds(),
+    handleBox: () => handleBox(),
     selectionScalable: () => selectionScalable(),
-    gripPoints: (box) => gripPoints(box),
+    handlePoints: (box) => handlePoints(box).map((item) => item.point),
     // snapping
     get snap() {
       return SnapEngineSt.snapModes;
@@ -60194,6 +60254,10 @@ ${Field.check("White paper behind each page", `data-pdf="paper"${last.paper ? " 
     setMarker(anchor, patch) {
       Model.edit(() => BlockMarkers.set(anchor, patch));
     },
+    // make a marker `factor` times its size about the point it marks; its leader or cut still reaches the same place. One undo step.
+    scaleMarker(anchor, def, factor) {
+      Model.edit(() => BlockMarkers.scale(anchor, def, factor));
+    },
     // swap a marker instance for another marker type (`library|id` of BlockMarkers.types()); its place, settings and size basis stay
     setMarkerType(anchor, value) {
       const cut = String(value || "").indexOf("|"), key = value.slice(0, cut), found = cut > 0 ? BlockSource.find(key, value.slice(cut + 1)) : null;
@@ -62205,7 +62269,7 @@ line 0,D/2, W,D/2`;
     function instanceCardHtml(current, def, anchor, count, rot, anchorScale, params, pvals) {
       return `<b>Block \u201C${esc(current.name)}\u201D</b><div class="block-info">${count} object${count == 1 ? "" : "s"}${def ? "" : " \xB7 definition missing"} \xB7 Ctrl/\u2318+click selects a single object inside</div>
    ${anchor ? `<div class="row"><label>Rotation \xB0 <input type="number" step="5" data-control="instanceRotation" value="${+rot.toFixed(3)}"></label></div><div class="row"><label>Scale <input type="number" step="any" min="0.0001" data-control="instanceScale" value="${+anchorScale.toFixed(5)}"></label></div>` : ""}
-   ${anchor ? `<div class="row"><label class="check-label" data-tip="Unlock scale and proportions|Off: the block is one rigid object and the selection handles leave it alone. On: handles may scale and stretch it."><input type="checkbox" data-control="instanceScaleUnlocked"${anchor.scaleUnlocked ? " checked" : ""}> Unlock scale and proportions</label></div>` : ""}
+   ${anchor ? `<div class="row"><label class="check-label" data-tip="Unlock scale and proportions|Off: the block is one rigid object and the selection handles leave it alone (a marker they scale evenly). On: handles may scale and stretch it."><input type="checkbox" data-control="instanceScaleUnlocked"${anchor.scaleUnlocked ? " checked" : ""}> Unlock scale and proportions</label></div>` : ""}
    ${anchor ? `<div class="row"><label data-tip="Size basis|World: real size. Paper scale: drawn S/N times its size in a viewport at 1:S, so it prints at the same size whatever the viewport scale.">Size <select data-control="instanceBasis"><option value="">World</option><option value="paper"${anchor.paperScale > 0 ? " selected" : ""}>Paper scale</option></select></label><label>1: <input type="number" min="1" step="any" data-control="instancePaperRef" value="${anchor.paperScale > 0 ? anchor.paperScale : 100}"${anchor.paperScale > 0 ? "" : " disabled"}></label></div>` : ""}
    ${params.length ? `<div class="block-note">Parameters</div>` + params.map(
         (item) => `<div class="row"><label>${esc(item.label)} <input type="number" step="any" data-param="${esc(item.name)}"${item.min != null ? ' min="' + item.min + '"' : ""}${item.max != null ? ' max="' + item.max + '"' : ""} value="${+pvals[item.name]}"></label></div>`
@@ -62265,11 +62329,11 @@ line 0,D/2, W,D/2`;
       on("markerView", "onclick", () => Cmd.run("views3d.marker"));
       on("markerViewGo", "onclick", () => Cmd.run("views3d.markerGo"));
     }
-    function bindInstanceTransform(card, current, anchor, rot, anchorScale) {
+    function bindInstanceTransform(card, def, anchor, rot, anchorScale) {
       const rotate = (value) => {
-        const radians = toRadians(value - rot), cosine = Math.cos(radians), sine = Math.sin(radians), through = anchor.through;
+        const radians = toRadians(value - rot), cosine = Math.cos(radians), sine = Math.sin(radians), through = anchor.position;
         BlockActions.xformGroup(
-          current.blockInstance,
+          anchor.blockInstance,
           (point) => {
             const x = point[0] - through[0], y = point[1] - through[1];
             return [through[0] + x * cosine - y * sine, through[1] + x * sine + y * cosine];
@@ -62279,10 +62343,14 @@ line 0,D/2, W,D/2`;
         );
       };
       const scale = (value) => {
-        const ratio = value / anchorScale, through = anchor.through;
+        const ratio = value / anchorScale, through = anchor.position;
         if (!(ratio > 0) || !isFinite(ratio)) return;
+        if (def && BlockMarkers.is(def)) {
+          BlockActions.scaleMarker(anchor, def, ratio);
+          return;
+        }
         BlockActions.xformGroup(
-          current.blockInstance,
+          anchor.blockInstance,
           (point) => [through[0] + (point[0] - through[0]) * ratio, through[1] + (point[1] - through[1]) * ratio],
           ratio,
           1
@@ -62315,7 +62383,7 @@ line 0,D/2, W,D/2`;
         bindMarker(markerCard, anchor, def);
       }
       const ids = new Set(current.objs.map((object) => object.id));
-      bindInstanceTransform(card, current, anchor, rot, anchorScale);
+      bindInstanceTransform(card, def, anchor, rot, anchorScale);
       const basisSelect = card.querySelector('[data-control="instanceBasis"]'), basisRef = card.querySelector('[data-control="instancePaperRef"]');
       if (basisSelect) {
         const apply = () => BlockActions.setBasis(anchor, basisSelect.value === "paper" ? Math.max(1, +basisRef.value || 100) : 0);
@@ -63014,9 +63082,9 @@ line 0,D/2, W,D/2`;
   // view/basiltem-area-card.js
   {
     let card = function(boundaries) {
-      const box = document.createElement("div"), ids = boundaries.map((area) => area.id), [first] = boundaries, on = boundaries.every(BasilTemArea.is), single = boundaries.length === 1 && on, rectangle = single && BasilTemArea.isRectangle(first), count = single ? BasilTemDetails.inside(State.doc, first).length : 0, command = (key, label) => `<button type="button" data-area-command="${key}">${label}</button>`;
+      const box = document.createElement("div"), ids = boundaries.map((area) => area.id), [first] = boundaries, on = boundaries.every(BasilTemArea.is), single = boundaries.length === 1 && on, count = single ? BasilTemDetails.inside(State.doc, first).length : 0, command = (key, label) => `<button type="button" data-area-command="${key}">${label}</button>`;
       box.className = "block-popup-card wall-card basiltem-area-card";
-      box.innerHTML = `<b>${rectangle ? "BasilTEM detail area" : "Detail boundary"}${boundaries.length > 1 ? " (" + boundaries.length + ")" : ""}</b>` + (rectangle ? "" : `<div class="row"><label class="check-label" data-tip="BasilTEM detail|BasilTEM calculates what lies inside by itself, cut off at the box round the boundary. Its viewports can show the temperatures, and its report tables go on a sheet"><input type="checkbox" data-control="basiltemDetail"${on ? " checked" : ""}>BasilTEM detail</label></div>`) + (single ? `<div class="row"><label>Name <input type="text" maxlength="60" data-control="areaName" value="${esc(first[BasilTemArea.KEY].name || "")}"></label></div><div class="block-info">${count === 1 ? "1 element" : count + " elements"} inside</div><div class="block-buttons">${command("inside", "Select what is inside")}${command("sheet", "Viewport on a sheet\u2026")}${rectangle ? command("callout", "Make it a detail callout") : ""}</div>` : "");
+      box.innerHTML = `<b>Detail boundary${boundaries.length > 1 ? " (" + boundaries.length + ")" : ""}</b><div class="row"><label class="check-label" data-tip="BasilTEM detail|BasilTEM calculates what lies inside by itself, cut off at the box round the boundary. Its viewports can show the temperatures, and its report tables go on a sheet"><input type="checkbox" data-control="basiltemDetail"${on ? " checked" : ""}>BasilTEM detail</label></div>` + (single ? `<div class="row"><label>Name <input type="text" maxlength="60" data-control="areaName" value="${esc(first[BasilTemArea.KEY].name || "")}"></label></div><div class="block-info">${count === 1 ? "1 element" : count + " elements"} inside</div><div class="block-buttons">${command("inside", "Select what is inside")}${command("sheet", "Viewport on a sheet\u2026")}</div>` : "");
       box.onchange = ({ target }) => {
         if (target.dataset.control === "areaName") Act.basiltemAreaRename(first.id, target.value);
         if (target.dataset.control === "basiltemDetail") Act.basiltemMark(ids, target.checked);
@@ -63026,8 +63094,7 @@ line 0,D/2, W,D/2`;
         if (!button) return;
         const { areaCommand } = button.dataset;
         if (areaCommand === "inside") Act.basiltemAreaInside(first.id);
-        else if (areaCommand === "sheet") void Act.basiltemPlace(first.id);
-        else Act.basiltemAreaToCallout(first.id);
+        else void Act.basiltemPlace(first.id);
       };
       return box;
     };
@@ -64234,25 +64301,36 @@ line 0,D/2, W,D/2`;
     function rename(id, name) {
       change([id], (area) => area[KEY] = { ...area[KEY], name: name.trim().slice(0, 60) });
     }
-    function toCallout(id) {
-      const area = BasilTemDetails.find(State.doc, id);
-      if (!area) return;
-      const [x0, y0, x1, y1] = BasilTemArea.box(area), step = Math.max(x1 - x0, y1 - y0) / 4, from = Model.undoMark();
-      Model.edit((doc) => {
-        const index = doc.objects.indexOf(area), base = [
-          [x0, y0],
-          [x1, y0],
-          [x1, y1],
-          [x0, y1]
-        ], radius = Math.min(optionInUnits("detailRadius") || 0, step / 2), { id: own, layer, [KEY]: detail } = area;
-        doc.objects[index] = { ...newObj(RoundShape.make(base, radius)), id: own, layer, [KEY]: detail };
-      });
-      MarkerTools.callOut(
-        State.doc.objects.find((object) => object.id === id),
-        [x1 + step, y1 + step]
+    const isRectangle = (object) => BasilTemArea.is(object) && object.markerHost == null && !object.round;
+    function toCallout(area, doc) {
+      const [x0, y0, x1, y1] = BasilTemArea.box(area), step = Math.max(x1 - x0, y1 - y0) / 4, radius = Math.min(optionInUnits("detailRadius") || 0, step / 2), corners = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ], boundary = { ...newObj(RoundShape.make(corners, radius)), id: area.id, layer: area.layer, [KEY]: area[KEY] };
+      doc.objects[doc.objects.indexOf(area)] = boundary;
+      const planned = (away) => MarkerTools.plan("detail", [[x1 + away, y1 + away]]);
+      if (!planned(step)) return [boundary];
+      const rings = MarkerTools.shapes(planned(step)).filter((object) => object.kind === "circle"), made = planned(step + Math.max(0, ...rings.map((ring) => ring.radius)));
+      const def = BlockDoc.ensure(made.found.def, made.found.library), bubble = BlockDoc.insert(def, made.point, { ...made.context, paramValues: made.values });
+      BlockMarkers.set(
+        bubble.find((object) => object.anchor),
+        { ...made.settings, host: BlockMarkers.linkHost(boundary) }
       );
-      Model.undoJoin(from);
+      return [boundary, ...bubble];
     }
+    Derive.register("basiltem rectangles", 25, () => {
+      const { doc } = State;
+      if (doc !== State.drawing.doc || doc.annotationViewport) return;
+      const found = doc.objects.filter(isRectangle);
+      if (!found.length) return;
+      Changes.touch(found.flatMap((area) => toCallout(area, doc)));
+      msg(
+        found.length === 1 ? "The BasilTEM detail rectangle is now a detail callout." : `${found.length} BasilTEM detail rectangles are now detail callouts.`
+      );
+      return "drawing";
+    });
     function selectInside(id) {
       const area = State.doc.objects.find((object) => object.id === id);
       if (!BasilTemArea.is(area)) return;
@@ -64264,13 +64342,12 @@ line 0,D/2, W,D/2`;
       const areas = boundaries().filter(BasilTemArea.is);
       if (areas.length === 1) choose(areas[0].id);
     });
-    return { start, boundaries, mark, rename, toCallout, current, choose, selectInside };
+    return { start, boundaries, mark, rename, current, choose, selectInside };
   })();
   Object.assign(Act, {
     basiltemMark: (ids, on) => BasilTemAreas.mark(ids, on),
     basiltemAreaRename: (id, name) => BasilTemAreas.rename(id, name),
-    basiltemAreaInside: (id) => BasilTemAreas.selectInside(id),
-    basiltemAreaToCallout: (id) => BasilTemAreas.toCallout(id)
+    basiltemAreaInside: (id) => BasilTemAreas.selectInside(id)
   });
 
   // controller/basiltem-live.js
@@ -66664,7 +66741,7 @@ line 0,D/2, W,D/2`;
     });
     def("views.save", "Save view\u2026", () => Act.viewSaveAsk());
     def("views.edit", "Edit saved views\u2026", () => Act.viewsEdit());
-    const selectedMarker = () => {
+    const selectedMarker2 = () => {
       const current = !inSheet() && hasSel() && BlockInstances.current();
       return current && current.anchor && Views3d.fromMarker(State.doc, current.anchor) ? current.anchor : null;
     };
@@ -66680,11 +66757,11 @@ line 0,D/2, W,D/2`;
       isDisabled: () => EditStage.active || !Act.detailOf(selectedViewport())
     });
     def("views3d.edit", "Edit 3D views\u2026", () => void Act.views3dEdit(), { isDisabled: () => !Views3d.all(State.doc).length });
-    def("views3d.marker", "Put the marker\u2019s 3D view on a sheet\u2026", () => void Act.view3dMarker(selectedMarker()), {
-      isDisabled: () => EditStage.active || !selectedMarker()
+    def("views3d.marker", "Put the marker\u2019s 3D view on a sheet\u2026", () => void Act.view3dMarker(selectedMarker2()), {
+      isDisabled: () => EditStage.active || !selectedMarker2()
     });
-    def("views3d.markerGo", "Go to the marker\u2019s 3D view", () => Act.view3dGo(selectedMarker()), {
-      isDisabled: () => !selectedMarker() || !Act.view3dMarkerShown(selectedMarker())
+    def("views3d.markerGo", "Go to the marker\u2019s 3D view", () => Act.view3dGo(selectedMarker2()), {
+      isDisabled: () => !selectedMarker2() || !Act.view3dMarkerShown(selectedMarker2())
     });
     const noModel = () => !ViewMode.canSolid;
     def("view.plan", "Plan or sheet", () => ViewMode.set("plan"), { isOn: () => ViewMode.now === "plan" });
@@ -68974,9 +69051,9 @@ line 0,D/2, W,D/2`;
   }
   function drawSelectionHandles() {
     if (UiState.tool != "select" || !DocView.selection.size || activeSheet() || Preview.grip || !Preview.selectionScalable()) return;
-    const box = Preview.selectionBounds();
+    const box = Preview.handleBox();
     if (!box) return;
-    const screenPoints = Preview.gripPoints(box).map(w2s);
+    const screenPoints = Preview.handlePoints(box).map(w2s);
     canvasContext.save();
     canvasContext.setLineDash([4, 3]);
     canvasContext.strokeStyle = "#e0148c";
@@ -70559,6 +70636,7 @@ line 0,D/2, W,D/2`;
       Gesture.update("grip", { shift: !!shift });
       Model.setObjs(Input.grip.origAll.map((item) => item));
       resizeSelected({ ...Input.grip, lock: !!shift }, Input.snapped);
+      MarkerTools.follow();
       redraw();
     },
     end() {
@@ -70752,6 +70830,7 @@ line 0,D/2, W,D/2`;
       const found = originals.get(object.id);
       return found ? transformObject(found, (vertex) => vecAdd(vertex, difference), 1, 1) : object;
     });
+    if (MarkerTools.follow()) Gesture.update("drag", { idSet: null });
   }
   Pointer.gripShift = (held) => {
     if (!Input.grip || !Input.grip.pushed || !!Input.grip.shift == held) return false;
@@ -70784,6 +70863,7 @@ line 0,D/2, W,D/2`;
     if (Input.drag) DragGesture.move(event);
     if (Input.box) BoxGesture.move();
     ToolGestures.move(event);
+    if (ToolGestures.changesDrawing()) MarkerTools.follow();
     Bus.emit("readout", fmt(Input.snapped[0]) + ",  " + fmt(Input.snapped[1]));
     if (!activeSheet()) Bus.emit("cursor:world", Input.snapped);
     const drawingStillOrDraggedOriginal = !Input.drag || Input.drag.original;
