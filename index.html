@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b591"><meta name="drafter-build" content="b591"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b592"><meta name="drafter-build" content="b592"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-7DFkzN4M+Lh2MONYcSj1Qk82q6lKGgxI4hx96cjq5sI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Ywh+rAgfQBWFxh7vBRbNNnCbettOd9Gcqc9lbaTbjzU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -11224,6 +11224,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             closed: 1,
             colour: "#ffffff"
           });
+        if (targetPalette.prims) out.push(...targetPalette.prims);
         for (const line of targetPalette.lines)
           if (line.segs) {
             for (const item of line.segs)
@@ -11250,7 +11251,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               x: line.x,
               y: line.y,
               width: line.width,
-              height: paletteState.height,
+              height: line.height || paletteState.height,
+              colour: line.colour,
               align: line.align || targetPalette.align,
               font: paletteState.font || "sans",
               bold: line.bold !== void 0 ? line.bold : !!paletteState.bold,
@@ -11279,6 +11281,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           const pointA = callback(prim.start), pointB = callback(prim.end);
           return `<line x1="${fixed(pointA[0])}" y1="${fixed(pointA[1])}" x2="${fixed(pointB[0])}" y2="${fixed(pointB[1])}" ${text} fill="none"/>`;
         }
+        if (prim.kind === "stroke")
+          return `<polyline points="${prim.points.map(project).join(" ")}" fill="none" stroke="${safeColor(prim.colour, colorFn)}" stroke-width="${fixed(prim.width * keyColor)}"${prim.dash ? ` stroke-dasharray="${fixed(prim.dash * keyColor)}"` : ""} stroke-linejoin="round"/>`;
         if (prim.kind === "poly" && prim.colour)
           return `<polygon points="${prim.points.map(project).join(" ")}" fill="${safeColor(prim.colour, colorFn)}" stroke="none"/>`;
         if (prim.kind === "poly")
@@ -20720,7 +20724,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/basiltem-results.js
   var BasilTemResults = (() => {
-    const KEPT = 40, NOTES = { wait: "Calculating in BasilTEM\u2026", empty: "Nothing with a material lies in this detail" };
+    const KEPT = 40, NOTES = {
+      wait: "Calculating in BasilTEM\u2026",
+      old: "The detail has changed. Updating\u2026",
+      empty: "Nothing with a material lies in this detail"
+    };
     const kept = /* @__PURE__ */ new Map(), last = /* @__PURE__ */ new Map(), failures = /* @__PURE__ */ new Map();
     let wanted = /* @__PURE__ */ new Map(), asked = { epoch: -1, doc: null, by: /* @__PURE__ */ new Map() }, waiting = [], broken = null, version = 0;
     function hash(text) {
@@ -20761,24 +20769,29 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function want(request, moisture) {
       const before = wanted.get(request.print);
       wanted.set(request.print, { ...request, moisture: moisture || !!(before && before.moisture) });
-      Bus.emit("basiltem:wanted");
+      Bus.emit("basiltem:wanted", { isNew: !before || moisture && !before.moisture });
     }
     function of(area, moisture = false) {
       const request = requestOf(area);
-      if (request.isEmpty) return { report: null, note: NOTES.empty };
+      if (request.isEmpty) return { report: null, note: NOTES.empty, isOld: true, print: request.print };
       const own = kept.get(request.print), failure = failureOf(request, moisture);
       if (own) last.set(area.id, request.print);
       if (!has(request, moisture) && !failure) want(request, moisture);
       const found = own || kept.get(last.get(area.id));
-      return found ? { report: found.report, note: "" } : { report: null, note: failure ? failure.words : NOTES.wait };
+      return {
+        report: found ? found.report : null,
+        note: failure ? failure.words : has(request, moisture) ? "" : found && !own ? NOTES.old : NOTES.wait,
+        isOld: !own,
+        print: request.print
+      };
     }
     const isNow = (area, moisture = false) => {
       const request = requestOf(area);
       return request.isEmpty || has(request, moisture);
     };
     function held(area, moisture = false) {
-      const found = kept.get(last.get(area.id));
-      return found && (!moisture || found.moisture) ? found.report : null;
+      const print = last.get(area.id), found = kept.get(print);
+      return found && (!moisture || found.moisture) ? { report: found.report, print } : null;
     }
     function settle() {
       waiting = waiting.filter(({ needs, done }) => {
@@ -20788,8 +20801,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return false;
       });
     }
-    function ready(list) {
-      const needs = list.map(({ area, moisture }) => ({ request: requestOf(area), moisture })).filter(({ request }) => !request.isEmpty), open = needs.filter(({ request, moisture }) => !has(request, moisture));
+    function ready(list2) {
+      const needs = list2.map(({ area, moisture }) => ({ request: requestOf(area), moisture })).filter(({ request }) => !request.isEmpty), open = needs.filter(({ request, moisture }) => !has(request, moisture));
       if (!open.length) return Promise.resolve("");
       broken = null;
       return new Promise((done) => {
@@ -20808,6 +20821,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return null;
     }
     const isText = (value) => typeof value === "string", words = (value, most = 300) => isText(value) ? value.slice(0, most) : "", colour = (value) => /^#[0-9a-f]{6}$/i.test(value) ? value : "#888888", numbers = (value, count) => Array.isArray(value) && value.length === count && value.every(Number.isFinite) ? value : null;
+    const STATUS = { ok: "Pass", warn: "Caution", fail: "Fail", info: "Note" }, list = (value, most) => (Array.isArray(value) ? value : []).slice(0, most).filter((item) => item && typeof item === "object");
     function linesOf(text, box) {
       const out = [];
       if (!isText(text)) return out;
@@ -20833,15 +20847,61 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       };
     }
     function tableOf(given) {
-      const columns = (Array.isArray(given.columns) ? given.columns : []).slice(0, 12).map(({ name, right }) => ({ name: words(name, 80), right: !!right })), rows = (Array.isArray(given.rows) ? given.rows : []).slice(0, 200).map((cells) => columns.map((_, i) => words(cells[i])));
-      return { title: words(given.title, 120), columns, rows, note: words(given.note, 600) };
+      const columns = (Array.isArray(given.columns) ? given.columns : []).slice(0, 12).map(({ name, right, mark }) => ({ name: words(name, 80), right: !!right, mark: !!mark })), rows = (Array.isArray(given.rows) ? given.rows : []).slice(0, 200).map((cells) => columns.map((_, i) => words(cells[i])));
+      return {
+        title: words(given.title, 120),
+        columns,
+        rows,
+        note: words(given.note, 600),
+        status: STATUS[given.status] || "",
+        headline: words(given.headline),
+        figures: list(given.figures, 4).map((pair) => [words(pair[0], 40), words(pair[1], 40)])
+      };
     }
+    const finite = (value, count) => numbers(value, count) || null, axis = (given) => {
+      const { low, high, ticks } = given || {};
+      return Number.isFinite(low) && high > low ? {
+        low,
+        high,
+        ticks: list(ticks, 24).filter((tick) => Array.isArray(tick) && tick[0] >= low && tick[0] <= high).map(([value, text]) => [value, words(text, 20)])
+      } : null;
+    }, lineOf = ({ colour: own, points }) => ({
+      colour: colour(own),
+      points: Array.isArray(points) && points.length < 2e3 && points.length % 2 === 0 && points.every(Number.isFinite) ? points : []
+    });
+    function panelOf2(given) {
+      const { title, value, bands, lines, bars, rings, limit } = given, x = axis(given.x), y = axis(given.y);
+      if (!x || !y) return null;
+      return {
+        title: words(title, 40),
+        value: words(value, 40),
+        x,
+        y,
+        bands: list(bands, 40).filter((band) => finite(band.slice(0, 2), 2)).map(([from, to, own]) => [from, to, colour(own)]),
+        lines: list(lines, 12).map(lineOf).filter((line) => line.points.length),
+        bars: list(bars, 60).filter((bar) => finite(bar, 3)),
+        rings: list(rings, 40).filter((ring) => finite(ring, 2)),
+        limit: limit && Number.isFinite(limit.value) && limit.value <= y.high ? { value: limit.value, text: words(limit.text, 40) } : null
+      };
+    }
+    const graphOf = (given) => ({
+      title: words(given.title, 120),
+      note: words(given.note, 600),
+      groups: list(given.groups, 12).map(({ title, note, key, columns, panels }) => ({
+        title: words(title, 200),
+        note: words(note, 300),
+        key: list(key, 12).map(({ name, colour: own, ring }) => ({ name: words(name, 120), colour: colour(own), ring: !!ring })),
+        columns: Number(columns) || 1,
+        panels: list(panels, 12).map(panelOf2).filter(Boolean)
+      }))
+    });
     function checked(report) {
-      const { problem, tables } = report;
+      const { problem, tables, graphs } = report, each = (given, of2) => Object.entries(!problem && given || {}).map(([key, one]) => [key, of2(one || {})]);
       return {
         problem: problem ? { title: words(problem.title, 120), text: words(problem.text) } : null,
         picture: problem ? null : pictureOf(report.picture),
-        tables: Object.fromEntries(Object.entries(!problem && tables || {}).map(([key, given]) => [key, tableOf(given || {})]))
+        parts: Object.fromEntries([...each(tables, tableOf), ...each(graphs, graphOf)])
+        // by the key of the report, model/basiltem-tables.js
       };
     }
     function take({ print, id, moisture }, report, done) {
@@ -20868,30 +20928,89 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { of, isNow, held, ready, next, take, fail, version: () => version };
   })();
 
-  // model/basiltem-tables.js
-  var BasilTemTables = (() => {
-    const LIST = [
-      ["heat", "Heat loss and coldest surface"],
-      ["materials", "Materials"],
-      ["elements", "Plain areas beside the detail"],
-      ["conditions", "Climate and room"],
-      ["moisture", "Moisture in the conditions tested"],
-      ["checks", "Moisture checks in the worst condition"],
-      ["layers", "Construction and material data"]
-    ], MOISTURE = ["moisture", "checks", "layers"], GAP = 1.4;
-    const needsMoisture = (table) => MOISTURE.includes(table), nameOf = (table) => (LIST.find(([key]) => key === table) || ["", "BasilTEM table"])[1], is = (object) => !!object && object.kind === "text" && !!object.basiltem, areaOf = (object) => BasilTemDetails.find(State.drawing.doc, object.basiltem.detail);
-    function content(object) {
-      const { table, last } = object.basiltem, area = areaOf(object);
-      if (!area) return { data: last || null, note: "This BasilTEM detail was deleted" };
-      const moisture = needsMoisture(table), { report, note } = BasilTemResults.of(area, moisture), data = report && report.tables[table];
-      if (data) return { data, note: "" };
-      if (report && report.problem) return { data: null, note: report.problem.title + " (see BasilTEM live)" };
-      if (last) return { data: last, note: "" };
-      if (!report) return { data: null, note };
-      return {
-        data: null,
-        note: BasilTemResults.isNow(area, moisture) ? "No plain wall, roof or floor beside this detail to check" : "Checking moisture in BasilTEM\u2026"
+  // model/basiltem-draw.js
+  var BasilTemDraw = /* @__PURE__ */ (() => {
+    const INK = "#12262b", MUTED = "#56686c", RULE = "#d3dbda", BAD = "#dc3c3d", MARKS = { Pass: "#0b7f1b", Caution: "#fbb315", Fail: "#c92f30", Note: MUTED }, PAD = 1, GAP = 1.4, THIN = 0.07, SMALL = 0.85;
+    const channels = (colour) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)), hex = (values) => "#" + values.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("");
+    function faded(colour) {
+      const [r, g, b] = channels(colour), gray = 0.3 * r + 0.59 * g + 0.11 * b;
+      return hex([1, 1, 1].map(() => gray * 0.4 + 255 * 0.6));
+    }
+    function penFor(object, isOld) {
+      const { height, frame } = object, style = { height, font: object.font || "sans" }, left = frame[0] + PAD * height, width = Math.max(height * 12, frame[2] - frame[0] - 2 * PAD * height), tone = isOld ? faded : (colour) => colour, pen = { height, left, width, lines: [], prims: [], y: frame[3] - PAD * height };
+      const styled = ({ size = 1, bold = false }) => ({ ...style, height: height * size, bold });
+      pen.measure = (text, how = {}) => TextWidth.measure(text, styled(how));
+      pen.wrap = (text, room, how = {}) => TextWidth.wrap(String(text), styled(how), room);
+      pen.write = (text, x, y, { size = 1, bold = false, colour = INK, align = "l" } = {}) => {
+        if (text)
+          pen.lines.push({ text, x, y, width: pen.measure(text, { size, bold }), height: height * size, bold, align, colour: tone(colour) });
       };
+      pen.paragraph = (text, { x = left, room = width, ...how } = {}) => {
+        const { size = 1 } = how;
+        for (const line of pen.wrap(text, room, how)) {
+          pen.write(line, x, pen.y - height * size * 0.85, how);
+          pen.y -= height * size * TextWidth.LINE_HEIGHT;
+        }
+      };
+      pen.area = (points, colour) => pen.prims.push({ kind: "poly", points, fill: 1, closed: 1, colour: tone(colour) });
+      pen.box = (x0, y0, x1, y1, colour) => pen.area(
+        [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1]
+        ],
+        colour
+      );
+      pen.stroke = (points, colour, thick = THIN, dash = false) => pen.prims.push({ kind: "stroke", points, colour: tone(colour), width: thick * height, ...dash ? { dash: height * 0.5 } : {} });
+      pen.rule = (y) => pen.stroke(
+        [
+          [left, y],
+          [left + width, y]
+        ],
+        RULE
+      );
+      return pen;
+    }
+    const circle = (x, y, radius) => Array.from({ length: 25 }, (_, i) => [x + radius * Math.cos(i * Math.PI / 12), y + radius * Math.sin(i * Math.PI / 12)]);
+    function mark(pen, verdict, x, y) {
+      const colour = MARKS[verdict];
+      if (!colour) return pen.write(verdict, x, y);
+      const size = pen.height * 0.62, middle = [x + size, y + pen.height * 0.36], at = (points) => points.map(([dx, dy]) => [middle[0] + dx * size, middle[1] + dy * size]), isRound = verdict === "Pass" || verdict === "Note", ink = verdict === "Caution" ? "#241a00" : "#ffffff", draw = (points) => pen.stroke(at(points), ink, 0.17);
+      if (isRound) pen.area(circle(...middle, size), colour);
+      else pen.box(middle[0] - size, middle[1] - size, middle[0] + size, middle[1] + size, colour);
+      if (verdict === "Pass")
+        draw([
+          [-0.45, 0.02],
+          [-0.12, -0.36],
+          [0.48, 0.4]
+        ]);
+      else if (verdict === "Fail")
+        for (const way of [1, -1])
+          draw([
+            [-0.42, -0.42 * way],
+            [0.42, 0.42 * way]
+          ]);
+      else {
+        const up = verdict === "Caution" ? 1 : -1;
+        draw([
+          [0, 0.55 * up],
+          [0, -0.12 * up]
+        ]);
+        draw([
+          [0, -0.42 * up],
+          [0, -0.56 * up]
+        ]);
+      }
+    }
+    function figures(pen, list) {
+      const { height } = pen, each = pen.width / list.length;
+      list.forEach(([value, name], i) => {
+        const x = pen.left + i * each;
+        pen.write(value, x, pen.y - height * 1.35, { size: 1.6, bold: true });
+        pen.write(name, x, pen.y - height * 2.55, { size: SMALL, colour: MUTED });
+      });
+      pen.y -= height * 3.2;
     }
     function widthsOf(natural, room) {
       if (natural.reduce((sum, width) => sum + width, 0) <= room) return natural;
@@ -20903,43 +21022,199 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       });
       return out;
     }
-    function layout(object) {
-      const style = { height: object.height || 3, font: object.font || "sans", bold: object.bold, italic: object.italic }, { height } = style, lineHeight = height * TextWidth.LINE_HEIGHT, [minX, minY, maxX, maxY] = object.frame, pad = height * 0.6, inner = Math.max(height * 4, maxX - minX - 2 * pad), left = minX + pad, measure = (text) => TextWidth.measure(text, style), { data, note } = content(object), lines = [];
-      let y = maxY - pad - height * 0.75;
-      const put = (text, x, options = {}) => text && lines.push({ text, x, y, width: measure(text), ...options }), paragraph = (text) => TextWidth.wrap(text, style, inner).forEach((line) => {
-        put(line, left);
-        y -= lineHeight;
-      });
-      TextWidth.wrap(object.text || data && data.title || nameOf(object.basiltem.table), { ...style, bold: true }, inner).forEach((line) => {
-        put(line, left, { bold: true });
-        y -= lineHeight;
-      });
-      y -= lineHeight * 0.2;
-      if (data) {
-        const { columns, rows } = data, gap = GAP * height, words = [columns.map((column) => column.name), ...rows], widths = widthsOf(
-          columns.map((_, i) => largestOf(words, (row) => measure(row[i])) * 1.01),
-          inner - gap * Math.max(0, columns.length - 1)
-        );
-        words.forEach((row, n) => {
-          const cells = row.map((cell, i) => TextWidth.wrap(cell, style, widths[i])), top = y;
-          let x = left;
-          cells.forEach((cell, i) => {
-            cell.forEach((line, k) => {
-              y = top - k * lineHeight;
-              put(line, columns[i].right ? x + widths[i] : x, { ...columns[i].right ? { align: "r" } : {}, ...n ? {} : { underline: true } });
-            });
-            x += widths[i] + gap;
-          });
-          y = top - Math.max(1, ...cells.map((cell) => cell.length)) * lineHeight;
-        });
-        if (data.note) {
-          y -= lineHeight * 0.2;
-          paragraph(data.note);
-        }
+    function table(pen, { columns, rows, status, headline, figures: main, note }) {
+      const { height } = pen, head = { size: SMALL, colour: MUTED }, gap = GAP * height, lineHeight = height * TextWidth.LINE_HEIGHT;
+      if (headline) {
+        const x2 = pen.left + (status ? height * 1.9 : 0);
+        if (status) mark(pen, status, pen.left, pen.y - height * 0.95);
+        pen.y -= height * 0.1;
+        pen.paragraph(headline, { bold: true, x: x2, room: pen.width - (x2 - pen.left) });
+        pen.y -= height * 0.3;
       }
-      if (note) paragraph(note);
-      const box = [minX, Math.min(minY, y + lineHeight - height * 0.3 - pad), Math.max(maxX, minX + inner + 2 * pad), maxY];
-      return { lines, box, backdrop: box, align: "l", style, rows: [] };
+      if (main.length) figures(pen, main);
+      const names = columns.map((column) => column.mark ? "" : column.name), natural = columns.map(
+        (column, i) => column.mark ? height * 1.3 : Math.max(pen.measure(names[i], head), ...rows.map((row2) => pen.measure(row2[i]))) * 1.01
+      ), widths = widthsOf(natural, pen.width - gap * Math.max(0, columns.length - 1)), spare = Math.max(0, pen.width - gap * (columns.length - 1) - widths.reduce((sum, width) => sum + width, 0)), starts = [];
+      const first = columns.findIndex((column) => column.right);
+      let x = pen.left;
+      widths.forEach((width, i) => {
+        if (i === first) x += spare;
+        starts.push(x);
+        x += width + gap;
+      });
+      const row = (cells, how, before) => {
+        const wrapped = cells.map(
+          (cell, i) => columns[i].mark ? [cell] : i === 0 && before && before[0] === cell ? [] : pen.wrap(cell, widths[i], how)
+        ), base = pen.y - height * 0.95;
+        wrapped.forEach(
+          (lines, i) => lines.forEach((line, k) => {
+            const { right } = columns[i];
+            if (columns[i].mark && before !== void 0) mark(pen, line, starts[i], base);
+            else pen.write(line, right ? starts[i] + widths[i] : starts[i], base - k * lineHeight, { ...how, align: right ? "r" : "l" });
+          })
+        );
+        pen.y -= Math.max(1, ...wrapped.map((lines) => lines.length)) * lineHeight + height * 0.25;
+        pen.rule(pen.y);
+        pen.y -= height * 0.15;
+      };
+      row(names, head);
+      rows.forEach((cells, n) => row(cells, {}, rows[n - 1] || null));
+      if (note) {
+        pen.y -= height * 0.35;
+        pen.paragraph(note, { size: SMALL, colour: MUTED });
+      }
+    }
+    function panel(pen, { title, value, x: across, y: up, bands, lines, bars, rings, limit }, x, top, width, high) {
+      const { height } = pen, small = { size: 0.75, colour: MUTED }, above = title ? 1.7 : 0.6, inner = {
+        x0: x + height * 2.5,
+        x1: x + width - height * 0.6,
+        y1: top - height * above,
+        y0: top - high + height * (across.ticks.length ? 1.5 : 0.6)
+      }, atX = (v) => inner.x0 + (v - across.low) / (across.high - across.low) * (inner.x1 - inner.x0), atY = (v) => inner.y0 + (v - up.low) / (up.high - up.low) * (inner.y1 - inner.y0), level = (v) => [
+        [inner.x0, atY(v)],
+        [inner.x1, atY(v)]
+      ];
+      if (title) {
+        pen.stroke(
+          [
+            [x, top],
+            [x + width, top],
+            [x + width, top - high],
+            [x, top - high],
+            [x, top]
+          ],
+          RULE
+        );
+        pen.write(title, x + height * 0.5, top - height * 1.15, { bold: true });
+        pen.write(value, x + width - height * 0.5, top - height * 1.15, { align: "r", size: SMALL });
+      }
+      for (const [from, to, colour] of bands) pen.box(atX(from), inner.y0, atX(to), inner.y1, colour);
+      for (const [v, text] of up.ticks) {
+        pen.stroke(level(v), RULE);
+        pen.write(text, inner.x0 - height * 0.4, atY(v) - height * 0.27, { ...small, align: "r" });
+      }
+      for (const [v, text] of across.ticks) pen.write(text, atX(v), top - high + height * 0.4, { ...small, align: bars.length ? "c" : "l" });
+      for (const [from, to, v] of bars) if (v > 0) pen.box(atX(from), inner.y0, atX(to), atY(Math.min(v, up.high)), "#257de0");
+      const paths = lines.map(({ colour, points }) => ({
+        colour,
+        path: Array.from({ length: points.length / 2 }, (_, i) => [atX(points[2 * i]), atY(points[2 * i + 1])])
+      }));
+      if (bands.length) for (const { path } of paths) pen.stroke(path, "#ffffff", 0.4);
+      for (const { path, colour } of paths) pen.stroke(path, colour, 0.18);
+      for (const [px, py] of rings) {
+        pen.stroke(circle(atX(px), atY(py), height * 0.6), "#ffffff", 0.5);
+        pen.stroke(circle(atX(px), atY(py), height * 0.6), BAD, 0.28);
+      }
+      if (limit) {
+        pen.stroke(level(limit.value), BAD, 0.12, true);
+        pen.write(limit.text, inner.x1, atY(limit.value) + height * 0.3, { size: 0.75, align: "r" });
+      }
+    }
+    function keyOf(pen, list) {
+      const { height } = pen;
+      let x = pen.left;
+      for (const { name, colour, ring } of list) {
+        const room = height * 2 + pen.measure(name, { size: SMALL });
+        if (x > pen.left && x + room > pen.left + pen.width) {
+          x = pen.left;
+          pen.y -= height * 1.5;
+        }
+        const middle = pen.y - height * 0.6;
+        if (ring) pen.stroke(circle(x + height * 0.6, middle, height * 0.45), colour, 0.25);
+        else pen.box(x, middle - height * 0.15, x + height * 1.2, middle + height * 0.15, colour);
+        pen.write(name, x + height * 1.6, pen.y - height * 0.9, { size: SMALL });
+        x += room + height;
+      }
+      if (list.length) pen.y -= height * 1.8;
+    }
+    function graphs(pen, { groups, note }) {
+      const { height, width, left } = pen, gap = height * 0.6;
+      if (note) pen.paragraph(note, { size: SMALL, colour: MUTED });
+      for (const group of groups) {
+        pen.y -= height * 0.5;
+        pen.paragraph(group.title, { bold: true });
+        if (group.note) pen.paragraph(group.note, { size: SMALL, colour: MUTED });
+        pen.y -= height * 0.2;
+        keyOf(pen, group.key);
+        const columns = Math.max(1, Math.min(group.columns, Math.floor(width / (height * 9)))), each = (width - gap * (columns - 1)) / columns, high = columns > 1 ? Math.max(height * 6.5, each * 0.7) : Math.max(height * 9, each * 0.34);
+        group.panels.forEach((one, i) => {
+          const column = i % columns;
+          panel(pen, one, left + column * (each + gap), pen.y, each, high);
+          if (column === columns - 1 || i === group.panels.length - 1) pen.y -= high + gap;
+        });
+      }
+    }
+    function layout(object, { title, data, note, isOld }) {
+      const pen = penFor(object, isOld), { height } = pen, [x0, y0, x1, y1] = object.frame;
+      pen.paragraph(title, { bold: true, size: 1.2 });
+      pen.y -= height * 0.3;
+      if (data) (data.groups ? graphs : table)(pen, data);
+      if (note) {
+        pen.y -= height * 0.3;
+        pen.paragraph(note, { colour: MUTED });
+      }
+      const right = Math.max(x1, x0 + pen.width + 2 * PAD * height), bottom = Math.min(y0, pen.y - PAD * height * 0.6), box = [x0, bottom, right, y1];
+      pen.stroke(
+        [
+          [x0, bottom],
+          [right, bottom],
+          [right, y1],
+          [x0, y1],
+          [x0, bottom]
+        ],
+        RULE,
+        THIN * 1.5
+      );
+      return {
+        lines: pen.lines,
+        prims: pen.prims,
+        box,
+        backdrop: box,
+        align: "l",
+        style: { height, font: object.font || "sans" },
+        rows: []
+      };
+    }
+    return { layout };
+  })();
+
+  // model/basiltem-tables.js
+  var BasilTemTables = (() => {
+    const HEAT = [
+      ["heat", "Heat loss and coldest surface"],
+      ["materials", "Materials"],
+      ["elements", "Plain areas beside the detail"],
+      ["conditions", "Climate and room"]
+    ], MOISTURE = [
+      ["moisture", "Moisture in the conditions tested"],
+      ["checks", "Moisture checks in the worst condition"],
+      ["layers", "Construction and material data"]
+    ], GRAPHS = [
+      ["months", "Temperature and dew point by month"],
+      ["mould", "Mould index"],
+      ["hours", "Hours of condensation by month"],
+      ["water", "Water in the construction"],
+      ["timber", "Timber moisture"]
+    ], NOTHING = { timber: "No timber in the plain walls, roofs and floors of this detail" };
+    const LIST = [
+      ["Heat", HEAT],
+      ["Moisture checks", MOISTURE],
+      ["Moisture graphs", GRAPHS]
+    ];
+    const needsMoisture = (table) => [...MOISTURE, ...GRAPHS].some(([key]) => key === table), nameOf = (table) => (LIST.flatMap(([, list]) => list).find(([key]) => key === table) || ["", "BasilTEM report"])[1], is = (object) => !!object && object.kind === "text" && !!object.basiltem, areaOf = (object) => BasilTemDetails.find(State.drawing.doc, object.basiltem.detail);
+    function content(object) {
+      const { table, last, of } = object.basiltem, area = areaOf(object);
+      if (!area) return { data: last || null, note: "This BasilTEM detail was deleted", isOld: true };
+      const { report, note, isOld, print } = BasilTemResults.of(area, needsMoisture(table)), data = report && report.parts[table];
+      if (data) return { data, note, isOld };
+      if (report && !isOld && report.problem) return { data: null, note: report.problem.title + " (see BasilTEM live)", isOld };
+      if (note && last) return of === print ? { data: last, note: "", isOld: false } : { data: last, note, isOld: true };
+      if (note) return { data: null, note: needsMoisture(table) && report ? "Checking moisture in BasilTEM\u2026" : note, isOld };
+      return { data: null, note: NOTHING[table] || "No plain wall, roof or floor beside this detail to check", isOld };
+    }
+    function layout(object) {
+      const { data, note, isOld } = content(object);
+      return BasilTemDraw.layout(object, { title: object.text || data && data.title || nameOf(object.basiltem.table), data, note, isOld });
     }
     function make(area, table, frame, height) {
       return { kind: "text", position: [frame[0], frame[3]], frame, text: "", height, font: "sans", basiltem: { detail: area.id, table } };
@@ -20956,15 +21231,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ]) {
         const area = is(object) && areaOf(object);
         if (!area) continue;
-        const { table, last } = object.basiltem, report = BasilTemResults.held(area, needsMoisture(table)), now = report && report.tables[table];
-        if (now && !SameValue.equal(now, last)) found.push([object, now]);
+        const { table, last, of } = object.basiltem, held = BasilTemResults.held(area, needsMoisture(table)), now = held && held.report.parts[table];
+        if (now && (held.print !== of || !SameValue.equal(now, last))) found.push([object, { last: now, of: held.print }]);
       }
       return found;
     }
     const ready = (sheet) => BasilTemResults.ready(
       onSheet(sheet).map((object) => ({ area: areaOf(object), moisture: needsMoisture(object.basiltem.table) })).filter((need) => need.area)
     );
-    TextKinds.register("basiltem", { label: "BasilTEM table", layout });
+    TextKinds.register("basiltem", { label: "BasilTEM report", layout });
     return { LIST, is, isThere: (object) => !!content(object).data, nameOf, needsMoisture, make, stale, ready };
   })();
 
@@ -20975,10 +21250,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function of(viewport) {
       const own = area(viewport);
       if (!own) return { picture: null, note: GONE };
-      const { report, note } = BasilTemResults.of(own);
+      const { report, note, isOld } = BasilTemResults.of(own);
       if (!report) return { picture: null, note };
       if (report.problem) return { picture: null, note: report.problem.title + " (see BasilTEM live)" };
-      return { picture: report.picture, note: report.picture ? "" : "BasilTEM gave no picture" };
+      return { picture: report.picture, note: report.picture ? note : "BasilTEM gave no picture", isOld };
     }
     const mix = (from, to, share) => "#" + [1, 3, 5].map((i) => {
       const [a, b] = [from, to].map((text) => parseInt(text.slice(i, i + 2), 16));
@@ -35059,7 +35334,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     menuSearchInput.addEventListener("keydown", (event) => event.key == "Escape" && shut());
   }
   {
-    const top = queryOne("#appHeader"), over = () => top.scrollWidth > top.clientWidth + 1, SHORT = { Modify: "Mod.", Layout: "Lay." }, shorten = (on) => queryOne("#menuBar").querySelectorAll(".menu-title[data-menu]").forEach((button) => {
+    const top = queryOne("#appHeader"), over = () => top.scrollWidth > top.clientWidth + 1, cut = (element) => element && element.offsetParent !== null && element.scrollWidth > element.clientWidth + 1, SHORT = { Modify: "Mod.", Layout: "Lay." }, shorten = (on) => queryOne("#menuBar").querySelectorAll(".menu-title[data-menu]").forEach((button) => {
       const full = button.dataset.menu;
       if (!SHORT[full]) return;
       button.textContent = on ? SHORT[full] : full;
@@ -35069,7 +35344,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       top.classList.remove("menubar-tight", "menubar-tighter", "menubar-wrapped");
       const docName = queryOne("#menuBarView");
       shorten(false);
-      if (docName && docName.offsetParent !== null && docName.scrollWidth > docName.clientWidth + 1) shorten(true);
+      if (cut(docName)) shorten(true);
+      if (cut(docName) && docName.offsetWidth < parseFloat(getComputedStyle(docName).maxWidth) - 1) top.classList.add("menubar-tight");
       for (const item of ["menubar-tight", "menubar-tighter", "menubar-wrapped"]) {
         if (!over()) break;
         top.classList.add(item);
@@ -43018,7 +43294,7 @@ ${xref}
           header("CIRCLE", object);
           writePoint(context.centre);
           write(40, context.radius);
-        } else if (context.kind === "poly" && !context.colour) {
+        } else if (context.kind === "stroke" || context.kind === "poly" && !context.colour) {
           header("POLYLINE", object);
           write(66, 1);
           write(70, context.closed || context.fill ? 1 : 0);
@@ -45391,7 +45667,6 @@ ${xref}
 
   // view/basiltem-viewport.js
   var BasilTemViewport = (() => {
-    let chosen = "heat";
     const choices = () => BasilTemArea.of(State.drawing.doc).map((area) => ["detail:" + area.id, BasilTemDetails.label(area, State.drawing.doc)]);
     const check = (control, label, on, tip) => `<label class="check-label" data-tip="${label}|${tip}"><input type="checkbox" data-control="${control}"${on ? " checked" : ""}>${label}</label>`;
     function html(viewport) {
@@ -45399,7 +45674,16 @@ ${xref}
       if (!BasilTemViews.area(viewport))
         return '<div class="text-muted">The BasilTEM detail of this viewport was deleted, or its setting was turned off. Choose another one.</div>';
       const { thermal, noLines, noKey } = viewport.basiltem;
-      return `<div class="row">${check("basiltemThermal", "BasilTEM thermal view", thermal, "The temperatures of the detail instead of the drawing. BasilTEM calculates them again after a change")}</div>` + (thermal ? `<div class="row">${check("basiltemLines", "Isotherms", !noLines, "Lines of one temperature")}${check("basiltemKey", "Key", !noKey, "What the colours stand for")}</div>` : "") + `<div class="row"><label data-tip="Report table|A table from BasilTEM about this detail, as an annotation in the viewport. It follows the drawing">Report table <select data-control="basiltemTable">${Field.options(BasilTemTables.LIST, chosen)}</select></label><button type="button" data-control="basiltemPlaceTable">Place</button></div>`;
+      return `<div class="row">${check("basiltemThermal", "BasilTEM thermal view", thermal, "The temperatures of the detail instead of the drawing. BasilTEM calculates them again after a change")}</div>` + (thermal ? `<div class="row">${check("basiltemLines", "Isotherms", !noLines, "Lines of one temperature")}${check("basiltemKey", "Key", !noKey, "What the colours stand for")}</div>` : "") + reports(viewport);
+    }
+    function reports(viewport) {
+      const placed = Act.basiltemReports(viewport);
+      return BasilTemTables.LIST.map(
+        ([heading, list]) => `<div class="text-muted">${heading}</div>` + list.map(([key, name]) => {
+          const tip = "A report from BasilTEM about this detail, as an annotation in the viewport. It is gray from a change of the detail until it is updated";
+          return `<div class="row"><label class="check-label" data-tip="${name}|${tip}"><input type="checkbox" data-basiltem-report="${key}"${placed.includes(key) ? " checked" : ""}>${name}</label></div>`;
+        }).join("")
+      ).join("");
     }
     function bind(viewport) {
       if (!BasilTemViews.area(viewport)) return;
@@ -45410,13 +45694,13 @@ ${xref}
       tick("basiltemThermal", "thermal", false);
       tick("basiltemLines", "noLines", true);
       tick("basiltemKey", "noKey", true);
-      byControl("basiltemTable").onchange = (event) => chosen = event.target.value;
-      byControl("basiltemPlaceTable").onclick = () => Act.basiltemTable(viewport, chosen);
+      for (const field of document.querySelectorAll("[data-basiltem-report]"))
+        field.onchange = () => Act.basiltemReport(viewport, field.dataset.basiltemReport, field.checked);
     }
     function card(object) {
       const box = document.createElement("div");
       box.className = "block-popup-card wall-card basiltem-table-card";
-      box.innerHTML = `<b>BasilTEM table</b><div class="row"><label>Table <select data-table-field="table">${Field.options(BasilTemTables.LIST, object.basiltem.table)}</select></label></div><div class="row"><label>Title <input type="text" maxlength="120" data-table-field="title" value="${esc(object.text || "")}" placeholder="${esc(BasilTemTables.nameOf(object.basiltem.table))}"></label></div>`;
+      box.innerHTML = `<b>BasilTEM report</b><div class="row"><label>Report <select data-table-field="table">${Field.grouped(BasilTemTables.LIST, object.basiltem.table)}</select></label></div><div class="row"><label>Title <input type="text" maxlength="120" data-table-field="title" value="${esc(object.text || "")}" placeholder="${esc(BasilTemTables.nameOf(object.basiltem.table))}"></label></div>`;
       box.onchange = ({ target }) => Act.basiltemTableSet(object.id, { [target.dataset.tableField]: target.value });
       return box;
     }
@@ -50246,6 +50530,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     if (!boot) {
       ToolGroups.arrange();
       palRefit();
+      window.dispatchEvent(new Event("basil:fit"));
       redraw();
     }
   }
@@ -66142,33 +66427,116 @@ line 0,D/2, W,D/2`;
     });
   }
 
+  // controller/basiltem-place.js
+  var BasilTemPlace = /* @__PURE__ */ (() => {
+    const SIZE = { text: 2.2, gap: 3, least: 45, unknown: 45, margin: 15, foot: 42 }, WIDTHS = {
+      heat: 82,
+      materials: 60,
+      elements: 72,
+      conditions: 66,
+      moisture: 140,
+      checks: 120,
+      layers: 150,
+      months: 150,
+      mould: 110,
+      hours: 90,
+      water: 110,
+      timber: 110
+    };
+    const reportsOf = (sheet, viewport) => (sheet.paperViewport && sheet.paperViewport.annotations || []).filter(
+      (object) => BasilTemTables.is(object) && object.attachedViewport === viewport.id
+    ), isDone = (area, object) => BasilTemTables.isThere(object) || BasilTemResults.isNow(area, BasilTemTables.needsMoisture(object.basiltem.table));
+    function limits(sheet, viewport) {
+      const right = viewport.x + viewport.width, { gap, margin, foot } = SIZE, out = { right: Math.max(right, shDims(sheet).width - margin), foot: Math.min(viewport.y, foot) };
+      if (viewport.poly) return { right, foot: viewport.y };
+      for (const other of sheet.viewports) {
+        if (other === viewport) continue;
+        if (other.x >= right && other.y < viewport.y + viewport.height) out.right = Math.min(out.right, Math.max(right, other.x - gap));
+        if (other.y + other.height <= viewport.y) out.foot = Math.max(out.foot, Math.min(viewport.y, other.y + other.height + gap + 8));
+      }
+      return out;
+    }
+    function placeFor(sheet, viewport, area, boxes, table, heightAt) {
+      const { gap, least } = SIZE, { right, foot } = limits(sheet, viewport), width = WIDTHS[table], high = heightAt(width), highest = viewport.y + viewport.height - gap, [x0, y0, x1, y1] = BasilTemArea.box(area), detail = [...Viewports.toPage(viewport, [x0, y0]), ...Viewports.toPage(viewport, [x1, y1])], under = boxes.filter((box) => box[0] >= detail[2] && box[0] + width + gap <= right).map(([x2]) => {
+        const top = smallestOf(
+          boxes.filter((box) => box[0] < x2 + width && box[2] > x2),
+          (box) => box[1]
+        );
+        return { x: x2, top: top - gap, width, room: top - 2 * gap - foot };
+      }), fits = under.filter((place) => place.room >= high).sort((a, b) => a.x - b.x)[0];
+      if (fits) return fits;
+      const x = Math.max(detail[2], ...boxes.map((box) => box[2])) + gap;
+      if (x + width + gap <= right) return { x, top: highest, width };
+      const lowest = { x: viewport.x + gap, top: Math.min(detail[1], ...boxes.map((box) => box[1])) - gap, width };
+      if (lowest.top - gap - foot >= high) return lowest;
+      if (right - gap - x >= least) return { x, top: highest, width: right - gap - x };
+      const most = [...under, { ...lowest, room: lowest.top - gap - foot }].sort((a, b) => b.room - a.room)[0];
+      return most.room >= least / 2 ? most : { x: viewport.x + gap, top: highest, width: Math.max(20, Math.min(width, viewport.width - 2 * gap)) };
+    }
+    function growFor(sheet, viewport, [, bottom, right]) {
+      const most = limits(sheet, viewport), wide = Math.max(0, Math.min(most.right, right + SIZE.gap) - viewport.x - viewport.width), down = Math.max(0, viewport.y - Math.max(most.foot, bottom - SIZE.gap));
+      viewport.width += wide;
+      viewport.centreX += wide / 2 * viewport.scale;
+      viewport.y -= down;
+      viewport.height += down;
+      viewport.centreY -= down / 2 * viewport.scale;
+    }
+    const make = (area, table, x, top, width) => BasilTemTables.make(area, table, [x, top - 10, x + width, top], SIZE.text);
+    function boxOf(area, object) {
+      const [x0, y0, x1, y1] = TextLayout.box(object);
+      return [x0, isDone(area, object) ? y0 : Math.min(y0, y1 - SIZE.unknown), x1, y1];
+    }
+    function arrange(sheet, viewport, area, others, table) {
+      const boxes = others.map((object) => boxOf(area, object)), heightAt = (width) => {
+        const box = boxOf(area, make(area, table, 0, 0, width));
+        return box[3] - box[1];
+      }, place = placeFor(sheet, viewport, area, boxes, table, heightAt);
+      growFor(sheet, viewport, boxOf(area, make(area, table, place.x, place.top, place.width)));
+      return place;
+    }
+    function put(sheet, viewport, area, table) {
+      const paper = paperVp(sheet), { x, top, width } = arrange(sheet, viewport, area, reportsOf(sheet, viewport), table), object = { ...make(area, table, x, top, width), id: Model.nextId(), layer: ANN_LAYER_NAME, attachedViewport: viewport.id };
+      if (!isDone(area, object)) object.basiltem.waiting = [x, top];
+      paper.annotations = [...paper.annotations || [], object];
+    }
+    function settle(doc) {
+      const moved = [];
+      for (const sheet of doc.sheets || [])
+        for (const viewport of sheet.viewports) {
+          const area = BasilTemViews.area(viewport), all = area ? reportsOf(sheet, viewport) : [], waiting = all.filter((object) => object.basiltem.waiting);
+          if (!waiting.length || !waiting.every((object) => isDone(area, object))) continue;
+          const isPut = ({ frame, basiltem }) => frame[0] === basiltem.waiting[0] && frame[3] === basiltem.waiting[1], own = waiting.filter(isPut), others = all.filter((object) => !own.includes(object));
+          for (const object of own) {
+            const { x, top, width } = arrange(sheet, viewport, area, others, object.basiltem.table);
+            object.frame = [x, top - 10, x + width, top];
+            object.position = [x, top];
+            others.push(object);
+          }
+          for (const object of waiting) {
+            object.basiltem = { ...object.basiltem };
+            delete object.basiltem.waiting;
+          }
+          moved.push(...waiting);
+        }
+      return moved;
+    }
+    const isDue = (doc) => (doc.sheets || []).some(
+      (sheet) => sheet.viewports.some((viewport) => {
+        const area = BasilTemViews.area(viewport), waiting = area ? reportsOf(sheet, viewport).filter((object) => object.basiltem.waiting) : [];
+        return waiting.length > 0 && waiting.every((object) => isDone(area, object));
+      })
+    );
+    return { put, settle, isDue, reportsOf };
+  })();
+
   // controller/basiltem-sheets.js
   {
     let fitTo = function(viewport, area) {
       fitBox(viewport, ...BasilTemArea.box(area));
-    }, taken = function(viewport, area, tables) {
-      const [x0, y0, x1, y1] = BasilTemArea.box(area), detail = [...Viewports.toPage(viewport, [x0, y0]), ...Viewports.toPage(viewport, [x1, y1])], boxes = tables.map((object) => {
-        const box = TextLayout.box(object);
-        return object.basiltem.last || BasilTemTables.isThere(object) ? box : [box[0], Math.min(box[1], box[3] - TABLE.unknown), box[2], box[3]];
-      });
-      return { detail, boxes };
-    }, placeFor = function(sheet, viewport, area, tables, table) {
-      const { gap, least, unknown } = TABLE, width = WIDTHS[table], highest = viewport.y + viewport.height - gap, edge = viewport.x + viewport.width, { detail, boxes } = taken(viewport, area, tables), under = boxes.filter((box) => box[0] >= detail[2] && box[0] + width + gap <= edge).map(([x2]) => {
-        const above = boxes.filter((box) => box[0] < x2 + width && box[2] > x2), top = smallestOf(above, (box) => box[1]) - gap;
-        return { x: x2, top, width, grow: 0, room: top - viewport.y };
-      }).sort((a, b) => b.room - a.room);
-      if (under.length && under[0].room >= unknown) return under[0];
-      const x = Math.max(detail[2], ...boxes.map((box) => box[2])) + gap, grow = Math.max(0, x + width + gap - edge), inTheWay = sheet.viewports.some(
-        (item) => item !== viewport && item.x < edge + grow + gap && item.x + item.width > edge && item.y < viewport.y + viewport.height && item.y + item.height > viewport.y - 8
-      ), canGrow = !viewport.poly && !inTheWay && edge + grow <= shDims(sheet).width - 12;
-      if (!grow || canGrow) return { x, top: highest, width, grow };
-      if (edge - gap - x >= least) return { x, top: highest, width: edge - gap - x, grow: 0 };
-      if (under.length && under[0].room >= least / 2) return under[0];
-      const left = viewport.x + gap;
-      return { x: left, top: highest, width: Math.max(20, Math.min(width, viewport.width - 2 * gap)), grow: 0 };
     };
-    const TABLE = { text: 2.2, gap: 3, least: 45, unknown: 45 }, WIDTHS = { heat: 82, materials: 60, elements: 72, conditions: 66, moisture: 140, checks: 110, layers: 150 };
     const labelOf = (area) => BasilTemDetails.label(area, State.drawing.doc);
+    let latest = null;
+    const sheetOf = (viewport) => State.doc.sheets.find((item) => item.viewports.includes(viewport));
     Object.assign(Act, {
       basiltemShow(viewport, id) {
         const area = BasilTemDetails.find(State.doc, id);
@@ -66215,24 +66583,35 @@ line 0,D/2, W,D/2`;
         goSheet(sheet.id);
         Place.selectViewport(viewport.id);
         refreshPanels();
-        msg(`\u201C${labelOf(area)}\u201D is on ${sheet.name}. Its temperatures and report tables are in the viewport's settings.`);
+        msg(`\u201C${labelOf(area)}\u201D is on ${sheet.name}. Its temperatures and reports are in the viewport's settings.`);
       },
-      basiltemTable(viewport, table) {
-        const area = BasilTemViews.area(viewport), sheet = State.doc.sheets.find((item) => item.viewports.includes(viewport));
+      basiltemReports(viewport) {
+        const sheet = sheetOf(viewport);
+        return sheet ? BasilTemPlace.reportsOf(sheet, viewport).map((object) => object.basiltem.table) : [];
+      },
+      basiltemReport(viewport, table, isOn) {
+        const area = BasilTemViews.area(viewport), sheet = sheetOf(viewport);
         if (!area || !sheet) return;
-        const paper = paperVp(sheet), tables = (paper.annotations || []).filter((object) => BasilTemTables.is(object) && object.attachedViewport === viewport.id), { x, top, width, grow } = placeFor(sheet, viewport, area, tables, table);
-        Model.edit(() => {
-          viewport.width += grow;
-          viewport.centreX += grow / 2 * viewport.scale;
-          paper.annotations = paper.annotations || [];
-          paper.annotations.push({
-            ...BasilTemTables.make(area, table, [x, top - 10, x + width, top], TABLE.text),
-            id: Model.nextId(),
-            layer: ANN_LAYER_NAME,
-            attachedViewport: viewport.id
-          });
-        });
+        const same = BasilTemPlace.reportsOf(sheet, viewport).filter((object) => object.basiltem.table === table);
+        if (!isOn) {
+          const { paperViewport: paper } = sheet;
+          if (same.length) Model.edit(() => paper.annotations = paper.annotations.filter((object) => !same.includes(object)));
+          return refreshPanels();
+        }
+        if (same.length) return;
+        const mark = Model.undoMark();
+        Model.edit(() => BasilTemPlace.put(sheet, viewport, area, table));
+        latest = { mark, step: Model.undoLatest() };
+        refreshPanels();
         msg(`\u201C${BasilTemTables.nameOf(table)}\u201D is in the viewport. Annotate sheet moves, resizes or deletes it.`);
+      },
+      // the results came: the reports placed without them get their places, as part of the step that placed the last one. After another change it waits for the next one
+      basiltemSettle() {
+        if (!latest || Model.undoLatest() !== latest.step || !BasilTemPlace.isDue(State.doc)) return;
+        const { mark } = latest;
+        Model.edit((doc) => Changes.touch(BasilTemPlace.settle(doc)));
+        Model.undoJoin(mark);
+        latest = { mark, step: Model.undoLatest() };
       },
       basiltemTableSet(id, patch) {
         const find = () => State.doc.objects.find((item) => item.id === id);
@@ -66251,6 +66630,7 @@ line 0,D/2, W,D/2`;
   // controller/basiltem-run.js
   {
     let show = function() {
+      Act.basiltemSettle();
       redraw();
     }, fail = function(words, print) {
       clearTimeout(late);
@@ -66258,6 +66638,7 @@ line 0,D/2, W,D/2`;
       BasilTemResults.fail(words, print);
       show();
     }, start = function() {
+      pause = 0;
       if (current || loading) return;
       const item = BasilTemResults.next();
       if (!item) return;
@@ -66318,14 +66699,15 @@ line 0,D/2, W,D/2`;
       }, PATIENCE.load);
       page().load(await BasilTemLink.latest() || BasilTemLink.LIVE);
     }
-    Bus.subscribe("basiltem:wanted", () => current || loading || soon());
+    Bus.subscribe("basiltem:wanted", ({ isNew }) => current || loading || pause && !isNew || soon());
     Derive.register(
       "basiltem",
       60,
       () => {
-        const stale = BasilTemTables.stale(State.doc);
-        if (!stale.length) return;
-        for (const [object, last] of stale) object.basiltem = { ...object.basiltem, last };
+        const stale = BasilTemTables.stale(State.doc), moved = BasilTemPlace.settle(State.doc);
+        if (moved.length) Changes.touch(moved);
+        if (!stale.length) return moved.length ? "paint" : void 0;
+        for (const [object, shown] of stale) object.basiltem = { ...object.basiltem, ...shown };
         Changes.touch(stale.map(([object]) => object));
         return "paint";
       },
@@ -68215,7 +68597,7 @@ line 0,D/2, W,D/2`;
       if (draw(object, original, effective, highlight) === "done") return;
     } else drawPath(object, highlight);
     canvasContext.setLineDash([]);
-    if (object.kind === "line" || object.kind === "poly" || object.opening || object.basiltemArea) {
+    if (object.kind === "line" || object.kind === "poly" || object.opening) {
       const extras = extrasOf(effective, original);
       if (extras.length) drawPrims(extras);
     }
@@ -68487,6 +68869,16 @@ line 0,D/2, W,D/2`;
         canvasContext.moveTo(pointA[0], pointA[1]);
         canvasContext.lineTo(pointB[0], pointB[1]);
         canvasContext.stroke();
+      } else if (context.kind === "stroke") {
+        canvasContext.save();
+        canvasContext.strokeStyle = context.colour;
+        canvasContext.lineWidth = Math.max(0.3, context.width * z);
+        canvasContext.lineJoin = "round";
+        canvasContext.setLineDash(context.dash ? [context.dash * z] : []);
+        canvasContext.beginPath();
+        context.points.forEach((point, i) => i ? canvasContext.lineTo(...w2v(point)) : canvasContext.moveTo(...w2v(point)));
+        canvasContext.stroke();
+        canvasContext.restore();
       } else if (context.kind === "poly") {
         canvasContext.beginPath();
         context.points.forEach((point, i) => {
@@ -69682,10 +70074,14 @@ line 0,D/2, W,D/2`;
       return made;
     }
     function draw(viewport, paperZ) {
-      const { picture, note } = BasilTemViews.of(viewport);
+      const { picture, note, isOld } = BasilTemViews.of(viewport);
       if (!picture) return View3dRender.drawNote(viewport, note, paperZ);
       const { image, isotherms, edges } = partsOf(picture), { PENS, INK } = BasilTemViews, z = activeView().z, [x0, y0, x1, y1] = picture.box, [x, y] = w2v([x0, y0]);
       canvasContext.save();
+      if (isOld) {
+        canvasContext.globalAlpha = 0.4;
+        canvasContext.filter = "grayscale(1)";
+      }
       canvasContext.setLineDash([]);
       canvasContext.lineCap = canvasContext.lineJoin = "round";
       canvasContext.transform(z, 0, 0, -z, x, y);
@@ -69705,6 +70101,7 @@ line 0,D/2, W,D/2`;
         canvasContext.stroke(path);
       }
       canvasContext.restore();
+      if (isOld) return View3dRender.drawNote(viewport, note, paperZ);
       if (picture.coldest) ring(w2v(picture.coldest), BasilTemViews.RING * paperZ, paperZ);
       const key = BasilTemViews.key(viewport, picture);
       if (key) drawKey(viewport, key, paperZ);
