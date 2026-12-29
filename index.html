@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b602"><meta name="drafter-build" content="b602"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b603"><meta name="drafter-build" content="b603"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-yy2g3S9536JvaJhrm33kl9vaMSjM3KYWCGCOwxGvzBY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-fVP9e/NaLn81BbroUy9w+psZPc40s8xo5euvw58dpXY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -660,7 +660,12 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .palette-tab .tab-buttons button{min-height:0}.palette-tab .tab-buttons .palette-controls .snap-chip{width:calc(18*var(--u));height:calc(18*var(--u))}
 .palette-tab .tab-buttons svg{width:calc(13*var(--u));height:calc(13*var(--u))}
 .tab-sheet-l{border-left-color:transparent}.tab-sheet-r{border-right-color:transparent}.tab-sheet-t{border-top-color:transparent}.tab-sheet-b{border-bottom-color:transparent}
-.palette-frame.palette-out-l,.palette-frame.palette-out-r,.palette-frame.palette-out-t,.palette-frame.palette-out-b{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:transparent;border-radius:0;box-shadow:none}
+.palette-frame.palette-out-l,.palette-frame.palette-out-r,.palette-frame.palette-out-t,.palette-frame.palette-out-b{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:transparent;box-shadow:none}
+/* the corners away from the edge are round, less so where the tab stands at one (PalTabs.roundCorners) */
+.tab-sheet-l,.palette-frame.palette-out-l{border-radius:0 var(--tab-r-start) var(--tab-r-end) 0}
+.tab-sheet-r,.palette-frame.palette-out-r{border-radius:var(--tab-r-start) 0 0 var(--tab-r-end)}
+.tab-sheet-t,.palette-frame.palette-out-t{border-radius:0 0 var(--tab-r-end) var(--tab-r-start)}
+.tab-sheet-b,.palette-frame.palette-out-b{border-radius:var(--tab-r-start) var(--tab-r-end) 0 0}
 .palette-frame.palette-closing{pointer-events:none}
 /* the outline collapse button that takes a popped-out tab's place in the strip under the other tabs */
 .tab-collapse{padding:0;border:0;border-radius:0;background:none;min-height:0!important;position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;color:var(--ink);opacity:.75}
@@ -37181,6 +37186,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   }
 
   // view/palettes-tabs.js
+  var PAL_CORNER = 14;
   var PalTabs = {
     label: (palette) => (palette.def.title || palette.id) + (palette.chain && palette.chain.length > 1 ? " +" + (palette.chain.length - 1) : ""),
     tabElement(palette) {
@@ -37438,7 +37444,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     putBox(element, [left, top], [width, height]) {
       for (const [name, value] of Object.entries({ left, top, width, height })) element.style[name] = Math.round(value) + "px";
     },
-    // a palette shorter along the edge than its own tab is stretched to the tab's length (the open tab, buttons and all)
+    // a palette shorter along the edge than its own tab is stretched to the tab's length (the open tab, buttons and all) and a round corner at each end
     stretchToTab(palette, side, open) {
       const height = palChainH(palette);
       if (side && height < open) {
@@ -37451,12 +37457,23 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           member.element.style.minWidth = Math.ceil(open) + "px";
           member.lenBoost = true;
           member.measuredWidth = member.element.offsetWidth;
+          member.measuredHeight = member.element.offsetHeight;
         }
+    },
+    // the two corners away from the edge are round, on the sheet and on the palettes at its ends, which clip what they hold to them. A tab that
+    // stands close to a corner would leave a gap beside the curve: the corner is only as round as the tab leaves room for
+    // room: px between the ends of the sheet and of the open tab, [start, end]
+    roundCorners({ sheet, chain }, key, room) {
+      const side = key === "l" || key === "r", first = chain[0], last = chain[chain.length - 1], ends = side ? [first, last] : key === "t" ? [last, last] : [first, first], set = (element, name, px) => element.style.setProperty(name, `min(var(--pal-r), ${Math.max(0, Math.floor(px))}px)`);
+      ["--tab-r-start", "--tab-r-end"].forEach((name, n) => {
+        set(sheet, name, room[n]);
+        for (const member of chain) set(member.element, name, member === ends[n] ? room[n] : 0);
+      });
     },
     // an open palette of the edge on its sheet
     layoutSheet(item, items, edge, geometry) {
       const { palette } = item, { key, side, low } = edge, high = Math.max(low, edge.high);
-      this.stretchToTab(palette, side, item.open);
+      this.stretchToTab(palette, side, item.open + 2 * PAL_CORNER * palScale());
       const width = palette.measuredWidth, height = palChainH(palette), [thick, length] = side ? [width, height] : [height, width], centre = item.pos + item.open / 2, start = palClamp(centre - length / 2, low, Math.max(low, edge.high - length)), beside = items.some((other) => other !== item && other.pos < start + length && other.pos + other.len > start), gutter = beside ? items.reduce((most, other) => Math.max(most, other.thickness), 0) : 0, depth = thick + gutter;
       palette.sheetDepth = item.ride = depth;
       palette.outSpan = { low, high, centre };
@@ -37467,6 +37484,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       sheet.style.zIndex = palette.z;
       sheet.style.setProperty("--tab-gutter", gutter + "px");
       this.putBox(sheet, edge.place(0, depth, start), edge.size(depth, length));
+      this.roundCorners(palette, key, [item.pos - start, start + length - item.pos - item.open]);
       const [x, y] = edge.place(gutter, thick, start);
       geometry.put(palette, palClamp(x, 0, Math.max(0, geometry.width - width)), palClamp(y, 0, Math.max(0, geometry.height - height)));
       for (const member of palette.chain) this.out.set(member, key);
