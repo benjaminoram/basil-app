@@ -1,6 +1,6 @@
 /* Drafter service worker: network-first so a new deploy is picked up on the next load; the cache is only an offline fallback.
    Bump VERSION when you change this file. */
-const VERSION = 'drafter-2026-12-29-b601';
+const VERSION = 'drafter-2026-12-29-b602';
 self.addEventListener('install', e => {
   self.skipWaiting();
 });
