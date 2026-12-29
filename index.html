@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b607"><meta name="drafter-build" content="b607"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b608"><meta name="drafter-build" content="b608"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-LaqqyhQxPmlbJa71+bYQRIUWbeEytjXzfEG3Bt9U2gA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-VqO5KDZPs7gV06ZOQrJ+Svdu4ZxXulFfC82Vbdcd12Q=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -19211,6 +19211,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return nearest;
   };
+  function objectsUnder(point, { hides, everyLayer } = {}) {
+    const reach = (UiState.touchUI ? 16 : 8) / DocView.camera.z, rank = new Map(State.doc.layers.map((layer, at) => [layer.name, at])), index = SpatialIndex.get(), list = State.doc.objects, touches = (object, at) => hitDistance(object, at) < reach || ModelVp.is(object) && ModelVp.inside(object, at) || (Walls.isShape(object) || !!effectiveObject(object).fill) && inFill(object, at);
+    const look = (at, shows, chain, through) => Array.from(index.query(at[0] - reach, at[1] - reach, at[0] + reach, at[1] + reach), (slot) => list[slot]).filter((object) => rank.has(object.layer) && !typeHid(object) && shows(object) && touches(object, at)).map((object, order) => ({ object, order })).sort((a, b) => rank.get(b.object.layer) - rank.get(a.object.layer) || b.order - a.order).flatMap(({ object }) => {
+      const own = through ? { object, through } : { object };
+      if (!ModelVp.is(object) || !ModelVp.inside(object, at) || chain.size >= ModelVp.MAX_DEPTH) return [own];
+      const inner = /* @__PURE__ */ new Set([...chain, object.layer]), names = new Set(ModelVp.drawable(State.doc, object, inner));
+      return [own, ...look(ModelVp.toSource(object, at), (item) => names.has(item.layer), inner, through || object)];
+    });
+    return look(
+      point,
+      (object) => layerOf(object.layer).visible && (everyLayer || LayerMode.shown(object)) && !(hides && hides(object)),
+      /* @__PURE__ */ new Set()
+    );
+  }
   function hostedAt(wall, point, pickable) {
     if (!Walls.Geo.openings(wall).length) return null;
     let found = null, best = Infinity;
@@ -22363,19 +22377,22 @@ paper_v|Vinyl wallpaper
     // the geometry that shows in viewport v at sheet point w (null when none)
     vpPick(context, point) {
       if (VpContent.is(context)) return null;
-      const model = Viewports.toModel(context, point), view = DocView.camera;
+      return SheetAct.vpLook(context, point, (model) => objectAtPoint(model, 1, (x) => VpVis.hides(context, x)));
+    },
+    // everything that shows in viewport v at sheet point w, the topmost first (objectsUnder)
+    vpUnder(context, point) {
+      if (VpContent.is(context)) return [];
+      return SheetAct.vpLook(context, point, (model) => objectsUnder(model, { hides: (x) => VpVis.hides(context, x), everyLayer: true }));
+    },
+    // look(model point) with the camera at the viewport's scale: the pick tolerance is in screen pixels, the viewport scales them by 1 : n
+    vpLook(context, point, look) {
+      const view = DocView.camera;
       Camera.use({ ...view, z: view.z / context.scale });
       try {
-        return objectAtPoint(model, 1, (x) => VpVis.hides(context, x));
+        return look(Viewports.toModel(context, point));
       } finally {
         Camera.use(view);
       }
-    },
-    // leave the sheet for the model with the object's layer current and the object selected
-    goToObject(object) {
-      goModel();
-      if (!State.doc.annotationViewport) Act.layerSelect({ name: object.layer });
-      Model.select([object.id]);
     },
     visClick(point) {
       const viewport = Viewports.viewportAt(activeSheet().viewports, point);
@@ -50563,6 +50580,85 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
   });
 
+  // controller/go-to-object.js
+  var GoToObject = {
+    MOST: 4,
+    // layers, and types, offered from below
+    typeOf: (object) => object.blockType || object.type || null,
+    // a block counts as one object, of the block's own type
+    // the menu items for a point of the drawing, or of the annotate session over it; object: what the press picked, or null
+    inModel(object, point) {
+      const viewport = annVpNow();
+      if (viewport && viewport.paper) {
+        const below = paperVpAt(point);
+        return GoToObject.items(object, [
+          ...objectsUnder(point),
+          ...below ? SheetAct.vpUnder(below, point).map((item) => ({
+            ...item,
+            away: true
+          })) : []
+        ]);
+      }
+      const under = objectsUnder(point, {
+        hides: viewport ? (item) => VpVis.hides(viewport, item) : null
+      });
+      if (!object && !under.length)
+        return GoToObject.items(
+          null,
+          State.doc.objects.filter((item) => DocView.selection.has(item.id)).map((item) => ({ object: item }))
+        );
+      return GoToObject.items(object, under);
+    },
+    // picked: the object the press picked, or null (then the topmost); under: objectsUnder's list; away: all of it is seen from a sheet
+    items(picked, under, away) {
+      const first = picked || under[0] && under[0].object;
+      if (!first) return [];
+      const list = [under.find((item) => item.object === first) || { object: first }, ...under.filter((item) => item.object !== first)], offers = { layer: [], type: [] }, seen = { layer: /* @__PURE__ */ new Set(), type: /* @__PURE__ */ new Set() };
+      for (const item of list) {
+        const { object } = item, top = object === first, travels = !!(away || item.away || item.through || State.doc.annotationViewport && object.layer !== ANN_LAYER_NAME), names = {
+          layer: object.layer === ANN_LAYER_NAME ? null : object.layer,
+          type: GoToObject.typeOf(object)
+        };
+        for (const kind of ["layer", "type"]) {
+          const name = names[kind], isCurrent = !travels && name === (kind === "layer" ? State.doc.currentLayer : State.doc.currentType);
+          if (!name || seen[kind].has(name)) continue;
+          seen[kind].add(name);
+          if (!top && (isCurrent || offers[kind].filter((offer) => !offer.top).length >= GoToObject.MOST)) continue;
+          offers[kind].push({
+            top,
+            title: `Go to ${kind} \u201C${name}\u201D${top ? "" : " (below)"}`,
+            isDisabled: isCurrent,
+            run: () => GoToObject.run(kind, name, object, travels)
+          });
+        }
+      }
+      const all = [...offers.layer, ...offers.type];
+      return [...all.filter((offer) => offer.top), ...all.filter((offer) => !offer.top)];
+    },
+    run(kind, name, object, travels) {
+      if (travels) goModel();
+      if (kind === "type") Act.typeSelect(true, name);
+      if (kind === "layer" || travels) Act.layerSelect({ name: object.layer });
+      if (kind === "layer" || travels) {
+        const layer = layerOf(object.layer);
+        Model.select(layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) ? BlockSelect.whole(object) : []);
+        if (travels) GoToObject.show(object);
+      }
+      msg(`The current ${kind} is now \u201C${name}\u201D.`);
+      redraw();
+    },
+    // slide the drawing so that the object is in the middle, when none of it is on screen
+    show(object) {
+      const box = bbox(object);
+      if (!box || !box.every(isFinite)) return;
+      const free = CanvasArea.freeBox(), corners = [w2s([box[0], box[1]]), w2s([box[2], box[1]]), w2s([box[0], box[3]]), w2s([box[2], box[3]])], xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
+      if (Math.max(...xs) > free.x && Math.min(...xs) < free.x + free.width && Math.max(...ys) > free.y && Math.min(...ys) < free.y + free.height)
+        return;
+      const middle = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+      Camera.anchor(middle, [free.x + free.width / 2, free.y + free.height / 2], DocView.camera.z);
+    }
+  };
+
   // controller/context-menu.js
   var CtxMenu = {
     item: (commandId) => {
@@ -50575,9 +50671,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const worldPoint = s2w(point), item = CtxMenu.item, items = [];
       if (DrawingLock.held) CtxMenu.frozen(worldPoint, items);
       else if (activeSheet()) {
-        const context = Viewports.viewportAt(activeSheet().viewports, worldPoint), hit = context ? SheetAct.vpPick(context, worldPoint) : null;
+        const context = Viewports.viewportAt(activeSheet().viewports, worldPoint), goTo = context ? GoToObject.items(SheetAct.vpPick(context, worldPoint), SheetAct.vpUnder(context, worldPoint), true) : [];
         if (context) Place.selectViewport(context.id);
-        if (hit) items.push({ title: `Go to layer \u201C${hit.layer}\u201D`, run: () => SheetAct.goToObject(hit) }, { sep: 1 });
+        if (goTo.length) items.push(...goTo, { sep: 1 });
         if (context)
           items.push(
             item("layout.annotate"),
@@ -50604,12 +50700,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           for (const id of ["opening.fromShapes", "opening.toShapes", "opening.forStair"]) if (Cmd.can(id)) items.push(item(id));
           items.push(item("solid.make"));
           if (Cmd.can("views3d.marker")) items.push(item("views3d.marker"));
-          items.push(
-            item("edit.selectSimilar"),
-            { title: `Make layer \u201C${object.layer}\u201D current`, run: () => Act.layerSelect({ name: object.layer }) },
-            { sep: 1 }
-          );
+          items.push(item("edit.selectSimilar"), { sep: 1 });
         }
+        const goTo = GoToObject.inModel(object, worldPoint);
+        if (goTo.length) items.push(...goTo, { sep: 1 });
         items.push(
           item("edit.paste"),
           item("edit.pasteInPlace"),
