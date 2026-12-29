@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b575"><meta name="drafter-build" content="b575"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b576"><meta name="drafter-build" content="b576"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-uPCWon+ypHvLCSd9TGXyU9CQ/1WTm4pzLTWydP2xI/Y=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-NUSZcM7berAs5mZg+qSEBeWETnw5gqoHjYkfOdPDZDc=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-vU5biudUjxGN5JrW9TFnprq0T/ebUm6oPWFytsXWw5o=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -14569,6 +14569,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     offsetDistance: 0,
     // distance typed for the Offset tool (0 = use the option or the click)
     points: [],
+    taken: [],
     pending: null,
     hover: null,
     drag: null,
@@ -14577,9 +14578,19 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     grip: null
   };
   var ToolInput = {
-    addPoint: (point) => void Input.points.push(point),
-    setPoints: (points) => void (Input.points = points),
-    resetPoints: () => void (Input.points = []),
+    addPoint(point) {
+      Input.points.push(point);
+      Input.taken = [];
+    },
+    setPoints(points) {
+      Input.points = points;
+      Input.taken = [];
+    },
+    resetPoints: () => ToolInput.setPoints([]),
+    // the last point goes, and comes back; false: there is none
+    takePoint: () => !!Input.points.length && !!Input.taken.push(Input.points.pop()),
+    returnPoint: () => !!Input.taken.length && !!Input.points.push(Input.taken.pop()),
+    forgetTaken: () => void (Input.taken = []),
     setPending: (value) => void (Input.pending = value),
     setOffsetDistance: (value) => void (Input.offsetDistance = value)
   };
@@ -15639,6 +15650,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   };
   var SnapState = {
     clearAcquired: () => SnapEngineSt.acquired = [],
+    // the cursor was put somewhere without a move: what it had snapped to there is not shown any more
+    forget() {
+      SnapEngineSt.acquired = [];
+      SnapEngineSt.snapCache = null;
+      Cursor.setSnapTarget(null);
+    },
     acquiredCount: () => SnapEngineSt.acquired.length,
     get drawing() {
       return Input.points.length > 0;
@@ -18157,6 +18174,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     meshNodes: [],
     meshDrag: void 0
   };
+  var dropNodePull = () => void (ToolsSt.nodePull = null);
   var NODE_TOOLS = ["poly", "polygon"];
   var bezierNodesOn = () => NODE_TOOLS.includes(UiState.tool) && Opts.nodeKind === "bezier";
   var drawnNodes = (points) => points.map((point) => {
@@ -24407,6 +24425,90 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return String(+(value / UNIT_MM[unitName]).toFixed(unitName == "mm" ? 1 : unitName == "cm" ? 2 : 3) || 0);
   };
 
+  // controller/click-undo.js
+  var ClickUndo = (() => {
+    const PICKS = ["offset", "fillet", "chamfer", "connect", "fillxf"], CIRCLE_DIMS = ["rdim", "ddim"];
+    const own = /* @__PURE__ */ new Map();
+    let chain = [], undone = [];
+    const lastOf = (list) => list[list.length - 1];
+    function letGo() {
+      const pend = Input.pending, tool = UiState.tool;
+      if (!pend) return false;
+      if (tool === "fillxf" && pend.startPoint) pend.startPoint = null;
+      else if (tool === "cdim" || PICKS.includes(tool))
+        ToolInput.setPending(null);
+      else if (CIRCLE_DIMS.includes(tool)) {
+        ToolInput.setPending(null);
+        ToolInput.resetPoints();
+      } else return false;
+      ToolInput.setOffsetDistance(0);
+      return true;
+    }
+    function backPoint() {
+      const item = lastOf(chain);
+      if (!Input.points.length) return false;
+      if (!item) return ToolInput.takePoint();
+      if (item.serial !== Model.undoLatest()) return false;
+      undo();
+      undone.push(chain.pop());
+      ToolInput.setPoints([item.from]);
+      return true;
+    }
+    function forwardPoint() {
+      if (ToolInput.returnPoint()) return true;
+      const item = lastOf(undone), step = lastOf(State.redo);
+      if (!item || !Input.points.length || !step || step.serial !== item.serial) return false;
+      redoF();
+      chain.push(undone.pop());
+      ToolInput.setPoints([item.to]);
+      return true;
+    }
+    function run(name, points) {
+      if (BuildingRun.front) return BuildingRun.tools[name]();
+      if (activeSheet()) return false;
+      const before = lastOf(Input.points), steps = own.get(UiState.tool);
+      dropNodePull();
+      if (!(steps && steps[name]()) && !points()) return false;
+      const now = lastOf(Input.points);
+      if (now && (UiState.touchUI || before && vecDistance(Input.snapped, before) < COINCIDENT)) {
+        Cursor.setSnapped([...now]);
+        SnapState.forget();
+      }
+      DynEntry.clear();
+      showToolHint();
+      redraw();
+      return true;
+    }
+    const clear = () => {
+      chain = [];
+      undone = [];
+    };
+    Bus.subscribe("tool:reset", clear);
+    return {
+      def: (tool, steps) => void own.set(tool, steps),
+      back() {
+        if (run("back", () => letGo() || backPoint())) return true;
+        ToolInput.forgetTaken();
+        return false;
+      },
+      forward: () => run("forward", forwardPoint),
+      // Line and Wall: a chain begins at a point; make() adds the object that a click made of it
+      begin: clear,
+      link(from, to, make) {
+        const before = Model.undoLatest();
+        make();
+        undone = [];
+        if (Model.undoLatest() !== before) chain.push({ serial: Model.undoLatest(), from, to });
+      },
+      get start() {
+        return chain.length ? chain[0].from : null;
+      },
+      get length() {
+        return chain.length;
+      }
+    };
+  })();
+
   // controller/matrix-run.js
   var MatrixRun = (() => {
     const selected = () => State.doc.objects.filter((object) => DocView.selection.has(object.id));
@@ -29121,10 +29223,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     });
     api.def("line", {
       click(point) {
-        if (Input.points.length && vecDistance(point, Input.points[Input.points.length - 1]) < COINCIDENT) return;
-        if (Input.points.length) {
-          Model.add({ kind: "line", start: Input.points[Input.points.length - 1], end: point }, { drawn: true });
-        }
+        const last = Input.points[Input.points.length - 1];
+        if (!last) ClickUndo.begin();
+        else if (vecDistance(point, last) < COINCIDENT) return;
+        else ClickUndo.link(last, point, () => Model.add({ kind: "line", start: last, end: point }, { drawn: true }));
         ToolInput.setPoints([point]);
         showToolHint();
       },
@@ -46824,10 +46926,12 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     });
     return {
       undo() {
+        if (ClickUndo.back()) return;
         if (State.hist.length) return void undo();
         if (EditLog.active) beyond(true);
       },
       redo() {
+        if (ClickUndo.forward()) return;
         if (State.redo.length) return void redoF();
         if (EditLog.active && !State.hist.length) beyond(false);
       },
@@ -53268,7 +53372,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   // controller/markers-run.js
   var MarkerTools = (() => {
     const KIND = { detail: "detail", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
-    const state = { phase: "outline", host: null, drag: null };
+    const state = { phase: "outline", host: null, closed: null, drag: null };
     const rectangular = () => Opts.detailShape !== "polygon";
     function typeFor(kind) {
       const list = BlockMarkers.types().filter((item) => item.kind === kind);
@@ -53348,16 +53452,17 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const pick = (UiState.touchUI ? 18 : 10) / DocView.camera.z, reach = Math.max(pick, Math.min(radiusNow(), vecDistance(points[0], points[1]) / 2));
       return vecDistance(point, points[0]) < reach;
     }
-    function closeOutline(points) {
+    function closeOutline(points, picked) {
       ToolInput.resetPoints();
       const base = corners(points);
       if (!base) {
         showToolHint();
         return;
       }
-      const made = Model.addMany([RoundShape.make(base, radiusNow())], { drawn: true });
+      const before = Model.undoLatest(), made = Model.addMany([RoundShape.make(base, radiusNow())], { drawn: true }), serial = Model.undoLatest();
       state.phase = "bubble";
       state.host = made[0] || null;
+      state.closed = made[0] && serial !== before ? { serial, points: picked, id: made[0].id } : null;
       showToolHint();
       redraw();
     }
@@ -53374,11 +53479,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         }
         const points = outline();
         if (rectangular() && points.length === 1) {
-          if (vecDistance(point, points[0]) > COINCIDENT) closeOutline([points[0], point]);
+          if (vecDistance(point, points[0]) > COINCIDENT) closeOutline([points[0], point], points);
           return;
         }
         if (closesAt(point, points)) {
-          closeOutline(points);
+          closeOutline(points, points);
           return;
         }
         ToolInput.addPoint(point);
@@ -53386,9 +53491,31 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       },
       finish() {
         if (state.phase === "bubble") return;
-        closeOutline(outline());
+        closeOutline(outline(), outline());
       },
       preview: () => null
+    });
+    ClickUndo.def("detail", {
+      // Undo of the click that closed the boundary: the boundary goes, and its corners are being picked again
+      back() {
+        const { closed } = state;
+        if (state.phase !== "bubble" || !closed || closed.serial !== Model.undoLatest()) return false;
+        undo();
+        state.phase = "outline";
+        state.host = null;
+        ToolInput.setPoints([...closed.points]);
+        return true;
+      },
+      forward() {
+        const { closed } = state, step = State.redo[State.redo.length - 1];
+        if (state.phase !== "outline" || !closed || !step || step.serial !== closed.serial) return false;
+        if (Input.taken.length) return false;
+        redoF();
+        ToolInput.resetPoints();
+        state.phase = "bubble";
+        state.host = State.doc.objects.find((object) => object.id === closed.id) || null;
+        return true;
+      }
     });
     ToolGestures.register({
       tool: "detail",
@@ -53406,7 +53533,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         const drag = state.drag;
         state.drag = null;
         if (!drag) return;
-        if (vecDistance(drag.start, Input.snapped) * DocView.camera.z > 6) closeOutline([drag.start, Input.snapped]);
+        if (vecDistance(drag.start, Input.snapped) * DocView.camera.z > 6) closeOutline([drag.start, Input.snapped], []);
         else toolClick(drag.start);
         redraw();
       }
@@ -53431,6 +53558,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     Bus.subscribe("tool:reset", () => {
       state.phase = "outline";
       state.host = null;
+      state.closed = null;
       state.drag = null;
     });
     addToolHints({
@@ -62161,9 +62289,14 @@ line 0,D/2, W,D/2`;
       if (act.points.length > 2 && p[0] === first[0] && p[1] === first[1]) return endPoints(true);
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 1) return act.points.length > 1 && act.tool !== "walls" ? endPoints(false) : void 0;
       act.points.push(p);
+      act.taken = [];
       if (act.tool === "line" && act.at.face && onEdge(p) && onEdge(first) && !act.sides.some(([a, b]) => toSegment(p, a, b) < 0.5 && toSegment(first, a, b) < 0.5))
         return endPoints(false);
       show({ canFinish: true });
+    }
+    function showPoints() {
+      act.now = act.points[act.points.length - 1];
+      show({ lines: outline(act.points, act.at.frame, 4, false), label: "", canFinish: act.points.length > 1 });
     }
     function endPoints(closed) {
       const { points, at, tool: kindOfRun } = act, reach = [onEdge(points[0]), onEdge(points[points.length - 1])];
@@ -62717,6 +62850,22 @@ line 0,D/2, W,D/2`;
       move,
       up,
       finish: () => act && act.points && endPoints(false),
+      // Undo and Redo while something is drawn: the last point goes (the first takes the whole of it along) and comes back
+      back() {
+        if (!act || !act.points) return false;
+        if (act.points.length < 2) cancel();
+        else {
+          act.taken = [...act.taken || [], act.points.pop()];
+          showPoints();
+        }
+        return true;
+      },
+      forward() {
+        if (!act || !act.taken || !act.taken.length) return false;
+        act.points.push(act.taken.pop());
+        showPoints();
+        return true;
+      },
       // a tap with the Select tool
       choose(ray) {
         const near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index], plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
@@ -67914,7 +68063,6 @@ line 0,D/2, W,D/2`;
   })();
   Walls.provide("Act", WallAct);
   {
-    let chainStart = null, made = 0;
     addToolHints({
       wall: [
         "First point of the wall (Tool options: wall type and where the line runs)",
@@ -67924,26 +68072,23 @@ line 0,D/2, W,D/2`;
     Tools.def("wall", {
       click(point) {
         if (!Input.points.length) {
-          chainStart = point;
-          made = 0;
+          ClickUndo.begin();
           ToolInput.setPoints([point]);
           showToolHint();
           return;
         }
         const last = Input.points[Input.points.length - 1];
         if (vecDistance(point, last) < COINCIDENT) return;
-        Model.add({ kind: "line", start: last, end: point, wall: Walls.Act.record() }, { drawn: true });
-        Walls.ensure(State.doc);
-        made++;
-        if (made > 1 && chainStart && vecDistance(point, chainStart) < COINCIDENT) {
-          ToolInput.resetPoints();
-          chainStart = null;
-        } else ToolInput.setPoints([point]);
+        ClickUndo.link(last, point, () => {
+          Model.add({ kind: "line", start: last, end: point, wall: Walls.Act.record() }, { drawn: true });
+          Walls.ensure(State.doc);
+        });
+        if (ClickUndo.length > 1 && vecDistance(point, ClickUndo.start) < COINCIDENT) ToolInput.resetPoints();
+        else ToolInput.setPoints([point]);
         showToolHint();
       },
       finish() {
         ToolInput.resetPoints();
-        chainStart = null;
         showToolHint();
       },
       preview() {
