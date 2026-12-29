@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b600"><meta name="drafter-build" content="b600"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b601"><meta name="drafter-build" content="b601"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Q1ryyLmyXolSQtIhqEOeh+yWmDjVZJJrC0T6Ba1JxsM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-m++2Eha0yVHLhkhqklieBjgRRPAhbrctB6KgmLzGqYw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -440,8 +440,9 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 .dynamic-input-row{display:flex;align-items:center;gap:calc(8*var(--u));padding:calc(2*var(--u)) calc(5*var(--u));border-radius:calc(5*var(--u));border:1px solid transparent}
 .dynamic-input-label{width:calc(52*var(--u));color:var(--mute)}.dynamic-input-value{flex:1;min-width:calc(58*var(--u));text-align:right;font-weight:600;white-space:nowrap}.dynamic-input-unit{width:calc(24*var(--u));color:var(--mute)}
 .dynamic-input-row.input-field-active{background:color-mix(in srgb,var(--acc) 20%,transparent);border-color:var(--acc)}
-.dynamic-input-row.input-field-active:not(.typed) .dynamic-input-value:before{content:"\21C6  ";font-weight:400;opacity:.6}
+.dynamic-input-row.input-field-active:not(.typed,.field-locked) .dynamic-input-value:before{content:"\21C6  ";font-weight:400;opacity:.6}
 .dynamic-input-row.typed .dynamic-input-value{color:var(--acc)}
+.dynamic-input-value .look-row{display:inline-block;margin:0;width:calc(11*var(--u));height:calc(11*var(--u));margin-right:calc(4*var(--u));vertical-align:calc(-1*var(--u))}
 .dynamic-input-caret{display:inline-block;width:1px;height:1.05em;background:currentColor;margin-left:1px;vertical-align:calc(-2*var(--u));animation:dynbl 1s steps(1) infinite}
 @keyframes dynbl{50%{opacity:0}}
 .dynamic-input-footer{margin-top:calc(3*var(--u));padding:0 calc(5*var(--u));font-size:calc(10.5*var(--u));color:var(--mute);white-space:nowrap}
@@ -26225,18 +26226,20 @@ paper_v|Vinyl wallpaper
     const normal = vecUnit(vecSub(Input.points[1], Input.points[0]));
     return [-normal[1], normal[0]];
   };
-  function dynLiveValues(spec) {
+  function dynLiveValues(spec, point = Input.snapped, held = []) {
     const origin = spec.origin;
-    if (spec.kind === "box") return [0, Input.snapped[0] - origin[0], Input.snapped[1] - origin[1]];
-    if (spec.kind === "xy") return [Input.snapped[0] - origin[0], Input.snapped[1] - origin[1]];
-    if (spec.kind === "acrossLine") return [vecDot(vecSub(Input.snapped, origin), dynLineNormal(spec))];
-    if (spec.kind === "offset")
-      return [
-        Input.dynamicEntry && Input.dynamicEntry.off ? Input.dynamicEntry.values[0] : offsetSide(Input.pending.object, Input.raw).distance
-      ];
+    if (spec.kind === "box") return dynBoxValues(origin, point, held);
+    if (spec.kind === "xy") return [held[0] ?? point[0] - origin[0], held[1] ?? point[1] - origin[1]];
+    if (spec.kind === "acrossLine") return [held[0] ?? vecDot(vecSub(point, origin), dynLineNormal(spec))];
+    if (spec.kind === "offset") return [held[0] ?? ((Input.dynamicEntry || {}).off || offsetSide(Input.pending.object, Input.raw)).distance];
+    const angle = held[spec.fields.findIndex((item) => item.kind === "angle")] ?? null, radians = (angle || 0) * DEGREE + spec.baseAngle, length = angle === null ? vecDistance(point, origin) : vecDot(vecSub(point, origin), [Math.cos(radians), Math.sin(radians)]);
     return spec.fields.map(
-      (item) => item.kind === "length" ? vecDistance(Input.snapped, origin) : wrapAngle(angOf(origin, Input.snapped) - spec.baseAngle) / DEGREE
+      (item, i) => held[i] ?? (item.kind === "length" ? length : wrapAngle(angOf(origin, point) - spec.baseAngle) / DEGREE)
     );
+  }
+  function dynBoxValues(origin, point, held) {
+    const turns = Input.dynamicEntry && Input.dynamicEntry.i === 0 && held[1] != null && held[2] != null, angle = held[0] ?? (turns ? wrapAngle(angOf(origin, point) - Math.atan2(held[2], held[1])) / DEGREE : 0), [cosine, sine] = [Math.cos(angle * DEGREE), Math.sin(angle * DEGREE)], reach = vecSub(point, origin);
+    return [angle, held[1] ?? vecDot(reach, [cosine, sine]), held[2] ?? vecDot(reach, [-sine, cosine])];
   }
   function dynPointFromValues(spec, vector) {
     const origin = spec.origin;
@@ -26275,48 +26278,50 @@ paper_v|Vinyl wallpaper
       id: UiState.tool + ":" + Input.points.length + ":" + Input.dynamicMode,
       i,
       values: dynLiveValues(spec),
+      locked: spec.fields.map(() => null),
+      // the value Enter locked in each field; null: the field follows the mouse
       mouseLocation: [...Input.snapped],
       buf: null,
       typing: 0,
-      dir: spec.origin ? angOf(spec.origin, Input.snapped) : 0,
-      off: spec.kind === "offset" ? offsetSide(Input.pending.object, Input.raw) : null,
-      // offset: nearest point and direction toward the cursor, fixed when typing starts
-      side: spec.kind === "acrossLine" && dynLiveValues(spec)[0] < 0 ? -1 : 1
-      // typed widths go to the side the cursor is on; '-' flips it
+      typed: null,
+      // the number being typed in the active field, null while it cannot be read ('-')
+      ...dynSides(spec)
     });
     Focus.release();
-    msg("Type a value or move the mouse. Tab: next field, Enter: apply, Esc: back to mouse.");
+    msg("Type a value, Enter: lock it, Tab: next field, click: place, Esc: back to mouse.");
   }
+  var dynSides = (spec) => ({
+    off: spec.kind === "offset" ? offsetSide(Input.pending.object, Input.raw) : null,
+    // offset: nearest point and direction toward the cursor
+    side: spec.kind === "acrossLine" && dynLiveValues(spec)[0] < 0 ? -1 : 1
+    // typed widths go to the side the cursor is on; '-' flips it
+  });
+  var dynHeld = (dynamic) => dynamic.locked.map((value, i) => i === dynamic.i && dynamic.typing ? dynamic.typed ?? value : value);
   function dynApply() {
-    const spec = dynInputSpec();
-    if (spec && Input.dynamicEntry && spec.kind !== "box") {
-      Cursor.setSnapped(dynPointFromValues(spec, Input.dynamicEntry.values));
-      if (spec.kind === "offset") Cursor.setRaw(Input.snapped);
-    }
+    const spec = dynInputSpec(), dynamic = Input.dynamicEntry;
+    if (!spec || !dynamic) return;
+    const held = dynHeld(dynamic), mouse = dynamic.mouseLocation;
+    DynEntry.update({ values: dynLiveValues(spec, mouse, held), dir: spec.origin ? angOf(spec.origin, mouse) : 0 });
+    if (spec.kind === "box") return;
+    const follows = spec.kind !== "offset" && held.every((value) => value === null);
+    Cursor.setSnapped(follows ? [...mouse] : dynPointFromValues(spec, dynamic.values));
+    if (spec.kind === "offset") Cursor.setRaw(Input.snapped);
   }
   function dynMove() {
     if (!dynInputActive()) return;
-    const spec = dynInputSpec(), dynamic = Input.dynamicEntry, point = dynamic.mouseLocation, current = [...Input.snapped], difference = vecSub(current, point), i = dynamic.i, vector = dynamic.values, origin = spec.origin, field = spec.fields[i];
-    dynamic.mouseLocation = current;
-    if (!dynamic.typing) {
-      const deltaAngle = origin ? wrapAngle(angOf(origin, current) - angOf(origin, point)) / DEGREE : 0;
-      if (spec.kind === "box") {
-        const radians = vector[0] * DEGREE;
-        if (i === 0) vector[0] += deltaAngle;
-        else vector[i] += vecDot(difference, i === 1 ? [Math.cos(radians), Math.sin(radians)] : [-Math.sin(radians), Math.cos(radians)]);
-      } else if (spec.kind === "xy") vector[i] += difference[i];
-      else if (spec.kind === "acrossLine") vector[0] += vecDot(difference, dynLineNormal(spec));
-      else if (spec.kind === "offset") vector[0] += vecDot(difference, dynamic.off.normal);
-      else if (field.kind === "angle") vector[i] += deltaAngle;
-      else {
-        const index = spec.fields.findIndex((item) => item.kind === "angle");
-        if (index >= 0) {
-          const radians = vector[index] * DEGREE + spec.baseAngle;
-          vector[i] += vecDot(difference, [Math.cos(radians), Math.sin(radians)]);
-        } else vector[i] += vecDistance(current, origin) - vecDistance(point, origin);
-      }
-    }
+    const dynamic = Input.dynamicEntry;
+    DynEntry.update({ mouseLocation: [...Input.snapped], ...dynamic.typing ? null : dynSides(dynInputSpec()) });
     dynApply();
+  }
+  function dynEnter(spec) {
+    const { i, typing, typed, locked, values } = Input.dynamicEntry;
+    if (typing && typed === null) return;
+    if (!typing && locked[i] !== null) return dynCommit();
+    DynEntry.update({ locked: locked.map((value, k) => k === i ? values[i] : value), buf: null, typing: 0, typed: null });
+    dynApply();
+    if (Input.dynamicEntry.locked.every((value) => value !== null)) return dynCommit();
+    msg(spec.fields[i].label + " locked. Tab: next field, click or Enter: place, Backspace: unlock, Esc: back to mouse.");
+    redraw();
   }
   function dynCommit() {
     const spec = dynInputSpec(), dynamic = Input.dynamicEntry;
@@ -26350,7 +26355,7 @@ paper_v|Vinyl wallpaper
     const count = spec.fields.length;
     if (!Input.dynamicEntry) dynStart(spec, event.shiftKey ? count - 1 : 0);
     else {
-      DynEntry.update({ i: (Input.dynamicEntry.i + (event.shiftKey ? -1 : 1) + count) % count, buf: null, typing: 0 });
+      DynEntry.update({ i: (Input.dynamicEntry.i + (event.shiftKey ? -1 : 1) + count) % count, buf: null, typing: 0, typed: null });
     }
     dynApply();
     redraw();
@@ -26369,7 +26374,10 @@ paper_v|Vinyl wallpaper
     redraw();
   }
   function dynEdit(spec, event) {
-    const key = event.key, dynamic = Input.dynamicEntry, field = spec.fields[dynamic.i], num = (x) => (field.kind === "angle" ? x : x * unitScale()) * (spec.takesSide ? dynamic.side : 1), done = () => (dynApply(), redraw(), true);
+    const key = event.key, dynamic = Input.dynamicEntry, field = spec.fields[dynamic.i], num = (x) => (field.kind === "angle" ? x : x * unitScale()) * (spec.takesSide ? dynamic.side : 1), type = (text, value) => {
+      DynEntry.update({ buf: text, typing: 1, typed: isNaN(value) ? null : value });
+      return done();
+    }, done = () => (dynApply(), redraw(), true);
     if (/^[0-9.,\-]$/.test(key)) {
       let text = dynamic.typing && dynamic.buf != null ? dynamic.buf : "";
       if (key === "-") text = text[0] === "-" ? text.slice(1) : "-" + text;
@@ -26378,29 +26386,20 @@ paper_v|Vinyl wallpaper
         if (character === "." && text.includes(".")) return true;
         text += character;
       }
-      dynamic.buf = text;
-      dynamic.typing = 1;
-      const x = parseFloat(text);
-      if (!isNaN(x)) dynamic.values[dynamic.i] = num(x);
-      return done();
+      return type(text, num(parseFloat(text)));
     }
     if (key === "Backspace" || key === "Delete") {
       if (dynamic.typing && dynamic.buf != null && dynamic.buf.length > 1) {
-        dynamic.buf = dynamic.buf.slice(0, -1);
-        const x = parseFloat(dynamic.buf);
-        if (!isNaN(x)) dynamic.values[dynamic.i] = num(x);
-      } else {
-        dynamic.buf = null;
-        dynamic.typing = 0;
+        const text = dynamic.buf.slice(0, -1);
+        return type(text, num(parseFloat(text)));
       }
+      const locked = dynamic.typing ? dynamic.locked : dynamic.locked.map((value, i) => i === dynamic.i ? null : value);
+      DynEntry.update({ buf: null, typing: 0, typed: null, locked });
       return done();
     }
     if (key === "ArrowUp" || key === "ArrowDown") {
       const step = field.kind === "angle" ? event.shiftKey ? 15 : 1 : (event.shiftKey ? 10 : 1) * gridMM();
-      dynamic.values[dynamic.i] += (key === "ArrowUp" ? 1 : -1) * step;
-      dynamic.typing = 1;
-      dynamic.buf = null;
-      return done();
+      return type(null, dynamic.values[dynamic.i] + (key === "ArrowUp" ? 1 : -1) * step);
     }
     return false;
   }
@@ -26418,7 +26417,7 @@ paper_v|Vinyl wallpaper
     if (spec.modes && (isModifierKey || Input.dynamicEntry && (key === "m" || key === "M"))) return dynMode(key), true;
     if (!Input.dynamicEntry) return false;
     if (key === "Enter") {
-      dynCommit();
+      if (!event.repeat) dynEnter(spec);
       return true;
     }
     if (key === "Escape") {
@@ -70318,9 +70317,9 @@ line 0,D/2, W,D/2`;
       ["abs", "XY", "#"]
     ];
     hudEl.innerHTML = (dynSpec.first ? '<div class="dynamic-input-title">Start point</div>' : dynSpec.modes ? '<div class="dynamic-input-modes">' + MODES.map(([key, label, count]) => `<span class="${Preview.dynamicMode === key ? "on" : ""}">${label}</span>`).join("") + "</div>" : "") + (cursorReadout ? `<div class="dynamic-input-coords">${cursorReadout}</div>` : "") + dynSpec.fields.map((item, i) => {
-      const act = Preview.dynamicEntry && Preview.dynamicEntry.i === i, typing = act && Preview.dynamicEntry.typing, complete = typing && Preview.dynamicEntry.buf != null;
-      return `<div class="dynamic-input-row${act ? " input-field-active" : ""}${typing ? " typed" : ""}"><span class="dynamic-input-label">${item.label}</span><span class="dynamic-input-value">${complete ? Preview.dynamicEntry.buf : Preview.fmt(value[i], item.kind)}${complete ? '<i class="dynamic-input-caret"></i>' : ""}</span><span class="dynamic-input-unit">${item.kind === "angle" ? "\xB0" : unitName}</span></div>`;
-    }).join("") + `<div class="dynamic-input-footer">${Preview.dynamicEntry ? "Tab next \xB7 Enter apply \xB7 Esc exit" : "Tab to type values"}</div>` + (dynSpec.modes ? `<div class="dynamic-input-footer">< polar   @ \u0394 XY   # XY   M cycle</div>` : "");
+      const act = Preview.dynamicEntry && Preview.dynamicEntry.i === i, typing = act && Preview.dynamicEntry.typing, locked = Preview.dynamicEntry && !typing && Preview.dynamicEntry.locked[i] !== null, complete = typing && Preview.dynamicEntry.buf != null;
+      return `<div class="dynamic-input-row${act ? " input-field-active" : ""}${typing ? " typed" : ""}${locked ? " field-locked" : ""}"><span class="dynamic-input-label">${item.label}</span><span class="dynamic-input-value">${locked ? lockIcon(true) : ""}${complete ? Preview.dynamicEntry.buf : Preview.fmt(value[i], item.kind)}${complete ? '<i class="dynamic-input-caret"></i>' : ""}</span><span class="dynamic-input-unit">${item.kind === "angle" ? "\xB0" : unitName}</span></div>`;
+    }).join("") + `<div class="dynamic-input-footer">${Preview.dynamicEntry ? "Enter lock \xB7 Tab next \xB7 Click place \xB7 Esc exit" : "Tab to type values"}</div>` + (dynSpec.modes ? `<div class="dynamic-input-footer">< polar   @ \u0394 XY   # XY   M cycle</div>` : "");
     placeHud();
   }
   function placeHud() {
