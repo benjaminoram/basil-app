@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b606"><meta name="drafter-build" content="b606"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b607"><meta name="drafter-build" content="b607"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-0ah2kC1E2HUqF7bmduEnWBo0wppcF+Js4uCL+I7CHNc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-LaqqyhQxPmlbJa71+bYQRIUWbeEytjXzfEG3Bt9U2gA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -5306,447 +5306,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
   })();
 
-  // model/doc-migrations.js
-  function capMigrate(drawing) {
-    const textHeight = (+Opts.textHeight || 150 / unitScale()) * unitScale(), fix = (object, scale) => {
-      if (object && object.capSize > 0) object.capSize = +Math.max(0.05, object.capSize * (scale ? 1 / scale : 3 / textHeight)).toFixed(3);
-    };
-    (drawing.objects || []).forEach((item) => fix(item, 0));
-    (drawing.layers || []).forEach((item) => fix(item, 0));
-    (drawing.classes || []).forEach((docType) => fix(docType.appearance, 0));
-    for (const sheet of drawing.sheets || []) {
-      for (const viewport of sheet.viewports || []) (viewport.annotations || []).forEach((item) => fix(item, viewport.scale));
-      if (sheet.paperViewport) (sheet.paperViewport.annotations || []).forEach((item) => fix(item, 1));
-    }
-  }
-  var MIGRATIONS = [
-    { to: 1, why: "cap sizes became paper millimetres", run: capMigrate },
-    {
-      to: 2,
-      why: "appearance-set looks use readable keys; rectangles use start and end; callout text styles use the text names; object defaults too",
-      run: apsMigrate
-    },
-    {
-      to: 3,
-      why: "b209: every key that was still short is spelled out (callouts, viewports, dimensions, legends, bezier nodes, parametrics, hatch, rich text, sheets, block definitions)",
-      keys: true,
-      run: (drawing) => FileFmt.keysV3(drawing)
-    },
-    {
-      to: 4,
-      why: "b212: a block instance keeps its layer mode as layerMode, and a block definition its insertion defaults as insertion",
-      keys: true,
-      run: (drawing) => FileFmt.keysV4(drawing)
-    },
-    { to: 5, why: "b214: the grid (doc.grid) uses spelled-out keys", keys: true, run: (value) => FileFmt.keysV5(value) },
-    {
-      to: 6,
-      why: "b215: a revision record keeps its author as author (was by) and an image its opacity as opacity (was op)",
-      keys: true,
-      run: (value) => FileFmt.keysV6(value)
-    },
-    {
-      to: 7,
-      why: "b215: revision records and block definitions keep their description as description (was desc)",
-      keys: true,
-      run: (value) => FileFmt.keysV7(value)
-    },
-    {
-      to: 8,
-      why: "b457: an object's geometry kind is kind (was type) and its type is type (was class); the other class names and the drawing's other type keys follow",
-      keys: true,
-      run: (value) => FileFmt.keysV8(value)
-    },
-    {
-      to: 9,
-      why: "b599: the fingerprint recipes keep is fingerprint (was h), and a compound's outline outlineIndex (was k); the BasilTEM keys are basiltemDetail, detailId and x-basiltem-settings",
-      keys: true,
-      run: (value) => FileFmt.keysV9(value)
-    }
-  ];
-  if (MIGRATIONS.length !== SCHEMA) throw Error("SCHEMA must equal the number of MIGRATIONS");
-  function apsMigrate(drawing) {
-    const defaultsKeys = {
-      c: "colour",
-      w: "weight",
-      ls: "lineStyle",
-      cs: "startCap",
-      ce: "endCap",
-      cz: "capSize",
-      f: "fill",
-      fm: "fillMode",
-      f2: "fill2",
-      fo: "fillOpacity",
-      ga: "gradientAngle",
-      ha: "hatchAngle",
-      hs: "hatchSpacing",
-      hp: "hatchPattern",
-      lsrc: "lineStyleFrom",
-      fsrc: "fillFrom",
-      h: "height",
-      ff: "font",
-      b: "bold",
-      i: "italic",
-      u: "underline",
-      al: "align"
-    };
-    if (drawing.od && typeof drawing.od === "object") {
-      for (const key of Object.keys(defaultsKeys))
-        if (key in drawing.od && !(defaultsKeys[key] in drawing.od)) {
-          drawing.od[defaultsKeys[key]] = drawing.od[key];
-          delete drawing.od[key];
-        }
-    }
-    const calloutKeys = { s: "text", h: "height", ff: "font", b: "bold", i: "italic", u: "underline", w: "width" };
-    const rectFix = (object) => {
-      if (object && object.type === "rect" && object.corner1) {
-        object.start = object.corner1;
-        object.end = object.corner2;
-        delete object.corner1;
-        delete object.corner2;
-      }
-      if (object && object.callout && typeof object.callout === "object") {
-        for (const key of Object.keys(calloutKeys))
-          if (key in object.callout && !(calloutKeys[key] in object.callout)) {
-            object.callout[calloutKeys[key]] = object.callout[key];
-            delete object.callout[key];
-          }
-      }
-    };
-    (drawing.objects || []).forEach(rectFix);
-    for (const sheet of drawing.sheets || []) {
-      for (const viewport of sheet.viewports || []) (viewport.annotations || []).forEach(rectFix);
-      if (sheet.paperViewport) (sheet.paperViewport.annotations || []).forEach(rectFix);
-    }
-    for (const item of Object.values(drawing.blocks || {})) (item && item.objs || []).forEach(rectFix);
-    const lookKeys = FileFmt.lookKeys();
-    for (const set of drawing.aps || [])
-      for (const key of Object.keys(set && set.o || {})) {
-        const object = set.o[key];
-        if (object && typeof object === "object")
-          set.o[key] = Object.fromEntries(Object.entries(object).map(([shortKey, value]) => [lookKeys[shortKey] || shortKey, value]));
-      }
-  }
-  function blockTypeToOuter(drawing) {
-    if (!Array.isArray(drawing.objects)) return;
-    const outer = /* @__PURE__ */ new Map();
-    for (const object of drawing.objects)
-      if (object && object.anchor && object.blockInstance != null && object.type) outer.set(object.blockInstance, object.type);
-    if (outer.size)
-      for (const object of drawing.objects) {
-        if (!object || object.anchor || object.blockInstance == null || object.blockType || !outer.has(object.blockInstance)) continue;
-        object.blockType = outer.get(object.blockInstance);
-        if (object.type === object.blockType) delete object.type;
-      }
-  }
-  function takeLayerLooks(layers) {
-    const keys = [...LOOK_KEYS, ...FILL_KEYS, "renderScale"], looks = /* @__PURE__ */ new Map();
-    for (const layer of layers) {
-      if (!layer) continue;
-      const look = {};
-      for (const key of keys) {
-        if (layer[key] !== void 0 && !(key === "colour" && layer.colour === DEFAULT_INK)) look[key] = layer[key];
-        delete layer[key];
-      }
-      if (Object.keys(look).length) looks.set(layer.name, look);
-      layer.colour = DEFAULT_INK;
-    }
-    return looks;
-  }
-  function lookNeeded(object, look, appearances) {
-    const has = (keys) => keys.some((key) => object[key] !== void 0), from = {
-      line: object.lineStyleFrom || (has(LOOK_KEYS) ? "object" : "type"),
-      fill: object.fillFrom || (has(["fill"]) ? "object" : "type")
-    }, need = {};
-    for (const [key, value] of Object.entries(look)) {
-      const side = LOOK_KEYS.includes(key) ? from.line : from.fill;
-      if (key !== "renderScale" && side === "object") {
-        if (object[key] === void 0) object[key] = value;
-      } else if (!appearances.some((appearance) => appearance && appearance[key] !== void 0)) need[key] = value;
-    }
-    return Object.keys(need).length ? need : null;
-  }
-  function layerLooksToTypes(drawing) {
-    const looks = takeLayerLooks(drawing.layers || []), objects = (drawing.objects || []).filter(Boolean);
-    for (const item of [...objects, drawing.objectDefaults, drawing.od])
-      if (item && typeof item === "object") {
-        for (const key of ["lineStyleFrom", "fillFrom"]) if (item[key] === "layer") item[key] = "type";
-      }
-    if (!looks.size) return;
-    drawing.types = drawing.types || [];
-    const byName = (name) => drawing.types.find((item) => item.name === name) || null, made = /* @__PURE__ */ new Map();
-    const freeName2 = (base) => {
-      let name = base, n = 1;
-      while (byName(name)) name = base + " " + ++n;
-      return name;
-    };
-    const typeWith = (need, own, layer) => {
-      const name = freeName2(own ? own.name + "-" + layer : layer), appearance = { ...need, ...own ? own.appearance : {} }, record = own ? { ...deepClone(own), name, appearance } : newType(name, appearance);
-      drawing.types.push(record);
-      return record.name;
-    };
-    for (const object of objects) {
-      const look = looks.get(object.layer);
-      if (!look) continue;
-      const own = byName(object.type), outer = byName(object.blockType), need = lookNeeded(object, look, [own && own.appearance, outer && outer.appearance]);
-      if (!need) continue;
-      const id = JSON.stringify([own && own.name, outer && outer.name, object.layer, need]);
-      if (!made.has(id)) made.set(id, typeWith(need, own, object.layer));
-      object.type = made.get(id);
-    }
-  }
-  var LOAD_UPGRADES = [
-    { since: "b235", why: "a placed block's type moves from its geometry to blockType", run: blockTypeToOuter },
-    { since: "b271", why: "layer looks move to types (or onto the objects that set their own look)", run: layerLooksToTypes },
-    {
-      since: "b429",
-      why: "a model viewport shows a list of layers (sourceLayers, was sourceLayer) and is always 1:1 (scale goes)",
-      run: (drawing) => ModelVp.upgrade(drawing)
-    }
-  ];
-  function runLoadUpgrades(drawing) {
-    for (const item of LOAD_UPGRADES) item.run(drawing);
-  }
-  function migrateDoc(doc) {
-    FileFmt.versionKeys(doc);
-    FileFmt.upgradeCompact(doc);
-    const schemaAt = +doc.schemaVersion || (doc.capP ? 1 : 0), keysAt = +doc.keyVersion || 0;
-    for (const item of MIGRATIONS) if ((item.keys ? keysAt : schemaAt) < item.to) item.run(doc);
-    delete doc.capP;
-    doc.schemaVersion = Math.max(SCHEMA, schemaAt);
-    doc.keyVersion = Math.max(doc.schemaVersion, keysAt);
-  }
-  var isDocObject = (value) => value && typeof value === "object" && !Array.isArray(value);
-  function upgradedDoc(drawing0) {
-    if (isDocObject(drawing0) && ("kv" in drawing0 || "sv" in drawing0)) drawing0 = FileFmt.versionKeys(deepClone(drawing0));
-    if (!isDocObject(drawing0) || (+drawing0.keyVersion || 0) >= SCHEMA && (+drawing0.schemaVersion || 0) >= SCHEMA) return drawing0;
-    const drawing = deepClone(drawing0);
-    migrateDoc(drawing);
-    return drawing;
-  }
-
-  // model/grid.js
-  var Grid = /* @__PURE__ */ (() => {
-    const radians = (x) => toRadians(x), z = (value) => Math.abs(value) < 1e-12 ? 0 : value, unitVector = (degrees) => [z(Math.cos(radians(degrees))), z(Math.sin(radians(degrees)))], isNumber = (value) => typeof value === "number" && isFinite(value);
-    const PRESETS = {
-      square: { label: "Orthogonal (square)", firstAngle: 0, secondAngle: 90, vertical: 0 },
-      iso: { label: "Isometric", firstAngle: 30, secondAngle: 150, vertical: 1 }
-    };
-    const preset = (kind, spacing) => ({
-      kind,
-      firstSpacing: spacing,
-      firstAngle: PRESETS[kind].firstAngle,
-      secondSpacing: spacing,
-      secondAngle: PRESETS[kind].secondAngle,
-      majorEvery: 10,
-      show: true,
-      vertical: PRESETS[kind].vertical
-    });
-    const base = () => Math.max(1e-3, +Opts.gridSpacing || 100 / unitScale()) * unitScale();
-    const api = {
-      PRESETS,
-      preset,
-      // the grid in force (a fresh object; paper space always has its 5 mm square grid)
-      get() {
-        const doc = State.doc;
-        if (doc.annotatingPaper) return preset("square", 5);
-        const grid = doc.grid;
-        if (!grid) return preset("square", base());
-        return { ...preset("square", base()), ...grid };
-      },
-      // clean what a file may carry
-      clean(doc) {
-        const grid = doc.grid;
-        if (!grid || typeof grid !== "object") return void delete doc.grid;
-        const clampOr = (value, low, high, def) => isNumber(value) ? Math.min(high, Math.max(low, value)) : def;
-        const kind = PRESETS[grid.kind] ? grid.kind : "custom", cleaned = {
-          kind,
-          firstSpacing: clampOr(grid.firstSpacing, 1e-3, 1e7, base()),
-          firstAngle: clampOr(grid.firstAngle, -360, 360, 0),
-          secondSpacing: clampOr(grid.secondSpacing, 1e-3, 1e7, base()),
-          secondAngle: clampOr(grid.secondAngle, -360, 360, 90),
-          majorEvery: Math.round(clampOr(grid.majorEvery, 1, 1e3, 10)),
-          show: grid.show !== false,
-          vertical: grid.vertical ? 1 : 0
-        };
-        if (Math.abs(Math.sin(radians(cleaned.secondAngle - cleaned.firstAngle))) < 1e-3) return void delete doc.grid;
-        doc.grid = cleaned;
-      },
-      set(grid) {
-        Undo.edit((doc) => {
-          doc.grid = grid;
-          api.clean(doc);
-        });
-      },
-      // the line families: unit direction u, unit normal n, perpendicular spacing h (a line sits at n·p = k·h)
-      families(grid = api.get()) {
-        const firstUnit = unitVector(grid.firstAngle), secondUnit = unitVector(grid.secondAngle), firstNormal = [-firstUnit[1], firstUnit[0]], secondNormal = [-secondUnit[1], secondUnit[0]], result = [
-          {
-            direction: firstUnit,
-            normal: firstNormal,
-            spacing: Math.abs(grid.secondSpacing * (secondUnit[0] * firstNormal[0] + secondUnit[1] * firstNormal[1]))
-          },
-          {
-            direction: secondUnit,
-            normal: secondNormal,
-            spacing: Math.abs(grid.firstSpacing * (firstUnit[0] * secondNormal[0] + firstUnit[1] * secondNormal[1]))
-          }
-        ];
-        if (grid.vertical) {
-          const verticalSpacing = Math.abs(grid.firstSpacing * firstUnit[0]) > NEAR_ZERO ? Math.abs(grid.firstSpacing * firstUnit[0]) : Math.abs(grid.secondSpacing * secondUnit[0]);
-          if (verticalSpacing > NEAR_ZERO) result.push({ direction: [0, 1], normal: [1, 0], spacing: verticalSpacing, vertical: 1 });
-        }
-        return result;
-      },
-      // the nearest lattice point
-      snap(point, grid = api.get()) {
-        const firstUnit = unitVector(grid.firstAngle), secondUnit = unitVector(grid.secondAngle), pointA = [grid.firstSpacing * firstUnit[0], grid.firstSpacing * firstUnit[1]], pointB = [grid.secondSpacing * secondUnit[0], grid.secondSpacing * secondUnit[1]], det = pointA[0] * pointB[1] - pointA[1] * pointB[0];
-        if (Math.abs(det) < 1e-12) return point;
-        const firstIndex = (point[0] * pointB[1] - point[1] * pointB[0]) / det, secondIndex = (pointA[0] * point[1] - pointA[1] * point[0]) / det;
-        let best = null;
-        for (let deltaI = -1; deltaI <= 1; deltaI++)
-          for (let deltaJ = -1; deltaJ <= 1; deltaJ++) {
-            const i = Math.round(firstIndex) + deltaI, j = Math.round(secondIndex) + deltaJ, candidate = [i * pointA[0] + j * pointB[0], i * pointA[1] + j * pointB[1]], distance = vecDistance(candidate, point);
-            if (!best || distance < best.d) best = { d: distance, q: candidate };
-          }
-        return best.q;
-      },
-      // p moved along direction d onto the nearest grid line that crosses that direction (the point stays on its ray)
-      snapAlong(point, direction, grid = api.get()) {
-        let best = null;
-        for (const item of api.families(grid)) {
-          const normalDot = item.normal[0] * direction[0] + item.normal[1] * direction[1];
-          if (Math.abs(normalDot) < NEAR_ZERO) continue;
-          const normalPoint = item.normal[0] * point[0] + item.normal[1] * point[1], distance = (Math.round(normalPoint / item.spacing) * item.spacing - normalPoint) / normalDot;
-          if (!best || Math.abs(distance) < Math.abs(best)) best = distance;
-        }
-        return best == null ? point : [point[0] + best * direction[0], point[1] + best * direction[1]];
-      }
-    };
-    return api;
-  })();
-  var gridMM = () => Grid.get().firstSpacing;
-
-  // model/cloud-shape.js
-  var CloudShape = /* @__PURE__ */ (() => {
-    const MODES = ["convex", "concave"], STEPS = 6, MIN_BILLOW = 0.5;
-    const area = (ring) => ring.reduce((total, point, i) => total + (point[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * point[1]), 0) / 2;
-    const clean = (spec, key = 1) => ({
-      base: spec.base.map((point) => [+point[0], +point[1]]),
-      billow: Math.max(MIN_BILLOW, +spec.billow > 0 ? +spec.billow * key : MIN_BILLOW),
-      mode: MODES.includes(spec.mode) ? spec.mode : "convex"
-    });
-    function generate(spec) {
-      const { base, billow, mode } = clean(spec);
-      if (base.length < 3) return base.map((point) => [...point]);
-      const outward = (area(base) >= 0 ? 1 : -1) * (mode === "concave" ? -1 : 1), points = [];
-      for (let side = 0; side < base.length; side++) {
-        const from = base[side], to = base[(side + 1) % base.length], length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-        if (length < COINCIDENT) continue;
-        const count = Math.max(1, Math.round(length / billow)), chord = length / count, ux = (to[0] - from[0]) / length, uy = (to[1] - from[1]) / length, nx = uy * outward, ny = -ux * outward;
-        for (let k = 0; k < count; k++) {
-          const mx = from[0] + ux * chord * (k + 0.5), my = from[1] + uy * chord * (k + 0.5);
-          if (!points.length) points.push([from[0], from[1]]);
-          for (let step = 1; step <= STEPS; step++) {
-            const theta = Math.PI * step / STEPS, along = -Math.cos(theta) * (chord / 2), across = Math.sin(theta) * (chord / 2);
-            points.push([
-              Math.round((mx + ux * along + nx * across) * 1e3) / 1e3,
-              Math.round((my + uy * along + ny * across) * 1e3) / 1e3
-            ]);
-          }
-        }
-      }
-      if (points.length > 1) points.pop();
-      return points;
-    }
-    function assign(object, spec) {
-      const cloud = clean(spec);
-      object.points = generate(cloud);
-      cloud.fingerprint = ptsPrint(object.points);
-      object.cloud = cloud;
-      return object;
-    }
-    const valid = (object) => !!(object && object.cloud && Array.isArray(object.cloud.base) && Array.isArray(object.points) && object.cloud.fingerprint === ptsPrint(object.points));
-    return {
-      MODES,
-      generate,
-      assign,
-      valid,
-      // a new cloud object's properties (style and layer are the caller's)
-      make: (base, billow, mode) => assign({ kind: "poly", closed: 1 }, { base, billow, mode }),
-      // the corners were dragged (or the recipe edited): regrow
-      fix(object) {
-        if (object.cloud && Array.isArray(object.cloud.base)) assign(object, object.cloud);
-      },
-      // the recipe of a copy of the object that was transformed (callback maps a point; key is the scale)
-      moved: (object, moved, callback, key) => assign(moved, { ...object.cloud, base: object.cloud.base.map(callback), billow: object.cloud.billow * (key > 0 ? key : 1) }),
-      rectBase: (box) => [
-        [box[0], box[1]],
-        [box[2], box[1]],
-        [box[2], box[3]],
-        [box[0], box[3]]
-      ]
-    };
-  })();
-
-  // model/round-shape.js
-  var RoundShape = (() => {
-    const STEP = Math.PI / 18;
-    const round3 = (value) => Math.round(value * 1e3) / 1e3;
-    const clean = (spec, key = 1) => ({
-      base: spec.base.map((point) => [+point[0], +point[1]]),
-      radius: Math.max(0, +spec.radius > 0 ? +spec.radius * key : 0)
-    });
-    function generate(spec) {
-      const { base, radius } = clean(spec), count = base.length;
-      if (count < 3 || !(radius > 0)) return base.map((point) => [...point]);
-      const points = [];
-      for (let i = 0; i < count; i++) {
-        const corner2 = base[i], before = base[(i + count - 1) % count], after = base[(i + 1) % count], lengthIn = vecDistance(before, corner2), lengthOut = vecDistance(after, corner2);
-        if (lengthIn < COINCIDENT || lengthOut < COINCIDENT) {
-          points.push([...corner2]);
-          continue;
-        }
-        const toBefore = vecScale(vecSub(before, corner2), 1 / lengthIn), toAfter = vecScale(vecSub(after, corner2), 1 / lengthOut), angle = Math.acos(Math.max(-1, Math.min(1, vecDot(toBefore, toAfter))));
-        if (angle < 1e-6 || Math.PI - angle < 1e-6) {
-          points.push([...corner2]);
-          continue;
-        }
-        const half = angle / 2, reach = Math.min(radius / Math.tan(half), lengthIn / 2, lengthOut / 2), bend = reach * Math.tan(half), start = vecAdd(corner2, vecScale(toBefore, reach)), end = vecAdd(corner2, vecScale(toAfter, reach)), centre = vecAdd(corner2, vecScale(vecUnit(vecAdd(toBefore, toAfter)), bend / Math.sin(half))), from = Math.atan2(start[1] - centre[1], start[0] - centre[0]);
-        let sweep = Math.atan2(end[1] - centre[1], end[0] - centre[0]) - from;
-        if (sweep > Math.PI) sweep -= 2 * Math.PI;
-        if (sweep < -Math.PI) sweep += 2 * Math.PI;
-        const steps = Math.max(2, Math.ceil(Math.abs(sweep) / STEP));
-        for (let k = 0; k <= steps; k++) {
-          const theta = from + sweep * k / steps;
-          points.push([round3(centre[0] + bend * Math.cos(theta)), round3(centre[1] + bend * Math.sin(theta))]);
-        }
-      }
-      return points;
-    }
-    function assign(object, spec) {
-      const round = clean(spec);
-      object.points = generate(round);
-      round.fingerprint = ptsPrint(object.points);
-      object.round = round;
-      return object;
-    }
-    const valid = (object) => !!(object && object.round && Array.isArray(object.round.base) && Array.isArray(object.points) && object.round.fingerprint === ptsPrint(object.points));
-    return {
-      generate,
-      assign,
-      valid,
-      // a new rounded polygon's properties (style and layer are the caller's)
-      make: (base, radius) => assign({ kind: "poly", closed: 1 }, { base, radius }),
-      // the corners were dragged (or the radius edited): round again
-      fix(object) {
-        if (object.round && Array.isArray(object.round.base)) assign(object, object.round);
-      },
-      // the recipe of a copy of the object that was transformed (callback maps a point; key is the scale)
-      moved: (object, moved, callback, key) => assign(moved, { ...object.round, base: object.round.base.map(callback), radius: object.round.radius * (key > 0 ? key : 1) })
-    };
-  })();
-
   // model/region.js
   var Region = /* @__PURE__ */ (() => {
     const TOL = 0.01;
@@ -6574,316 +6133,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return rings;
   }
 
-  // model/image.js
-  var ImageObject = {
-    DATA_URL_PATTERN: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
-    okSrc: (source) => typeof source === "string" && source.length < 4e7 && ImageObject.DATA_URL_PATTERN.test(source),
-    // the corners in order bottom-left, bottom-right, top-right, top-left
-    corners(object) {
-      const radians = toRadians(+object.rotation || 0), cosine = Math.cos(radians), sine = Math.sin(radians), width = +object.width || 0, height = +object.height || 0, toWorld = (x, y) => [object.position[0] + x * cosine - y * sine, object.position[1] + x * sine + y * cosine];
-      return [toWorld(0, 0), toWorld(width, 0), toWorld(width, height), toWorld(0, height)];
-    },
-    // data URL -> {mime, bytes: Uint8Array}
-    bytes(src) {
-      const match = /^data:image\/(png|jpeg|gif|webp);base64,(.*)$/.exec(src || "");
-      if (!match) return null;
-      const text = atob(match[2]), bytes = new Uint8Array(text.length);
-      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-      return { mime: match[1], bytes };
-    },
-    // Uint8Array -> data URL
-    url(mime, bytes) {
-      let text = "";
-      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-      return "data:image/" + mime + ";base64," + btoa(text);
-    }
-  };
-  registerGeometry({
-    img: {
-      info: (object) => "Image " + +(object.width || 0).toFixed(1) + " \xD7 " + +(object.height || 0).toFixed(1) + " mm",
-      segs(object) {
-        const corners = ImageObject.corners(object);
-        return corners.map((corner2, i) => [corner2, corners[(i + 1) % 4]]);
-      },
-      hit(object, point) {
-        const corners = ImageObject.corners(object);
-        return pointInPolygon(point, corners) ? 0 : Math.min(...ObjGeom.img.segs(object).map((item) => distToSegment(point, item)));
-      },
-      pts: (object) => ImageObject.corners(object),
-      snap: (object) => {
-        const corners = ImageObject.corners(object);
-        return [...corners, vecMid(corners[0], corners[2])];
-      },
-      transform(object, copy, callback, options) {
-        copy.position = callback(object.position);
-        copy.width = object.width * options;
-        copy.height = object.height * options;
-        const pointA = callback([object.position[0] + 1, object.position[1]]), pointB = callback(object.position), moved = callback([object.position[0], object.position[1] + 1]), angle = toDegrees(Math.atan2(pointA[1] - pointB[1], pointA[0] - pointB[0]));
-        if (Math.abs(angle) > NEAR_ZERO && (pointA[0] - pointB[0]) * (moved[1] - pointB[1]) - (pointA[1] - pointB[1]) * (moved[0] - pointB[0]) > 0)
-          copy.rotation = (((object.rotation || 0) + angle) % 360 + 360) % 360;
-      }
-    }
-  });
-
-  // model/boolean.js
-  var CUT_REACH = { NEAR: 1e-3, BESIDE: 0.01 };
-  var distToLine = (point, from, to) => {
-    const dir = vecUnit(vecSub(to, from)), off = vecSub(point, from);
-    return Math.abs(dir[0] * off[1] - dir[1] * off[0]);
-  };
-  var Bool = {
-    // the fill that keeps the backmost picture in place: {fillMode, fillImage, fillImageBox, ...}, or {} when no shape carries a single picture
-    pictureLook(objects) {
-      for (const object of objects) {
-        let source, box;
-        if (object.kind === "img" && ImageObject.okSrc(object.source)) {
-          source = object.source;
-          box = { position: [...object.position], width: object.width, height: object.height };
-          if (object.rotation) box.rotation = object.rotation;
-        } else if (object.fillMode === "image" && ImageObject.okSrc(object.fillImage) && !object.fillImageTile) {
-          const extent = object.fillImageBox ? null : bbox(object);
-          if (object.fillImageBox) {
-            source = object.fillImage;
-            box = { ...object.fillImageBox, position: [...object.fillImageBox.position] };
-          } else if (extent) {
-            const width = extent[2] - extent[0], height = extent[3] - extent[1], turn = toRadians(object.hatchAngle || 0), centre = [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2];
-            source = object.fillImage;
-            box = {
-              position: [
-                centre[0] - width / 2 * Math.cos(turn) + height / 2 * Math.sin(turn),
-                centre[1] - width / 2 * Math.sin(turn) - height / 2 * Math.cos(turn)
-              ],
-              width,
-              height
-            };
-            if (object.hatchAngle) box.rotation = object.hatchAngle;
-          }
-        }
-        if (source && box) return { fill: "#ffffff", fillMode: "image", fillOpacity: 1, fillImage: source, fillImageBox: box };
-      }
-      return {};
-    },
-    KINDS: {
-      union: ["Union", (flags) => flags.some(Boolean), "Merge the selected closed shapes into one outline."],
-      subtract: ["Subtract", (text) => text[0] && !text.slice(1).some(Boolean), "Cut the selected shapes in front out of the one at the back."],
-      intersect: ["Intersect", (flags) => flags.every(Boolean), "Keep only the area all the selected shapes share."],
-      exclude: [
-        "Exclude overlap",
-        (flags) => flags.filter(Boolean).length % 2 === 1,
-        "Keep the area covered by exactly one shape (remove where they overlap)."
-      ]
-    },
-    // the area where test(flags) holds, flags saying which of the rings cover a point: outlines without holes (bridged)
-    areaOf: (rings, test) => Bool.bridgeHoles(
-      ViewportBounds.region(
-        rings.map((ring) => ({ ring })),
-        test
-      )
-    ),
-    // where the line from-to goes through an area (its rings, holes too): {met: does it touch the ground at all, spans: [{from, to, cut}]}. A span runs from
-    // side to side of the area, and is cut when the line covers all of it. Where the line runs along a side there is ground on one side of it only: no span
-    spansOf(rings, from, to) {
-      const { NEAR, BESIDE } = CUT_REACH, length = vecDistance(from, to);
-      if (length < COINCIDENT) return { met: false, spans: [] };
-      const dir = vecUnit(vecSub(to, from)), normal = [-dir[1], dir[0]], at = (t) => vecAdd(from, vecScale(dir, t)), places = [];
-      for (const ring of rings) {
-        const local = ring.map((point) => [vecDot(vecSub(point, from), dir), vecDot(vecSub(point, from), normal)]);
-        local.forEach(([t0, e0], i) => {
-          const [t1, e1] = local[(i + 1) % local.length];
-          if (e0 <= 0 !== e1 <= 0) places.push(t0 + (t1 - t0) * e0 / (e0 - e1));
-          if (Math.abs(e0) < NEAR) places.push(t0);
-        });
-      }
-      places.sort((a, b) => a - b);
-      const spans = [];
-      let met = false;
-      places.slice(1).forEach((end, i) => {
-        const start = places[i], middle = at((start + end) / 2);
-        if (end - start < NEAR || ![BESIDE, -BESIDE].every((e) => Bool.holds(rings, vecAdd(middle, vecScale(normal, e))))) return;
-        met = met || end > 0 && start < length;
-        spans.push({ from: at(start), to: at(end), cut: start >= -NEAR && end <= length + NEAR });
-      });
-      return { met, spans };
-    },
-    holds: (rings, point) => rings.reduce((inside, ring) => inside !== ViewportBounds.inside(ring, point), false),
-    // the points close beside the middle of a line, one on each side
-    besides(from, to) {
-      const dir = vecUnit(vecSub(to, from));
-      return [CUT_REACH.BESIDE, -CUT_REACH.BESIDE].map((e) => vecAdd(vecMid(from, to), [-dir[1] * e, dir[0] * e]));
-    },
-    // an area (its rings) cut along the lines [[from, to]]: the outlines it falls into, one when they do not part it. A line cuts only the spans it covers from
-    // side to side. The area is taken apart along the whole of every line and put together again wherever that is not cut
-    cutRings(rings, lines) {
-      const kept = [];
-      for (const [from, to] of lines) {
-        const { spans } = Bool.spansOf(rings, from, to);
-        if (!spans.some((span) => span.cut)) continue;
-        const same = kept.find((line) => [from, to].every((point) => distToLine(point, line.from, line.to) < CUT_REACH.NEAR));
-        if (!same) kept.push({ from, to, spans });
-        else
-          for (const span of same.spans)
-            span.cut = span.cut || spans.some((other) => other.cut && vecDistance(vecMid(other.from, other.to), vecMid(span.from, span.to)) < CUT_REACH.BESIDE);
-      }
-      const box = boxOfPoints(rings.flat()), size = Math.hypot(box[2] - box[0], box[3] - box[1]), all = Bool.bridgeHoles(
-        ViewportBounds.region(
-          rings.map((ring) => ({ ring })),
-          (flags) => flags.filter(Boolean).length % 2 === 1
-        )
-      );
-      if (!kept.length) return all;
-      let cells = all;
-      for (const { from, to } of kept) {
-        const dir = vecUnit(vecSub(to, from)), reach = 2 * size + vecDistance(from, [box[0], box[1]]), across = vecScale([-dir[1], dir[0]], reach), [first, last] = [vecAdd(from, vecScale(dir, -reach)), vecAdd(from, vecScale(dir, reach))], half = [first, last, vecAdd(last, across), vecAdd(first, across)];
-        cells = cells.flatMap((cell) => [
-          ...Bool.areaOf([cell, half], ([held, left]) => held && left),
-          ...Bool.areaOf([cell, half], ([held, left]) => held && !left)
-        ]);
-      }
-      const at = cells.map((_, i) => i), root = (i) => at[i] === i ? i : at[i] = root(at[i]), cellAt = (point) => cells.findIndex((cell) => ViewportBounds.inside(cell, point));
-      for (const line of kept)
-        for (const span of line.spans) {
-          if (span.cut) continue;
-          const stops = kept.filter((other) => other !== line).map((other) => segmentIntersection(span.from, span.to, other.from, other.to)).filter((met) => met && met.t > 0 && met.t < 1).map((met) => met.t), ends = [0, ...stops.sort((a, b) => a - b), 1].map((t) => vecAdd(span.from, vecScale(vecSub(span.to, span.from), t)));
-          ends.slice(1).forEach((end, i) => {
-            if (vecDistance(ends[i], end) < CUT_REACH.NEAR) return;
-            const [one, two] = Bool.besides(ends[i], end).map(cellAt);
-            if (one >= 0 && two >= 0) at[root(two)] = root(one);
-          });
-        }
-      const parts = /* @__PURE__ */ new Map();
-      cells.forEach((cell, i) => parts.set(root(i), [...parts.get(root(i)) || [], cell]));
-      const around = (piece) => piece.reduce((sum, point, i) => sum + vecDistance(point, piece[(i + 1) % piece.length]), 0);
-      return [...parts.values()].flatMap((part) => part.length > 1 ? Bool.areaOf(part, (flags) => flags.some(Boolean)) : part).filter((piece) => Math.abs(ViewportBounds.area(piece)) > CUT_REACH.NEAR * around(piece));
-    },
-    // the objects in stacking order, back to front (drawing order), and the index the result goes in at: where the backmost of them was, once they are taken out
-    byStack(objects, list) {
-      const at = new Map(objects.map((object, i) => [object, i])), sorted = [...list].sort((left, right) => (at.get(left) ?? -1) - (at.get(right) ?? -1)), back = sorted.length ? at.get(sorted[0]) ?? -1 : -1;
-      return { sorted, index: back < 0 ? objects.length : back };
-    },
-    // Plain polygons cannot carry holes, so each hole ring (clockwise) is joined to the outer ring containing it by a zero-width bridge: one polygon that fills as the band.
-    bridgeHoles(rings) {
-      const outers = rings.filter((ring) => ViewportBounds.area(ring) > 0).map((ring) => [...ring]), holeRings = rings.filter((ring) => ViewportBounds.area(ring) < 0);
-      if (!outers.length || !holeRings.length) return rings;
-      const all = rings.flatMap((ring) => ring.map((item, i) => [item, ring[(i + 1) % ring.length]])), crossSign = (pointA, pointB, centre) => (pointB[0] - pointA[0]) * (centre[1] - pointA[1]) - (pointB[1] - pointA[1]) * (centre[0] - pointA[0]);
-      const same = (pointA, pointB) => Math.abs(pointA[0] - pointB[0]) < COINCIDENT && Math.abs(pointA[1] - pointB[1]) < COINCIDENT;
-      const hit = (first, second) => all.some(([segmentStart, segmentEnd]) => {
-        if (same(first, segmentStart) || same(first, segmentEnd) || same(second, segmentStart) || same(second, segmentEnd)) return false;
-        const cross = crossSign(first, second, segmentStart), crossEnd = crossSign(first, second, segmentEnd), sideStart = crossSign(segmentStart, segmentEnd, first), sideEnd = crossSign(segmentStart, segmentEnd, second);
-        return cross * crossEnd < 0 && sideStart * sideEnd < 0;
-      });
-      for (const ring of holeRings.sort(
-        (left, right) => Math.max(...right.map((point) => point[0])) - Math.max(...left.map((point) => point[0]))
-      )) {
-        const found = outers.find((outer) => ViewportBounds.inside(outer, ring[0]));
-        if (!found) {
-          outers.push([...ring].reverse());
-          continue;
-        }
-        let best = null;
-        found.forEach(
-          (outerPoint, i) => ring.forEach((holePoint, j) => {
-            const distance = vecDistance(outerPoint, holePoint);
-            if ((!best || distance < best.distance) && !hit(outerPoint, holePoint) && ViewportBounds.inside(found, [(outerPoint[0] + holePoint[0]) / 2, (outerPoint[1] + holePoint[1]) / 2]) && !ViewportBounds.inside(ring, [(outerPoint[0] + holePoint[0]) / 2, (outerPoint[1] + holePoint[1]) / 2]))
-              best = { distance, i, j };
-          })
-        );
-        if (!best) {
-          outers.push([...ring].reverse());
-          continue;
-        }
-        const loop = [...ring.slice(best.j), ...ring.slice(0, best.j), ring[best.j]];
-        found.splice(best.i + 1, 0, ...loop, found[best.i]);
-      }
-      return outers;
-    }
-  };
-
-  // model/compound.js
-  var Compound = (() => {
-    const STYLE = [
-      "type",
-      "colour",
-      "weight",
-      "lineStyle",
-      "lineStyleFrom",
-      "fill",
-      "fillMode",
-      "fill2",
-      "fillFrom",
-      "fillOpacity",
-      "gradientAngle",
-      "fillMesh",
-      "hatchAngle",
-      "hatchSpacing",
-      "hatchPattern",
-      "hatchScale",
-      "fillTile"
-    ], OPS = Object.keys(Bool.KINDS);
-    const rings = (parts, op, bodies = []) => {
-      const shapes = parts.map((part, i) => ({ ring: bodies[i] || ViewportBounds.ringOf(part) })).filter((item) => item.ring);
-      if (shapes.length < 2 && op !== "union") return [];
-      return Bool.bridgeHoles(ViewportBounds.region(shapes, Bool.KINDS[op][1]));
-    };
-    const valid = (object) => !!(object && object.compound && Array.isArray(object.compound.parts) && Array.isArray(object.points) && object.compound.fingerprint === ptsPrint(object.points));
-    const regrow = (object) => {
-      const result = rings(object.compound.parts, object.compound.op, object.compound.bodies);
-      if (!result.length) return false;
-      object.points = result[Math.min(object.compound.outlineIndex || 0, result.length - 1)];
-      object.compound.fingerprint = ptsPrint(object.points);
-      return true;
-    };
-    return {
-      OPS,
-      valid,
-      // make compounds from objects (closed shapes); returns the new polys (not yet added) or null when the operation leaves nothing
-      //   leadOf(points)  the object an outline takes its layer, its look and, from a custom wall, being a wall from
-      //   bodies          the outlines of the walls on lines among the objects, null for the others
-      make(objects, op, { leadOf = () => objects[0], bodies = [] } = {}) {
-        if (!Bool.KINDS[op]) return null;
-        const parts = objects.map((object) => deepClone(object)), result = rings(parts, op, bodies);
-        if (!result.length) return null;
-        const pictureLook = Bool.pictureLook(objects);
-        return result.map((points, outlineIndex) => {
-          const first = leadOf(points);
-          const created = {
-            kind: "poly",
-            points,
-            closed: 1,
-            layer: first.layer,
-            compound: {
-              op,
-              parts: deepClone(parts),
-              outlineIndex,
-              fingerprint: ptsPrint(points),
-              ...bodies.some(Boolean) ? { bodies: deepClone(bodies) } : {}
-            }
-          };
-          for (const key of STYLE) if (first[key] !== void 0) created[key] = deepClone(first[key]);
-          if (first.wall) Object.assign(created, { wall: deepClone(first.wall) }, Bool.pictureLook([first]));
-          else Object.assign(created, deepClone(pictureLook));
-          return created;
-        });
-      },
-      // the operation of the compound changed
-      setOp(object, op) {
-        if (!valid(object) || !Bool.KINDS[op]) return false;
-        const before = object.compound.op;
-        object.compound.op = op;
-        if (regrow(object)) return true;
-        object.compound.op = before;
-        return false;
-      },
-      // a copy of the compound that was transformed: its parts follow
-      moved: (object, moved, callback, key) => {
-        moved.compound.parts = object.compound.parts.map((part) => transformObject(part, callback, key));
-        if (object.compound.bodies) moved.compound.bodies = object.compound.bodies.map((body) => body && body.map(callback));
-        moved.compound.fingerprint = ptsPrint(moved.points);
-      },
-      // the original shapes (new ids, the compound's layer unchanged)
-      parts: (object) => object.compound.parts.map((part) => ({ ...deepClone(part), id: State.doc.nextId++ }))
-    };
-  })();
-
   // model/ann-kinds.js
   var AnnKinds = {
     std: {
@@ -7230,647 +6479,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   }
   Bus.subscribe("doc:restored", annSync);
 
-  // model/keynotes.js
-  var Keynotes = {
-    list: () => State.doc.keynotes || [],
-    find: (keynoteId) => Keynotes.list().find((item) => String(item.id) === String(keynoteId)),
-    // RFC 4180-ish CSV: quoted fields, doubled quotes, line breaks inside quotes; comma, semicolon or tab separated
-    parse(txt) {
-      txt = String(txt).replace(/^﻿/, "");
-      const first = txt.split(/\r?\n/)[0] || "", sep = [",", ";", "	"].map((item) => [item, first.split(item).length]).sort((pointA, pointB) => pointB[1] - pointA[1])[0][0], rows = [];
-      let row = [], text = "", flag = false;
-      for (let i = 0; i < txt.length; i++) {
-        const character = txt[i];
-        if (flag) {
-          if (character === '"') {
-            if (txt[i + 1] === '"') {
-              text += '"';
-              i++;
-            } else flag = false;
-          } else text += character;
-        } else if (character === '"') flag = true;
-        else if (character === sep) {
-          row.push(text);
-          text = "";
-        } else if (character === "\n" || character === "\r") {
-          if (character === "\r" && txt[i + 1] === "\n") i++;
-          row.push(text);
-          text = "";
-          if (row.some((x) => x.trim() !== "")) rows.push(row);
-          row = [];
-        } else text += character;
-      }
-      row.push(text);
-      if (row.some((x) => x.trim() !== "")) rows.push(row);
-      return rows;
-    },
-    // CSV text -> [{id, code, text}] or {error}; a header row (ID / shortcode / text) is detected, otherwise the first three columns are used
-    fromCSV(txt) {
-      const rows = Keynotes.parse(txt);
-      if (!rows.length) return { error: "The file is empty." };
-      const headers = rows[0].map(
-        (x) => x.trim().toLowerCase().replace(/[^a-z]/g, "")
-      );
-      let idColumn = 0, codeColumn = 1, textColumn = 2, body = rows;
-      if (headers.includes("id") || headers.includes("text") || headers.includes("shortcode") || headers.includes("code")) {
-        const indexOf = (...text) => headers.findIndex((x) => text.includes(x));
-        idColumn = indexOf("id", "number", "no");
-        codeColumn = indexOf("shortcode", "code", "short");
-        textColumn = indexOf("text", "description", "note", "keynote");
-        if (idColumn < 0 || textColumn < 0) return { error: "Could not find the ID and text columns. Expected columns: ID, shortcode, text." };
-        body = rows.slice(1);
-      }
-      const out = [], seen = /* @__PURE__ */ new Set();
-      for (const item of body) {
-        const text = (item[idColumn] || "").trim();
-        if (!text) continue;
-        if (seen.has(text)) continue;
-        seen.add(text);
-        out.push({ id: text, code: codeColumn >= 0 ? (item[codeColumn] || "").trim() : "", text: (item[textColumn] || "").trim() });
-      }
-      if (!out.length) return { error: "No rows with an ID were found." };
-      return { rows: out };
-    },
-    toCSV() {
-      const quote = (value) => /[",\n\r]/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value);
-      return "ID,shortcode,text\n" + Keynotes.list().map((item) => [item.id, item.code, item.text].map(quote).join(",")).join("\n") + "\n";
-    },
-    // replace the table, or merge by ID (existing entries are updated, new ones appended); one undo step
-    load(rows, merge) {
-      Undo.step();
-      if (!merge) State.doc.keynotes = rows.map((item) => ({ ...item }));
-      else {
-        const keynotes = State.doc.keynotes = State.doc.keynotes || [];
-        for (const item of rows) {
-          const found = keynotes.find((x) => String(x.id) === item.id);
-          if (found) Object.assign(found, item);
-          else keynotes.push({ ...item });
-        }
-      }
-      refreshUI();
-    },
-    clear() {
-      Undo.edit(() => State.doc.keynotes = []);
-    },
-    // number of a note = its place among the notes used anywhere in the drawing, in TABLE order (cached until the document changes)
-    _ranks: null,
-    _le: /* @__PURE__ */ new Map(),
-    // legend id -> its entries
-    _la: null,
-    // every legend
-    reset() {
-      Keynotes._ranks = null;
-      Keynotes._le.clear();
-      Keynotes._la = null;
-    },
-    // move an entry to sit before the entry `beforeId` (null = the end); this is the order numbering and every legend follow
-    move(keynoteId, beforeId) {
-      const keynotes = Keynotes.list(), i = keynotes.findIndex((item) => String(item.id) === String(keynoteId));
-      if (i < 0 || String(keynoteId) === String(beforeId)) return;
-      Undo.edit(() => {
-        const [moved] = keynotes.splice(i, 1), j = beforeId == null ? keynotes.length : keynotes.findIndex((x) => String(x.id) === String(beforeId));
-        keynotes.splice(j < 0 ? keynotes.length : j, 0, moved);
-      });
-    },
-    // put the notes in `ids` into that relative order, keeping every other note where it is
-    reorder(ids) {
-      const keynotes = Keynotes.list(), set = new Set(ids.map(String)), slots = keynotes.map((item, i) => set.has(String(item.id)) ? i : -1).filter((i) => i >= 0), map = new Map(keynotes.map((item) => [String(item.id), item]));
-      Undo.edit(() => ids.forEach((keynoteId, index) => keynotes[slots[index]] = map.get(String(keynoteId))));
-    },
-    // every callout in the drawing, including those held by viewports (v.an)
-    callouts() {
-      const callouts = State.doc.objects.filter((object) => object.callout);
-      for (const sheet of State.doc.sheets || [])
-        for (const viewport of annVps(sheet)) for (const item of viewport.annotations || []) if (item.callout) callouts.push(item);
-      return callouts;
-    },
-    used: (keynoteId) => Keynotes.callouts().filter((item) => item.callout.keynote !== void 0 && String(item.callout.keynote) === String(keynoteId)).length,
-    // callouts pointing at an entry that is not in the table
-    missing: () => Keynotes.callouts().filter((item) => item.callout.keynote !== void 0 && !Keynotes.find(item.callout.keynote)).length,
-    // ----- table editing: each returns an error string or '' -----
-    add() {
-      Undo.edit(() => {
-        const keynotes = State.doc.keynotes = State.doc.keynotes || [], count = Math.max(0, ...keynotes.map((item) => parseInt(item.id) || 0)) + 1;
-        keynotes.push({ id: String(count), code: "", text: "" });
-      });
-      return "";
-    },
-    edit(i, field, value) {
-      const keynote = Keynotes.list()[i];
-      if (!keynote) return "";
-      value = String(value).trim();
-      if (value === String(keynote[field])) return "";
-      if (field === "id") {
-        if (!value) return "An ID cannot be empty.";
-        if (Keynotes.list().some((x, j) => j !== i && String(x.id) === value)) return "ID " + value + " is already used.";
-        Undo.step();
-        for (const item of Keynotes.callouts())
-          if (item.callout.keynote !== void 0 && String(item.callout.keynote) === String(keynote.id)) item.callout.keynote = value;
-      } else Undo.step();
-      keynote[field] = value;
-      refreshUI();
-      return "";
-    },
-    remove(i) {
-      Undo.edit(() => Keynotes.list().splice(i, 1));
-    }
-  };
-  Bus.subscribe("ui:render", Keynotes.reset);
-  Bus.subscribe("doc:changed", Keynotes.reset);
-  Bus.subscribe("doc:restored", Keynotes.reset);
-
-  // model/text-kinds.js
-  var TextKinds = {
-    kinds: {},
-    // read only: the files that own a kind (legend.js, block-report.js) add it with register
-    register(name, kind) {
-      if (TextKinds.kinds[name]) throw new Error("TextKinds.register: the kind " + name + " is already registered");
-      if (typeof kind.layout !== "function") throw new Error("TextKinds.register: " + name + " needs layout(object)");
-      TextKinds.kinds[name] = kind;
-    },
-    // the kind name of a text object ('legend', 'report'), or null for plain text and for every non-text object
-    of(object) {
-      if (!object || object.kind !== "text") return null;
-      return Object.keys(TextKinds.kinds).find((name) => object[name]) || null;
-    },
-    isPlain: (object) => !!object && object.kind === "text" && !TextKinds.of(object),
-    label: (object) => TextKinds.of(object) ? TextKinds.kinds[TextKinds.of(object)].label : null,
-    layout: (object) => TextKinds.kinds[TextKinds.of(object)].layout(object)
-  };
-
-  // model/text-width.js
-  var FONTS = {
-    sans: 'system-ui,"Segoe UI",Helvetica,Arial,sans-serif',
-    serif: 'Georgia,"Times New Roman",serif',
-    mono: "ui-monospace,Menlo,Consolas,monospace"
-  };
-  var TextWidth = {
-    LINE_HEIGHT: 1.25,
-    // line height as a multiple of the text height
-    measure: (content, style) => content.length * style.height * (style.font === "mono" ? 0.6 : style.font === "serif" ? 0.5 : 0.54) * (style.bold ? 1.07 : 1),
-    // wrap `s` to `w` mm (w<=0: no wrapping); explicit line breaks are kept
-    wrap(content, style, width) {
-      const out = [];
-      for (const para of String(content == null ? "" : content).split("\n")) {
-        if (!(width > 0)) {
-          out.push(para);
-          continue;
-        }
-        let cur = "";
-        for (const word of (para.match(/[^ ]* */g) || []).filter(Boolean)) {
-          const text = cur + word;
-          if (cur && TextWidth.measure(text.replace(/ +$/, ""), style) > width) {
-            out.push(cur.replace(/ +$/, ""));
-            cur = word;
-          } else cur = text;
-        }
-        out.push(cur.replace(/ +$/, ""));
-      }
-      return out;
-    }
-  };
-
-  // model/legend.js
-  var Legends = {
-    make(point, height, width, inView) {
-      return {
-        kind: "text",
-        position: [...point],
-        frame: [point[0], point[1], point[0] + width, point[1]],
-        text: "NOTE LIST",
-        height,
-        font: "sans",
-        legend: { key: "code", hideIds: 0, scope: inView ? "view" : "all" }
-      };
-    },
-    // the viewport a legend belongs to, if it is an annotation
-    viewportOf: (object) => object.layer === ANN_LAYER_NAME ? Paint.annVp || annVpNow() : null,
-    // every legend in the drawing (model legends, annotation legends of the open session, and those held by viewports)
-    all() {
-      if (!Keynotes._la) {
-        const legends = State.doc.objects.filter((object) => object.kind === "text" && object.legend);
-        for (const sheet of State.doc.sheets || [])
-          for (const viewport of annVps(sheet))
-            for (const object of viewport.annotations || []) if (object.kind === "text" && object.legend) legends.push(object);
-        Keynotes._la = legends;
-      }
-      return Keynotes._la;
-    },
-    byId: (legendId) => legendId == null ? null : Legends.all().find((object) => object.id === legendId) || null,
-    // the legends a callout can be assigned to: those in the same space (model, or the viewport being annotated)
-    choices(callout) {
-      const ann = callout.layer === ANN_LAYER_NAME;
-      return Legends.all().filter((object) => object.layer === ANN_LAYER_NAME === ann);
-    },
-    label(object) {
-      return `${object.text || "Legend"} (${Legends.choices(object).indexOf(object) + 1})`;
-    },
-    // the notes this legend lists, in table order
-    entries(object) {
-      if (object.id != null && Keynotes._le.has(object.id)) return Keynotes._le.get(object.id);
-      const entries = Legends.entries0(object);
-      if (object.id != null) Keynotes._le.set(object.id, entries);
-      return entries;
-    },
-    // a callout belongs to this legend if it is assigned to it, or not assigned to any (existing) legend
-    mine: (callout, object) => callout.callout.legendId == null || callout.callout.legendId === object.id || !Legends.byId(callout.callout.legendId),
-    // the viewports of the sheet that holds vp (a viewport, or the sheet's paper-space pseudo viewport), paper space last
-    sheetVps(viewport) {
-      for (const sheet of State.doc.sheets || [])
-        if ((sheet.viewports || []).includes(viewport) || sheet.paperViewport && sheet.paperViewport.id === viewport.id)
-          return [...sheet.viewports, paperVp(sheet)];
-      return [viewport];
-    },
-    // does callout c belong to viewport v: it is one of v's own annotations, or (not for paper space) a visible model callout inside its window
-    inVp(object, viewport) {
-      if (object.layer === ANN_LAYER_NAME) {
-        if (viewport.paper) return true;
-        const points = object.points || (object.through ? [object.through] : [object.start, object.end].filter(Boolean));
-        if (!points.length) return false;
-        const minX = Math.min(...points.map((point) => point[0])), maxX = Math.max(...points.map((point) => point[0])), minY = Math.min(...points.map((point) => point[1])), maxY = Math.max(...points.map((point) => point[1])), middleX = (minX + maxX) / 2, middleY = (minY + maxY) / 2;
-        return ViewportBounds.hit(viewport, [middleX, middleY]);
-      }
-      if (viewport.paper || VpContent.is(viewport) || VpVis.hides(viewport, object)) return false;
-      const box = bbox(object);
-      if (!box) return false;
-      const boxMiddleX = (box[0] + box[2]) / 2, boxMiddleY = (box[1] + box[3]) / 2;
-      const modelBox = Viewports.modelBox(viewport);
-      return boxMiddleX >= modelBox[0] && boxMiddleX <= modelBox[2] && boxMiddleY >= modelBox[1] && boxMiddleY <= modelBox[3];
-    },
-    entries0(object) {
-      const viewport = Legends.viewportOf(object);
-      let callouts = Keynotes.callouts().filter(
-        (item) => item.callout.keynote !== void 0 ? Legends.mine(item, object) : item.callout.legendId === object.id && String(item.callout.text || "").trim()
-      );
-      if (viewport && (object.legend.scope === "view" || object.legend.scope === "sheet")) {
-        const own = object.legend.scope === "view" && object.legend.viewportId ? Legends.sheetVps(viewport).find((item) => item.id === object.legend.viewportId) : null;
-        const vps = object.legend.scope === "sheet" || viewport.paper && !own ? Legends.sheetVps(viewport) : [own || viewport];
-        callouts = callouts.filter((item) => vps.some((value) => Legends.inVp(item, value)));
-      }
-      const used = new Set(callouts.filter((item) => item.callout.keynote !== void 0).map((item) => String(item.callout.keynote))), free = [];
-      for (const item of callouts) {
-        const text2 = item.callout.keynote === void 0 ? String(item.callout.text).trim() : "";
-        if (text2 && !free.some((item2) => item2.text === text2)) free.push({ id: null, free: true, code: "", text: text2 });
-      }
-      const text = object.legend.freeOrder || [], rank = (entry) => {
-        const index = text.indexOf(entry.text);
-        return index < 0 ? text.length : index;
-      };
-      free.sort((first, second) => rank(first) - rank(second));
-      return [...Keynotes.list().filter((item) => used.has(String(item.id))), ...free];
-    },
-    // ----- canvas drag handles: one grip per entry, just left of the frame -----
-    GRIP_WIDTH: 14,
-    // grip width on screen (px)
-    grips(legend) {
-      const layout = Legends.layout(legend);
-      return layout.rows.map((item) => ({ i: item.i, y0: item.y0, y1: item.y1, x: legend.frame[0] }));
-    },
-    // the legend entry whose grip is under world point p (legends in the current model space only)
-    gripAt(point) {
-      const z = DocView.camera.z, gripWidth = Legends.GRIP_WIDTH / z;
-      for (const object of Legends.all()) {
-        if (!State.doc.objects.includes(object) || !layerOf(object.layer).visible) continue;
-        if (point[0] < object.frame[0] - gripWidth || point[0] > object.frame[0]) continue;
-        const found = Legends.grips(object).find((item) => point[1] <= item.y0 && point[1] >= item.y1);
-        if (found) return { legend: object, i: found.i };
-      }
-      return null;
-    },
-    // entries that may be exchanged with entry i: the table notes together, the free-text ones together
-    group(object, i) {
-      const entries = Legends.entries(object), free = !!entries[i].free;
-      return entries.map((entry, index) => !!entry.free === free ? index : -1).filter((index) => index >= 0);
-    },
-    // the slot (entry index) a drag at world y lands in; clamped to the dragged entry's group
-    slotAt(legend, index, y) {
-      const group = Legends.group(legend, index), grips = Legends.grips(legend);
-      let last = group[group.length - 1];
-      for (const item of group) {
-        if (y >= (grips[item].y0 + grips[item].y1) / 2) {
-          last = item;
-          break;
-        }
-      }
-      return last;
-    },
-    // move entry `from` to the place of entry `to` (same group): table notes reorder the table, free entries reorder lg.fo
-    move(legend, from, target) {
-      if (from === target) return;
-      const entries = Legends.entries(legend);
-      if (!entries[from] || !entries[target] || !!entries[from].free !== !!entries[target].free) return;
-      const members = Legends.group(legend, from).map((item) => entries[item]), index = members.indexOf(entries[from]), targetIndex = members.indexOf(entries[target]);
-      members.splice(targetIndex, 0, members.splice(index, 1)[0]);
-      if (entries[from].free) {
-        Undo.edit(() => legend.legend.freeOrder = members.map((item) => item.text));
-      } else Keynotes.reorder(members.map((item) => String(item.id)));
-    },
-    // number of a free-text callout in its legend
-    freeNum(callout) {
-      const object = callout.legendId != null ? Legends.byId(callout.legendId) : null;
-      if (!object) return null;
-      const i = Legends.entries(object).findIndex((item) => item.free && item.text === String(callout.text || "").trim());
-      return i < 0 ? null : i + 1;
-    },
-    key(legend, key, i) {
-      const keyMode = legend.legend.key;
-      if (key.free) return String(i + 1);
-      return keyMode === "num" ? String(i + 1) : keyMode === "id" ? String(key.id) : key.code || String(key.id);
-    },
-    layout(object) {
-      const style = { height: object.height || 3, font: object.font || "sans", bold: object.bold, italic: object.italic }, height = style.height, lineHeight = height * TextWidth.LINE_HEIGHT, [minX, , maxX, maxY] = object.frame, entries = Legends.entries(object), keys = object.legend.hideIds ? [] : entries.map((key, i) => Legends.key(object, key, i)), keyWidth = keys.length ? Math.max(...keys.map((item) => TextWidth.measure(item, style))) + height * 1.2 : 0, textWidth = Math.max(height * 4, maxX - minX - keyWidth);
-      let y = maxY - height * 0.95;
-      const outputRows = [];
-      if (object.text) {
-        outputRows.push({ text: object.text, x: minX, y, width: TextWidth.measure(object.text, style), underline: true });
-        y -= lineHeight * 1.1;
-      }
-      if (object.legend.intro) {
-        for (const paragraph of String(object.legend.intro).split("\n"))
-          for (const line of paragraph.trim() ? TextWidth.wrap(paragraph, style, Math.max(height * 4, maxX - minX)) : [""]) {
-            if (line) outputRows.push({ text: line, x: minX, y, width: TextWidth.measure(line, style) });
-            y -= lineHeight;
-          }
-        y -= lineHeight * 0.3;
-      }
-      const rows = [];
-      entries.forEach((entry, i) => {
-        const lines = TextWidth.wrap(entry.text, style, textWidth);
-        const rowY = y + height * 0.95;
-        rows.push({ i, y0: rowY, y1: rowY - Math.max(1, lines.length) * lineHeight });
-        lines.forEach((line, j) => {
-          if (j === 0 && keys.length) outputRows.push({ text: keys[i], x: minX, y, width: TextWidth.measure(keys[i], style) });
-          outputRows.push({ text: line, x: minX + keyWidth, y, width: TextWidth.measure(line, style) });
-          y -= lineHeight;
-        });
-      });
-      const bot = Math.min(object.frame[1], y + lineHeight - height * 0.3);
-      return { lines: outputRows.filter((item) => item.text), box: [minX, bot, maxX, maxY], align: "l", style, rows };
-    }
-  };
-  TextKinds.register("legend", { label: "Legend", layout: (object) => Legends.layout(object) });
-
-  // model/keynote-text.js
-  var KeynoteText = {
-    // what a callout displays
-    text(object, callout) {
-      const found = Keynotes.find(object.keynote);
-      if (!found) return "?" + object.keynote;
-      const show = object.keynoteShow || "text";
-      if (show === "num") return String(KeynoteText.rank(found.id, object, callout) || "?");
-      return show === "id" ? String(found.id) : show === "code" ? found.code || String(found.id) : show === "idtext" ? found.id + " \u2013 " + found.text : found.text;
-    },
-    rank(keynoteId, holder, callout) {
-      let object = holder && holder.legendId != null ? Legends.byId(holder.legendId) : null;
-      if (!object && callout)
-        object = Legends.choices(callout).find((x) => Legends.entries(x).some((item) => String(item.id) === String(keynoteId)));
-      if (object) {
-        const i = Legends.entries(object).findIndex((item) => String(item.id) === String(keynoteId));
-        if (i >= 0) return i + 1;
-      }
-      if (!Keynotes._ranks) {
-        Keynotes._le.clear();
-        const used = new Set(
-          Keynotes.callouts().filter((item) => item.callout.keynote !== void 0).map((item) => String(item.callout.keynote))
-        ), map = /* @__PURE__ */ new Map();
-        let number = 0;
-        for (const item of Keynotes.list()) if (used.has(String(item.id))) map.set(String(item.id), ++number);
-        Keynotes._ranks = map;
-      }
-      return Keynotes._ranks.get(String(keynoteId));
-    }
-  };
-
-  // model/parametric.js
-  function generateParametric(shape) {
-    if (shape.kind === "rr") {
-      const { centre: centre2, width, height, cornerRadius, rotation: rot2 } = shape, vector2 = [Math.cos(rot2), Math.sin(rot2)], value2 = [-vector2[1], vector2[0]], toWorld = (x, y) => vecAdd(centre2, vecAdd(vecScale(vector2, x), vecScale(value2, y))), cornerRadius0 = Math.max(0, Math.min(cornerRadius, width / 2, height / 2)), count2 = cornerRadius0 > 0 ? 6 : 0;
-      return {
-        closed: 1,
-        points: [
-          [width / 2 - cornerRadius0, -height / 2 + cornerRadius0, -Math.PI / 2],
-          [width / 2 - cornerRadius0, height / 2 - cornerRadius0, 0],
-          [-width / 2 + cornerRadius0, height / 2 - cornerRadius0, Math.PI / 2],
-          [-width / 2 + cornerRadius0, -height / 2 + cornerRadius0, Math.PI]
-        ].flatMap(
-          ([x, y, startAngle2]) => Array.from({ length: count2 + 1 }, (_, i) => {
-            const angle = startAngle2 + (count2 ? Math.PI / 2 * i / count2 : 0);
-            return toWorld(x + cornerRadius0 * Math.cos(angle), y + cornerRadius0 * Math.sin(angle));
-          })
-        )
-      };
-    }
-    const { centre, radiusX, radiusY, rotation: rot, startAngle, sweep } = shape, vector = [Math.cos(rot), Math.sin(rot)], value = [-vector[1], vector[0]], full = Math.abs(sweep) >= 2 * Math.PI - COINCIDENT, count = Math.max(8, Math.ceil(Math.abs(sweep) / (Math.PI / 48))), pts = [];
-    for (let i = 0; i <= (full ? count - 1 : count); i++) {
-      const angle = startAngle + sweep * i / count;
-      pts.push(vecAdd(centre, vecAdd(vecScale(vector, radiusX * Math.cos(angle)), vecScale(value, radiusY * Math.sin(angle)))));
-    }
-    return { points: pts, closed: full ? 1 : 0 };
-  }
-  function transformParametric(shape, callback) {
-    const vector = [Math.cos(shape.rotation), Math.sin(shape.rotation)], value = [-vector[1], vector[0]], center = callback(shape.centre);
-    if (shape.kind === "rr") {
-      const difference2 = vecSub(callback(vecAdd(shape.centre, vecScale(vector, shape.width / 2))), center), yAxis = vecSub(callback(vecAdd(shape.centre, vecScale(value, shape.height / 2))), center);
-      return {
-        ...shape,
-        centre: center,
-        width: 2 * vecLength(difference2),
-        height: 2 * vecLength(yAxis),
-        cornerRadius: shape.cornerRadius * vecLength(difference2) / (shape.width / 2 || 1),
-        rotation: Math.atan2(difference2[1], difference2[0])
-      };
-    }
-    const difference = vecSub(callback(vecAdd(shape.centre, vecScale(vector, shape.radiusX))), center), yAxisOut = vecSub(callback(vecAdd(shape.centre, vecScale(value, shape.radiusY))), center), mirrored = difference[0] * yAxisOut[1] - difference[1] * yAxisOut[0] < 0;
-    return {
-      ...shape,
-      centre: center,
-      radiusX: vecLength(difference),
-      radiusY: vecLength(yAxisOut),
-      rotation: Math.atan2(difference[1], difference[0]),
-      startAngle: mirrored ? -shape.startAngle : shape.startAngle,
-      sweep: mirrored ? -shape.sweep : shape.sweep
-    };
-  }
-  var paramKeys = (shape) => shape.kind === "rr" ? ["r", "w", "h"] : [...shape.circle ? ["rad"] : ["rx", "ry"], ...Math.abs(shape.sweep) < 2 * Math.PI - COINCIDENT ? ["a0", "a1"] : []];
-  function phandles(object) {
-    const parametric = object.parametric, vector = [Math.cos(parametric.rotation), Math.sin(parametric.rotation)], value = [-vector[1], vector[0]], toWorld = (x, y) => vecAdd(parametric.centre, vecAdd(vecScale(vector, x), vecScale(value, y))), pointAt = (angle) => toWorld(parametric.radiusX * Math.cos(angle), parametric.radiusY * Math.sin(angle));
-    return paramKeys(parametric).map(
-      (key) => key === "r" ? toWorld(parametric.width / 2 - parametric.cornerRadius, parametric.height / 2) : key === "w" ? toWorld(parametric.width / 2, 0) : key === "h" ? toWorld(0, parametric.height / 2) : key === "rx" ? toWorld(parametric.radiusX, 0) : key === "ry" ? toWorld(0, parametric.radiusY) : key === "rad" ? pointAt(parametric.startAngle + parametric.sweep / 2) : key === "a0" ? pointAt(parametric.startAngle) : pointAt(parametric.startAngle + parametric.sweep)
-    );
-  }
-  function parametricHandleDrag(object, i, mouse) {
-    const parametric = object.parametric, handleKind = paramKeys(parametric)[i], vector = [Math.cos(parametric.rotation), Math.sin(parametric.rotation)], value = [-vector[1], vector[0]], difference = vecSub(mouse, parametric.centre), dotProduct = vecDot(difference, vector), localY = vecDot(difference, value), clamp2 = (x, sign) => {
-      x %= 2 * Math.PI;
-      if (sign > 0) {
-        if (x <= 0) x += 2 * Math.PI;
-      } else if (x >= 0) x -= 2 * Math.PI;
-      return x;
-    };
-    if (handleKind === "r")
-      parametric.cornerRadius = Math.max(0, Math.min(parametric.width / 2 - dotProduct, parametric.width / 2, parametric.height / 2));
-    else if (handleKind === "w") parametric.width = Math.max(COINCIDENT, 2 * Math.abs(dotProduct));
-    else if (handleKind === "h") parametric.height = Math.max(COINCIDENT, 2 * Math.abs(localY));
-    else if (handleKind === "rx") parametric.radiusX = Math.max(COINCIDENT, dotProduct);
-    else if (handleKind === "ry") parametric.radiusY = Math.max(COINCIDENT, localY);
-    else if (handleKind === "rad") parametric.radiusX = parametric.radiusY = Math.max(COINCIDENT, vecLength(difference));
-    else {
-      const angle = Math.atan2(localY / (parametric.radiusY || 1), dotProduct / (parametric.radiusX || 1));
-      if (handleKind === "a0") {
-        const endAngle = parametric.startAngle + parametric.sweep;
-        parametric.startAngle = angle;
-        parametric.sweep = clamp2(endAngle - angle, parametric.sweep);
-      } else parametric.sweep = clamp2(angle - parametric.startAngle, parametric.sweep);
-    }
-    if (parametric.kind === "rr") parametric.cornerRadius = Math.min(parametric.cornerRadius, parametric.width / 2, parametric.height / 2);
-    Object.assign(object, generateParametric(parametric));
-  }
-  var ParametricFields = {
-    ell: (shape) => [
-      ["Center X", shape.centre[0] / unitScale(), (value) => shape.centre[0] = value * unitScale()],
-      ["Center Y", shape.centre[1] / unitScale(), (value) => shape.centre[1] = value * unitScale()],
-      ...shape.circle ? [["Radius", shape.radiusX / unitScale(), (value) => shape.radiusX = shape.radiusY = value * unitScale()]] : [
-        ["Radius X", shape.radiusX / unitScale(), (value) => shape.radiusX = value * unitScale()],
-        ["Radius Y", shape.radiusY / unitScale(), (value) => shape.radiusY = value * unitScale()]
-      ],
-      ["Rotation \xB0", toDegrees(shape.rotation), (value) => shape.rotation = toRadians(value)],
-      ...Math.abs(shape.sweep) < 2 * Math.PI - COINCIDENT ? [
-        ["Start angle \xB0", toDegrees(shape.startAngle), (value) => shape.startAngle = toRadians(value)],
-        ["Sweep \xB0", toDegrees(shape.sweep), (value) => shape.sweep = toRadians(value)]
-      ] : []
-    ],
-    rr: (shape) => [
-      ["Center X", shape.centre[0] / unitScale(), (value) => shape.centre[0] = value * unitScale()],
-      ["Center Y", shape.centre[1] / unitScale(), (value) => shape.centre[1] = value * unitScale()],
-      ["Width", shape.width / unitScale(), (value) => shape.width = value * unitScale()],
-      ["Height", shape.height / unitScale(), (value) => shape.height = value * unitScale()],
-      ["Corner radius", shape.cornerRadius / unitScale(), (value) => shape.cornerRadius = value * unitScale()],
-      ["Rotation \xB0", toDegrees(shape.rotation), (value) => shape.rotation = toRadians(value)]
-    ]
-  };
-  var inFill = (object, point) => object.kind === "circle" ? vecDistance(point, object.centre) <= object.radius : object.kind === "rect" ? pointInPolygon(point, rectCorners(object)) : object.kind === "poly" && object.closed ? pointInFill(point, object.points) : false;
-
-  // model/rich.js
-  var Rich = /* @__PURE__ */ (() => {
-    const COL = /^#[0-9a-f]{6}$/i, TAGS = { b: "bold", i: "italic", u: "underline", c: "colour", f: "font", s: "heightScale" };
-    const sty = (run, base) => ({
-      height: (base.height || 3) * (run.heightScale > 0.1 && run.heightScale < 20 ? +run.heightScale : 1),
-      font: run.font && FONTS[run.font] ? run.font : base.font || "sans",
-      bold: run.bold != null ? !!run.bold : !!base.bold,
-      italic: run.italic != null ? !!run.italic : !!base.italic,
-      underline: run.underline != null ? !!run.underline : !!base.underline,
-      colour: typeof run.colour === "string" && COL.test(run.colour) ? run.colour : null
-    });
-    const looksAlike = (left, right) => ["bold", "italic", "underline"].every((key) => !left[key] === !right[key]) && ["colour", "font"].every((key) => (left[key] ?? null) === (right[key] ?? null));
-    const same = (left, right) => looksAlike(left, right) && (left.heightScale ?? null) === (right.heightScale ?? null);
-    const sameStyle = (left, right) => looksAlike(left, right) && left.height === right.height;
-    const merge = (runs) => {
-      const out = [];
-      for (const item of runs) {
-        if (!item.text) continue;
-        const last = out[out.length - 1];
-        if (last && same(last, item)) last.text += item.text;
-        else out.push({ ...item });
-      }
-      return out;
-    };
-    const plain = (runs) => (runs || []).map((item) => item.text).join("");
-    function parse(text) {
-      const runs = [], stack = [{}], tagPattern = /\[\[|\[\/([biucfs])\]|\[([biu])\]|\[([cfs])=([^\]\s]{1,20})\]/g;
-      let position = 0, match;
-      const cur = () => Object.assign({}, ...stack), put = (content) => content && runs.push({ ...cur(), text: content });
-      text = String(text == null ? "" : text);
-      while (match = tagPattern.exec(text)) {
-        put(text.slice(position, match.index));
-        position = tagPattern.lastIndex;
-        if (match[0] === "[[") put("[");
-        else if (match[1]) {
-          const tag = TAGS[match[1]];
-          for (let j = stack.length - 1; j > 0; j--)
-            if (tag in stack[j]) {
-              stack.splice(j, 1);
-              break;
-            }
-        } else if (match[2]) stack.push({ [TAGS[match[2]]]: 1 });
-        else {
-          const tag = TAGS[match[3]], text2 = match[4];
-          if (tag === "colour" && COL.test(text2)) stack.push({ colour: text2.toLowerCase() });
-          else if (tag === "font" && FONTS[text2]) stack.push({ font: text2 });
-          else if (tag === "heightScale" && +text2 > 0.1 && +text2 < 20) stack.push({ heightScale: +text2 });
-          else put(match[0]);
-        }
-      }
-      put(text.slice(position));
-      return merge(runs);
-    }
-    function toMarkup(runs) {
-      return (runs || []).map((item) => {
-        let text = String(item.text).replace(/\[/g, "[["), pre = "", post = "";
-        const add = (open, close) => {
-          pre += open;
-          post = close + post;
-        };
-        if (item.colour && COL.test(item.colour)) add(`[c=${item.colour}]`, "[/c]");
-        if (item.font && FONTS[item.font]) add(`[f=${item.font}]`, "[/f]");
-        if (item.heightScale > 0.1 && item.heightScale < 20 && item.heightScale !== 1)
-          add(`[s=${+(+item.heightScale).toFixed(3)}]`, "[/s]");
-        if (item.bold) add("[b]", "[/b]");
-        if (item.italic) add("[i]", "[/i]");
-        if (item.underline) add("[u]", "[/u]");
-        return text ? pre + text + post : "";
-      }).join("");
-    }
-    function lines(runs, base, width) {
-      const out = [];
-      let best = null;
-      const open = () => best = { segs: [], width: 0, height: base.height || 3, totalWidth: 0 };
-      const close = () => {
-        if (best) out.push(best);
-        best = null;
-      };
-      const put = (content, style) => {
-        if (!best) open();
-        const width2 = TextWidth.measure(content, style), last = best.segs[best.segs.length - 1];
-        if (last && sameStyle(last.style, style)) {
-          last.text += content;
-          last.width += width2;
-        } else best.segs.push({ text: content, offsetX: best.totalWidth, width: width2, style });
-        best.totalWidth += width2;
-        best.height = Math.max(best.height, style.height);
-      };
-      open();
-      for (const item of runs && runs.length ? runs : [{ text: "" }]) {
-        const style = sty(item, base), parts = String(item.text == null ? "" : item.text).split("\n");
-        parts.forEach((part, index) => {
-          if (index > 0) {
-            close();
-            open();
-          }
-          for (const atom of part.match(/\S+\s*|\s+/g) || []) {
-            const trimmed = atom.replace(/\s+$/, ""), wordWidth = TextWidth.measure(trimmed, style);
-            if (width > 0 && best.segs.length && best.totalWidth + wordWidth > width + NEAR_ZERO) {
-              close();
-              open();
-            }
-            put(atom, style);
-          }
-        });
-      }
-      close();
-      for (const item of out) {
-        for (const segment of item.segs) segment.width = TextWidth.measure(segment.text, segment.style);
-        let x = 0;
-        for (const segment of item.segs) {
-          segment.offsetX = x;
-          x += segment.width;
-        }
-        const last = item.segs[item.segs.length - 1];
-        item.width = last ? x - (last.text.length - last.text.replace(/\s+$/, "").length ? TextWidth.measure(last.text.slice(last.text.replace(/\s+$/, "").length), last.style) : 0) : 0;
-      }
-      return out;
-    }
-    return { parse, toMarkup, plain, lines, sty, merge, COL };
-  })();
-
   // model/blocks-geometry.js
   var BlockUtil = {
     clone: deepClone,
@@ -8033,75 +6641,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round(minX)} ${round(-maxY)} ${round(width + 2 * pad)} ${round(height + 2 * pad)}" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="${text}"/>${extra}</svg>`;
     }
   };
-
-  // model/blocks-number.js
-  var BlockNumbers = (() => {
-    const seqOf = (def) => def.numbering && def.numbering.sequence ? def.numbering.sequence : def.name;
-    const label = (nm, rank) => (nm.prefix || "") + String(Math.max(0, +nm.start || 0) + rank).padStart(Math.max(1, +nm.digits || 1), "0");
-    function apply(def) {
-      def.objects = (def.objects || []).filter((object) => !object.numberTag);
-      const nm = def.numbering;
-      if (nm && nm.on) {
-        const b = def.bounds || BlockGeom.bounds(def.objects) || [0, 0, 0, 0], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, h = Math.max(1, +nm.height || 100), w = h * Math.max(2, String(label(nm, 0)).length + 2) * 0.7, y = cy - h * 0.35;
-        if (nm.shape === "circle") def.objects.push({ kind: "circle", centre: [cx, cy], radius: h * 1.1, layer: "0", numberTag: 2 });
-        def.objects.push({
-          kind: "text",
-          position: [cx - w / 2, y],
-          frame: [cx - w / 2, y, cx + w / 2, y],
-          align: "c",
-          text: label(nm, 0),
-          height: h,
-          font: "sans",
-          layer: "0",
-          numberTag: 1
-        });
-      }
-      def.bounds = BlockGeom.bounds(def.objects);
-      return def;
-    }
-    let cache = null;
-    function labels(doc = State.doc) {
-      const objects = doc.objects;
-      if (cache && cache.objects === objects && cache.count === objects.length) return cache.map;
-      const map = /* @__PURE__ */ new Map();
-      for (const item of list("", doc)) map.set(item.instance, item.label);
-      cache = { objects, count: objects.length, map };
-      return map;
-    }
-    const textOf = (object) => object.numberTag === 1 && object.blockInstance != null && labels().has(object.blockInstance) ? labels().get(object.blockInstance) : object.text;
-    function freeze(blockInstances, doc = State.doc) {
-      const map = labels(doc);
-      for (const object of doc.objects)
-        if (object.numberTag === 1 && blockInstances.has(object.blockInstance) && map.has(object.blockInstance))
-          object.text = map.get(object.blockInstance);
-    }
-    function list(sequence, doc = State.doc) {
-      const table = doc.blocks || {}, out = [];
-      for (const object of doc.objects)
-        if (object.anchor && object.blockInstance != null) {
-          const def = table[object.blockName];
-          if (def && def.numbering && def.numbering.on && (!sequence || seqOf(def) === sequence))
-            out.push({ instance: object.blockInstance, name: object.blockName, anchor: object, seq: seqOf(def), nm: def.numbering });
-        }
-      const rank = /* @__PURE__ */ new Map();
-      out.sort((a, b) => a.seq < b.seq ? -1 : a.seq > b.seq ? 1 : a.instance - b.instance);
-      for (const item of out) {
-        const r = rank.get(item.seq) || 0;
-        rank.set(item.seq, r + 1);
-        item.label = label(item.nm, r);
-      }
-      return out;
-    }
-    const sequences = (doc = State.doc) => [
-      ...new Set(
-        Object.values(doc.blocks || {}).filter((def) => def.numbering && def.numbering.on).map(seqOf)
-      )
-    ];
-    Bus.subscribe("doc:changed", () => cache = null);
-    Bus.subscribe("doc:restored", () => cache = null);
-    Bus.subscribe("blocks:changed", () => cache = null);
-    return { apply, labels, textOf, freeze, list, label, sequences, seqOf };
-  })();
 
   // model/formulas.js
   var Formulas = /* @__PURE__ */ (() => {
@@ -9922,6 +8461,75 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
   };
 
+  // model/blocks-number.js
+  var BlockNumbers = (() => {
+    const seqOf = (def) => def.numbering && def.numbering.sequence ? def.numbering.sequence : def.name;
+    const label = (nm, rank) => (nm.prefix || "") + String(Math.max(0, +nm.start || 0) + rank).padStart(Math.max(1, +nm.digits || 1), "0");
+    function apply(def) {
+      def.objects = (def.objects || []).filter((object) => !object.numberTag);
+      const nm = def.numbering;
+      if (nm && nm.on) {
+        const b = def.bounds || BlockGeom.bounds(def.objects) || [0, 0, 0, 0], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, h = Math.max(1, +nm.height || 100), w = h * Math.max(2, String(label(nm, 0)).length + 2) * 0.7, y = cy - h * 0.35;
+        if (nm.shape === "circle") def.objects.push({ kind: "circle", centre: [cx, cy], radius: h * 1.1, layer: "0", numberTag: 2 });
+        def.objects.push({
+          kind: "text",
+          position: [cx - w / 2, y],
+          frame: [cx - w / 2, y, cx + w / 2, y],
+          align: "c",
+          text: label(nm, 0),
+          height: h,
+          font: "sans",
+          layer: "0",
+          numberTag: 1
+        });
+      }
+      def.bounds = BlockGeom.bounds(def.objects);
+      return def;
+    }
+    let cache = null;
+    function labels(doc = State.doc) {
+      const objects = doc.objects;
+      if (cache && cache.objects === objects && cache.count === objects.length) return cache.map;
+      const map = /* @__PURE__ */ new Map();
+      for (const item of list("", doc)) map.set(item.instance, item.label);
+      cache = { objects, count: objects.length, map };
+      return map;
+    }
+    const textOf = (object) => object.numberTag === 1 && object.blockInstance != null && labels().has(object.blockInstance) ? labels().get(object.blockInstance) : object.text;
+    function freeze(blockInstances, doc = State.doc) {
+      const map = labels(doc);
+      for (const object of doc.objects)
+        if (object.numberTag === 1 && blockInstances.has(object.blockInstance) && map.has(object.blockInstance))
+          object.text = map.get(object.blockInstance);
+    }
+    function list(sequence, doc = State.doc) {
+      const table = doc.blocks || {}, out = [];
+      for (const object of doc.objects)
+        if (object.anchor && object.blockInstance != null) {
+          const def = table[object.blockName];
+          if (def && def.numbering && def.numbering.on && (!sequence || seqOf(def) === sequence))
+            out.push({ instance: object.blockInstance, name: object.blockName, anchor: object, seq: seqOf(def), nm: def.numbering });
+        }
+      const rank = /* @__PURE__ */ new Map();
+      out.sort((a, b) => a.seq < b.seq ? -1 : a.seq > b.seq ? 1 : a.instance - b.instance);
+      for (const item of out) {
+        const r = rank.get(item.seq) || 0;
+        rank.set(item.seq, r + 1);
+        item.label = label(item.nm, r);
+      }
+      return out;
+    }
+    const sequences = (doc = State.doc) => [
+      ...new Set(
+        Object.values(doc.blocks || {}).filter((def) => def.numbering && def.numbering.on).map(seqOf)
+      )
+    ];
+    Bus.subscribe("doc:changed", () => cache = null);
+    Bus.subscribe("doc:restored", () => cache = null);
+    Bus.subscribe("blocks:changed", () => cache = null);
+    return { apply, labels, textOf, freeze, list, label, sequences, seqOf };
+  })();
+
   // model/blocks-data.js
   var BlockStore = /* @__PURE__ */ (() => {
     const utils = BlockUtil, IDX = "blklib:index", TOMB = "blklib:tomb";
@@ -10999,6 +9607,40 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         if (object && object.anchor && object.marker && map.has(object.marker.host))
           object.marker = { ...object.marker, host: map.get(object.marker.host) };
     }
+    const POINTERS = [
+      {
+        was: "poly r*ux,r*uy, r*1.9*nx,r*1.9*ny, -r*ux,-r*uy",
+        now: "poly r*(nx/1.9+ux*sqrt(1-1/1.9^2)),r*(ny/1.9+uy*sqrt(1-1/1.9^2)), r*1.9*nx,r*1.9*ny, r*(nx/1.9-ux*sqrt(1-1/1.9^2)),r*(ny/1.9-uy*sqrt(1-1/1.9^2))"
+      },
+      {
+        was: "poly ex+r*ux,ey+r*uy, ex+r*1.9*nx,ey+r*1.9*ny, ex-r*ux,ey-r*uy",
+        now: "poly ex+r*(nx/1.9+ux*sqrt(1-1/1.9^2)),ey+r*(ny/1.9+uy*sqrt(1-1/1.9^2)), ex+r*1.9*nx,ey+r*1.9*ny, ex+r*(nx/1.9-ux*sqrt(1-1/1.9^2)),ey+r*(ny/1.9-uy*sqrt(1-1/1.9^2))"
+      },
+      {
+        was: "poly r*cos(A+55),r*sin(A+55), r*1.8*cos(A),r*1.8*sin(A), r*cos(A-55),r*sin(A-55)",
+        now: "poly r*cos(A+acos(1/1.8)),r*sin(A+acos(1/1.8)), r*1.8*cos(A),r*1.8*sin(A), r*cos(A-acos(1/1.8)),r*sin(A-acos(1/1.8))"
+      }
+    ];
+    function tangentPointers(drawing) {
+      const bare = (line) => line.replace(/\s+/g, ""), changed = /* @__PURE__ */ new Map();
+      for (const [name, def] of Object.entries(drawing.blocks || {})) {
+        if (!def || !def.marker || !BlockParams.is(def)) continue;
+        const src = def.parametric.src.split("\n").map((line) => (POINTERS.find((item) => bare(item.was) === bare(line)) || { now: line }).now).join("\n");
+        if (src === def.parametric.src) continue;
+        BlockParams.apply(def, src);
+        changed.set(name, def);
+      }
+      if (!changed.size) return;
+      const viewports = (drawing.sheets || []).flatMap((sheet) => [...sheet.viewports || [], sheet.paperViewport]).filter(Boolean);
+      for (const list of [drawing.objects, ...viewports.map((viewport) => viewport.annotations)]) {
+        const objects = (list || []).filter(Boolean), polys = objects.filter((object) => object.kind === "poly" && changed.has(object.blockName));
+        for (const anchor of objects) {
+          if (!anchor.anchor || !changed.has(anchor.blockName)) continue;
+          const { p: point, A: matrix } = BlockGeom.fromAnchor(anchor), drawn = BlockGeom.place(BlockParams.objs(changed.get(anchor.blockName), anchor.paramValues), matrix, point, [0, 0]), wanted = drawn.filter((object) => object.kind === "poly"), own = polys.filter((object) => object.blockInstance === anchor.blockInstance);
+          if (own.length === wanted.length) own.forEach((object, i) => object.points = wanted[i].points);
+        }
+      }
+    }
     const BUILTIN = [
       {
         name: "Level datum",
@@ -11092,8 +9734,8 @@ circle 0,0, r
 circle ex,ey, r
 line -r,0, r,0
 line ex-r,ey, ex+r,ey
-poly r*ux,r*uy, r*1.9*nx,r*1.9*ny, -r*ux,-r*uy
-poly ex+r*ux,ey+r*uy, ex+r*1.9*nx,ey+r*1.9*ny, ex-r*ux,ey-r*uy
+${POINTERS[0].now}
+${POINTERS[1].now}
 text 0,H*0.35, H, "{@id}" align c
 text 0,-H*1.35, H, "{@sheet}" align c
 text ex,ey+H*0.35, H, "{@id}" align c
@@ -11109,7 +9751,7 @@ param A = 90, "Look direction", -360, 360
 let r = H*2
 circle 0,0, r
 line -r,0, r,0
-poly r*cos(A+55),r*sin(A+55), r*1.8*cos(A),r*1.8*sin(A), r*cos(A-55),r*sin(A-55)
+${POINTERS[2].now}
 text 0,H*0.35, H, "{@id}" align c
 text 0,-H*1.35, H, "{@sheet}" align c`
       },
@@ -11171,6 +9813,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       freeze,
       types,
       builtinMarkers,
+      tangentPointers,
       nextId,
       hostAt,
       hostOf,
@@ -11195,6 +9838,1403 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   BlockStore.addBuiltins(2, BlockMarkers.builtinMarkers);
   BlockDoc.beforeExplode(BlockMarkers.freeze);
   BlockGeom.provideThumbText((object) => BlockMarkers.live(object) ? BlockMarkers.sample(object.text) : object.text);
+
+  // model/doc-migrations.js
+  function capMigrate(drawing) {
+    const textHeight = (+Opts.textHeight || 150 / unitScale()) * unitScale(), fix = (object, scale) => {
+      if (object && object.capSize > 0) object.capSize = +Math.max(0.05, object.capSize * (scale ? 1 / scale : 3 / textHeight)).toFixed(3);
+    };
+    (drawing.objects || []).forEach((item) => fix(item, 0));
+    (drawing.layers || []).forEach((item) => fix(item, 0));
+    (drawing.classes || []).forEach((docType) => fix(docType.appearance, 0));
+    for (const sheet of drawing.sheets || []) {
+      for (const viewport of sheet.viewports || []) (viewport.annotations || []).forEach((item) => fix(item, viewport.scale));
+      if (sheet.paperViewport) (sheet.paperViewport.annotations || []).forEach((item) => fix(item, 1));
+    }
+  }
+  var MIGRATIONS = [
+    { to: 1, why: "cap sizes became paper millimetres", run: capMigrate },
+    {
+      to: 2,
+      why: "appearance-set looks use readable keys; rectangles use start and end; callout text styles use the text names; object defaults too",
+      run: apsMigrate
+    },
+    {
+      to: 3,
+      why: "b209: every key that was still short is spelled out (callouts, viewports, dimensions, legends, bezier nodes, parametrics, hatch, rich text, sheets, block definitions)",
+      keys: true,
+      run: (drawing) => FileFmt.keysV3(drawing)
+    },
+    {
+      to: 4,
+      why: "b212: a block instance keeps its layer mode as layerMode, and a block definition its insertion defaults as insertion",
+      keys: true,
+      run: (drawing) => FileFmt.keysV4(drawing)
+    },
+    { to: 5, why: "b214: the grid (doc.grid) uses spelled-out keys", keys: true, run: (value) => FileFmt.keysV5(value) },
+    {
+      to: 6,
+      why: "b215: a revision record keeps its author as author (was by) and an image its opacity as opacity (was op)",
+      keys: true,
+      run: (value) => FileFmt.keysV6(value)
+    },
+    {
+      to: 7,
+      why: "b215: revision records and block definitions keep their description as description (was desc)",
+      keys: true,
+      run: (value) => FileFmt.keysV7(value)
+    },
+    {
+      to: 8,
+      why: "b457: an object's geometry kind is kind (was type) and its type is type (was class); the other class names and the drawing's other type keys follow",
+      keys: true,
+      run: (value) => FileFmt.keysV8(value)
+    },
+    {
+      to: 9,
+      why: "b599: the fingerprint recipes keep is fingerprint (was h), and a compound's outline outlineIndex (was k); the BasilTEM keys are basiltemDetail, detailId and x-basiltem-settings",
+      keys: true,
+      run: (value) => FileFmt.keysV9(value)
+    }
+  ];
+  if (MIGRATIONS.length !== SCHEMA) throw Error("SCHEMA must equal the number of MIGRATIONS");
+  function apsMigrate(drawing) {
+    const defaultsKeys = {
+      c: "colour",
+      w: "weight",
+      ls: "lineStyle",
+      cs: "startCap",
+      ce: "endCap",
+      cz: "capSize",
+      f: "fill",
+      fm: "fillMode",
+      f2: "fill2",
+      fo: "fillOpacity",
+      ga: "gradientAngle",
+      ha: "hatchAngle",
+      hs: "hatchSpacing",
+      hp: "hatchPattern",
+      lsrc: "lineStyleFrom",
+      fsrc: "fillFrom",
+      h: "height",
+      ff: "font",
+      b: "bold",
+      i: "italic",
+      u: "underline",
+      al: "align"
+    };
+    if (drawing.od && typeof drawing.od === "object") {
+      for (const key of Object.keys(defaultsKeys))
+        if (key in drawing.od && !(defaultsKeys[key] in drawing.od)) {
+          drawing.od[defaultsKeys[key]] = drawing.od[key];
+          delete drawing.od[key];
+        }
+    }
+    const calloutKeys = { s: "text", h: "height", ff: "font", b: "bold", i: "italic", u: "underline", w: "width" };
+    const rectFix = (object) => {
+      if (object && object.type === "rect" && object.corner1) {
+        object.start = object.corner1;
+        object.end = object.corner2;
+        delete object.corner1;
+        delete object.corner2;
+      }
+      if (object && object.callout && typeof object.callout === "object") {
+        for (const key of Object.keys(calloutKeys))
+          if (key in object.callout && !(calloutKeys[key] in object.callout)) {
+            object.callout[calloutKeys[key]] = object.callout[key];
+            delete object.callout[key];
+          }
+      }
+    };
+    (drawing.objects || []).forEach(rectFix);
+    for (const sheet of drawing.sheets || []) {
+      for (const viewport of sheet.viewports || []) (viewport.annotations || []).forEach(rectFix);
+      if (sheet.paperViewport) (sheet.paperViewport.annotations || []).forEach(rectFix);
+    }
+    for (const item of Object.values(drawing.blocks || {})) (item && item.objs || []).forEach(rectFix);
+    const lookKeys = FileFmt.lookKeys();
+    for (const set of drawing.aps || [])
+      for (const key of Object.keys(set && set.o || {})) {
+        const object = set.o[key];
+        if (object && typeof object === "object")
+          set.o[key] = Object.fromEntries(Object.entries(object).map(([shortKey, value]) => [lookKeys[shortKey] || shortKey, value]));
+      }
+  }
+  function blockTypeToOuter(drawing) {
+    if (!Array.isArray(drawing.objects)) return;
+    const outer = /* @__PURE__ */ new Map();
+    for (const object of drawing.objects)
+      if (object && object.anchor && object.blockInstance != null && object.type) outer.set(object.blockInstance, object.type);
+    if (outer.size)
+      for (const object of drawing.objects) {
+        if (!object || object.anchor || object.blockInstance == null || object.blockType || !outer.has(object.blockInstance)) continue;
+        object.blockType = outer.get(object.blockInstance);
+        if (object.type === object.blockType) delete object.type;
+      }
+  }
+  function takeLayerLooks(layers) {
+    const keys = [...LOOK_KEYS, ...FILL_KEYS, "renderScale"], looks = /* @__PURE__ */ new Map();
+    for (const layer of layers) {
+      if (!layer) continue;
+      const look = {};
+      for (const key of keys) {
+        if (layer[key] !== void 0 && !(key === "colour" && layer.colour === DEFAULT_INK)) look[key] = layer[key];
+        delete layer[key];
+      }
+      if (Object.keys(look).length) looks.set(layer.name, look);
+      layer.colour = DEFAULT_INK;
+    }
+    return looks;
+  }
+  function lookNeeded(object, look, appearances) {
+    const has = (keys) => keys.some((key) => object[key] !== void 0), from = {
+      line: object.lineStyleFrom || (has(LOOK_KEYS) ? "object" : "type"),
+      fill: object.fillFrom || (has(["fill"]) ? "object" : "type")
+    }, need = {};
+    for (const [key, value] of Object.entries(look)) {
+      const side = LOOK_KEYS.includes(key) ? from.line : from.fill;
+      if (key !== "renderScale" && side === "object") {
+        if (object[key] === void 0) object[key] = value;
+      } else if (!appearances.some((appearance) => appearance && appearance[key] !== void 0)) need[key] = value;
+    }
+    return Object.keys(need).length ? need : null;
+  }
+  function layerLooksToTypes(drawing) {
+    const looks = takeLayerLooks(drawing.layers || []), objects = (drawing.objects || []).filter(Boolean);
+    for (const item of [...objects, drawing.objectDefaults, drawing.od])
+      if (item && typeof item === "object") {
+        for (const key of ["lineStyleFrom", "fillFrom"]) if (item[key] === "layer") item[key] = "type";
+      }
+    if (!looks.size) return;
+    drawing.types = drawing.types || [];
+    const byName = (name) => drawing.types.find((item) => item.name === name) || null, made = /* @__PURE__ */ new Map();
+    const freeName2 = (base) => {
+      let name = base, n = 1;
+      while (byName(name)) name = base + " " + ++n;
+      return name;
+    };
+    const typeWith = (need, own, layer) => {
+      const name = freeName2(own ? own.name + "-" + layer : layer), appearance = { ...need, ...own ? own.appearance : {} }, record = own ? { ...deepClone(own), name, appearance } : newType(name, appearance);
+      drawing.types.push(record);
+      return record.name;
+    };
+    for (const object of objects) {
+      const look = looks.get(object.layer);
+      if (!look) continue;
+      const own = byName(object.type), outer = byName(object.blockType), need = lookNeeded(object, look, [own && own.appearance, outer && outer.appearance]);
+      if (!need) continue;
+      const id = JSON.stringify([own && own.name, outer && outer.name, object.layer, need]);
+      if (!made.has(id)) made.set(id, typeWith(need, own, object.layer));
+      object.type = made.get(id);
+    }
+  }
+  var LOAD_UPGRADES = [
+    { since: "b235", why: "a placed block's type moves from its geometry to blockType", run: blockTypeToOuter },
+    { since: "b271", why: "layer looks move to types (or onto the objects that set their own look)", run: layerLooksToTypes },
+    {
+      since: "b429",
+      why: "a model viewport shows a list of layers (sourceLayers, was sourceLayer) and is always 1:1 (scale goes)",
+      run: (drawing) => ModelVp.upgrade(drawing)
+    },
+    {
+      since: "b607",
+      why: "the pointers of section and elevation markers meet the circle at a tangent (they cut through it)",
+      run: (drawing) => BlockMarkers.tangentPointers(drawing)
+    }
+  ];
+  function runLoadUpgrades(drawing) {
+    for (const item of LOAD_UPGRADES) item.run(drawing);
+  }
+  function migrateDoc(doc) {
+    FileFmt.versionKeys(doc);
+    FileFmt.upgradeCompact(doc);
+    const schemaAt = +doc.schemaVersion || (doc.capP ? 1 : 0), keysAt = +doc.keyVersion || 0;
+    for (const item of MIGRATIONS) if ((item.keys ? keysAt : schemaAt) < item.to) item.run(doc);
+    delete doc.capP;
+    doc.schemaVersion = Math.max(SCHEMA, schemaAt);
+    doc.keyVersion = Math.max(doc.schemaVersion, keysAt);
+  }
+  var isDocObject = (value) => value && typeof value === "object" && !Array.isArray(value);
+  function upgradedDoc(drawing0) {
+    if (isDocObject(drawing0) && ("kv" in drawing0 || "sv" in drawing0)) drawing0 = FileFmt.versionKeys(deepClone(drawing0));
+    if (!isDocObject(drawing0) || (+drawing0.keyVersion || 0) >= SCHEMA && (+drawing0.schemaVersion || 0) >= SCHEMA) return drawing0;
+    const drawing = deepClone(drawing0);
+    migrateDoc(drawing);
+    return drawing;
+  }
+
+  // model/grid.js
+  var Grid = /* @__PURE__ */ (() => {
+    const radians = (x) => toRadians(x), z = (value) => Math.abs(value) < 1e-12 ? 0 : value, unitVector = (degrees) => [z(Math.cos(radians(degrees))), z(Math.sin(radians(degrees)))], isNumber = (value) => typeof value === "number" && isFinite(value);
+    const PRESETS = {
+      square: { label: "Orthogonal (square)", firstAngle: 0, secondAngle: 90, vertical: 0 },
+      iso: { label: "Isometric", firstAngle: 30, secondAngle: 150, vertical: 1 }
+    };
+    const preset = (kind, spacing) => ({
+      kind,
+      firstSpacing: spacing,
+      firstAngle: PRESETS[kind].firstAngle,
+      secondSpacing: spacing,
+      secondAngle: PRESETS[kind].secondAngle,
+      majorEvery: 10,
+      show: true,
+      vertical: PRESETS[kind].vertical
+    });
+    const base = () => Math.max(1e-3, +Opts.gridSpacing || 100 / unitScale()) * unitScale();
+    const api = {
+      PRESETS,
+      preset,
+      // the grid in force (a fresh object; paper space always has its 5 mm square grid)
+      get() {
+        const doc = State.doc;
+        if (doc.annotatingPaper) return preset("square", 5);
+        const grid = doc.grid;
+        if (!grid) return preset("square", base());
+        return { ...preset("square", base()), ...grid };
+      },
+      // clean what a file may carry
+      clean(doc) {
+        const grid = doc.grid;
+        if (!grid || typeof grid !== "object") return void delete doc.grid;
+        const clampOr = (value, low, high, def) => isNumber(value) ? Math.min(high, Math.max(low, value)) : def;
+        const kind = PRESETS[grid.kind] ? grid.kind : "custom", cleaned = {
+          kind,
+          firstSpacing: clampOr(grid.firstSpacing, 1e-3, 1e7, base()),
+          firstAngle: clampOr(grid.firstAngle, -360, 360, 0),
+          secondSpacing: clampOr(grid.secondSpacing, 1e-3, 1e7, base()),
+          secondAngle: clampOr(grid.secondAngle, -360, 360, 90),
+          majorEvery: Math.round(clampOr(grid.majorEvery, 1, 1e3, 10)),
+          show: grid.show !== false,
+          vertical: grid.vertical ? 1 : 0
+        };
+        if (Math.abs(Math.sin(radians(cleaned.secondAngle - cleaned.firstAngle))) < 1e-3) return void delete doc.grid;
+        doc.grid = cleaned;
+      },
+      set(grid) {
+        Undo.edit((doc) => {
+          doc.grid = grid;
+          api.clean(doc);
+        });
+      },
+      // the line families: unit direction u, unit normal n, perpendicular spacing h (a line sits at n·p = k·h)
+      families(grid = api.get()) {
+        const firstUnit = unitVector(grid.firstAngle), secondUnit = unitVector(grid.secondAngle), firstNormal = [-firstUnit[1], firstUnit[0]], secondNormal = [-secondUnit[1], secondUnit[0]], result = [
+          {
+            direction: firstUnit,
+            normal: firstNormal,
+            spacing: Math.abs(grid.secondSpacing * (secondUnit[0] * firstNormal[0] + secondUnit[1] * firstNormal[1]))
+          },
+          {
+            direction: secondUnit,
+            normal: secondNormal,
+            spacing: Math.abs(grid.firstSpacing * (firstUnit[0] * secondNormal[0] + firstUnit[1] * secondNormal[1]))
+          }
+        ];
+        if (grid.vertical) {
+          const verticalSpacing = Math.abs(grid.firstSpacing * firstUnit[0]) > NEAR_ZERO ? Math.abs(grid.firstSpacing * firstUnit[0]) : Math.abs(grid.secondSpacing * secondUnit[0]);
+          if (verticalSpacing > NEAR_ZERO) result.push({ direction: [0, 1], normal: [1, 0], spacing: verticalSpacing, vertical: 1 });
+        }
+        return result;
+      },
+      // the nearest lattice point
+      snap(point, grid = api.get()) {
+        const firstUnit = unitVector(grid.firstAngle), secondUnit = unitVector(grid.secondAngle), pointA = [grid.firstSpacing * firstUnit[0], grid.firstSpacing * firstUnit[1]], pointB = [grid.secondSpacing * secondUnit[0], grid.secondSpacing * secondUnit[1]], det = pointA[0] * pointB[1] - pointA[1] * pointB[0];
+        if (Math.abs(det) < 1e-12) return point;
+        const firstIndex = (point[0] * pointB[1] - point[1] * pointB[0]) / det, secondIndex = (pointA[0] * point[1] - pointA[1] * point[0]) / det;
+        let best = null;
+        for (let deltaI = -1; deltaI <= 1; deltaI++)
+          for (let deltaJ = -1; deltaJ <= 1; deltaJ++) {
+            const i = Math.round(firstIndex) + deltaI, j = Math.round(secondIndex) + deltaJ, candidate = [i * pointA[0] + j * pointB[0], i * pointA[1] + j * pointB[1]], distance = vecDistance(candidate, point);
+            if (!best || distance < best.d) best = { d: distance, q: candidate };
+          }
+        return best.q;
+      },
+      // p moved along direction d onto the nearest grid line that crosses that direction (the point stays on its ray)
+      snapAlong(point, direction, grid = api.get()) {
+        let best = null;
+        for (const item of api.families(grid)) {
+          const normalDot = item.normal[0] * direction[0] + item.normal[1] * direction[1];
+          if (Math.abs(normalDot) < NEAR_ZERO) continue;
+          const normalPoint = item.normal[0] * point[0] + item.normal[1] * point[1], distance = (Math.round(normalPoint / item.spacing) * item.spacing - normalPoint) / normalDot;
+          if (!best || Math.abs(distance) < Math.abs(best)) best = distance;
+        }
+        return best == null ? point : [point[0] + best * direction[0], point[1] + best * direction[1]];
+      }
+    };
+    return api;
+  })();
+  var gridMM = () => Grid.get().firstSpacing;
+
+  // model/cloud-shape.js
+  var CloudShape = /* @__PURE__ */ (() => {
+    const MODES = ["convex", "concave"], STEPS = 6, MIN_BILLOW = 0.5;
+    const area = (ring) => ring.reduce((total, point, i) => total + (point[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * point[1]), 0) / 2;
+    const clean = (spec, key = 1) => ({
+      base: spec.base.map((point) => [+point[0], +point[1]]),
+      billow: Math.max(MIN_BILLOW, +spec.billow > 0 ? +spec.billow * key : MIN_BILLOW),
+      mode: MODES.includes(spec.mode) ? spec.mode : "convex"
+    });
+    function generate(spec) {
+      const { base, billow, mode } = clean(spec);
+      if (base.length < 3) return base.map((point) => [...point]);
+      const outward = (area(base) >= 0 ? 1 : -1) * (mode === "concave" ? -1 : 1), points = [];
+      for (let side = 0; side < base.length; side++) {
+        const from = base[side], to = base[(side + 1) % base.length], length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        if (length < COINCIDENT) continue;
+        const count = Math.max(1, Math.round(length / billow)), chord = length / count, ux = (to[0] - from[0]) / length, uy = (to[1] - from[1]) / length, nx = uy * outward, ny = -ux * outward;
+        for (let k = 0; k < count; k++) {
+          const mx = from[0] + ux * chord * (k + 0.5), my = from[1] + uy * chord * (k + 0.5);
+          if (!points.length) points.push([from[0], from[1]]);
+          for (let step = 1; step <= STEPS; step++) {
+            const theta = Math.PI * step / STEPS, along = -Math.cos(theta) * (chord / 2), across = Math.sin(theta) * (chord / 2);
+            points.push([
+              Math.round((mx + ux * along + nx * across) * 1e3) / 1e3,
+              Math.round((my + uy * along + ny * across) * 1e3) / 1e3
+            ]);
+          }
+        }
+      }
+      if (points.length > 1) points.pop();
+      return points;
+    }
+    function assign(object, spec) {
+      const cloud = clean(spec);
+      object.points = generate(cloud);
+      cloud.fingerprint = ptsPrint(object.points);
+      object.cloud = cloud;
+      return object;
+    }
+    const valid = (object) => !!(object && object.cloud && Array.isArray(object.cloud.base) && Array.isArray(object.points) && object.cloud.fingerprint === ptsPrint(object.points));
+    return {
+      MODES,
+      generate,
+      assign,
+      valid,
+      // a new cloud object's properties (style and layer are the caller's)
+      make: (base, billow, mode) => assign({ kind: "poly", closed: 1 }, { base, billow, mode }),
+      // the corners were dragged (or the recipe edited): regrow
+      fix(object) {
+        if (object.cloud && Array.isArray(object.cloud.base)) assign(object, object.cloud);
+      },
+      // the recipe of a copy of the object that was transformed (callback maps a point; key is the scale)
+      moved: (object, moved, callback, key) => assign(moved, { ...object.cloud, base: object.cloud.base.map(callback), billow: object.cloud.billow * (key > 0 ? key : 1) }),
+      rectBase: (box) => [
+        [box[0], box[1]],
+        [box[2], box[1]],
+        [box[2], box[3]],
+        [box[0], box[3]]
+      ]
+    };
+  })();
+
+  // model/round-shape.js
+  var RoundShape = (() => {
+    const STEP = Math.PI / 18;
+    const round3 = (value) => Math.round(value * 1e3) / 1e3;
+    const clean = (spec, key = 1) => ({
+      base: spec.base.map((point) => [+point[0], +point[1]]),
+      radius: Math.max(0, +spec.radius > 0 ? +spec.radius * key : 0)
+    });
+    function generate(spec) {
+      const { base, radius } = clean(spec), count = base.length;
+      if (count < 3 || !(radius > 0)) return base.map((point) => [...point]);
+      const points = [];
+      for (let i = 0; i < count; i++) {
+        const corner2 = base[i], before = base[(i + count - 1) % count], after = base[(i + 1) % count], lengthIn = vecDistance(before, corner2), lengthOut = vecDistance(after, corner2);
+        if (lengthIn < COINCIDENT || lengthOut < COINCIDENT) {
+          points.push([...corner2]);
+          continue;
+        }
+        const toBefore = vecScale(vecSub(before, corner2), 1 / lengthIn), toAfter = vecScale(vecSub(after, corner2), 1 / lengthOut), angle = Math.acos(Math.max(-1, Math.min(1, vecDot(toBefore, toAfter))));
+        if (angle < 1e-6 || Math.PI - angle < 1e-6) {
+          points.push([...corner2]);
+          continue;
+        }
+        const half = angle / 2, reach = Math.min(radius / Math.tan(half), lengthIn / 2, lengthOut / 2), bend = reach * Math.tan(half), start = vecAdd(corner2, vecScale(toBefore, reach)), end = vecAdd(corner2, vecScale(toAfter, reach)), centre = vecAdd(corner2, vecScale(vecUnit(vecAdd(toBefore, toAfter)), bend / Math.sin(half))), from = Math.atan2(start[1] - centre[1], start[0] - centre[0]);
+        let sweep = Math.atan2(end[1] - centre[1], end[0] - centre[0]) - from;
+        if (sweep > Math.PI) sweep -= 2 * Math.PI;
+        if (sweep < -Math.PI) sweep += 2 * Math.PI;
+        const steps = Math.max(2, Math.ceil(Math.abs(sweep) / STEP));
+        for (let k = 0; k <= steps; k++) {
+          const theta = from + sweep * k / steps;
+          points.push([round3(centre[0] + bend * Math.cos(theta)), round3(centre[1] + bend * Math.sin(theta))]);
+        }
+      }
+      return points;
+    }
+    function assign(object, spec) {
+      const round = clean(spec);
+      object.points = generate(round);
+      round.fingerprint = ptsPrint(object.points);
+      object.round = round;
+      return object;
+    }
+    const valid = (object) => !!(object && object.round && Array.isArray(object.round.base) && Array.isArray(object.points) && object.round.fingerprint === ptsPrint(object.points));
+    return {
+      generate,
+      assign,
+      valid,
+      // a new rounded polygon's properties (style and layer are the caller's)
+      make: (base, radius) => assign({ kind: "poly", closed: 1 }, { base, radius }),
+      // the corners were dragged (or the radius edited): round again
+      fix(object) {
+        if (object.round && Array.isArray(object.round.base)) assign(object, object.round);
+      },
+      // the recipe of a copy of the object that was transformed (callback maps a point; key is the scale)
+      moved: (object, moved, callback, key) => assign(moved, { ...object.round, base: object.round.base.map(callback), radius: object.round.radius * (key > 0 ? key : 1) })
+    };
+  })();
+
+  // model/image.js
+  var ImageObject = {
+    DATA_URL_PATTERN: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
+    okSrc: (source) => typeof source === "string" && source.length < 4e7 && ImageObject.DATA_URL_PATTERN.test(source),
+    // the corners in order bottom-left, bottom-right, top-right, top-left
+    corners(object) {
+      const radians = toRadians(+object.rotation || 0), cosine = Math.cos(radians), sine = Math.sin(radians), width = +object.width || 0, height = +object.height || 0, toWorld = (x, y) => [object.position[0] + x * cosine - y * sine, object.position[1] + x * sine + y * cosine];
+      return [toWorld(0, 0), toWorld(width, 0), toWorld(width, height), toWorld(0, height)];
+    },
+    // data URL -> {mime, bytes: Uint8Array}
+    bytes(src) {
+      const match = /^data:image\/(png|jpeg|gif|webp);base64,(.*)$/.exec(src || "");
+      if (!match) return null;
+      const text = atob(match[2]), bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      return { mime: match[1], bytes };
+    },
+    // Uint8Array -> data URL
+    url(mime, bytes) {
+      let text = "";
+      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      return "data:image/" + mime + ";base64," + btoa(text);
+    }
+  };
+  registerGeometry({
+    img: {
+      info: (object) => "Image " + +(object.width || 0).toFixed(1) + " \xD7 " + +(object.height || 0).toFixed(1) + " mm",
+      segs(object) {
+        const corners = ImageObject.corners(object);
+        return corners.map((corner2, i) => [corner2, corners[(i + 1) % 4]]);
+      },
+      hit(object, point) {
+        const corners = ImageObject.corners(object);
+        return pointInPolygon(point, corners) ? 0 : Math.min(...ObjGeom.img.segs(object).map((item) => distToSegment(point, item)));
+      },
+      pts: (object) => ImageObject.corners(object),
+      snap: (object) => {
+        const corners = ImageObject.corners(object);
+        return [...corners, vecMid(corners[0], corners[2])];
+      },
+      transform(object, copy, callback, options) {
+        copy.position = callback(object.position);
+        copy.width = object.width * options;
+        copy.height = object.height * options;
+        const pointA = callback([object.position[0] + 1, object.position[1]]), pointB = callback(object.position), moved = callback([object.position[0], object.position[1] + 1]), angle = toDegrees(Math.atan2(pointA[1] - pointB[1], pointA[0] - pointB[0]));
+        if (Math.abs(angle) > NEAR_ZERO && (pointA[0] - pointB[0]) * (moved[1] - pointB[1]) - (pointA[1] - pointB[1]) * (moved[0] - pointB[0]) > 0)
+          copy.rotation = (((object.rotation || 0) + angle) % 360 + 360) % 360;
+      }
+    }
+  });
+
+  // model/boolean.js
+  var CUT_REACH = { NEAR: 1e-3, BESIDE: 0.01 };
+  var distToLine = (point, from, to) => {
+    const dir = vecUnit(vecSub(to, from)), off = vecSub(point, from);
+    return Math.abs(dir[0] * off[1] - dir[1] * off[0]);
+  };
+  var Bool = {
+    // the fill that keeps the backmost picture in place: {fillMode, fillImage, fillImageBox, ...}, or {} when no shape carries a single picture
+    pictureLook(objects) {
+      for (const object of objects) {
+        let source, box;
+        if (object.kind === "img" && ImageObject.okSrc(object.source)) {
+          source = object.source;
+          box = { position: [...object.position], width: object.width, height: object.height };
+          if (object.rotation) box.rotation = object.rotation;
+        } else if (object.fillMode === "image" && ImageObject.okSrc(object.fillImage) && !object.fillImageTile) {
+          const extent = object.fillImageBox ? null : bbox(object);
+          if (object.fillImageBox) {
+            source = object.fillImage;
+            box = { ...object.fillImageBox, position: [...object.fillImageBox.position] };
+          } else if (extent) {
+            const width = extent[2] - extent[0], height = extent[3] - extent[1], turn = toRadians(object.hatchAngle || 0), centre = [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2];
+            source = object.fillImage;
+            box = {
+              position: [
+                centre[0] - width / 2 * Math.cos(turn) + height / 2 * Math.sin(turn),
+                centre[1] - width / 2 * Math.sin(turn) - height / 2 * Math.cos(turn)
+              ],
+              width,
+              height
+            };
+            if (object.hatchAngle) box.rotation = object.hatchAngle;
+          }
+        }
+        if (source && box) return { fill: "#ffffff", fillMode: "image", fillOpacity: 1, fillImage: source, fillImageBox: box };
+      }
+      return {};
+    },
+    KINDS: {
+      union: ["Union", (flags) => flags.some(Boolean), "Merge the selected closed shapes into one outline."],
+      subtract: ["Subtract", (text) => text[0] && !text.slice(1).some(Boolean), "Cut the selected shapes in front out of the one at the back."],
+      intersect: ["Intersect", (flags) => flags.every(Boolean), "Keep only the area all the selected shapes share."],
+      exclude: [
+        "Exclude overlap",
+        (flags) => flags.filter(Boolean).length % 2 === 1,
+        "Keep the area covered by exactly one shape (remove where they overlap)."
+      ]
+    },
+    // the area where test(flags) holds, flags saying which of the rings cover a point: outlines without holes (bridged)
+    areaOf: (rings, test) => Bool.bridgeHoles(
+      ViewportBounds.region(
+        rings.map((ring) => ({ ring })),
+        test
+      )
+    ),
+    // where the line from-to goes through an area (its rings, holes too): {met: does it touch the ground at all, spans: [{from, to, cut}]}. A span runs from
+    // side to side of the area, and is cut when the line covers all of it. Where the line runs along a side there is ground on one side of it only: no span
+    spansOf(rings, from, to) {
+      const { NEAR, BESIDE } = CUT_REACH, length = vecDistance(from, to);
+      if (length < COINCIDENT) return { met: false, spans: [] };
+      const dir = vecUnit(vecSub(to, from)), normal = [-dir[1], dir[0]], at = (t) => vecAdd(from, vecScale(dir, t)), places = [];
+      for (const ring of rings) {
+        const local = ring.map((point) => [vecDot(vecSub(point, from), dir), vecDot(vecSub(point, from), normal)]);
+        local.forEach(([t0, e0], i) => {
+          const [t1, e1] = local[(i + 1) % local.length];
+          if (e0 <= 0 !== e1 <= 0) places.push(t0 + (t1 - t0) * e0 / (e0 - e1));
+          if (Math.abs(e0) < NEAR) places.push(t0);
+        });
+      }
+      places.sort((a, b) => a - b);
+      const spans = [];
+      let met = false;
+      places.slice(1).forEach((end, i) => {
+        const start = places[i], middle = at((start + end) / 2);
+        if (end - start < NEAR || ![BESIDE, -BESIDE].every((e) => Bool.holds(rings, vecAdd(middle, vecScale(normal, e))))) return;
+        met = met || end > 0 && start < length;
+        spans.push({ from: at(start), to: at(end), cut: start >= -NEAR && end <= length + NEAR });
+      });
+      return { met, spans };
+    },
+    holds: (rings, point) => rings.reduce((inside, ring) => inside !== ViewportBounds.inside(ring, point), false),
+    // the points close beside the middle of a line, one on each side
+    besides(from, to) {
+      const dir = vecUnit(vecSub(to, from));
+      return [CUT_REACH.BESIDE, -CUT_REACH.BESIDE].map((e) => vecAdd(vecMid(from, to), [-dir[1] * e, dir[0] * e]));
+    },
+    // an area (its rings) cut along the lines [[from, to]]: the outlines it falls into, one when they do not part it. A line cuts only the spans it covers from
+    // side to side. The area is taken apart along the whole of every line and put together again wherever that is not cut
+    cutRings(rings, lines) {
+      const kept = [];
+      for (const [from, to] of lines) {
+        const { spans } = Bool.spansOf(rings, from, to);
+        if (!spans.some((span) => span.cut)) continue;
+        const same = kept.find((line) => [from, to].every((point) => distToLine(point, line.from, line.to) < CUT_REACH.NEAR));
+        if (!same) kept.push({ from, to, spans });
+        else
+          for (const span of same.spans)
+            span.cut = span.cut || spans.some((other) => other.cut && vecDistance(vecMid(other.from, other.to), vecMid(span.from, span.to)) < CUT_REACH.BESIDE);
+      }
+      const box = boxOfPoints(rings.flat()), size = Math.hypot(box[2] - box[0], box[3] - box[1]), all = Bool.bridgeHoles(
+        ViewportBounds.region(
+          rings.map((ring) => ({ ring })),
+          (flags) => flags.filter(Boolean).length % 2 === 1
+        )
+      );
+      if (!kept.length) return all;
+      let cells = all;
+      for (const { from, to } of kept) {
+        const dir = vecUnit(vecSub(to, from)), reach = 2 * size + vecDistance(from, [box[0], box[1]]), across = vecScale([-dir[1], dir[0]], reach), [first, last] = [vecAdd(from, vecScale(dir, -reach)), vecAdd(from, vecScale(dir, reach))], half = [first, last, vecAdd(last, across), vecAdd(first, across)];
+        cells = cells.flatMap((cell) => [
+          ...Bool.areaOf([cell, half], ([held, left]) => held && left),
+          ...Bool.areaOf([cell, half], ([held, left]) => held && !left)
+        ]);
+      }
+      const at = cells.map((_, i) => i), root = (i) => at[i] === i ? i : at[i] = root(at[i]), cellAt = (point) => cells.findIndex((cell) => ViewportBounds.inside(cell, point));
+      for (const line of kept)
+        for (const span of line.spans) {
+          if (span.cut) continue;
+          const stops = kept.filter((other) => other !== line).map((other) => segmentIntersection(span.from, span.to, other.from, other.to)).filter((met) => met && met.t > 0 && met.t < 1).map((met) => met.t), ends = [0, ...stops.sort((a, b) => a - b), 1].map((t) => vecAdd(span.from, vecScale(vecSub(span.to, span.from), t)));
+          ends.slice(1).forEach((end, i) => {
+            if (vecDistance(ends[i], end) < CUT_REACH.NEAR) return;
+            const [one, two] = Bool.besides(ends[i], end).map(cellAt);
+            if (one >= 0 && two >= 0) at[root(two)] = root(one);
+          });
+        }
+      const parts = /* @__PURE__ */ new Map();
+      cells.forEach((cell, i) => parts.set(root(i), [...parts.get(root(i)) || [], cell]));
+      const around = (piece) => piece.reduce((sum, point, i) => sum + vecDistance(point, piece[(i + 1) % piece.length]), 0);
+      return [...parts.values()].flatMap((part) => part.length > 1 ? Bool.areaOf(part, (flags) => flags.some(Boolean)) : part).filter((piece) => Math.abs(ViewportBounds.area(piece)) > CUT_REACH.NEAR * around(piece));
+    },
+    // the objects in stacking order, back to front (drawing order), and the index the result goes in at: where the backmost of them was, once they are taken out
+    byStack(objects, list) {
+      const at = new Map(objects.map((object, i) => [object, i])), sorted = [...list].sort((left, right) => (at.get(left) ?? -1) - (at.get(right) ?? -1)), back = sorted.length ? at.get(sorted[0]) ?? -1 : -1;
+      return { sorted, index: back < 0 ? objects.length : back };
+    },
+    // Plain polygons cannot carry holes, so each hole ring (clockwise) is joined to the outer ring containing it by a zero-width bridge: one polygon that fills as the band.
+    bridgeHoles(rings) {
+      const outers = rings.filter((ring) => ViewportBounds.area(ring) > 0).map((ring) => [...ring]), holeRings = rings.filter((ring) => ViewportBounds.area(ring) < 0);
+      if (!outers.length || !holeRings.length) return rings;
+      const all = rings.flatMap((ring) => ring.map((item, i) => [item, ring[(i + 1) % ring.length]])), crossSign = (pointA, pointB, centre) => (pointB[0] - pointA[0]) * (centre[1] - pointA[1]) - (pointB[1] - pointA[1]) * (centre[0] - pointA[0]);
+      const same = (pointA, pointB) => Math.abs(pointA[0] - pointB[0]) < COINCIDENT && Math.abs(pointA[1] - pointB[1]) < COINCIDENT;
+      const hit = (first, second) => all.some(([segmentStart, segmentEnd]) => {
+        if (same(first, segmentStart) || same(first, segmentEnd) || same(second, segmentStart) || same(second, segmentEnd)) return false;
+        const cross = crossSign(first, second, segmentStart), crossEnd = crossSign(first, second, segmentEnd), sideStart = crossSign(segmentStart, segmentEnd, first), sideEnd = crossSign(segmentStart, segmentEnd, second);
+        return cross * crossEnd < 0 && sideStart * sideEnd < 0;
+      });
+      for (const ring of holeRings.sort(
+        (left, right) => Math.max(...right.map((point) => point[0])) - Math.max(...left.map((point) => point[0]))
+      )) {
+        const found = outers.find((outer) => ViewportBounds.inside(outer, ring[0]));
+        if (!found) {
+          outers.push([...ring].reverse());
+          continue;
+        }
+        let best = null;
+        found.forEach(
+          (outerPoint, i) => ring.forEach((holePoint, j) => {
+            const distance = vecDistance(outerPoint, holePoint);
+            if ((!best || distance < best.distance) && !hit(outerPoint, holePoint) && ViewportBounds.inside(found, [(outerPoint[0] + holePoint[0]) / 2, (outerPoint[1] + holePoint[1]) / 2]) && !ViewportBounds.inside(ring, [(outerPoint[0] + holePoint[0]) / 2, (outerPoint[1] + holePoint[1]) / 2]))
+              best = { distance, i, j };
+          })
+        );
+        if (!best) {
+          outers.push([...ring].reverse());
+          continue;
+        }
+        const loop = [...ring.slice(best.j), ...ring.slice(0, best.j), ring[best.j]];
+        found.splice(best.i + 1, 0, ...loop, found[best.i]);
+      }
+      return outers;
+    }
+  };
+
+  // model/compound.js
+  var Compound = (() => {
+    const STYLE = [
+      "type",
+      "colour",
+      "weight",
+      "lineStyle",
+      "lineStyleFrom",
+      "fill",
+      "fillMode",
+      "fill2",
+      "fillFrom",
+      "fillOpacity",
+      "gradientAngle",
+      "fillMesh",
+      "hatchAngle",
+      "hatchSpacing",
+      "hatchPattern",
+      "hatchScale",
+      "fillTile"
+    ], OPS = Object.keys(Bool.KINDS);
+    const rings = (parts, op, bodies = []) => {
+      const shapes = parts.map((part, i) => ({ ring: bodies[i] || ViewportBounds.ringOf(part) })).filter((item) => item.ring);
+      if (shapes.length < 2 && op !== "union") return [];
+      return Bool.bridgeHoles(ViewportBounds.region(shapes, Bool.KINDS[op][1]));
+    };
+    const valid = (object) => !!(object && object.compound && Array.isArray(object.compound.parts) && Array.isArray(object.points) && object.compound.fingerprint === ptsPrint(object.points));
+    const regrow = (object) => {
+      const result = rings(object.compound.parts, object.compound.op, object.compound.bodies);
+      if (!result.length) return false;
+      object.points = result[Math.min(object.compound.outlineIndex || 0, result.length - 1)];
+      object.compound.fingerprint = ptsPrint(object.points);
+      return true;
+    };
+    return {
+      OPS,
+      valid,
+      // make compounds from objects (closed shapes); returns the new polys (not yet added) or null when the operation leaves nothing
+      //   leadOf(points)  the object an outline takes its layer, its look and, from a custom wall, being a wall from
+      //   bodies          the outlines of the walls on lines among the objects, null for the others
+      make(objects, op, { leadOf = () => objects[0], bodies = [] } = {}) {
+        if (!Bool.KINDS[op]) return null;
+        const parts = objects.map((object) => deepClone(object)), result = rings(parts, op, bodies);
+        if (!result.length) return null;
+        const pictureLook = Bool.pictureLook(objects);
+        return result.map((points, outlineIndex) => {
+          const first = leadOf(points);
+          const created = {
+            kind: "poly",
+            points,
+            closed: 1,
+            layer: first.layer,
+            compound: {
+              op,
+              parts: deepClone(parts),
+              outlineIndex,
+              fingerprint: ptsPrint(points),
+              ...bodies.some(Boolean) ? { bodies: deepClone(bodies) } : {}
+            }
+          };
+          for (const key of STYLE) if (first[key] !== void 0) created[key] = deepClone(first[key]);
+          if (first.wall) Object.assign(created, { wall: deepClone(first.wall) }, Bool.pictureLook([first]));
+          else Object.assign(created, deepClone(pictureLook));
+          return created;
+        });
+      },
+      // the operation of the compound changed
+      setOp(object, op) {
+        if (!valid(object) || !Bool.KINDS[op]) return false;
+        const before = object.compound.op;
+        object.compound.op = op;
+        if (regrow(object)) return true;
+        object.compound.op = before;
+        return false;
+      },
+      // a copy of the compound that was transformed: its parts follow
+      moved: (object, moved, callback, key) => {
+        moved.compound.parts = object.compound.parts.map((part) => transformObject(part, callback, key));
+        if (object.compound.bodies) moved.compound.bodies = object.compound.bodies.map((body) => body && body.map(callback));
+        moved.compound.fingerprint = ptsPrint(moved.points);
+      },
+      // the original shapes (new ids, the compound's layer unchanged)
+      parts: (object) => object.compound.parts.map((part) => ({ ...deepClone(part), id: State.doc.nextId++ }))
+    };
+  })();
+
+  // model/keynotes.js
+  var Keynotes = {
+    list: () => State.doc.keynotes || [],
+    find: (keynoteId) => Keynotes.list().find((item) => String(item.id) === String(keynoteId)),
+    // RFC 4180-ish CSV: quoted fields, doubled quotes, line breaks inside quotes; comma, semicolon or tab separated
+    parse(txt) {
+      txt = String(txt).replace(/^﻿/, "");
+      const first = txt.split(/\r?\n/)[0] || "", sep = [",", ";", "	"].map((item) => [item, first.split(item).length]).sort((pointA, pointB) => pointB[1] - pointA[1])[0][0], rows = [];
+      let row = [], text = "", flag = false;
+      for (let i = 0; i < txt.length; i++) {
+        const character = txt[i];
+        if (flag) {
+          if (character === '"') {
+            if (txt[i + 1] === '"') {
+              text += '"';
+              i++;
+            } else flag = false;
+          } else text += character;
+        } else if (character === '"') flag = true;
+        else if (character === sep) {
+          row.push(text);
+          text = "";
+        } else if (character === "\n" || character === "\r") {
+          if (character === "\r" && txt[i + 1] === "\n") i++;
+          row.push(text);
+          text = "";
+          if (row.some((x) => x.trim() !== "")) rows.push(row);
+          row = [];
+        } else text += character;
+      }
+      row.push(text);
+      if (row.some((x) => x.trim() !== "")) rows.push(row);
+      return rows;
+    },
+    // CSV text -> [{id, code, text}] or {error}; a header row (ID / shortcode / text) is detected, otherwise the first three columns are used
+    fromCSV(txt) {
+      const rows = Keynotes.parse(txt);
+      if (!rows.length) return { error: "The file is empty." };
+      const headers = rows[0].map(
+        (x) => x.trim().toLowerCase().replace(/[^a-z]/g, "")
+      );
+      let idColumn = 0, codeColumn = 1, textColumn = 2, body = rows;
+      if (headers.includes("id") || headers.includes("text") || headers.includes("shortcode") || headers.includes("code")) {
+        const indexOf = (...text) => headers.findIndex((x) => text.includes(x));
+        idColumn = indexOf("id", "number", "no");
+        codeColumn = indexOf("shortcode", "code", "short");
+        textColumn = indexOf("text", "description", "note", "keynote");
+        if (idColumn < 0 || textColumn < 0) return { error: "Could not find the ID and text columns. Expected columns: ID, shortcode, text." };
+        body = rows.slice(1);
+      }
+      const out = [], seen = /* @__PURE__ */ new Set();
+      for (const item of body) {
+        const text = (item[idColumn] || "").trim();
+        if (!text) continue;
+        if (seen.has(text)) continue;
+        seen.add(text);
+        out.push({ id: text, code: codeColumn >= 0 ? (item[codeColumn] || "").trim() : "", text: (item[textColumn] || "").trim() });
+      }
+      if (!out.length) return { error: "No rows with an ID were found." };
+      return { rows: out };
+    },
+    toCSV() {
+      const quote = (value) => /[",\n\r]/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value);
+      return "ID,shortcode,text\n" + Keynotes.list().map((item) => [item.id, item.code, item.text].map(quote).join(",")).join("\n") + "\n";
+    },
+    // replace the table, or merge by ID (existing entries are updated, new ones appended); one undo step
+    load(rows, merge) {
+      Undo.step();
+      if (!merge) State.doc.keynotes = rows.map((item) => ({ ...item }));
+      else {
+        const keynotes = State.doc.keynotes = State.doc.keynotes || [];
+        for (const item of rows) {
+          const found = keynotes.find((x) => String(x.id) === item.id);
+          if (found) Object.assign(found, item);
+          else keynotes.push({ ...item });
+        }
+      }
+      refreshUI();
+    },
+    clear() {
+      Undo.edit(() => State.doc.keynotes = []);
+    },
+    // number of a note = its place among the notes used anywhere in the drawing, in TABLE order (cached until the document changes)
+    _ranks: null,
+    _le: /* @__PURE__ */ new Map(),
+    // legend id -> its entries
+    _la: null,
+    // every legend
+    reset() {
+      Keynotes._ranks = null;
+      Keynotes._le.clear();
+      Keynotes._la = null;
+    },
+    // move an entry to sit before the entry `beforeId` (null = the end); this is the order numbering and every legend follow
+    move(keynoteId, beforeId) {
+      const keynotes = Keynotes.list(), i = keynotes.findIndex((item) => String(item.id) === String(keynoteId));
+      if (i < 0 || String(keynoteId) === String(beforeId)) return;
+      Undo.edit(() => {
+        const [moved] = keynotes.splice(i, 1), j = beforeId == null ? keynotes.length : keynotes.findIndex((x) => String(x.id) === String(beforeId));
+        keynotes.splice(j < 0 ? keynotes.length : j, 0, moved);
+      });
+    },
+    // put the notes in `ids` into that relative order, keeping every other note where it is
+    reorder(ids) {
+      const keynotes = Keynotes.list(), set = new Set(ids.map(String)), slots = keynotes.map((item, i) => set.has(String(item.id)) ? i : -1).filter((i) => i >= 0), map = new Map(keynotes.map((item) => [String(item.id), item]));
+      Undo.edit(() => ids.forEach((keynoteId, index) => keynotes[slots[index]] = map.get(String(keynoteId))));
+    },
+    // every callout in the drawing, including those held by viewports (v.an)
+    callouts() {
+      const callouts = State.doc.objects.filter((object) => object.callout);
+      for (const sheet of State.doc.sheets || [])
+        for (const viewport of annVps(sheet)) for (const item of viewport.annotations || []) if (item.callout) callouts.push(item);
+      return callouts;
+    },
+    used: (keynoteId) => Keynotes.callouts().filter((item) => item.callout.keynote !== void 0 && String(item.callout.keynote) === String(keynoteId)).length,
+    // callouts pointing at an entry that is not in the table
+    missing: () => Keynotes.callouts().filter((item) => item.callout.keynote !== void 0 && !Keynotes.find(item.callout.keynote)).length,
+    // ----- table editing: each returns an error string or '' -----
+    add() {
+      Undo.edit(() => {
+        const keynotes = State.doc.keynotes = State.doc.keynotes || [], count = Math.max(0, ...keynotes.map((item) => parseInt(item.id) || 0)) + 1;
+        keynotes.push({ id: String(count), code: "", text: "" });
+      });
+      return "";
+    },
+    edit(i, field, value) {
+      const keynote = Keynotes.list()[i];
+      if (!keynote) return "";
+      value = String(value).trim();
+      if (value === String(keynote[field])) return "";
+      if (field === "id") {
+        if (!value) return "An ID cannot be empty.";
+        if (Keynotes.list().some((x, j) => j !== i && String(x.id) === value)) return "ID " + value + " is already used.";
+        Undo.step();
+        for (const item of Keynotes.callouts())
+          if (item.callout.keynote !== void 0 && String(item.callout.keynote) === String(keynote.id)) item.callout.keynote = value;
+      } else Undo.step();
+      keynote[field] = value;
+      refreshUI();
+      return "";
+    },
+    remove(i) {
+      Undo.edit(() => Keynotes.list().splice(i, 1));
+    }
+  };
+  Bus.subscribe("ui:render", Keynotes.reset);
+  Bus.subscribe("doc:changed", Keynotes.reset);
+  Bus.subscribe("doc:restored", Keynotes.reset);
+
+  // model/text-kinds.js
+  var TextKinds = {
+    kinds: {},
+    // read only: the files that own a kind (legend.js, block-report.js) add it with register
+    register(name, kind) {
+      if (TextKinds.kinds[name]) throw new Error("TextKinds.register: the kind " + name + " is already registered");
+      if (typeof kind.layout !== "function") throw new Error("TextKinds.register: " + name + " needs layout(object)");
+      TextKinds.kinds[name] = kind;
+    },
+    // the kind name of a text object ('legend', 'report'), or null for plain text and for every non-text object
+    of(object) {
+      if (!object || object.kind !== "text") return null;
+      return Object.keys(TextKinds.kinds).find((name) => object[name]) || null;
+    },
+    isPlain: (object) => !!object && object.kind === "text" && !TextKinds.of(object),
+    label: (object) => TextKinds.of(object) ? TextKinds.kinds[TextKinds.of(object)].label : null,
+    layout: (object) => TextKinds.kinds[TextKinds.of(object)].layout(object)
+  };
+
+  // model/text-width.js
+  var FONTS = {
+    sans: 'system-ui,"Segoe UI",Helvetica,Arial,sans-serif',
+    serif: 'Georgia,"Times New Roman",serif',
+    mono: "ui-monospace,Menlo,Consolas,monospace"
+  };
+  var TextWidth = {
+    LINE_HEIGHT: 1.25,
+    // line height as a multiple of the text height
+    measure: (content, style) => content.length * style.height * (style.font === "mono" ? 0.6 : style.font === "serif" ? 0.5 : 0.54) * (style.bold ? 1.07 : 1),
+    // wrap `s` to `w` mm (w<=0: no wrapping); explicit line breaks are kept
+    wrap(content, style, width) {
+      const out = [];
+      for (const para of String(content == null ? "" : content).split("\n")) {
+        if (!(width > 0)) {
+          out.push(para);
+          continue;
+        }
+        let cur = "";
+        for (const word of (para.match(/[^ ]* */g) || []).filter(Boolean)) {
+          const text = cur + word;
+          if (cur && TextWidth.measure(text.replace(/ +$/, ""), style) > width) {
+            out.push(cur.replace(/ +$/, ""));
+            cur = word;
+          } else cur = text;
+        }
+        out.push(cur.replace(/ +$/, ""));
+      }
+      return out;
+    }
+  };
+
+  // model/legend.js
+  var Legends = {
+    make(point, height, width, inView) {
+      return {
+        kind: "text",
+        position: [...point],
+        frame: [point[0], point[1], point[0] + width, point[1]],
+        text: "NOTE LIST",
+        height,
+        font: "sans",
+        legend: { key: "code", hideIds: 0, scope: inView ? "view" : "all" }
+      };
+    },
+    // the viewport a legend belongs to, if it is an annotation
+    viewportOf: (object) => object.layer === ANN_LAYER_NAME ? Paint.annVp || annVpNow() : null,
+    // every legend in the drawing (model legends, annotation legends of the open session, and those held by viewports)
+    all() {
+      if (!Keynotes._la) {
+        const legends = State.doc.objects.filter((object) => object.kind === "text" && object.legend);
+        for (const sheet of State.doc.sheets || [])
+          for (const viewport of annVps(sheet))
+            for (const object of viewport.annotations || []) if (object.kind === "text" && object.legend) legends.push(object);
+        Keynotes._la = legends;
+      }
+      return Keynotes._la;
+    },
+    byId: (legendId) => legendId == null ? null : Legends.all().find((object) => object.id === legendId) || null,
+    // the legends a callout can be assigned to: those in the same space (model, or the viewport being annotated)
+    choices(callout) {
+      const ann = callout.layer === ANN_LAYER_NAME;
+      return Legends.all().filter((object) => object.layer === ANN_LAYER_NAME === ann);
+    },
+    label(object) {
+      return `${object.text || "Legend"} (${Legends.choices(object).indexOf(object) + 1})`;
+    },
+    // the notes this legend lists, in table order
+    entries(object) {
+      if (object.id != null && Keynotes._le.has(object.id)) return Keynotes._le.get(object.id);
+      const entries = Legends.entries0(object);
+      if (object.id != null) Keynotes._le.set(object.id, entries);
+      return entries;
+    },
+    // a callout belongs to this legend if it is assigned to it, or not assigned to any (existing) legend
+    mine: (callout, object) => callout.callout.legendId == null || callout.callout.legendId === object.id || !Legends.byId(callout.callout.legendId),
+    // the viewports of the sheet that holds vp (a viewport, or the sheet's paper-space pseudo viewport), paper space last
+    sheetVps(viewport) {
+      for (const sheet of State.doc.sheets || [])
+        if ((sheet.viewports || []).includes(viewport) || sheet.paperViewport && sheet.paperViewport.id === viewport.id)
+          return [...sheet.viewports, paperVp(sheet)];
+      return [viewport];
+    },
+    // does callout c belong to viewport v: it is one of v's own annotations, or (not for paper space) a visible model callout inside its window
+    inVp(object, viewport) {
+      if (object.layer === ANN_LAYER_NAME) {
+        if (viewport.paper) return true;
+        const points = object.points || (object.through ? [object.through] : [object.start, object.end].filter(Boolean));
+        if (!points.length) return false;
+        const minX = Math.min(...points.map((point) => point[0])), maxX = Math.max(...points.map((point) => point[0])), minY = Math.min(...points.map((point) => point[1])), maxY = Math.max(...points.map((point) => point[1])), middleX = (minX + maxX) / 2, middleY = (minY + maxY) / 2;
+        return ViewportBounds.hit(viewport, [middleX, middleY]);
+      }
+      if (viewport.paper || VpContent.is(viewport) || VpVis.hides(viewport, object)) return false;
+      const box = bbox(object);
+      if (!box) return false;
+      const boxMiddleX = (box[0] + box[2]) / 2, boxMiddleY = (box[1] + box[3]) / 2;
+      const modelBox = Viewports.modelBox(viewport);
+      return boxMiddleX >= modelBox[0] && boxMiddleX <= modelBox[2] && boxMiddleY >= modelBox[1] && boxMiddleY <= modelBox[3];
+    },
+    entries0(object) {
+      const viewport = Legends.viewportOf(object);
+      let callouts = Keynotes.callouts().filter(
+        (item) => item.callout.keynote !== void 0 ? Legends.mine(item, object) : item.callout.legendId === object.id && String(item.callout.text || "").trim()
+      );
+      if (viewport && (object.legend.scope === "view" || object.legend.scope === "sheet")) {
+        const own = object.legend.scope === "view" && object.legend.viewportId ? Legends.sheetVps(viewport).find((item) => item.id === object.legend.viewportId) : null;
+        const vps = object.legend.scope === "sheet" || viewport.paper && !own ? Legends.sheetVps(viewport) : [own || viewport];
+        callouts = callouts.filter((item) => vps.some((value) => Legends.inVp(item, value)));
+      }
+      const used = new Set(callouts.filter((item) => item.callout.keynote !== void 0).map((item) => String(item.callout.keynote))), free = [];
+      for (const item of callouts) {
+        const text2 = item.callout.keynote === void 0 ? String(item.callout.text).trim() : "";
+        if (text2 && !free.some((item2) => item2.text === text2)) free.push({ id: null, free: true, code: "", text: text2 });
+      }
+      const text = object.legend.freeOrder || [], rank = (entry) => {
+        const index = text.indexOf(entry.text);
+        return index < 0 ? text.length : index;
+      };
+      free.sort((first, second) => rank(first) - rank(second));
+      return [...Keynotes.list().filter((item) => used.has(String(item.id))), ...free];
+    },
+    // ----- canvas drag handles: one grip per entry, just left of the frame -----
+    GRIP_WIDTH: 14,
+    // grip width on screen (px)
+    grips(legend) {
+      const layout = Legends.layout(legend);
+      return layout.rows.map((item) => ({ i: item.i, y0: item.y0, y1: item.y1, x: legend.frame[0] }));
+    },
+    // the legend entry whose grip is under world point p (legends in the current model space only)
+    gripAt(point) {
+      const z = DocView.camera.z, gripWidth = Legends.GRIP_WIDTH / z;
+      for (const object of Legends.all()) {
+        if (!State.doc.objects.includes(object) || !layerOf(object.layer).visible) continue;
+        if (point[0] < object.frame[0] - gripWidth || point[0] > object.frame[0]) continue;
+        const found = Legends.grips(object).find((item) => point[1] <= item.y0 && point[1] >= item.y1);
+        if (found) return { legend: object, i: found.i };
+      }
+      return null;
+    },
+    // entries that may be exchanged with entry i: the table notes together, the free-text ones together
+    group(object, i) {
+      const entries = Legends.entries(object), free = !!entries[i].free;
+      return entries.map((entry, index) => !!entry.free === free ? index : -1).filter((index) => index >= 0);
+    },
+    // the slot (entry index) a drag at world y lands in; clamped to the dragged entry's group
+    slotAt(legend, index, y) {
+      const group = Legends.group(legend, index), grips = Legends.grips(legend);
+      let last = group[group.length - 1];
+      for (const item of group) {
+        if (y >= (grips[item].y0 + grips[item].y1) / 2) {
+          last = item;
+          break;
+        }
+      }
+      return last;
+    },
+    // move entry `from` to the place of entry `to` (same group): table notes reorder the table, free entries reorder lg.fo
+    move(legend, from, target) {
+      if (from === target) return;
+      const entries = Legends.entries(legend);
+      if (!entries[from] || !entries[target] || !!entries[from].free !== !!entries[target].free) return;
+      const members = Legends.group(legend, from).map((item) => entries[item]), index = members.indexOf(entries[from]), targetIndex = members.indexOf(entries[target]);
+      members.splice(targetIndex, 0, members.splice(index, 1)[0]);
+      if (entries[from].free) {
+        Undo.edit(() => legend.legend.freeOrder = members.map((item) => item.text));
+      } else Keynotes.reorder(members.map((item) => String(item.id)));
+    },
+    // number of a free-text callout in its legend
+    freeNum(callout) {
+      const object = callout.legendId != null ? Legends.byId(callout.legendId) : null;
+      if (!object) return null;
+      const i = Legends.entries(object).findIndex((item) => item.free && item.text === String(callout.text || "").trim());
+      return i < 0 ? null : i + 1;
+    },
+    key(legend, key, i) {
+      const keyMode = legend.legend.key;
+      if (key.free) return String(i + 1);
+      return keyMode === "num" ? String(i + 1) : keyMode === "id" ? String(key.id) : key.code || String(key.id);
+    },
+    layout(object) {
+      const style = { height: object.height || 3, font: object.font || "sans", bold: object.bold, italic: object.italic }, height = style.height, lineHeight = height * TextWidth.LINE_HEIGHT, [minX, , maxX, maxY] = object.frame, entries = Legends.entries(object), keys = object.legend.hideIds ? [] : entries.map((key, i) => Legends.key(object, key, i)), keyWidth = keys.length ? Math.max(...keys.map((item) => TextWidth.measure(item, style))) + height * 1.2 : 0, textWidth = Math.max(height * 4, maxX - minX - keyWidth);
+      let y = maxY - height * 0.95;
+      const outputRows = [];
+      if (object.text) {
+        outputRows.push({ text: object.text, x: minX, y, width: TextWidth.measure(object.text, style), underline: true });
+        y -= lineHeight * 1.1;
+      }
+      if (object.legend.intro) {
+        for (const paragraph of String(object.legend.intro).split("\n"))
+          for (const line of paragraph.trim() ? TextWidth.wrap(paragraph, style, Math.max(height * 4, maxX - minX)) : [""]) {
+            if (line) outputRows.push({ text: line, x: minX, y, width: TextWidth.measure(line, style) });
+            y -= lineHeight;
+          }
+        y -= lineHeight * 0.3;
+      }
+      const rows = [];
+      entries.forEach((entry, i) => {
+        const lines = TextWidth.wrap(entry.text, style, textWidth);
+        const rowY = y + height * 0.95;
+        rows.push({ i, y0: rowY, y1: rowY - Math.max(1, lines.length) * lineHeight });
+        lines.forEach((line, j) => {
+          if (j === 0 && keys.length) outputRows.push({ text: keys[i], x: minX, y, width: TextWidth.measure(keys[i], style) });
+          outputRows.push({ text: line, x: minX + keyWidth, y, width: TextWidth.measure(line, style) });
+          y -= lineHeight;
+        });
+      });
+      const bot = Math.min(object.frame[1], y + lineHeight - height * 0.3);
+      return { lines: outputRows.filter((item) => item.text), box: [minX, bot, maxX, maxY], align: "l", style, rows };
+    }
+  };
+  TextKinds.register("legend", { label: "Legend", layout: (object) => Legends.layout(object) });
+
+  // model/keynote-text.js
+  var KeynoteText = {
+    // what a callout displays
+    text(object, callout) {
+      const found = Keynotes.find(object.keynote);
+      if (!found) return "?" + object.keynote;
+      const show = object.keynoteShow || "text";
+      if (show === "num") return String(KeynoteText.rank(found.id, object, callout) || "?");
+      return show === "id" ? String(found.id) : show === "code" ? found.code || String(found.id) : show === "idtext" ? found.id + " \u2013 " + found.text : found.text;
+    },
+    rank(keynoteId, holder, callout) {
+      let object = holder && holder.legendId != null ? Legends.byId(holder.legendId) : null;
+      if (!object && callout)
+        object = Legends.choices(callout).find((x) => Legends.entries(x).some((item) => String(item.id) === String(keynoteId)));
+      if (object) {
+        const i = Legends.entries(object).findIndex((item) => String(item.id) === String(keynoteId));
+        if (i >= 0) return i + 1;
+      }
+      if (!Keynotes._ranks) {
+        Keynotes._le.clear();
+        const used = new Set(
+          Keynotes.callouts().filter((item) => item.callout.keynote !== void 0).map((item) => String(item.callout.keynote))
+        ), map = /* @__PURE__ */ new Map();
+        let number = 0;
+        for (const item of Keynotes.list()) if (used.has(String(item.id))) map.set(String(item.id), ++number);
+        Keynotes._ranks = map;
+      }
+      return Keynotes._ranks.get(String(keynoteId));
+    }
+  };
+
+  // model/parametric.js
+  function generateParametric(shape) {
+    if (shape.kind === "rr") {
+      const { centre: centre2, width, height, cornerRadius, rotation: rot2 } = shape, vector2 = [Math.cos(rot2), Math.sin(rot2)], value2 = [-vector2[1], vector2[0]], toWorld = (x, y) => vecAdd(centre2, vecAdd(vecScale(vector2, x), vecScale(value2, y))), cornerRadius0 = Math.max(0, Math.min(cornerRadius, width / 2, height / 2)), count2 = cornerRadius0 > 0 ? 6 : 0;
+      return {
+        closed: 1,
+        points: [
+          [width / 2 - cornerRadius0, -height / 2 + cornerRadius0, -Math.PI / 2],
+          [width / 2 - cornerRadius0, height / 2 - cornerRadius0, 0],
+          [-width / 2 + cornerRadius0, height / 2 - cornerRadius0, Math.PI / 2],
+          [-width / 2 + cornerRadius0, -height / 2 + cornerRadius0, Math.PI]
+        ].flatMap(
+          ([x, y, startAngle2]) => Array.from({ length: count2 + 1 }, (_, i) => {
+            const angle = startAngle2 + (count2 ? Math.PI / 2 * i / count2 : 0);
+            return toWorld(x + cornerRadius0 * Math.cos(angle), y + cornerRadius0 * Math.sin(angle));
+          })
+        )
+      };
+    }
+    const { centre, radiusX, radiusY, rotation: rot, startAngle, sweep } = shape, vector = [Math.cos(rot), Math.sin(rot)], value = [-vector[1], vector[0]], full = Math.abs(sweep) >= 2 * Math.PI - COINCIDENT, count = Math.max(8, Math.ceil(Math.abs(sweep) / (Math.PI / 48))), pts = [];
+    for (let i = 0; i <= (full ? count - 1 : count); i++) {
+      const angle = startAngle + sweep * i / count;
+      pts.push(vecAdd(centre, vecAdd(vecScale(vector, radiusX * Math.cos(angle)), vecScale(value, radiusY * Math.sin(angle)))));
+    }
+    return { points: pts, closed: full ? 1 : 0 };
+  }
+  function transformParametric(shape, callback) {
+    const vector = [Math.cos(shape.rotation), Math.sin(shape.rotation)], value = [-vector[1], vector[0]], center = callback(shape.centre);
+    if (shape.kind === "rr") {
+      const difference2 = vecSub(callback(vecAdd(shape.centre, vecScale(vector, shape.width / 2))), center), yAxis = vecSub(callback(vecAdd(shape.centre, vecScale(value, shape.height / 2))), center);
+      return {
+        ...shape,
+        centre: center,
+        width: 2 * vecLength(difference2),
+        height: 2 * vecLength(yAxis),
+        cornerRadius: shape.cornerRadius * vecLength(difference2) / (shape.width / 2 || 1),
+        rotation: Math.atan2(difference2[1], difference2[0])
+      };
+    }
+    const difference = vecSub(callback(vecAdd(shape.centre, vecScale(vector, shape.radiusX))), center), yAxisOut = vecSub(callback(vecAdd(shape.centre, vecScale(value, shape.radiusY))), center), mirrored = difference[0] * yAxisOut[1] - difference[1] * yAxisOut[0] < 0;
+    return {
+      ...shape,
+      centre: center,
+      radiusX: vecLength(difference),
+      radiusY: vecLength(yAxisOut),
+      rotation: Math.atan2(difference[1], difference[0]),
+      startAngle: mirrored ? -shape.startAngle : shape.startAngle,
+      sweep: mirrored ? -shape.sweep : shape.sweep
+    };
+  }
+  var paramKeys = (shape) => shape.kind === "rr" ? ["r", "w", "h"] : [...shape.circle ? ["rad"] : ["rx", "ry"], ...Math.abs(shape.sweep) < 2 * Math.PI - COINCIDENT ? ["a0", "a1"] : []];
+  function phandles(object) {
+    const parametric = object.parametric, vector = [Math.cos(parametric.rotation), Math.sin(parametric.rotation)], value = [-vector[1], vector[0]], toWorld = (x, y) => vecAdd(parametric.centre, vecAdd(vecScale(vector, x), vecScale(value, y))), pointAt = (angle) => toWorld(parametric.radiusX * Math.cos(angle), parametric.radiusY * Math.sin(angle));
+    return paramKeys(parametric).map(
+      (key) => key === "r" ? toWorld(parametric.width / 2 - parametric.cornerRadius, parametric.height / 2) : key === "w" ? toWorld(parametric.width / 2, 0) : key === "h" ? toWorld(0, parametric.height / 2) : key === "rx" ? toWorld(parametric.radiusX, 0) : key === "ry" ? toWorld(0, parametric.radiusY) : key === "rad" ? pointAt(parametric.startAngle + parametric.sweep / 2) : key === "a0" ? pointAt(parametric.startAngle) : pointAt(parametric.startAngle + parametric.sweep)
+    );
+  }
+  function parametricHandleDrag(object, i, mouse) {
+    const parametric = object.parametric, handleKind = paramKeys(parametric)[i], vector = [Math.cos(parametric.rotation), Math.sin(parametric.rotation)], value = [-vector[1], vector[0]], difference = vecSub(mouse, parametric.centre), dotProduct = vecDot(difference, vector), localY = vecDot(difference, value), clamp2 = (x, sign) => {
+      x %= 2 * Math.PI;
+      if (sign > 0) {
+        if (x <= 0) x += 2 * Math.PI;
+      } else if (x >= 0) x -= 2 * Math.PI;
+      return x;
+    };
+    if (handleKind === "r")
+      parametric.cornerRadius = Math.max(0, Math.min(parametric.width / 2 - dotProduct, parametric.width / 2, parametric.height / 2));
+    else if (handleKind === "w") parametric.width = Math.max(COINCIDENT, 2 * Math.abs(dotProduct));
+    else if (handleKind === "h") parametric.height = Math.max(COINCIDENT, 2 * Math.abs(localY));
+    else if (handleKind === "rx") parametric.radiusX = Math.max(COINCIDENT, dotProduct);
+    else if (handleKind === "ry") parametric.radiusY = Math.max(COINCIDENT, localY);
+    else if (handleKind === "rad") parametric.radiusX = parametric.radiusY = Math.max(COINCIDENT, vecLength(difference));
+    else {
+      const angle = Math.atan2(localY / (parametric.radiusY || 1), dotProduct / (parametric.radiusX || 1));
+      if (handleKind === "a0") {
+        const endAngle = parametric.startAngle + parametric.sweep;
+        parametric.startAngle = angle;
+        parametric.sweep = clamp2(endAngle - angle, parametric.sweep);
+      } else parametric.sweep = clamp2(angle - parametric.startAngle, parametric.sweep);
+    }
+    if (parametric.kind === "rr") parametric.cornerRadius = Math.min(parametric.cornerRadius, parametric.width / 2, parametric.height / 2);
+    Object.assign(object, generateParametric(parametric));
+  }
+  var ParametricFields = {
+    ell: (shape) => [
+      ["Center X", shape.centre[0] / unitScale(), (value) => shape.centre[0] = value * unitScale()],
+      ["Center Y", shape.centre[1] / unitScale(), (value) => shape.centre[1] = value * unitScale()],
+      ...shape.circle ? [["Radius", shape.radiusX / unitScale(), (value) => shape.radiusX = shape.radiusY = value * unitScale()]] : [
+        ["Radius X", shape.radiusX / unitScale(), (value) => shape.radiusX = value * unitScale()],
+        ["Radius Y", shape.radiusY / unitScale(), (value) => shape.radiusY = value * unitScale()]
+      ],
+      ["Rotation \xB0", toDegrees(shape.rotation), (value) => shape.rotation = toRadians(value)],
+      ...Math.abs(shape.sweep) < 2 * Math.PI - COINCIDENT ? [
+        ["Start angle \xB0", toDegrees(shape.startAngle), (value) => shape.startAngle = toRadians(value)],
+        ["Sweep \xB0", toDegrees(shape.sweep), (value) => shape.sweep = toRadians(value)]
+      ] : []
+    ],
+    rr: (shape) => [
+      ["Center X", shape.centre[0] / unitScale(), (value) => shape.centre[0] = value * unitScale()],
+      ["Center Y", shape.centre[1] / unitScale(), (value) => shape.centre[1] = value * unitScale()],
+      ["Width", shape.width / unitScale(), (value) => shape.width = value * unitScale()],
+      ["Height", shape.height / unitScale(), (value) => shape.height = value * unitScale()],
+      ["Corner radius", shape.cornerRadius / unitScale(), (value) => shape.cornerRadius = value * unitScale()],
+      ["Rotation \xB0", toDegrees(shape.rotation), (value) => shape.rotation = toRadians(value)]
+    ]
+  };
+  var inFill = (object, point) => object.kind === "circle" ? vecDistance(point, object.centre) <= object.radius : object.kind === "rect" ? pointInPolygon(point, rectCorners(object)) : object.kind === "poly" && object.closed ? pointInFill(point, object.points) : false;
+
+  // model/rich.js
+  var Rich = /* @__PURE__ */ (() => {
+    const COL = /^#[0-9a-f]{6}$/i, TAGS = { b: "bold", i: "italic", u: "underline", c: "colour", f: "font", s: "heightScale" };
+    const sty = (run, base) => ({
+      height: (base.height || 3) * (run.heightScale > 0.1 && run.heightScale < 20 ? +run.heightScale : 1),
+      font: run.font && FONTS[run.font] ? run.font : base.font || "sans",
+      bold: run.bold != null ? !!run.bold : !!base.bold,
+      italic: run.italic != null ? !!run.italic : !!base.italic,
+      underline: run.underline != null ? !!run.underline : !!base.underline,
+      colour: typeof run.colour === "string" && COL.test(run.colour) ? run.colour : null
+    });
+    const looksAlike = (left, right) => ["bold", "italic", "underline"].every((key) => !left[key] === !right[key]) && ["colour", "font"].every((key) => (left[key] ?? null) === (right[key] ?? null));
+    const same = (left, right) => looksAlike(left, right) && (left.heightScale ?? null) === (right.heightScale ?? null);
+    const sameStyle = (left, right) => looksAlike(left, right) && left.height === right.height;
+    const merge = (runs) => {
+      const out = [];
+      for (const item of runs) {
+        if (!item.text) continue;
+        const last = out[out.length - 1];
+        if (last && same(last, item)) last.text += item.text;
+        else out.push({ ...item });
+      }
+      return out;
+    };
+    const plain = (runs) => (runs || []).map((item) => item.text).join("");
+    function parse(text) {
+      const runs = [], stack = [{}], tagPattern = /\[\[|\[\/([biucfs])\]|\[([biu])\]|\[([cfs])=([^\]\s]{1,20})\]/g;
+      let position = 0, match;
+      const cur = () => Object.assign({}, ...stack), put = (content) => content && runs.push({ ...cur(), text: content });
+      text = String(text == null ? "" : text);
+      while (match = tagPattern.exec(text)) {
+        put(text.slice(position, match.index));
+        position = tagPattern.lastIndex;
+        if (match[0] === "[[") put("[");
+        else if (match[1]) {
+          const tag = TAGS[match[1]];
+          for (let j = stack.length - 1; j > 0; j--)
+            if (tag in stack[j]) {
+              stack.splice(j, 1);
+              break;
+            }
+        } else if (match[2]) stack.push({ [TAGS[match[2]]]: 1 });
+        else {
+          const tag = TAGS[match[3]], text2 = match[4];
+          if (tag === "colour" && COL.test(text2)) stack.push({ colour: text2.toLowerCase() });
+          else if (tag === "font" && FONTS[text2]) stack.push({ font: text2 });
+          else if (tag === "heightScale" && +text2 > 0.1 && +text2 < 20) stack.push({ heightScale: +text2 });
+          else put(match[0]);
+        }
+      }
+      put(text.slice(position));
+      return merge(runs);
+    }
+    function toMarkup(runs) {
+      return (runs || []).map((item) => {
+        let text = String(item.text).replace(/\[/g, "[["), pre = "", post = "";
+        const add = (open, close) => {
+          pre += open;
+          post = close + post;
+        };
+        if (item.colour && COL.test(item.colour)) add(`[c=${item.colour}]`, "[/c]");
+        if (item.font && FONTS[item.font]) add(`[f=${item.font}]`, "[/f]");
+        if (item.heightScale > 0.1 && item.heightScale < 20 && item.heightScale !== 1)
+          add(`[s=${+(+item.heightScale).toFixed(3)}]`, "[/s]");
+        if (item.bold) add("[b]", "[/b]");
+        if (item.italic) add("[i]", "[/i]");
+        if (item.underline) add("[u]", "[/u]");
+        return text ? pre + text + post : "";
+      }).join("");
+    }
+    function lines(runs, base, width) {
+      const out = [];
+      let best = null;
+      const open = () => best = { segs: [], width: 0, height: base.height || 3, totalWidth: 0 };
+      const close = () => {
+        if (best) out.push(best);
+        best = null;
+      };
+      const put = (content, style) => {
+        if (!best) open();
+        const width2 = TextWidth.measure(content, style), last = best.segs[best.segs.length - 1];
+        if (last && sameStyle(last.style, style)) {
+          last.text += content;
+          last.width += width2;
+        } else best.segs.push({ text: content, offsetX: best.totalWidth, width: width2, style });
+        best.totalWidth += width2;
+        best.height = Math.max(best.height, style.height);
+      };
+      open();
+      for (const item of runs && runs.length ? runs : [{ text: "" }]) {
+        const style = sty(item, base), parts = String(item.text == null ? "" : item.text).split("\n");
+        parts.forEach((part, index) => {
+          if (index > 0) {
+            close();
+            open();
+          }
+          for (const atom of part.match(/\S+\s*|\s+/g) || []) {
+            const trimmed = atom.replace(/\s+$/, ""), wordWidth = TextWidth.measure(trimmed, style);
+            if (width > 0 && best.segs.length && best.totalWidth + wordWidth > width + NEAR_ZERO) {
+              close();
+              open();
+            }
+            put(atom, style);
+          }
+        });
+      }
+      close();
+      for (const item of out) {
+        for (const segment of item.segs) segment.width = TextWidth.measure(segment.text, segment.style);
+        let x = 0;
+        for (const segment of item.segs) {
+          segment.offsetX = x;
+          x += segment.width;
+        }
+        const last = item.segs[item.segs.length - 1];
+        item.width = last ? x - (last.text.length - last.text.replace(/\s+$/, "").length ? TextWidth.measure(last.text.slice(last.text.replace(/\s+$/, "").length), last.style) : 0) : 0;
+      }
+      return out;
+    }
+    return { parse, toMarkup, plain, lines, sty, merge, COL };
+  })();
 
   // model/text.js
   var TextLayout = {
@@ -11346,25 +11386,21 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { output, box: [minX, bot, maxX, maxY] };
   }
   function richLabelLines(object, runs) {
-    const height = object.height || 3, output = [], lines = Rich.lines(runs, object, 0);
+    const height = object.height || 3, output = [], share = { c: 0.5, r: 1 }[object.pin] || 0, lines = Rich.lines(runs, object, 0);
     let y = object.position[1], width = 0;
     lines.forEach((line, i) => {
       if (i) y -= line.height * TextWidth.LINE_HEIGHT;
+      const x = object.position[0] - line.width * share;
       output.push({
         text: line.segs.map((item) => item.text).join(""),
-        x: object.position[0],
+        x,
         y,
         width: line.width,
-        segs: richSegs(line, object.position[0], y)
+        segs: richSegs(line, x, y)
       });
       width = Math.max(width, line.width);
     });
-    const box = [
-      object.position[0],
-      y - height * 0.25,
-      object.position[0] + width,
-      object.position[1] + (lines[0] ? lines[0].height : height)
-    ];
+    const left = object.position[0] - width * share, box = [left, y - height * 0.25, left + width, object.position[1] + (lines[0] ? lines[0].height : height)];
     return { output, box };
   }
   function rotateRich(object, output, box) {
