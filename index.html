@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b594"><meta name="drafter-build" content="b594"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b595"><meta name="drafter-build" content="b595"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-f/GRbluYglR+5k/5aGxUqXVeAcfZagsdTbA0+4WLHzk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-eY18soXtDUFeCz7MhYsqIz0xODRh6oO+wkj7J8BNAO4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -5967,15 +5967,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   // model/viewport-vis.js
   var VpVis = /* @__PURE__ */ (() => {
     const keys = { layer: ["hiddenLayers", "greyLayers"], type: ["hiddenTypes", "greyTypes"] }, has = (list, name) => (list || []).includes(name), get = (value, kind, name) => has(value[keys[kind][0]], name) ? 0 : has(value[keys[kind][1]], name) ? 2 : 1;
-    const isAid = (object) => {
-      if (object.basiltemArea) return true;
-      const def = object.blockInstance != null && object.blockName ? (State.doc.blocks || {})[object.blockName] : null;
-      return !!(def && def.marker && def.marker.kind === "basiltem");
-    };
     return {
       get,
       // the object is not drawn in this viewport (annotation objects only follow their layer, never a type)
-      hides: (value, object) => !!value && (isAid(object) || get(value, "layer", object.layer) == 0 || object.layer !== ANN_LAYER_NAME && (get(value, "type", object.type || "") == 0 || !!object.blockType && get(value, "type", object.blockType) == 0)),
+      hides: (value, object) => !!value && (!!object.basiltemArea || // a BasilTEM callout is a working aid of the model: it shows in no viewport
+      get(value, "layer", object.layer) == 0 || object.layer !== ANN_LAYER_NAME && (get(value, "type", object.type || "") == 0 || !!object.blockType && get(value, "type", object.blockType) == 0)),
       grey: (value, object) => !!value && (get(value, "layer", object.layer) == 2 || object.layer !== ANN_LAYER_NAME && (get(value, "type", object.type || "") == 2 || !!object.blockType && get(value, "type", object.blockType) == 2)),
       // map {name: state} for layers or types; the caller wraps it in an undo step
       set(value, kind, map) {
@@ -8177,8 +8173,32 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   })();
 
   // model/basiltem-area.js
-  var BasilTemArea = /* @__PURE__ */ (() => {
-    const KEY = "basiltemArea";
+  var BasilTemArea = (() => {
+    const KEY = "basiltemArea", COLOUR = "#b8500a", JUNCTIONS = {
+      jamb: "Window or door, side",
+      head: "Window or door, head",
+      sill: "Window, sill",
+      threshold: "Door threshold",
+      foot: "Wall to ground floor",
+      storey: "Wall to floor between storeys",
+      eaves: "Eaves or roof edge",
+      verge: "Gable or verge",
+      parapet: "Parapet to flat roof",
+      abutment: "Lower roof against a taller wall",
+      terrace: "Wall to roof terrace",
+      dormer_roof: "Dormer roof to mansard",
+      dormer_cheek: "Dormer cheek to mansard",
+      dormer_sill: "Dormer window to the roof below",
+      mansard: "Mansard behind a parapet",
+      corner_out: "Outward corner",
+      corner_in: "Inward corner"
+    }, DROP = [[0, 1], ...arcOf(-0.02, 0.36, 0.3, 25, -205), [0, 1]], GLINT = arcOf(0, 0.36, 0.15, -95, -170);
+    function arcOf(x, y, radius, from, to) {
+      return Array.from({ length: 13 }, (_, i) => {
+        const angle = toRadians(from + (to - from) * i / 12);
+        return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+      });
+    }
     const is = (object) => !!(object && object[KEY]), box = (object) => boxOfPoints(object.kind === "rect" ? rectCorners(object) : object.points), of = (doc) => doc.objects.filter(is);
     const meets = ([a0, b0, a1, b1], [x0, y0, x1, y1]) => a1 > x0 && a0 < x1 && b1 > y0 && b0 < y1;
     const extent = (object) => {
@@ -8192,7 +8212,25 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         return found && meets(found, bounds);
       });
     }
-    return { KEY, is, box, of, extent, meets, inside };
+    const nextNumber = (doc) => String(1 + Math.max(0, ...of(doc).map((area) => parseInt(area[KEY].number, 10) || 0)));
+    function label(area) {
+      const { number, junction, name } = area[KEY];
+      return [number, JUNCTIONS[junction], name].filter(Boolean).join(" \xB7 ") || "Detail";
+    }
+    function title(area) {
+      const [x0, y0, x1, y1] = box(area), height = Math.max(x1 - x0, y1 - y0) / 18, base = y1 + height * 0.55, drop = (points) => ({
+        kind: "stroke",
+        points: points.map(([x, y]) => [x0 + (x + 0.32) * height * 1.3, base + (y - 0.12) * height * 1.3]),
+        colour: area.colour || COLOUR,
+        width: height * 0.1
+      });
+      return [
+        drop(DROP),
+        drop(GLINT),
+        { kind: "text", text: label(area), x: x0 + height * 1.1, y: base, height, align: "l", font: "sans", bold: true }
+      ];
+    }
+    return { KEY, COLOUR, JUNCTIONS, nextNumber, label, title, is, box, of, extent, meets, inside };
   })();
 
   // model/walls.js
@@ -10384,20 +10422,11 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
 
   // model/blocks-marker.js
   var BlockMarkers = (() => {
-    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = BlockParams.MARKER_FIELDS, KINDS = {
-      level: "Level",
-      position: "Position",
-      detail: "Detail callout",
-      basiltem: "BasilTEM callout",
-      section: "Section",
-      elevation: "Elevation",
-      room: "Room"
-    }, BOUNDED = ["detail", "basiltem"], TEXT_MAX = 40;
+    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = BlockParams.MARKER_FIELDS, KINDS = { level: "Level", position: "Position", detail: "Detail callout", section: "Section", elevation: "Elevation", room: "Room" }, TEXT_MAX = 40;
     const live = (object) => !!object && object.kind === "text" && typeof object.text === "string" && object.text.indexOf("{@") >= 0;
     const uses = (def, field) => (def.objects || []).some((object) => live(object) && object.text.indexOf("{@" + field + "}") >= 0);
     const is = (def) => !!def && (!!def.marker || (def.objects || []).some(live));
     const kindOf = (def) => def && def.marker && KINDS[def.marker.kind] && def.marker.kind || (!def ? "position" : uses(def, "level") ? "level" : uses(def, "name") || uses(def, "area") ? "room" : uses(def, "id") || uses(def, "sheet") ? "detail" : "position");
-    const isBounded = (def) => BOUNDED.includes(kindOf(def));
     const reachOf = BlockParams.reachOf;
     let generation = 0, built = -1, builtDoc = null, lists = [], byObject = /* @__PURE__ */ new WeakMap(), byInstance = /* @__PURE__ */ new Map(), hosts = /* @__PURE__ */ new Map();
     const last = /* @__PURE__ */ new Map();
@@ -10633,7 +10662,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
           const def = table[object.blockName];
           if (def && is(def) && kindOf(def) === kind) ids.push(String(object.marker.id));
         }
-      if (!ids.length) return { section: "A", basiltem: "T1" }[kind] || "1";
+      if (!ids.length) return kind === "section" ? "A" : "1";
       if (ids.every((id) => /^\d+$/.test(id))) {
         const top = ids.reduce((best, id) => +id > +best ? id : best);
         return step(top);
@@ -10648,7 +10677,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
     function aim(def, position, matrix, host) {
       const reach = reachOf(def);
-      if (!isBounded(def) || reach.length < 2 || !host) return null;
+      if (kindOf(def) !== "detail" || reach.length < 2 || !host) return null;
       const target = nearestOn(host, position), local = target && toLocal(position, matrix, target);
       return local ? { [reach[0]]: +local[0].toFixed(3), [reach[1]]: +local[1].toFixed(3) } : null;
     }
@@ -10660,7 +10689,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       for (const anchor of doc.objects)
         if (anchor.anchor && anchor.marker && anchor.marker.host != null && byKey.has(anchor.marker.host)) {
           const def = table[anchor.blockName];
-          if (!def || !isBounded(def)) continue;
+          if (!def || kindOf(def) !== "detail") continue;
           const { p: position, A: matrix } = BlockGeom.fromAnchor(anchor), wanted = aim(def, position, matrix, byKey.get(anchor.marker.host));
           if (!wanted) continue;
           const now = BlockParams.values(def.parametric.src, anchor.paramValues);
@@ -10778,24 +10807,6 @@ text 0,-H*1.35, H, "{@sheet}" align c
 line LX*r/d,LY*r/d, LX,LY if d > r*1.05`
       },
       {
-        name: "BasilTEM callout",
-        kind: "basiltem",
-        reach: ["LX", "LY"],
-        description: "Mark of a detail that BasilTEM calculates, over its sheet in a double ring, with a leader to its boundary",
-        src: `# BasilTEM callout. Base point = the centre of the bubble. LX, LY = where the leader ends (set by the boundary it is attached to).
-param H = 250, "Text height", 20, 5000
-param LX = 0, "Leader end X", -1000000, 1000000
-param LY = -1500, "Leader end Y", -1000000, 1000000
-let r = H*2
-let d = max(hypot(LX,LY), 0.001)
-circle 0,0, r
-circle 0,0, r*0.88
-line -r*0.88,0, r*0.88,0
-text 0,H*0.35, H, "{@id}" align c
-text 0,-H*1.35, H, "{@sheet}" align c
-line LX*r/d,LY*r/d, LX,LY if d > r*1.05`
-      },
-      {
         name: "Section line",
         kind: "section",
         reach: ["L"],
@@ -10887,7 +10898,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       live,
       is,
       kindOf,
-      isBounded,
       reachOf,
       anchorOf,
       textOf,
@@ -11323,6 +11333,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (endLook.endCap && endLook.endCap != "none") out.push(...Ann.cap(endLook.endCap, ends[1].tip, ends[1].from, size));
       }
       if (OpeningShape.is(object)) out.push(...OpeningShape.cross(object));
+      if (BasilTemArea.is(object)) out.push(...BasilTemArea.title(object));
       return out;
     },
     // SVG for primitives. P(p) -> [x,y] output coordinates, k scales sizes, c colour, sw stroke width
@@ -20750,22 +20761,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
     const isBubble = (anchor) => {
       const def = markerOf(anchor);
-      return !!def && BlockMarkers.isBounded(def);
+      return !!def && BlockMarkers.kindOf(def) === "detail";
     };
-    const callout = (area, doc) => area.markerHost != null && doc.objects.find((object) => object.anchor && object.marker && object.marker.host === area.markerHost && isBubble(object)) || null;
-    function boundary(object, doc) {
-      if (!object) return null;
-      if (object.blockInstance != null) {
-        const anchor = doc.objects.find((item) => item.anchor && item.blockInstance === object.blockInstance);
-        if (!isBubble(anchor) || !anchor.marker || anchor.marker.host == null) return null;
-        return doc.objects.find((item) => item.markerHost === anchor.marker.host && BasilTemArea.is(item)) || null;
-      }
-      return BasilTemArea.is(object) ? object : null;
-    }
-    function label(area, doc) {
-      const name = area[KEY].name || "", anchor = callout(area, doc), reference = anchor && anchor.marker.id || "";
-      return [reference, name].filter(Boolean).join(" ") || "Detail";
-    }
     const find = (doc, id) => doc.objects.find((object) => object.id === id && BasilTemArea.is(object)) || null;
     const isLine = (object) => (object.kind === "line" || object.kind === "poly") && !object.wall && !object.callout && objectArea(object) === null;
     function materials(doc) {
@@ -20796,7 +20793,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       for (const key of FILE_KEYS) if (file[key] !== void 0) drawing[key] = file[key];
       return { drawing, detail: said(doc, area), ids: area && new Set([...objects, ...lines].map((object) => object.id)), file };
     }
-    return { DETAIL, FORMER_DETAIL, isLine, boundary, callout, label, find, materials, inside, said, sent };
+    return { DETAIL, FORMER_DETAIL, isLine, find, materials, inside, said, sent };
   })();
 
   // model/basiltem-results.js
@@ -21399,7 +21396,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ready: (viewports) => BasilTemResults.ready(viewports.map((viewport) => ({ area: area(viewport), moisture: false })).filter((need) => need.area)),
       title(viewport) {
         const own = area(viewport);
-        return own ? BasilTemDetails.label(own, doc()) + ", temperatures" : "Temperatures";
+        return own ? BasilTemArea.label(own) + ", temperatures" : "Temperatures";
       },
       box(viewport) {
         const own = area(viewport);
@@ -31212,8 +31209,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     mvp: '<rect class="icon-white" x="3" y="4" width="18" height="16"/><path class="icon-stroke" d="M7 16V9h6v3h4v4z"/><path class="icon-stroke icon-dashed" d="M3 20 7 16M21 4l-4 5"/><rect class="icon-dot" x="1.300" y="2.300" width="3.4" height="3.4"/><rect class="icon-dot" x="19.300" y="18.300" width="3.4" height="3.4"/>',
     // detail callout: a dashed boundary with rounded corners, its leader and the bubble (mark over sheet)
     detail: '<rect class="icon-stroke icon-dashed" x="2.500" y="2.500" width="12" height="10" rx="3"/><path class="icon-stroke" d="M12.500 12.500l2.200 2.200"/><circle class="icon-white" cx="17.500" cy="17.500" r="4.500"/><path d="M13 17.500h9"/>',
-    // BasilTEM callout: a boundary round a corner that is warm inside, its leader and the double ring of the bubble
-    basiltem: '<rect class="icon-stroke icon-dashed" x="2.500" y="2.500" width="13" height="11" rx="3"/><path d="M5.500 11V5.500H13"/><path class="icon-stroke" d="M8.500 11V8.500H13M13.500 13.500l1.200 1.200"/><circle class="icon-white" cx="17.500" cy="17.500" r="4.500"/><circle class="icon-stroke" cx="17.500" cy="17.500" r="2.300"/>',
+    // BasilTEM callout: a boundary round a corner that is warm inside, and its title with the drop of BasilTEM
+    basiltem: '<rect class="icon-stroke icon-dashed" x="2.500" y="10" width="19" height="12" rx="3"/><path d="M6.500 19.500v-6.500H18"/><path class="icon-stroke" d="M10 19.500v-3H18M10.500 5.500h10"/><path class="icon-fill" d="M5 1.500c1.400 1.700 2.200 2.900 2.200 4.200a2.200 2.200 0 0 1-4.400 0c0-1.300.8-2.500 2.200-4.200z"/>',
     // section marker: the cut with a head at each end, the arrows pointing the way it looks
     section: '<path class="icon-stroke icon-dashed" d="M7.500 14h9"/><circle class="icon-white" cx="4.500" cy="14" r="3"/><circle class="icon-white" cx="19.500" cy="14" r="3"/><path class="icon-fill" d="M1.500 14 4.500 7.500 7.500 14zM16.500 14l3-6.500 3 6.500z"/>',
     // elevation marker: a divided circle with its pointer
@@ -36051,7 +36048,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     dim: ["dimDirection"],
     mvp: ["mvpSource"],
     detail: ["markerType", "detailShape", "detailRadius"],
-    basiltem: ["markerType", "detailShape", "detailRadius"],
+    basiltem: ["detailShape", "detailRadius"],
     section: ["markerType"],
     elevation: ["markerType"],
     room: ["markerType"],
@@ -36224,7 +36221,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         else element.value = value;
       }
     }
-    if (["detail", "basiltem", "section", "elevation", "room"].includes(UiState.tool)) fillMarkerTypes();
+    if (["detail", "section", "elevation", "room"].includes(UiState.tool)) fillMarkerTypes();
     if (UiState.tool == "vrot") showViewAngle();
     queryOne("#traceToggles").hidden = UiState.tool != "trace";
     nodeKindButtons(ids.includes("nodeKind"));
@@ -45781,7 +45778,7 @@ ${xref}
 
   // view/basiltem-viewport.js
   var BasilTemViewport = (() => {
-    const choices = () => BasilTemArea.of(State.drawing.doc).map((area) => ["detail:" + area.id, BasilTemDetails.label(area, State.drawing.doc)]);
+    const choices = () => BasilTemArea.of(State.drawing.doc).map((area) => ["detail:" + area.id, BasilTemArea.label(area)]);
     const check = (control, label, on, tip) => `<label class="check-label" data-tip="${label}|${tip}"><input type="checkbox" data-control="${control}"${on ? " checked" : ""}>${label}</label>`;
     function html(viewport) {
       if (!BasilTemViews.refers(viewport)) return "";
@@ -55908,7 +55905,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // controller/markers-run.js
   var MarkerTools = (() => {
-    const KIND = { detail: "detail", basiltem: "basiltem", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
+    const KIND = { detail: "detail", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
     const state = { phase: "outline", host: null, closed: null, drag: null };
     const rectangular = () => Opts.detailShape !== "polygon";
     function typeFor(kind) {
@@ -55955,7 +55952,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         result.settings.name = "ROOM";
         if (!State.doc.annotationViewport) result.host = BlockMarkers.hostAt(points[0]);
         result.area = result.host ? BlockMarkers.areaOf(result.host) : null;
-      } else if (BlockMarkers.isBounded(found.def)) {
+      } else if (kind === "detail") {
         result.host = state.host;
         const aimed = result.host && BlockMarkers.aim(found.def, points[0], matrix, result.host);
         if (aimed) Object.assign(result.values, aimed);
@@ -55990,6 +55987,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return vecDistance(point, points[0]) < reach;
     }
     const isBasilTem = () => UiState.tool === "basiltem";
+    const basilTemCallout = (shape) => ({
+      ...shape,
+      colour: BasilTemArea.COLOUR,
+      lineStyleFrom: "object",
+      // whatever the current type looks like
+      fillFrom: "object",
+      [BasilTemArea.KEY]: { number: BasilTemArea.nextNumber(State.doc), junction: "", name: "" }
+    });
     function refuses() {
       if (!isBasilTem() || State.doc === State.drawing.doc && !State.doc.annotationViewport) return false;
       msg("A BasilTEM callout goes in the drawing itself. Finish editing the sheet or the block first.");
@@ -56002,11 +56007,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         showToolHint();
         return;
       }
-      const before = Model.undoLatest(), made = Model.addMany([{ ...RoundShape.make(base, radiusNow()), ...isBasilTem() ? { [BasilTemArea.KEY]: { name: "" } } : {} }], {
-        drawn: true
-      }), serial = Model.undoLatest();
-      state.phase = "bubble";
-      state.host = made[0] || null;
+      const before = Model.undoLatest(), shape = RoundShape.make(base, radiusNow()), made = isBasilTem() ? Model.addMany([basilTemCallout(shape)]) : Model.addMany([shape], { drawn: true }), serial = Model.undoLatest();
+      if (!isBasilTem()) {
+        state.phase = "bubble";
+        state.host = made[0] || null;
+      }
       state.closed = made[0] && serial !== before ? { serial, points: picked, id: made[0].id } : null;
       showToolHint();
       redraw();
@@ -56019,7 +56024,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           const anchor = place(plan(UiState.tool, [point]));
           state.phase = "outline";
           state.host = null;
-          if (anchor) msg(BlockMarkers.KINDS[KIND[UiState.tool]] + " placed: its leader follows the boundary when either moves.");
+          if (anchor) msg("Detail callout placed: its leader follows the boundary when either moves.");
           showToolHint();
           return;
         }
@@ -56045,7 +56050,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       // Undo of the click that closed the boundary: the boundary goes, and its corners are being picked again
       back() {
         const { closed } = state;
-        if (state.phase !== "bubble" || !closed || closed.serial !== Model.undoLatest()) return false;
+        if (state.phase !== (isBasilTem() ? "outline" : "bubble") || Input.points.length || !closed || closed.serial !== Model.undoLatest())
+          return false;
         undo();
         state.phase = "outline";
         state.host = null;
@@ -56058,6 +56064,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (Input.taken.length) return false;
         redoF();
         ToolInput.resetPoints();
+        if (isBasilTem()) return true;
         state.phase = "bubble";
         state.host = State.doc.objects.find((object) => object.id === closed.id) || null;
         return true;
@@ -56132,7 +56139,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     });
     function overlay2() {
       const tool = UiState.tool;
-      if (!KIND[tool]) return [];
+      if (!KIND[tool] && !isBasilTem()) return [];
       const at = Input.snapped;
       if (!NEEDED[tool]) {
         if (state.phase === "bubble") return at ? shapes(plan(tool, [at])) : [];
@@ -62696,7 +62703,7 @@ line 0,D/2, W,D/2`;
    <div class="block-buttons"><button type="button" data-block-command="edit"${def ? "" : " disabled"}>Edit block</button><button type="button" data-block-command="edit3d"${def && !BlockMarkers.is(def) ? "" : " disabled"}>3D shape</button><button type="button" data-block-command="upd"${def && anchor ? "" : " disabled"} data-tip="Rebuild this instance from the block definition">Update</button><button type="button" data-block-command="rep"${def && anchor ? "" : " disabled"} data-tip="Swap this instance for the block selected in the Blocks palette">Replace</button><button type="button" data-block-command="exp">Explode</button></div>`;
     }
     function markerCardHtml(def, anchor) {
-      const settings = anchor.marker || {}, kinds = BlockMarkers.KINDS, types = BlockMarkers.types(), option = (item) => `<option value="${esc(item.library + "|" + item.def.id)}"${item.def.id === def.id ? " selected" : ""}>${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(BlockSource.label(item.library)) + ")"}</option>`, isTem = BlockMarkers.kindOf(def) === "basiltem", groups = Object.keys(kinds).filter((kind2) => kind2 === "basiltem" === isTem).map((kind2) => [kind2, types.filter((item) => item.kind === kind2)]).filter(([, list]) => list.length).map(([kind2, list]) => `<optgroup label="${kinds[kind2]}">${list.map(option).join("")}</optgroup>`).join(""), kind = BlockMarkers.kindOf(def), head = `<div class="block-note">${esc(kinds[kind])}${isTem ? "" : " marker"}</div><div class="row"><label>Marker <select data-control="markerType">${groups}</select></label></div>`;
+      const settings = anchor.marker || {}, kinds = BlockMarkers.KINDS, types = BlockMarkers.types(), option = (item) => `<option value="${esc(item.library + "|" + item.def.id)}"${item.def.id === def.id ? " selected" : ""}>${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(BlockSource.label(item.library)) + ")"}</option>`, groups = Object.keys(kinds).map((kind2) => [kind2, types.filter((item) => item.kind === kind2)]).filter(([, list]) => list.length).map(([kind2, list]) => `<optgroup label="${kinds[kind2]}">${list.map(option).join("")}</optgroup>`).join(""), kind = BlockMarkers.kindOf(def), head = `<div class="block-note">${esc(kinds[kind])} marker</div><div class="row"><label>Marker <select data-control="markerType">${groups}</select></label></div>`;
       if (kind === "level" || kind === "position") return head + measureHtml(settings, anchor, kind);
       return head + referenceHtml(def, settings, anchor, kind);
     }
@@ -62714,7 +62721,7 @@ line 0,D/2, W,D/2`;
       ).join(""), linked = settings.sheetId != null && (State.doc.sheets || []).some((sheet) => sheet.id == settings.sheetId), host = settings.host != null ? BlockMarkers.hostOf(settings.host) : null, read = BlockMarkers.readout(anchor), params = BlockParams.params(def).map((param) => param.name);
       if (kind === "room")
         return `<div class="row">${text("markerId", "Number", settings.id)}</div><div class="row">${text("markerName", "Name", settings.name)}</div><div class="row"><button type="button" data-control="markerPickHost" data-tip="Click inside the room whose area the marker shows">Pick room\u2026</button></div><div class="block-info" data-control="markerReadout">${host ? "Area " + esc(read.area) : "Not in a room: pick one to show its area"}</div>`;
-      return `<div class="row">${text("markerId", { section: "Section", elevation: "Elevation" }[kind] || "Detail", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + (Cmd.can("views3d.marker") ? `<div class="row"><button type="button" data-control="markerView" data-tip="3D view|Put what this marker looks at in the 3D model on a sheet. The view follows the marker">3D view on a sheet\u2026</button>${Cmd.can("views3d.markerGo") ? '<button type="button" data-control="markerViewGo">Go to its view</button>' : ""}</div>` : "") + (BlockMarkers.isBounded(def) ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
+      return `<div class="row">${text("markerId", kind === "detail" ? "Detail" : kind === "section" ? "Section" : "Elevation", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + (Cmd.can("views3d.marker") ? `<div class="row"><button type="button" data-control="markerView" data-tip="3D view|Put what this marker looks at in the 3D model on a sheet. The view follows the marker">3D view on a sheet\u2026</button>${Cmd.can("views3d.markerGo") ? '<button type="button" data-control="markerViewGo">Go to its view</button>' : ""}</div>` : "") + (kind === "detail" ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
     }
     function bindMarker(card, anchor, def) {
       const field = (name) => card.querySelector(`[data-control="${name}"]`), set = (patch) => BlockActions.setMarker(anchor, patch), on = (name, event, handler) => {
@@ -63501,11 +63508,12 @@ line 0,D/2, W,D/2`;
   // view/basiltem-area-card.js
   {
     let card = function(boundaries) {
-      const box = document.createElement("div"), [first] = boundaries, single = boundaries.length === 1, count = single ? BasilTemDetails.inside(State.doc, first).length : 0, command = (key, label) => `<button type="button" data-area-command="${key}">${label}</button>`;
+      const box = document.createElement("div"), [first] = boundaries, mark = first[BasilTemArea.KEY], single = boundaries.length === 1, count = single ? BasilTemDetails.inside(State.doc, first).length : 0, command = (key, label) => `<button type="button" data-area-command="${key}">${label}</button>`;
       box.className = "block-popup-card wall-card basiltem-area-card";
-      box.innerHTML = `<b>BasilTEM callout${boundaries.length > 1 ? "s (" + boundaries.length + ")" : ""}</b>` + (single ? `<div class="row"><label>Name <input type="text" maxlength="60" data-control="areaName" value="${esc(first[BasilTemArea.KEY].name || "")}"></label></div><div class="block-info">${count === 1 ? "1 element" : count + " elements"} inside</div><div class="block-buttons">${command("inside", "Select what is inside")}${command("sheet", "Viewport on a sheet\u2026")}</div>` : "");
+      box.innerHTML = `<b>BasilTEM callout${boundaries.length > 1 ? "s (" + boundaries.length + ")" : ""}</b>` + (single ? `<div class="row"><label>Number <input type="text" maxlength="12" data-area-field="number" value="${esc(mark.number || "")}"></label></div><div class="row"><label>Junction type <select data-area-field="junction">${Field.options([["", "None"], ...Object.entries(BasilTemArea.JUNCTIONS)], mark.junction || "")}</select></label></div><div class="row"><label>Name <input type="text" maxlength="60" data-area-field="name" value="${esc(mark.name || "")}"></label></div><div class="block-info">${count === 1 ? "1 element" : count + " elements"} inside</div><div class="block-buttons">${command("inside", "Select what is inside")}${command("sheet", "Viewport on a sheet\u2026")}</div>` : "");
       box.onchange = ({ target }) => {
-        if (target.dataset.control === "areaName") Act.basiltemAreaRename(first.id, target.value);
+        const { areaField } = target.dataset;
+        if (areaField) Act.basiltemAreaSet(first.id, { [areaField]: target.value.trim() });
       };
       box.onclick = (event) => {
         const button = event.target.closest("[data-area-command]");
@@ -63518,9 +63526,9 @@ line 0,D/2, W,D/2`;
     };
     Bus.subscribe("ui:props", (detail) => {
       if (detail.sheet || !detail.panel || State.doc !== State.drawing.doc || State.doc.annotationViewport) return;
-      const objects = detail.objects || [], found = objects.map((object) => BasilTemDetails.boundary(object, State.doc));
-      if (!objects.length || found.some((boundary) => !boundary)) return;
-      detail.panel.insertBefore(card([...new Set(found)]), detail.panel.firstChild);
+      const objects = detail.objects || [];
+      if (!objects.length || !objects.every(BasilTemArea.is)) return;
+      detail.panel.insertBefore(card(objects), detail.panel.firstChild);
     });
   }
 
@@ -64691,16 +64699,12 @@ line 0,D/2, W,D/2`;
       chosen = { drawing: drawingId(), id: id === "" ? "" : Number(id) };
       if (current() !== before) Bus.emit("basiltem:area");
     }
-    const selected = () => [
-      ...new Set(
-        State.doc.objects.filter((object) => DocView.selection.has(object.id)).map((object) => BasilTemDetails.boundary(object, State.doc)).filter(Boolean)
-      )
-    ];
-    function rename(id, name) {
+    const selected = () => BasilTemArea.of(State.doc).filter((area) => DocView.selection.has(area.id));
+    function set(id, patch) {
       Model.edit((doc) => {
         const area = BasilTemDetails.find(doc, id);
         if (!area) return;
-        area[KEY] = { ...area[KEY], name: name.trim().slice(0, 60) };
+        area[KEY] = { ...area[KEY], ...patch };
         Changes.touch([area]);
       });
     }
@@ -64715,10 +64719,10 @@ line 0,D/2, W,D/2`;
       const areas = selected();
       if (areas.length === 1) choose(areas[0].id);
     });
-    return { selected, rename, current, choose, selectInside };
+    return { selected, set, current, choose, selectInside };
   })();
   Object.assign(Act, {
-    basiltemAreaRename: (id, name) => BasilTemAreas.rename(id, name),
+    basiltemAreaSet: (id, patch) => BasilTemAreas.set(id, patch),
     basiltemAreaInside: (id) => BasilTemAreas.selectInside(id)
   });
 
@@ -64736,7 +64740,7 @@ line 0,D/2, W,D/2`;
     function showAreas() {
       const area = areaNow();
       panel().areas({
-        list: BasilTemArea.of(State.drawing.doc).map((one) => [one.id, BasilTemDetails.label(one, State.drawing.doc)]),
+        list: BasilTemArea.of(State.drawing.doc).map((one) => [one.id, BasilTemArea.label(one)]),
         current: area ? area.id : ""
       });
     }
@@ -66621,7 +66625,7 @@ line 0,D/2, W,D/2`;
     let fitTo = function(viewport, area) {
       fitBox(viewport, ...BasilTemArea.box(area));
     };
-    const labelOf = (area) => BasilTemDetails.label(area, State.drawing.doc);
+    const labelOf = (area) => BasilTemArea.label(area);
     let latest = null;
     const sheetOf = (viewport) => State.doc.sheets.find((item) => item.viewports.includes(viewport));
     Object.assign(Act, {
@@ -66664,8 +66668,6 @@ line 0,D/2, W,D/2`;
         Model.edit(() => {
           Object.assign(viewport, Act.windowFor(sheet, box, true), { centreX: (box[0] + box[2]) / 2, centreY: (box[1] + box[3]) / 2 });
           sheet.viewports.push(viewport);
-          const anchor = BasilTemDetails.callout(area, State.doc);
-          if (anchor && anchor.marker.sheetId == null && !anchor.marker.sheet) BlockMarkers.set(anchor, { sheetId: sheet.id });
         });
         goSheet(sheet.id);
         Place.selectViewport(viewport.id);
