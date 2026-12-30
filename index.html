@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b644"><meta name="drafter-build" content="b644"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b645"><meta name="drafter-build" content="b645"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-jSZQCYQvgL9XJs00dMFoQZBC94lI8bGIrU0ueoiva8E=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-rvO4rwLU4aZP7bNCPBCmn07oRjd8wG0QH2ir2qG7DJQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -6638,6 +6638,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     const keys = { layer: ["hiddenLayers", "greyLayers"], type: ["hiddenTypes", "greyTypes"] }, has = (list, name) => (list || []).includes(name), get = (value, kind, name) => has(value[keys[kind][0]], name) ? 0 : has(value[keys[kind][1]], name) ? 2 : 1;
     return {
       get,
+      model(viewport) {
+        const own = viewport.view3d != null && State.doc.layers.find((layer) => layer.view3d === viewport.view3d);
+        return own ? get(viewport, "layer", own.name) : 1;
+      },
       // the object is not drawn in this viewport (annotation objects only follow their layer, never a type)
       hides: (value, object) => !!value && (!!object.basiltemDetail || // a BasilTEM callout is a working aid of the model: it shows in no viewport
       DetailCallouts.isOwn(value, object) || // the callout its window is cut from
@@ -19597,7 +19601,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/solid-shots.js
   var SolidShots = (() => {
-    const PENS = { edge: 0.18, outline: 0.3, cut: 0.6 }, POCHE = "#b5b5b5", PLAIN = [236, 232, 223], ROOF = [185, 112, 90], KEPT = 60, NOTES = {
+    const PENS = { edge: 0.18, outline: 0.3, cut: 0.6 }, POCHE = "#b5b5b5", INK = "#111111", FAINT = 0.3, PLAIN = [236, 232, 223], ROOF = [185, 112, 90], KEPT = 60, NOTES = {
       wait: "Drawing the 3D view\u2026",
       empty: "The 3D model is empty",
       gone: "This 3D view was deleted",
@@ -19700,18 +19704,23 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (view && hasModel()) make(current(), keyOf(viewport), { view, shaded: !!viewport.shaded });
     }
     Bus.subscribe("doc:adopted", () => kept.clear());
+    const isHidden = (viewport) => VpVis.model(viewport) === 0, paler = (colour) => "#" + [1, 3, 5].map(
+      (i) => Math.round(255 - (255 - parseInt(colour.slice(i, i + 2), 16)) * FAINT).toString(16).padStart(2, "0")
+    ).join(""), tone = (viewport) => VpVis.model(viewport) === 2 ? paler : (colour) => colour;
     const shotOf = (viewport) => {
       const entry = kept.get(keyOf(viewport));
       return entry && entry.shot.box ? entry.shot : null;
     };
     function box(viewport) {
+      if (isHidden(viewport)) return null;
       const view = Views3d.of(State.doc, viewport), shot = shotOf(viewport);
       if (view && view.frame) return [-view.frame[0] / 2, -view.frame[1] / 2, view.frame[0] / 2, view.frame[1] / 2];
       return shot && shot.box;
     }
     function svg(viewport, context) {
       const shot = shotOf(viewport);
-      if (!shot) return "";
+      if (!shot || isHidden(viewport)) return "";
+      const toned = tone(viewport);
       const at = (x, y) => context.transform([x, y]).map(SvgObj.fmt).join(" "), ring = (p) => {
         let text2 = "M" + at(p[0], p[1]);
         for (let i = 2; i < p.length; i += 2) text2 += "L" + at(p[i], p[i + 1]);
@@ -19719,11 +19728,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       };
       let text = "";
       for (const { colour, points } of shot.faces)
-        if (points.length > 2) text += `<path d="${ring(points.flat())}" fill="${colour}" stroke="${colour}" stroke-width=".05"/>`;
-      if (shot.cut.length) text += `<path d="${shot.cut.map(ring).join("")}" fill="${POCHE}" stroke="none"/>`;
+        if (points.length > 2)
+          text += `<path d="${ring(points.flat())}" fill="${toned(colour)}" stroke="${toned(colour)}" stroke-width=".05"/>`;
+      if (shot.cut.length) text += `<path d="${shot.cut.map(ring).join("")}" fill="${toned(POCHE)}" stroke="none"/>`;
       for (const kind of ["edge", "outline", "cut"])
         if (shot.lines[kind].length)
-          text += `<path d="${shot.lines[kind].map(([x1, y1, x2, y2]) => `M${at(x1, y1)}L${at(x2, y2)}`).join("")}" fill="none" stroke="#111" stroke-width="${PENS[kind]}" stroke-linecap="round"/>`;
+          text += `<path d="${shot.lines[kind].map(([x1, y1, x2, y2]) => `M${at(x1, y1)}L${at(x2, y2)}`).join("")}" fill="none" stroke="${toned(INK)}" stroke-width="${PENS[kind]}" stroke-linecap="round"/>`;
       return text;
     }
     VpContent.provide({
@@ -19742,12 +19752,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       svg,
       segments(viewport) {
         const shot = shotOf(viewport);
-        return shot ? [...shot.lines.cut, ...shot.lines.outline, ...shot.lines.edge] : [];
+        return shot && !isHidden(viewport) ? [...shot.lines.cut, ...shot.lines.outline, ...shot.lines.edge] : [];
       },
       // drawn over the picture, as drawing objects in its mm: the layers of the walls it cuts
       objects(viewport) {
         const view = Views3d.of(State.doc, viewport), shot = shotOf(viewport);
-        if (!view) return [];
+        if (!view || isHidden(viewport)) return [];
         const groups = [];
         if (shot && shot.layers && shot.layers.length)
           groups.push({ scale: 0, objects: shot.layers.map((piece) => ({ id: -1, kind: "poly", closed: 1, ...piece })) });
@@ -19755,7 +19765,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       version: () => version
     });
-    return { PENS, POCHE, of, measure, build, fail, prime, shotOf, bounds: () => hasModel() ? sizeOf(current()) : null };
+    return { PENS, POCHE, INK, tone, of, measure, build, fail, prime, shotOf, bounds: () => hasModel() ? sizeOf(current()) : null };
   })();
 
   // model/section-callouts.js
@@ -38987,6 +38997,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     const fixed = SvgObj.fmt;
     return viewport.poly ? `<path d="${ViewportBounds.path(viewport, (point) => fixed(point[0]) + " " + fixed(height - point[1]))}"${attrs}/>` : `<rect x="${fixed(viewport.x)}" y="${fixed(height - viewport.y - viewport.height)}" width="${fixed(viewport.width)}" height="${fixed(viewport.height)}"${attrs}/>`;
   }
+  function pictureLists(viewport) {
+    const isGrey = VpVis.model(viewport) === 2, lists = [];
+    for (const group of VpContent.objects(viewport)) {
+      const byLayer = /* @__PURE__ */ new Map();
+      for (const object of group.objects) byLayer.set(object.layer, [...byLayer.get(object.layer) || [], object]);
+      for (const [name, objs] of byLayer)
+        lists.push([State.doc.layers.find((layer) => layer.name === name) || ANN_LAYER, objs, group.scale, isGrey]);
+    }
+    return lists;
+  }
   function viewportSVG(viewport, i, height, context) {
     const fixed = SvgObj.fmt, flipY = (y) => fixed(height - y), scale = viewport.scale;
     let text = "";
@@ -38998,12 +39018,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     text += `<clipPath id="c${i}">${vpShape(viewport, height, ' clip-rule="evenodd"')}</clipPath><g clip-path="url(#c${i})">`;
     const solid = VpContent.is(viewport);
     if (solid) text += VpContent.svg(viewport, context);
-    const lists = [];
-    for (const group of VpContent.objects(viewport)) {
-      const byLayer = /* @__PURE__ */ new Map();
-      for (const object of group.objects) byLayer.set(object.layer, [...byLayer.get(object.layer) || [], object]);
-      for (const [name, objs] of byLayer) lists.push([State.doc.layers.find((layer) => layer.name === name) || ANN_LAYER, objs, group.scale]);
-    }
+    const lists = pictureLists(viewport);
     const every = viewport.paper ? [] : Walls.Geo.flat(Matrix.flat(State.doc.objects.filter((object) => !VpVis.hides(viewport, object))));
     for (const layer of every.length ? State.doc.layers : [])
       if (VpVis.get(viewport, "layer", layer.name) !== 0)
@@ -39012,7 +39027,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     Paint.apSet = ApSet.forOwner(viewport);
     const sized = BlockDoc.paperScaler(viewport.scale);
     try {
-      for (const [layer, objs, annotation] of lists) {
+      for (const [layer, objs, annotation, isGrey] of lists) {
         Paint.annScaleDen = annotation;
         Paint.capScaleDen = annotation ? 0 : scale;
         Paint.annVp = annotation ? viewport : null;
@@ -39020,7 +39035,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           const object = annotation ? model : sized(model);
           if (typeHid(object) || annotation && object.revCloud && object.revCloud.hidden) continue;
           const markup = SvgObj.emit(object, layer, context);
-          text += !annotation && VpVis.grey(viewport, object) ? '<g opacity=".3">' + markup + "</g>" : markup;
+          text += isGrey || !annotation && VpVis.grey(viewport, object) ? '<g opacity=".3">' + markup + "</g>" : markup;
         }
       }
     } finally {
@@ -50970,7 +50985,7 @@ ${xref}
       all: (kind, show) => SheetAct.vpAll(value, kind, show),
       reset: () => SheetAct.vpReset(value),
       blocked: () => "",
-      note: (kind) => `Off or grayed ${kind === "layer" ? "layers" : "types"} affect this viewport only. ${kind === "layer" ? "A layer" : "A type"} turned off in its palette is hidden everywhere.`
+      note: (kind) => (kind === "layer" && value.view3d != null ? "The layer of the section or elevation goes with the 3D model under it: turn it off to see only the layers laid on it. " : "") + `Off or grayed ${kind === "layer" ? "layers" : "types"} affect this viewport only. ${kind === "layer" ? "A layer" : "A type"} turned off in its palette is hidden everywhere.`
     });
     const toggles = (visible, isGray, tips) => ItemList.toggles([
       { title: tips[0], on: visible, icon: eyeIcon(visible) },
@@ -78827,11 +78842,12 @@ line 0,D/2, W,D/2`;
       return made;
     }
     function draw(viewport, paperZ) {
+      if (VpVis.model(viewport) === 0) return;
       const { shot, note } = SolidShots.of(viewport);
       if (!shot) return drawNote(viewport, note, paperZ);
-      paint(shot, paperZ);
+      paint(shot, paperZ, SolidShots.tone(viewport));
     }
-    function paint(shot, paperZ) {
+    function paint(shot, paperZ, tone = (colour) => colour) {
       const { base, faces, cut, lines: lines2 } = pathsOf(shot), z = activeView().z, [x, y] = w2v(base);
       canvasContext.save();
       canvasContext.setLineDash([]);
@@ -78839,13 +78855,13 @@ line 0,D/2, W,D/2`;
       canvasContext.transform(z, 0, 0, -z, x, y);
       canvasContext.lineWidth = 0.8 / z;
       for (const { colour, path } of faces) {
-        canvasContext.fillStyle = canvasContext.strokeStyle = colour;
+        canvasContext.fillStyle = canvasContext.strokeStyle = tone(colour);
         canvasContext.fill(path);
         canvasContext.stroke(path);
       }
-      canvasContext.fillStyle = SolidShots.POCHE;
+      canvasContext.fillStyle = tone(SolidShots.POCHE);
       canvasContext.fill(cut);
-      canvasContext.strokeStyle = "#111";
+      canvasContext.strokeStyle = tone(SolidShots.INK);
       for (const kind of ["edge", "outline", "cut"]) {
         canvasContext.lineWidth = Math.max(0.5, SolidShots.PENS[kind] * paperZ) / z;
         canvasContext.stroke(lines2[kind]);
@@ -78853,6 +78869,7 @@ line 0,D/2, W,D/2`;
       canvasContext.restore();
     }
     function ghost(viewport) {
+      if (VpVis.model(viewport) === 0) return;
       const boundary = viewport.detail && DetailDrawings.boundaryById(State.doc, viewport.detail.boundary), stale = boundary && DetailDrawings.stale(State.doc, boundary);
       if (stale) lines(stale.kept, "#d9822b");
     }
@@ -79047,12 +79064,14 @@ line 0,D/2, W,D/2`;
           const shows3d = VpContent.is(viewport);
           if (shows3d && onScr) {
             (BasilTemViews.isThermal(viewport) ? ThermalRender : View3dRender).draw(viewport, view.z);
+            Paint.fadeAlpha = canvasContext.globalAlpha = VpVis.model(viewport) === 2 ? 0.3 : 1;
             for (const group of VpContent.objects(viewport)) {
               Paint.annScaleDen = group.scale;
               Paint.capScaleDen = group.scale ? 0 : viewport.scale;
               for (const object of group.objects) drawObject(object, null);
               flushStroke();
             }
+            Paint.fadeAlpha = canvasContext.globalAlpha = 1;
             Paint.annScaleDen = 0;
             Paint.capScaleDen = viewport.scale;
             View3dRender.ghost(viewport);
