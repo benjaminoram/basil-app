@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b635"><meta name="drafter-build" content="b635"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b636"><meta name="drafter-build" content="b636"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-TbRaCcTvvVn016WNxk4Ooq3UQcMIMRX989i+f1TygiI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-4XjVf0DPACywk610nWpgtpf+E0Q85slxiVYDlZpV83k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1045,7 +1045,7 @@ html.dark-canvas #drawingCanvas{filter:invert(1) hue-rotate(180deg)}
 .sort-header>.row-menu,.sort-header>.row-menu:hover{flex:none;height:calc(15*var(--u));min-height:0;line-height:1;border:0;background:transparent;box-shadow:none}
 body.touch .sort-header>.row-menu{height:calc(22*var(--u))}
 /* Lists: every list of items is an ItemList (components/item-list.js), with one arrangement and one look:
-   [check] [twisty] [lead] [name / sub] [meta] [tools] [⋯]; .row-current = in use (faint accent background), .row-picked = picked (accent tint), .group-row = a folder or group (bold) */
+   [check] [twisty] [lead] [name / sub] [meta] [tools] [toggles] [⋯]; .row-current = in use (faint accent background), .row-picked = picked (accent tint), .group-row = a folder or group (bold) */
 .item-list{display:flex;flex-direction:column;gap:calc(1*var(--u));min-width:0}
 .item-list-empty{margin:calc(2*var(--u)) 0;padding:calc(4*var(--u));color:var(--mute);font-size:calc(12*var(--u))}
 .list-section{padding:calc(8*var(--u)) calc(4*var(--u)) calc(2*var(--u));font-size:calc(11*var(--u));font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
@@ -1092,12 +1092,29 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(36*var(--u))}
 .row-sub{font-size:calc(11*var(--u));color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-meta{flex:none;font-size:calc(11*var(--u));color:var(--mute);white-space:nowrap}
 .row-tools{flex:none;display:inline-flex;align-items:center;gap:calc(4*var(--u))}
-.list-row .row-lead button,.row-menu{flex:none;min-width:calc(26*var(--u));min-height:calc(24*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
+.row-toggles{flex:none;display:inline-flex;align-items:center}
+.row-toggles button[aria-pressed=false] svg{opacity:.45}
+.row-kind{display:inline-flex;color:var(--mute)}
+/* the lists of layers and types: [twisty] [symbol, folder or colour] [name] ... [eye] [lock] [⋯], so that the buttons stand in one column at every depth */
+.names-first .list-row{gap:calc(4*var(--u))}
+.names-first .row-lead{min-width:calc(18*var(--u));justify-content:center}
+.names-first .row-lead :is(input[type=color],i.swatch){width:calc(16*var(--u));height:calc(16*var(--u));box-sizing:border-box}
+.names-first input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+/* a group without a ⋯ of its own keeps its place free */
+.names-first:has(.row-menu) .list-row:not(:has(.row-menu)){padding-right:calc(30*var(--u))}
+.names-first .group-row .tree-arrow{color:var(--ink)}
+.names-first .group-row .row-lead{color:var(--acc)}
+.names-first .group-row .row-lead path{fill:color-mix(in srgb,var(--acc) 28%,transparent)}
+.list-row.row-hidden .row-name{color:var(--mute)}
+.list-row .row-lead button,.row-toggles button,.row-menu{flex:none;min-width:calc(26*var(--u));min-height:calc(24*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
 .row-menu{font-weight:700;letter-spacing:1px}
-.list-row .row-lead button:hover,.row-menu:hover,.row-menu[aria-expanded=true]{background:rgba(127,127,127,.22)}
+.list-row .row-lead button:hover,.row-toggles button:hover,.row-menu:hover,.row-menu[aria-expanded=true]{background:rgba(127,127,127,.22)}
 .list-row input[type=color]{width:calc(24*var(--u));height:calc(20*var(--u));padding:0;border:0;background:none}
 .row-name input[type=text]:not(.num-expr){width:100%;box-sizing:border-box;min-width:0}
 .list-row i.swatch{display:inline-block;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:calc(2*var(--u));border:1px solid var(--line)}
+
+.names-first .row-toggles button{min-width:calc(24*var(--u));padding:0 calc(4*var(--u))}
+.names-first .row-menu{min-width:calc(22*var(--u));padding:0 calc(2*var(--u))}
 
 /* the blocks palette in list view: its rows are list rows, not tiles */
 .block-grid.list{display:block}.block-grid.list .list-row{flex-direction:row;align-items:center;gap:calc(6*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));border:0;border-radius:calc(5*var(--u));background:transparent;font-weight:inherit}.block-grid.list .list-row:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.block-grid.list .group-row .row-name{font-weight:600}
@@ -1154,7 +1171,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 /* the snapping palette's switches that are on glow faintly with the accent (no outline) */
 .snap-chip.on,.palette-frame .snap-chip.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:inherit;border-color:color-mix(in srgb,var(--acc) 35%,transparent);box-shadow:0 0 calc(5*var(--u)) color-mix(in srgb,var(--acc) 55%,transparent)}
 /* the Types palette's rows are 80% as tall as other list rows */
-#types .list-row{min-height:calc(22.4*var(--u));padding-top:0;padding-bottom:0}#types .list-row .row-lead button,#types .row-menu{min-height:calc(20*var(--u));height:calc(20*var(--u))}
+#types .list-row{min-height:calc(22.4*var(--u));padding-top:0;padding-bottom:0}#types .list-row .row-toggles button,#types .row-menu{min-height:calc(20*var(--u));height:calc(20*var(--u))}
 
 .he-pv{position:static;width:100%;height:calc(160*var(--u));touch-action:none;background:var(--paper);border:1px solid var(--line);border-radius:calc(6*var(--u))}.he-heads{color:var(--mute)}.he-heads span,.he-rows input:is([type=number],.num-expr),input[data-gang]:is([type=number],.num-expr){width:4.4em}.he-sel{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:calc(6*var(--u))}
 .part-head{margin-top:calc(6*var(--u))}.head-count{font-weight:400;color:var(--mute)}.menu-none{opacity:.7}.menu-label small{opacity:.6}
@@ -2333,6 +2350,19 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   );
   var lockIcon = (locked) => `<svg class="look-row" viewBox="0 0 16 16" aria-hidden="true"><path d="${locked ? "M5 7V5a3 3 0 0 1 6 0v2" : "M5 7V5a3 3 0 0 1 5.6-1.5"}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="3" y="7" width="10" height="7" rx="1.6" fill="${locked === true || locked === 1 ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.5"/>${locked === 2 ? '<path d="M3.8 10.5h8.4v2.7a.8.8 0 0 1-.8.8H4.6a.8.8 0 0 1-.8-.8z" fill="currentColor"/>' : ""}</svg>`;
   var eyeIcon = (visible) => `<svg class="look-row" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"${visible ? "" : ' opacity=".55"'}><path d="M1.5 8S3.900 3.700 8 3.700 14.500 8 14.500 8 12.100 12.300 8 12.300 1.500 8 1.500 8z"/>` + (visible === 2 ? '<circle cx="8" cy="8" r="2"/><path d="M8 6a2 2 0 0 0 0 4z" fill="currentColor" stroke="none"/>' : visible ? '<circle cx="8" cy="8" r="2" fill="currentColor"/>' : '<path d="M2.500 13.500 13.500 2.500"/>') + "</svg>";
+  var LayerIcon = {
+    kinds: {
+      section: ['<path d="M3 18h18M6 18V7M18 18V7M3 10l3-3 3 3M15 10l3-3 3 3"/>', "Section"],
+      elevation: ['<path d="M3 21h18M5 21V11l7-6 7 6v10M10 21v-6h4v6"/>', "Elevation"],
+      detail: ['<circle cx="10" cy="10" r="6"/><path d="M14.500 14.500 20 20"/>', "Detail"],
+      plan: ['<path d="M4 4h16v16H4zM4 12h7M11 4v5M11 15v5M15 12h5"/>', "Floor plan"],
+      layer: ['<path d="M12 4 3 9l9 5 9-5zM3 14l9 5 9-5"/>', "Layer"]
+    },
+    html(kind) {
+      const [paths, name] = LayerIcon.kinds[kind];
+      return `<span class="row-kind" role="img" title="${name}" aria-label="${name}">${ActionIcon.line(16, paths)}</span>`;
+    }
+  };
   var ActionIcon = {
     done: (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
     // neutral cross for Cancel (red stays for Delete)
@@ -6434,12 +6464,20 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
     function note(doc, name) {
       const layer = find(doc, name);
-      if (!layer || layer.laidOn) return "";
-      if (layer.view3d != null) return (viewOf(doc, layer.view3d) || {}).kind === "section" ? "section" : "elevation";
+      if (!layer || layer.laidOn || layer.view3d != null) return "";
       if (!levels(doc, name))
         return listOf(doc).some((item) => item.op === "surface" && item.layer === name && item.upright) ? "upright" : "on a face";
       const height = level(doc, name);
       return height ? signed(height) : "";
+    }
+    function kinds(doc) {
+      const walled = new Set(doc.objects.filter((object) => object.wall).map((object) => object.layer));
+      const kindOf = (layer) => {
+        if (layer.detail) return "detail";
+        if (layer.view3d != null) return (viewOf(doc, layer.view3d) || {}).kind === "section" ? "section" : "elevation";
+        return walled.has(layer.name) || !layer.laidOn && levels(doc, layer.name) && level(doc, layer.name) ? "plan" : "layer";
+      };
+      return new Map(doc.layers.map((layer) => [layer.name, kindOf(layer)]));
     }
     function tidy(doc) {
       LayerFolders.giveOwn(doc);
@@ -6534,6 +6572,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
     return {
       note,
+      kinds,
       signed,
       find,
       root,
@@ -43118,7 +43157,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (spec.sub != null && spec.sub !== "") text.append(slot("row-sub", spec.sub));
       element.append(text);
       if (spec.meta != null && spec.meta !== "") element.append(slot("row-meta", spec.meta));
-      if (spec.tools != null) element.append(slot("row-tools", spec.tools));
+      element.append(...["tools", "toggles"].filter((part) => spec[part] != null).map((part) => slot("row-" + part, spec[part])));
       if (spec.menu) ListMenu.more(element, spec.menu, spec.menuLabel || "More\u2026");
       if (spec.ticks)
         element.addEventListener("click", (event) => {
@@ -43131,6 +43170,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (spec.onOpen) element.ondblclick = spec.onOpen;
       return element;
     }
+    const toggles = (list) => ({
+      html: list.map(
+        ({ title, on, icon, cls }) => `<button type="button"${cls ? ` class="${cls}"` : ""} title="${title}" aria-label="${title.split(".")[0]}" aria-pressed="${["false", "true", "mixed"][on]}">${icon}</button>`
+      ).join("")
+    });
     function empty(text) {
       const element = document.createElement("p");
       element.className = "item-list-empty";
@@ -43231,6 +43275,18 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
     const filterText = (text) => String(text || "").trim().toLowerCase();
     const SORT_KEY = "basilListSort", sorts = Store.json(SORT_KEY, null) || {};
+    const isSorting = (value) => !!value && typeof value.column === "string" && (value.direction === 1 || value.direction === -1);
+    PrefSync.add(
+      "listSort",
+      () => sorts,
+      (value) => {
+        const given = Object.entries(value || {}).filter(([, each]) => isSorting(each));
+        for (const key in sorts) delete sorts[key];
+        Object.assign(sorts, Object.fromEntries(given));
+        Store.set(SORT_KEY, sorts);
+        document.querySelectorAll(".list-sort").forEach((head) => head.__sortAgain && head.__sortAgain());
+      }
+    );
     const sorting = (key) => {
       const st = sorts[key];
       return st && st.column && (st.direction === 1 || st.direction === -1) ? st : { column: "", direction: 1 };
@@ -43322,6 +43378,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         const st = sorting(cfg.key), id = button2.dataset.sort;
         sorts[cfg.key] = st.column !== id ? { column: id, direction: 1 } : st.direction > 0 ? { column: id, direction: -1 } : { column: "", direction: 1 };
         Store.set(SORT_KEY, sorts);
+        head.__sortAgain();
+        PrefSync.changed("listSort");
+      };
+      head.__sortAgain = () => {
         paintHead(head, cfg.key);
         order(host, cfg);
         if (cfg.onSort) cfg.onSort(sorting(cfg.key));
@@ -43353,7 +43413,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (cfg.sort !== false && !cfg.head && cfg.key) sortable(host, { key: cfg.key, ...cfg.sort || {} });
       return host;
     }
-    return { render: render2, row, actions, button, actionMenu, gap, info, filter, filterText, empty, section, fill, sortable, sorting };
+    return { render: render2, row, toggles, actions, button, actionMenu, gap, info, filter, filterText, empty, section, fill, sortable, sorting, isSorting };
   })();
 
   // components/prompt-dialog.js
@@ -43755,10 +43815,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   // view/type-list.js
   var TYPE_SORT_KEY = "basilTypeSort";
   var typeSortSt = { column: "", direction: 1 };
+  var typeSortNow = () => ({ column: typeSortSt.column, direction: typeSortSt.direction });
+  var isTypeSort = (value) => ItemList.isSorting(value) && ["", "name", "used"].includes(value.column);
   {
     const saved = Store.json(TYPE_SORT_KEY, null) || Store.json("basilClassSort", null);
-    if (saved && (saved.column === "" || saved.column === "name" || saved.column === "used") && (saved.direction === 1 || saved.direction === -1))
-      Object.assign(typeSortSt, { column: saved.column, direction: saved.direction });
+    if (isTypeSort(saved)) Object.assign(typeSortSt, { column: saved.column, direction: saved.direction });
   }
   function typeSortTree(nodes) {
     const sort = typeSortSt;
@@ -43787,7 +43848,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     if (typeSortSt.column !== key) Object.assign(typeSortSt, { column: key, direction: 1 });
     else if (typeSortSt.direction > 0) typeSortSt.direction = -1;
     else Object.assign(typeSortSt, { column: "", direction: 1 });
-    Store.set(TYPE_SORT_KEY, { column: typeSortSt.column, direction: typeSortSt.direction });
+    Store.set(TYPE_SORT_KEY, typeSortNow());
+    PrefSync.changed("typeSort");
   }
   var ChoiceList = {
     layers: () => State.doc.layers.map((layer) => ({ n: layer.name, label: layer.name, depth: 0, real: true })),
@@ -43913,21 +43975,23 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     })
   );
+  var visibilityToggles = (visible, locked, scope = "") => ItemList.toggles([
+    { title: "Visible" + scope, on: visible, icon: eyeIcon(visible) },
+    { title: "Lock" + scope, on: locked, icon: lockIcon(locked) }
+  ]);
+  var shareOf = (items, has) => items.length && items.every(has) ? 1 : items.some(has) ? 2 : 0;
   function layerFolderRow(path, depth) {
-    const layers = LayerFolders.inside(State.doc, path), isClosed = LayersPanelSt.closed.has(path) && !LayersPanelSt.layerQ, state = (prop) => layers.length && layers.every((layer) => layer[prop]) ? 1 : layers.some((layer) => layer[prop]) ? 2 : 0, fold = () => {
-      isClosed ? LayersPanelSt.closed.delete(path) : LayersPanelSt.closed.add(path);
-      layersView();
-    }, rename = () => Prompts.text("Rename folder", LayerFolders.leaf(path), { label: "Folder name", confirmLabel: "Rename" }).then((name) => {
+    const layers = LayerFolders.inside(State.doc, path), isClosed = LayersPanelSt.closed.has(path) && !LayersPanelSt.layerQ, fold = () => (layerFolderFold(path), layersView()), rename = () => Prompts.text("Rename folder", LayerFolders.leaf(path), { label: "Folder name", confirmLabel: "Rename" }).then((name) => {
       if (name && !Layers.renameFolder(path, name)) msg(`There is a folder \u201C${name}\u201D already.`);
-    }), lead = (title, on, icon) => `<button type="button" title="${title}" aria-label="${title}" aria-pressed="${["false", "true", "mixed"][on]}">${icon}</button>`, visible = state("visible"), locked = state("locked");
+    }), visible = shareOf(layers, (layer) => layer.visible), locked = shareOf(layers, (layer) => layer.locked);
     const row = ItemList.row({
       group: true,
       current: isClosed && layers.some((layer) => layer.name === State.doc.currentLayer),
+      cls: visible || !layers.length ? "" : "row-hidden",
       data: { folder: path },
       twisty: { open: !isClosed, title: "Show / hide the layers inside", toggle: fold },
-      lead: {
-        html: `${lead("Visible (all layers inside)", visible, eyeIcon(visible === 1 ? true : visible))}${lead("Lock (all layers inside)", locked, lockIcon(locked))}${ActionIcon.folder()}`
-      },
+      lead: { html: ActionIcon.folder() },
+      toggles: visibilityToggles(visible, locked, " (all layers inside)"),
       name: LayerFolders.leaf(path),
       title: path,
       depth,
@@ -43940,7 +44004,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         { title: "Delete folder, keep its layers", run: () => Layers.removeFolder(path) }
       ])
     });
-    row.querySelectorAll(".row-lead button").forEach((button, i) => {
+    row.querySelectorAll(".row-toggles button").forEach((button, i) => {
       button.onclick = (event) => {
         event.stopPropagation();
         Layers.setInFolder(path, i ? "locked" : "visible");
@@ -43951,8 +44015,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     row.ondblclick = rename;
     return row;
   }
-  function layerRows() {
-    const { layerQ: text, closed } = LayersPanelSt, doc = State.doc, found = (layer) => layer.name.toLowerCase().includes(text) || layer.name === doc.currentLayer, isFolded = (path) => !!path && [...closed].some((folder) => LayerFolders.within(folder, path));
+  var isLayerFolderClosed = (path) => LayersPanelSt.closed.has(path);
+  var layerFolderFold = (path) => LayersPanelSt.closed.has(path) ? LayersPanelSt.closed.delete(path) : LayersPanelSt.closed.add(path);
+  function layerRows(text = LayersPanelSt.layerQ, found = (layer) => layer.name.toLowerCase().includes(text) || layer.name === State.doc.currentLayer) {
+    const { closed } = LayersPanelSt, doc = State.doc, isFolded = (path) => !!path && [...closed].some((folder) => LayerFolders.within(folder, path));
     return LayerFolders.rows(doc, LayerPlace.rows(doc)).filter(({ layer, path }) => {
       if (text) return layer ? found(layer) : LayerFolders.inside(doc, path).some(found);
       return !isFolded(layer ? LayerFolders.of(doc, layer) : LayerFolders.parentOf(path));
@@ -43961,7 +44027,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   function layersView() {
     const element = queryOne("#layers");
     element.innerHTML = "";
+    element.classList.add("names-first");
     element.classList.toggle("list-multi", !!LayerTable.multi);
+    const kinds = LayerPlace.kinds(State.doc);
     layerRows().forEach(({ layer, path, depth }) => {
       if (path) return void element.append(layerFolderRow(path, depth));
       const rename = () => Prompts.text("Rename layer", layer.name, { label: "Layer name", confirmLabel: "Rename" }).then((value) => Layers.rename(layer, value));
@@ -43969,14 +44037,17 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         current: layer.name === State.doc.currentLayer,
         picked: layer.name !== State.doc.currentLayer && LayerTable.sel.has(layer.name) && LayerTable.sel.has(State.doc.currentLayer),
         data: { name: layer.name },
-        lead: { html: `<button title="Visible">${eyeIcon(!!layer.visible)}</button><button title="Lock">${lockIcon(!!layer.locked)}</button>` },
+        cls: layer.visible ? "" : "row-hidden",
+        twisty: "leaf",
+        lead: { html: LayerIcon.html(kinds.get(layer.name)) },
+        toggles: visibilityToggles(layer.visible ? 1 : 0, layer.locked ? 1 : 0),
         name: layer.name,
         depth,
         meta: LayerPlace.note(State.doc, layer.name),
         menuLabel: "Layer menu",
         menu: (button) => layerMenu(button)
       });
-      const [visibleButton, lockButton] = row.querySelectorAll(".row-lead button");
+      const [visibleButton, lockButton] = row.querySelectorAll(".row-toggles button");
       function layerMenu(moreButton) {
         const list = layerTargets().includes(layer) ? layerTargets() : [layer], many = list.length > 1;
         EntityMenu.open(
@@ -45665,6 +45736,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     })
   );
+  PrefSync.add("typeSort", typeSortNow, (value) => {
+    if (!isTypeSort(value)) return;
+    Object.assign(typeSortSt, { column: value.column, direction: value.direction });
+    Store.set(TYPE_SORT_KEY, typeSortNow());
+    renderTypesPanel();
+  });
   ListMenu.more(queryOne("#typeSortHeader"), (anchor) => TypeTable.listMenu(anchor), "List actions").classList.add("list-menu");
   var typeTreeSpec = (node, depth, redo = renderTypesPanel) => node ? {
     depth,
@@ -45676,7 +45753,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         redo();
       }
     } : "leaf"
-  } : {};
+  } : { twisty: "leaf" };
   var typeRow = (element, name, docType, node, depth) => {
     if (docType) TypeTable.order.push(name);
     const current = (State.doc.currentType || "") === (docType ? name : "");
@@ -45685,19 +45762,20 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ...typeTreeSpec(node, depth),
       current,
       picked: !current && docType && TypeTable.sel.has(name) && TypeTable.sel.has(State.doc.currentType),
-      lead: docType ? {
-        html: `<button title="Visible">${eyeIcon(!!docType.visible)}</button><button title="Lock">${lockIcon(!!docType.locked)}</button>`
-      } : null,
+      cls: !docType || docType.visible ? "" : "row-hidden",
+      lead: {
+        html: docType ? `<input type="color" value="${docType.appearance && docType.appearance.colour || "#888888"}" title="Type color" aria-label="Type color">` : '<i class="swatch"></i>'
+      },
       name: docType ? node ? node.seg : name : "None (no type)",
       title: docType ? name : "",
-      tools: docType ? { html: `<input type="color" value="${docType.appearance && docType.appearance.colour || "#888888"}" title="Type color">` } : null,
+      toggles: docType ? visibilityToggles(docType.visible ? 1 : 0, docType.locked ? 1 : 0) : null,
       menuLabel: "Type menu",
       menu: docType ? (button) => typeRowMenu(button) : null
     });
     row.onclick = (event) => typePick(docType, name, event);
     if (docType) TypeTable.checkbox(row, name);
     if (docType) {
-      const [visibleButton, lockButton] = row.querySelectorAll(".row-lead button"), nameInput = row.querySelector("input[type=color]");
+      const [visibleButton, lockButton] = row.querySelectorAll(".row-toggles button"), nameInput = row.querySelector("input[type=color]");
       wireVis(visibleButton, "type", docType, "visible");
       wireVis(lockButton, "type", docType, "locked");
       nameInput.onclick = (event) => event.stopPropagation();
@@ -45733,25 +45811,24 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     element.append(row);
   };
   var typeGroup = (element, node, depth) => {
-    const types = TypeTree.all(node), state = (property) => types.every((key) => key[property]) ? 1 : types.some((key) => key[property]) ? 2 : 0;
-    const visible = state("v"), locked = state("l");
+    const types = TypeTree.all(node), visible = shareOf(types, (docType) => docType.visible), locked = shareOf(types, (docType) => docType.locked);
     const row = ItemList.row({
       ...typeTreeSpec(node, depth),
       group: true,
-      lead: {
-        html: `<button title="Visible (all types inside)">${eyeIcon(visible === 1 ? true : visible === 2 ? 2 : false)}</button><button title="Lock (all types inside)">${lockIcon(locked === 1 ? 1 : locked === 2 ? 2 : 0)}</button>`
-      },
+      cls: visible ? "" : "row-hidden",
+      lead: { html: ActionIcon.folder() },
+      toggles: visibilityToggles(visible, locked, " (all types inside)"),
       name: node.seg,
       title: node.path
     });
-    const [visibleButton, lockButton] = row.querySelectorAll(".row-lead button");
+    const [visibleButton, lockButton] = row.querySelectorAll(".row-toggles button");
     visibleButton.onclick = (event) => {
       event.stopPropagation();
-      Types.groupSet(types, "v");
+      Types.groupSet(types, "visible");
     };
     lockButton.onclick = (event) => {
       event.stopPropagation();
-      Types.groupSet(types, "l");
+      Types.groupSet(types, "locked");
     };
     row.onclick = () => {
       collapsedTypeGroups.has(node.path) ? collapsedTypeGroups.delete(node.path) : collapsedTypeGroups.add(node.path);
@@ -45765,6 +45842,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   function renderTypesPanel() {
     const element = queryOne("#types");
     element.innerHTML = "";
+    element.classList.add("names-first");
     element.classList.toggle("list-multi", !!TypeTable.multi);
     TypeTable.order = [];
     if (!TypesPanelSt.typeQ) typeRow(element, "", null);
@@ -50803,7 +50881,10 @@ ${xref}
       blocked: () => "",
       note: (kind) => `Off or grayed ${kind === "layer" ? "layers" : "types"} affect this viewport only. ${kind === "layer" ? "A layer" : "A type"} turned off in its palette is hidden everywhere.`
     });
-    const ico2 = (state) => [eyeIcon(state !== 0), state === 2 ? "\u25D0" : "\u25CC"];
+    const toggles = (visible, isGray, tips) => ItemList.toggles([
+      { title: tips[0], on: visible, icon: eyeIcon(visible) },
+      { title: tips[1], on: isGray ? 1 : 0, icon: isGray ? "\u25D0" : "\u25CC" }
+    ]);
     const order = (kind, element) => [...element.querySelectorAll(`.list-row[data-name]`)].map((element2) => element2.dataset.name);
     function press(event, value, kind, element, name, which) {
       const names = order(kind, element), selection = sel[kind], cur = value.get(kind, name), nextState = which === "eye" ? cur === 0 ? 1 : 0 : cur === 2 ? 1 : 2;
@@ -50822,55 +50903,95 @@ ${xref}
     function pick(event, kind, element, name) {
       RowSel.apply(sel[kind], anc[kind], order(kind, element), name, event);
     }
-    function row(parent, value, kind, name, label, col, off, depth, extra) {
-      const state = value.get(kind, name), [eyeGlyph, grayGlyph] = ico2(state), blocked = kind === "layer" && state === 0 ? value.blocked(name) : "";
+    function row(parent, value, kind, name, { label = name, lead, off, place }) {
+      const state = value.get(kind, name), blocked = kind === "layer" && state === 0 ? value.blocked(name) : "";
       const element = ItemList.row({
-        depth,
-        ...extra ? typeTreeSpec(extra.node, extra.d, extra.redo) : {},
+        ...place,
         picked: sel[kind].has(name) && sel[kind].size > 0,
         dimmed: !!(off || blocked),
         data: { name },
-        lead: {
-          html: `<button title="Visible in this viewport. Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Alt: isolate">${eyeGlyph}</button><button title="Gray in this viewport (drawn faint)">${grayGlyph}</button>`
-        },
+        cls: state === 0 ? "row-hidden" : "",
+        lead: { html: lead },
         name: label,
         title: name,
-        tools: { html: `<i class="swatch" style="background:${esc(col || "transparent")}"></i>` }
+        toggles: toggles(state === 0 ? 0 : 1, state === 2, [
+          "Visible in this viewport. Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Alt: isolate",
+          "Gray in this viewport (drawn faint)"
+        ])
       });
-      const [eyeButton, lockButton] = element.querySelectorAll("button");
+      const [eyeButton, grayButton] = element.querySelectorAll("button");
       if (blocked) {
-        eyeButton.disabled = lockButton.disabled = true;
-        eyeButton.title = lockButton.title = blocked;
+        eyeButton.disabled = grayButton.disabled = true;
+        eyeButton.title = grayButton.title = blocked;
         element.title = blocked;
       }
       eyeButton.onclick = (event) => (event.stopPropagation(), press(event, value, kind, parent, name, "eye"));
-      lockButton.onclick = (event) => (event.stopPropagation(), press(event, value, kind, parent, name, "gray"));
+      grayButton.onclick = (event) => (event.stopPropagation(), press(event, value, kind, parent, name, "gray"));
       element.onclick = (event) => (pick(event, kind, parent, name), refreshPanels());
       return element;
     }
-    function group(parent, value, node, depth, redo) {
-      const names = TypeTree.all(node).map((item) => item.name), sts = names.map((name) => value.get("type", name)), all = (x) => sts.every((item) => item === x);
+    function group(value, kind, names, spec, fold) {
+      const states = names.map((name) => value.get(kind, name)), visible = shareOf(states, (state) => state !== 0), isGray = states.length > 0 && states.every((state) => state === 2), put = (state) => value.states(kind, Object.fromEntries(names.map((name) => [name, state])));
       const element = ItemList.row({
-        ...typeTreeSpec(node, depth, redo),
+        ...spec,
         group: true,
-        lead: {
-          html: `<button title="Visible in this viewport (all types inside)">${eyeIcon(all(0) ? false : sts.includes(0) ? 2 : true)}</button><button title="Gray in this viewport (all types inside)">${all(2) ? "\u25D0" : "\u25CC"}</button>`
-        },
-        name: node.seg,
-        title: node.path
+        cls: visible ? "" : "row-hidden",
+        lead: { html: ActionIcon.folder() },
+        toggles: toggles(visible, isGray, [`Visible in this viewport (all ${kind}s inside)`, `Gray in this viewport (all ${kind}s inside)`])
       });
-      const [eyeButton, lockButton] = element.querySelectorAll("button");
-      eyeButton.onclick = (event) => (event.stopPropagation(), value.states("type", Object.fromEntries(names.map((name) => [name, sts.some((item) => item !== 0) ? 0 : 1]))));
-      lockButton.onclick = (event) => (event.stopPropagation(), value.states("type", Object.fromEntries(names.map((name) => [name, all(2) ? 1 : 2]))));
-      element.onclick = () => (collapsedTypeGroups.has(node.path) ? collapsedTypeGroups.delete(node.path) : collapsedTypeGroups.add(node.path), redo());
+      const [eyeButton, grayButton] = element.querySelectorAll("button");
+      eyeButton.onclick = (event) => (event.stopPropagation(), put(visible ? 0 : 1));
+      grayButton.onclick = (event) => (event.stopPropagation(), put(isGray ? 1 : 2));
+      element.onclick = fold;
       return element;
     }
+    const swatch = (colour) => `<i class="swatch" style="background:${esc(colour || "transparent")}"></i>`;
+    function layerList(element, rowsElement, value, isListed) {
+      const text = filter.layer, kinds = LayerPlace.kinds(State.doc);
+      layerRows(text, (layer) => isListed(layer) && layer.name.toLowerCase().includes(text)).forEach(({ layer, path, depth }) => {
+        if (layer) {
+          if (!isListed(layer)) return;
+          const off = !value.showsHidden && !layer.visible;
+          rowsElement.append(
+            row(element, value, "layer", layer.name, { lead: LayerIcon.html(kinds.get(layer.name)), off, place: { depth, twisty: "leaf" } })
+          );
+          return;
+        }
+        const names = LayerFolders.inside(State.doc, path).filter(isListed).map((each) => each.name);
+        if (!names.length) return;
+        const fold = () => (layerFolderFold(path), refreshPanels()), isOpen = !isLayerFolderClosed(path) || !!text, twisty = { open: isOpen, title: "Show / hide the layers inside", toggle: fold };
+        const spec = { depth, twisty, name: LayerFolders.leaf(path), title: path, meta: isOpen ? "" : String(names.length) };
+        rowsElement.append(group(value, "layer", names, spec, fold));
+      });
+    }
+    function typeList(element, rowsElement, value) {
+      if (!filter.type) {
+        const none = row(element, value, "type", "", { label: "None (no type)", lead: swatch(""), place: typeTreeSpec(null) });
+        none.classList.add("list-pin");
+        rowsElement.append(none);
+      }
+      TypeList.walk(
+        State.doc.types,
+        filter.type,
+        (node, depth) => {
+          const { docType, path, seg: label } = node, place = typeTreeSpec(node, depth, refreshPanels);
+          if (docType) {
+            const lead = swatch(docType.appearance && docType.appearance.colour || "#888888");
+            rowsElement.append(row(element, value, "type", path, { label, lead, off: !docType.visible, place }));
+            return;
+          }
+          const names = TypeTree.all(node).map((item) => item.name);
+          rowsElement.append(group(value, "type", names, { ...place, name: label, title: path }, place.twisty.toggle));
+        },
+        false
+      );
+    }
     function tab(element, target, kind, refresh, opts = {}) {
-      const value = typeof target.get === "function" ? target : sheetApi(target), except = new Set(opts.except || []), drawing = State.doc, redo = () => tab(element, value, kind, refresh);
+      const value = typeof target.get === "function" ? target : sheetApi(target), except = new Set(opts.except || []);
       element.insertAdjacentHTML(
         "beforeend",
         `<div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-action="show" title="Show all" aria-label="Show all">${ActionIcon.showAll(16)}</button><button type="button" data-action="hide" title="Hide all" aria-label="Hide all">${ActionIcon.hideAll(16)}</button>${value.reset ? `<button type="button" data-action="reset" title="Reset: forget this viewport's own visibility changes" aria-label="Reset">${ActionIcon.reset(16)}</button>` : ""}<span class="list-actions-gap"></span></div>
-<div id="viewportRows" class="item-list viewport-rows ${kind}" role="list"></div>` + ItemList.info(value.note(kind), kind === "layer" ? "About layers here" : "About types here")
+<div id="viewportRows" class="item-list names-first viewport-rows ${kind}" role="list"></div>` + ItemList.info(value.note(kind), kind === "layer" ? "About layers here" : "About types here")
       );
       const rowsElement = element.querySelector(".viewport-rows");
       element.querySelector(".list-actions").append(
@@ -50890,41 +51011,19 @@ ${xref}
           else value.all(kind, action === "show");
         }
       );
-      if (kind === "layer") {
-        LayerPlace.rows(drawing).forEach(({ layer, depth }) => {
-          if (except.has(layer.name) || value.viewport && !LayerPlace.inViewport(value.viewport, layer.name) || filter.layer && !layer.name.toLowerCase().includes(filter.layer))
-            return;
-          rowsElement.append(row(element, value, "layer", layer.name, layer.name, layer.colour, !value.showsHidden && !layer.visible, depth));
-        });
-      } else {
-        if (!filter.type) {
-          const none = row(element, value, "type", "", "None (no type)", "", false);
-          none.classList.add("list-pin");
-          rowsElement.append(none);
-        }
-        TypeList.walk(
-          drawing.types,
-          filter.type,
-          (node, depth) => rowsElement.append(
-            node.docType ? row(
-              element,
-              value,
-              "type",
-              node.path,
-              node.seg,
-              node.docType.appearance && node.docType.appearance.c || "#888888",
-              !node.docType.visible,
-              0,
-              { node, d: depth, redo }
-            ) : group(element, value, node, depth, redo)
-          ),
-          false
+      if (kind === "layer")
+        layerList(
+          element,
+          rowsElement,
+          value,
+          (layer) => !except.has(layer.name) && (!value.viewport || LayerPlace.inViewport(value.viewport, layer.name))
         );
-      }
+      else typeList(element, rowsElement, value);
       ItemList.sortable(rowsElement, {
         key: kind === "layer" ? "viewportLayers" : "viewportTypes",
         place: "before",
-        ownOrder: "drawing order"
+        ownOrder: "drawing order",
+        parentsLast: kind === "layer"
       });
     }
     return { tab };
@@ -50944,16 +51043,16 @@ ${xref}
         picked: sel.has(name) && sel.size > 0,
         data: { name },
         lead: {
-          html: `<button class="row-point${pass ? "" : " own"}" title="${pass ? "Pass through: the model-space type look. Press to override in this set." : "Overridden in this set. Press to pass through to the model-space look."}">${pass ? "\u21C9" : "\u270E"}</button>`
+          html: `<i class="swatch" title="Colour shown in the viewport" style="background:${esc(safeColor(own.colour || docType.appearance.colour || "#888888"))}"></i>`
         },
         name: node.seg,
         title: name,
-        tools: {
-          html: `<input type="color" value="${esc(safeColor(own.colour || docType.appearance.colour || "#888888"))}" disabled title="Colour shown in the viewport">`
-        },
+        toggles: ItemList.toggles([
+          pass ? { title: "Override in this set. Now: pass through, the model-space type look", on: 0, icon: "\u21C9", cls: "row-point" } : { title: "Override in this set. Press to pass through to the model-space look", on: 1, icon: "\u270E", cls: "row-point own" }
+        ]),
         menu: (button) => lookMenu(button)
       });
-      const passButton = element.querySelector(".row-lead button"), moreButton = element.querySelector(".row-menu");
+      const passButton = element.querySelector(".row-toggles button"), moreButton = element.querySelector(".row-menu");
       passButton.onclick = (event) => (event.stopPropagation(), Act.apPass(set, targets(parent, name), !pass));
       element.onclick = (event) => (RowSel.apply(sel, anc, order(parent), name, event), redo());
       element.ondblclick = () => moreButton.click();
@@ -50970,17 +51069,18 @@ ${xref}
       return element;
     }
     function group(parent, set, node, depth, redo) {
-      const names = TypeTree.all(node).map((item) => item.name), pass = names.every((name) => ApSet.passes(set, name));
+      const names = TypeTree.all(node).map((item) => item.name), changed = shareOf(names, (name) => !ApSet.passes(set, name));
       const element = ItemList.row({
         ...typeTreeSpec(node, depth, redo),
         group: true,
-        lead: {
-          html: `<button class="row-point${pass ? "" : " own"}" title="Pass through / override every type inside">${pass ? "\u21C9" : names.every((name) => !ApSet.passes(set, name)) ? "\u270E" : "\u25D0"}</button>`
-        },
+        lead: { html: ActionIcon.folder() },
+        toggles: ItemList.toggles([
+          { title: "Override every type inside", on: changed, icon: ["\u21C9", "\u270E", "\u25D0"][changed], cls: changed ? "row-point own" : "row-point" }
+        ]),
         name: node.seg,
         title: node.path
       });
-      element.querySelector(".row-lead button").onclick = (event) => (event.stopPropagation(), Act.apPass(set, names, !pass));
+      element.querySelector(".row-toggles button").onclick = (event) => (event.stopPropagation(), Act.apPass(set, names, !!changed));
       element.onclick = () => (collapsedTypeGroups.has(node.path) ? collapsedTypeGroups.delete(node.path) : collapsedTypeGroups.add(node.path), redo());
       return element;
     }
@@ -51012,7 +51112,7 @@ ${xref}
       element.innerHTML = `<div class="text-muted">Used by ${ApSet.uses(set)} viewport(s).</div>
  <div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-control="appearancePassAll" title="Pass all through: every type takes its model-space look" aria-label="Pass all through">\u21C9</button><span class="list-actions-gap"></span></div>
  <div class="sort-header" role="toolbar" aria-label="Sort types"><button type="button" data-sort="name">Name <i></i></button><button type="button" data-sort="used">Used <i></i></button></div>
- <div id="appearanceSetRows" class="item-list" role="list"></div>` + ItemList.info("\u21C9 passes a type through with its model-space look; \u270E overrides it (use \u22EF to change it).", "Pass through and override");
+ <div id="appearanceSetRows" class="item-list names-first" role="list"></div>` + ItemList.info("\u21C9 passes a type through with its model-space look; \u270E overrides it (use \u22EF to change it).", "Pass through and override");
       element.querySelector(".list-actions").append(
         ItemList.filter({
           label: "Filter types",
@@ -57772,7 +57872,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     Button.html("Remap shortcuts\u2026", { action: "keys" }) + Button.html("Export key map", { action: "keyexp" }) + Button.html("Import key map", { action: "keyimp" })
   ) + settingCheck("dynamicInput", "Dynamic input (Tab)");
   var paletteSettings = () => settingHead("Palettes", InfoTip.html(PALETTES_ABOUT, "Moving palettes")) + settingSlider("dockSensitivity", "Dock sensitivity", 16, 120, 2) + settingButtons(["Save palette positions", "palsave"], ["Restore saved positions", "palrestore"], ["Reset palette positions", "palreset"]);
-  var dataSettings = () => settingHead("Interface sync") + settingCheck("syncSettings", "Sync shortcuts &amp; palette layout across devices") + '<p class="dialog-note" data-control="syncSettingsStatus"></p>' + settingButtons(["Sync now", "ifsync"]) + settingHead("Layer & type eye / lock icons", InfoTip.html(EYES_ABOUT, "Eye and lock icons")) + settingHead("Saved data") + settingCheck("autosave", "Autosave drawing and settings") + '<p class="dialog-note" data-control="autosaveStatus"></p>' + settingButtons(["Save now", "savenow"], ["Clear saved drawing", "clrdoc", "warn"], ["Reset settings & palettes", "reset", "warn"]);
+  var dataSettings = () => settingHead("Interface sync") + settingCheck("syncSettings", "Sync shortcuts, palette layout &amp; list sorting across devices") + '<p class="dialog-note" data-control="syncSettingsStatus"></p>' + settingButtons(["Sync now", "ifsync"]) + settingHead("Layer & type eye / lock icons", InfoTip.html(EYES_ABOUT, "Eye and lock icons")) + settingHead("Saved data") + settingCheck("autosave", "Autosave drawing and settings") + '<p class="dialog-note" data-control="autosaveStatus"></p>' + settingButtons(["Save now", "savenow"], ["Clear saved drawing", "clrdoc", "warn"], ["Reset settings & palettes", "reset", "warn"]);
   var dlgHTML = () => Dialog.html({
     title: "Interface settings",
     close: "close",
