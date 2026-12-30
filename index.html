@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b616"><meta name="drafter-build" content="b616"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b617"><meta name="drafter-build" content="b617"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Xszz1S3FmlDgdAEjReW43eTCXT21azJNoSo4bxMTFMo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-/UBOK2zyMLCEVwVhOdEeuFONE0Z6OoRwTGX1osTdWBA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -3296,6 +3296,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       detailRadius: "300",
       detailShape: "rect",
       markerType: "",
+      sectionCut: "straight",
       traceOutput: "fill",
       traceColour: "black",
       traceTones: "1",
@@ -5373,6 +5374,378 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
   })();
 
+  // model/blocks-geometry.js
+  var BlockUtil = {
+    clone: deepClone,
+    now: () => (/* @__PURE__ */ new Date()).toISOString(),
+    uid: () => self.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
+      const random = Math.random() * 16 | 0;
+      return (character === "x" ? random : random & 3 | 8).toString(16);
+    }),
+    // valid block / library name: 1-64 chars, none of the characters DXF forbids
+    name: (name) => {
+      name = String(name == null ? "" : name).trim();
+      return name && name.length <= 64 && !/[<>\/\\":;?*|=`]/.test(name) ? name : "";
+    },
+    uniq: (base, taken) => {
+      const takenLower = new Set([...taken].map((x) => String(x).toLowerCase()));
+      if (!takenLower.has(String(base).toLowerCase())) return base;
+      let i = 2;
+      while (takenLower.has((base + " (" + i + ")").toLowerCase())) i++;
+      return base + " (" + i + ")";
+    },
+    UNITS: { mm: 1, cm: 10, m: 1e3, in: 25.4, ft: 304.8 }
+  };
+  var thumbText = (object) => object.text;
+  var BlockGeom = {
+    provideThumbText(sampler) {
+      thumbText = sampler;
+    },
+    // an object as it is stored inside a block definition (no id, group or type)
+    strip(definition) {
+      const copy = BlockUtil.clone(definition);
+      for (const key of ["id", "bg", "bn", "k", "lm"]) delete copy[key];
+      if (copy.lineStyleFrom === "type") delete copy.lineStyleFrom;
+      if (copy.fillFrom === "type") delete copy.fillFrom;
+      return copy;
+    },
+    // objects -> block geometry relative to a base point
+    capture(objs, base) {
+      return objs.filter((item) => !item.anchor).map((object) => BlockGeom.strip(transformObject(object, (vertex) => vecSub(vertex, base), 1, 1)));
+    },
+    bounds(objs) {
+      let minX = 1e300, minY = 1e300, maxX = -1e300, maxY = -1e300, any = 0;
+      for (const item of objs) {
+        let parsed;
+        try {
+          parsed = bbox(item);
+        } catch {
+          parsed = null;
+        }
+        if (!parsed || !parsed.every(isFinite)) continue;
+        any = 1;
+        if (parsed[0] < minX) minX = parsed[0];
+        if (parsed[1] < minY) minY = parsed[1];
+        if (parsed[2] > maxX) maxX = parsed[2];
+        if (parsed[3] > maxY) maxY = parsed[3];
+      }
+      return any ? [minX, minY, maxX, maxY] : null;
+    },
+    layersOf(objs) {
+      const result = {};
+      for (const object of objs)
+        if (object.layer && result[object.layer] == null) {
+          const found = State.doc.layers.find((layer) => layer.name === object.layer);
+          if (found) result[object.layer] = found.colour;
+        }
+      return result;
+    },
+    mkDef(name, objs, extra) {
+      const result = {
+        id: BlockUtil.uid(),
+        name,
+        description: "",
+        tags: [],
+        objects: objs,
+        layers: {},
+        upd: BlockUtil.now(),
+        ...extra || {}
+      };
+      result.bounds = BlockGeom.bounds(objs);
+      return result;
+    },
+    // 2x2 matrix {a,b,c,d}: world = p + [a*x + c*y, b*x + d*y]
+    mat(rotDeg, scaleX, scaleY, mirror) {
+      const radians = toRadians(rotDeg || 0), cosine = Math.cos(radians), sine = Math.sin(radians), flip = mirror ? -1 : 1;
+      return { a: cosine * scaleX * flip, b: sine * scaleX * flip, c: -sine * scaleY, d: cosine * scaleY };
+    },
+    // block-space geometry -> world geometry (p = where the base point lands)
+    place(objs, matrix, point, base) {
+      base = base || [0, 0];
+      const transform = (vertex) => {
+        const x = vertex[0] - base[0], y = vertex[1] - base[1];
+        return [point[0] + matrix.a * x + matrix.c * y, point[1] + matrix.b * x + matrix.d * y];
+      };
+      const distance = Math.hypot(matrix.a, matrix.b), scaleY = Math.hypot(matrix.c, matrix.d), uniformScale = Math.sqrt(Math.abs(matrix.a * matrix.d - matrix.b * matrix.c)) || NEAR_ZERO, sim = Math.abs(distance - scaleY) <= NEAR_ZERO * Math.max(distance, scaleY, 1e-12), keep = Math.abs(matrix.b) < 1e-12 && Math.abs(matrix.c) < 1e-12, out = [];
+      for (const object of objs) {
+        if (object.kind === "circle" && !sim) {
+          const copy = BlockUtil.clone(object);
+          copy.kind = "poly";
+          delete copy.centre;
+          delete copy.radius;
+          copy.points = arcPts(object.centre, object.radius, 0, 2 * Math.PI).slice(0, -1).map(transform);
+          copy.closed = 1;
+          out.push(copy);
+          continue;
+        }
+        out.push(transformObject(object, transform, uniformScale, keep));
+      }
+      return out;
+    },
+    anchor(point, matrix, x) {
+      return {
+        kind: "loc",
+        anchor: 1,
+        position: [point[0], point[1]],
+        xAxis: [point[0] + 1e3 * matrix.a, point[1] + 1e3 * matrix.b],
+        yAxis: [point[0] + 1e3 * matrix.c, point[1] + 1e3 * matrix.d],
+        ...x || {}
+      };
+    },
+    fromAnchor(object) {
+      return {
+        p: [object.position[0], object.position[1]],
+        A: {
+          a: (object.xAxis[0] - object.position[0]) / 1e3,
+          b: (object.xAxis[1] - object.position[1]) / 1e3,
+          c: (object.yAxis[0] - object.position[0]) / 1e3,
+          d: (object.yAxis[1] - object.position[1]) / 1e3
+        }
+      };
+    },
+    decompose(matrix) {
+      const distance = Math.hypot(matrix.a, matrix.b), scaleY = Math.hypot(matrix.c, matrix.d), mirror = matrix.a * matrix.d - matrix.b * matrix.c < 0;
+      let rot = toDegrees(Math.atan2(matrix.b, matrix.a));
+      if (mirror) rot += 180;
+      rot = ((rot + 180) % 360 + 360) % 360 - 180;
+      return { rot, sx: distance, sy: scaleY, mirror };
+    },
+    // SVG preview (thumbnail) of block geometry; y is flipped, strokes use currentColor
+    svg(objs, bounds, max) {
+      if (!bounds || !objs.length) return "";
+      max = max || 2500;
+      const width = bounds[2] - bounds[0], height = bounds[3] - bounds[1], pad = Math.max(width, height, 1) * 0.09, minX = bounds[0] - pad, maxY = bounds[3] + pad, round = (value) => +(+value).toFixed(2), format = (point) => round(point[0]) + " " + round(-point[1]), step = objs.length > max ? objs.length / max : 1;
+      let text = "", extra = "";
+      for (let i = 0; i < objs.length; i += step) {
+        const object = objs[Math.floor(i)];
+        if (!object) continue;
+        if (object.kind === "circle")
+          extra += `<circle cx="${round(object.centre[0])}" cy="${round(-object.centre[1])}" r="${round(object.radius)}"/>`;
+        else if (object.kind === "text")
+          extra += `<text x="${round(object.position[0])}" y="${round(-object.position[1])}" font-size="${round(object.height)}"${object.pin === "c" ? ' text-anchor="middle"' : object.pin === "r" ? ' text-anchor="end"' : ""} fill="currentColor" stroke="none" font-family="sans-serif">${esc(thumbText(object))}</text>`;
+        else if (object.kind === "loc") {
+        } else if (object.kind === "rect" || object.kind === "poly") {
+          const points = object.kind === "rect" ? rectCorners(object) : object.points;
+          if (!points || points.length < 2) continue;
+          const path = "M" + points.map(format).join("L") + (object.kind === "rect" || object.closed ? "Z" : "");
+          if (object.fill && (object.kind === "rect" || object.closed))
+            extra += `<path d="${path}" fill="${esc(object.fill)}" fill-opacity=".3" stroke="none"/>`;
+          text += path;
+        } else for (const [start, end] of segmentsOf(object)) text += `M${format(start)}L${format(end)}`;
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round(minX)} ${round(-maxY)} ${round(width + 2 * pad)} ${round(height + 2 * pad)}" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="${text}"/>${extra}</svg>`;
+    }
+  };
+
+  // model/formulas.js
+  var Formulas = /* @__PURE__ */ (() => {
+    const read = (record, field) => field.split(".").reduce((value, part) => value === void 0 ? void 0 : value[part], record);
+    function write(record, field, value) {
+      if (!reaches(record, field)) throw new Error("It has no such number any more");
+      const parts = field.split("."), last = parts.pop();
+      parts.reduce((held, part) => held[part], record)[last] = value;
+    }
+    function clean(record) {
+      if (record.formulas === void 0) return record;
+      const own = Object.entries(Object(record.formulas)).filter(
+        ([field, text]) => typeof text === "string" && (field === "show" || reaches(record, field))
+      );
+      if (own.length) record.formulas = Object.fromEntries(own);
+      else delete record.formulas;
+      return record;
+    }
+    const reaches = (record, field) => {
+      let held = record;
+      return field.split(".").every((part) => held !== null && typeof held === "object" && Object.hasOwn(held, part) && (held = held[part], true));
+    };
+    const number = (value) => +value.toFixed(6);
+    const filled = (text, work) => text.replace(/\{([^{}@]+)\}/g, (_, expression) => String(+work(expression).toFixed(3)));
+    function settle(records, work) {
+      const problems = [], changed = [];
+      for (const record of records) {
+        if (!record.formulas) continue;
+        const before = JSON.stringify(record);
+        for (const [field, text] of Object.entries(record.formulas))
+          try {
+            if (field === "show") {
+              if (work(text)) delete record.unshown;
+              else record.unshown = 1;
+            } else write(record, field, field === "text" ? filled(text, work) : number(work(text)));
+          } catch (error) {
+            problems.push({ id: record.id, field, message: error.message });
+          }
+        if (JSON.stringify(record) !== before) changed.push(record);
+      }
+      return { problems, changed };
+    }
+    const word = (name) => new RegExp(`(?<![\\w.])${name}(?!\\w)`, "g");
+    function moved(record, by, only = () => true) {
+      if (!record.formulas) return record;
+      const formulas = {};
+      for (const [field, text] of Object.entries(record.formulas)) {
+        const axis = /\.[01]$/.test(field) && only(field) ? +field.slice(-1) : -1, distance = axis < 0 ? 0 : number(by[axis]);
+        formulas[field] = distance ? `(${text}) ${distance < 0 ? "-" : "+"} ${Math.abs(distance)}` : text;
+      }
+      return { ...record, formulas };
+    }
+    function bare(record) {
+      const copy = { ...record };
+      delete copy.formulas;
+      delete copy.unshown;
+      return copy;
+    }
+    return {
+      clean,
+      read,
+      write,
+      settle,
+      moved,
+      bare,
+      isShown: (record) => !record.unshown,
+      uses: (text, name) => word(name).test(text),
+      renamed: (text, from, to) => String(text).replace(word(from), to)
+    };
+  })();
+
+  // model/solid-math.js
+  var SolidMath = /* @__PURE__ */ (() => {
+    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], neg = (a) => [-a[0], -a[1], -a[2]], size = (a) => Math.hypot(a[0], a[1], a[2]);
+    const GROUND = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], normal: [0, 0, 1] };
+    function upright({ at, angle }) {
+      const turn = angle * Math.PI / 180, x = [Math.cos(turn), Math.sin(turn), 0];
+      return { origin: [at[0], at[1], 0], x, y: [0, 0, 1], normal: [x[1], -x[0], 0] };
+    }
+    const tilts = ({ tilt }) => !!tilt && tilt.some((angle) => angle !== 0);
+    const towards = (a, b, angle) => add(add([0, 0, 0], a, Math.cos(angle)), b, Math.sin(angle));
+    function sheet(face, { at, turn, lift, tilt, hold }) {
+      const base = lift ? { ...face, origin: add(face.origin, face.normal, lift) } : face, pivot = toWorld(base, at), across = towards(face.x, face.y, (turn || 0) * Math.PI / 180), up = cross(face.normal, across);
+      let own = { origin: pivot, x: across, y: up, normal: face.normal }, plane = base;
+      if (tilts({ tilt })) {
+        const [lean, swing] = tilt.map((angle) => angle * Math.PI / 180), y = towards(up, face.normal, lean), out = cross(across, y);
+        own = { origin: pivot, x: towards(across, out, swing), y, normal: towards(out, neg(across), swing) };
+        const tilted = (v) => add(add(add([0, 0, 0], own.x, dot(v, across)), own.y, dot(v, up)), own.normal, dot(v, face.normal));
+        plane = { origin: add(pivot, tilted(add(base.origin, pivot, -1))), x: tilted(base.x), y: tilted(base.y), normal: own.normal };
+      }
+      return { base, plane, frame: hold ? { ...own, origin: toWorld(own, [-hold[0], -hold[1]]) } : own, pivot };
+    }
+    function against(point, normal) {
+      const level = Math.hypot(normal[0], normal[1]), x = level < 0.014 ? [1, 0, 0] : [-normal[1] / level, normal[0] / level, 0], square = add(x, normal, -dot(x, normal)), long = size(square);
+      return { origin: point, x: square.map((v) => v / long), y: cross(normal, square).map((v) => v / long), normal };
+    }
+    const isFree = (on) => !on || on.key.endsWith("/plane");
+    const toWorld = (frame, p, h = 0) => add(add(add(frame.origin, frame.x, p[0]), frame.y, p[1]), frame.normal, h);
+    const toFace = (frame, p) => [
+      dot(add(p, frame.origin, -1), frame.x),
+      dot(add(p, frame.origin, -1), frame.y),
+      dot(add(p, frame.origin, -1), frame.normal)
+    ];
+    const flipped = (frame, origin = frame.origin) => ({ origin, x: neg(frame.x), y: frame.y, normal: neg(frame.normal) });
+    const area = (ring) => ring.reduce((sum, p, i) => sum + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0) / 2;
+    function inRings(rings, p) {
+      let inside = false;
+      for (const ring of rings)
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const a = ring[i], b = ring[j];
+          if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        }
+      return inside;
+    }
+    function nearestOn(p, a, b) {
+      const run = [b[0] - a[0], b[1] - a[1]], l = run[0] * run[0] + run[1] * run[1], part = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * run[0] + (p[1] - a[1]) * run[1]) / l)) : 0;
+      return [a[0] + part * run[0], a[1] + part * run[1]];
+    }
+    function toSegment(p, a, b) {
+      const q = nearestOn(p, a, b);
+      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+    }
+    function crossing(a, b, c, d) {
+      const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
+      if (Math.abs(den) < 1e-9 * Math.hypot(...r) * Math.hypot(...q)) return null;
+      const w = [c[0] - a[0], c[1] - a[1]];
+      return [(w[0] * q[1] - w[1] * q[0]) / den, (w[0] * r[1] - w[1] * r[0]) / den];
+    }
+    const along = (a, b, part) => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+    const anchorOf = (shape) => shape.kind === "poly" ? shape.points[0] : [shape.x, shape.y];
+    function shapeRing(shape) {
+      if (shape.kind === "circle") {
+        const count = 48;
+        return {
+          ring: Array.from({ length: count }, (_, i) => [
+            shape.x + shape.r * Math.cos(i * 2 * Math.PI / count),
+            shape.y + shape.r * Math.sin(i * 2 * Math.PI / count)
+          ]),
+          names: Array(count).fill("curve")
+        };
+      }
+      const ring = shape.kind === "rect" ? [
+        [shape.x, shape.y],
+        [shape.x + shape.w, shape.y],
+        [shape.x + shape.w, shape.y + shape.h],
+        [shape.x, shape.y + shape.h]
+      ] : shape.points.map((p) => p.slice()), names = ring.map((_, i) => String(i));
+      if (area(ring) < 0) {
+        ring.reverse();
+        names.reverse();
+        names.push(names.shift());
+      }
+      return { ring, names };
+    }
+    const sideNames = (ring, sides) => ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length], hit = sides.find((side) => toSegment(a, side.a, side.b) < 0.02 && toSegment(b, side.a, side.b) < 0.02);
+      return hit ? hit.name : "edge" + i;
+    });
+    function wallRings({ points, closed, thickness }) {
+      const count = points.length, h = thickness / 2, unit2 = (a, b) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 1) throw Error("two of its corners are in the same place");
+        return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+      }, side = (s) => points.map((p, i) => {
+        const before = closed || i > 0 ? unit2(points[(i + count - 1) % count], p) : null, after = closed || i < count - 1 ? unit2(p, points[(i + 1) % count]) : null, a = before || after, b = after || before, k = 1 + a[0] * b[0] + a[1] * b[1];
+        if (k < 0.05) throw Error("two walls fold back on each other");
+        return [p[0] + (-a[1] - b[1]) * s * h / k, p[1] + (a[0] + b[0]) * s * h / k];
+      }), left = side(1), right = side(-1);
+      if (closed) {
+        const turned = area(points) > 0, outer = turned ? right : left.slice().reverse(), inner = turned ? left.slice().reverse() : right, forward = (c) => points.map((_, i) => c + i), back = (c) => points.map((_, i) => c + (2 * count - 2 - i) % count);
+        return [
+          { ring: outer, names: turned ? forward("R") : back("L") },
+          { ring: inner, names: turned ? back("L") : forward("R") }
+        ];
+      }
+      return [
+        {
+          ring: [...right, ...left.slice().reverse()],
+          names: [...points.slice(1).map((_, i) => "R" + i), "tip1", ...points.slice(1).map((_, i) => "L" + (count - 2 - i)), "tip0"]
+        }
+      ];
+    }
+    return {
+      add,
+      dot,
+      cross,
+      neg,
+      size,
+      GROUND,
+      upright,
+      sheet,
+      isFree,
+      tilts,
+      against,
+      toWorld,
+      toFace,
+      flipped,
+      area,
+      inRings,
+      nearestOn,
+      toSegment,
+      sideNames,
+      crossing,
+      along,
+      anchorOf,
+      shapeRing,
+      wallRings
+    };
+  })();
+
   // model/region.js
   var Region = /* @__PURE__ */ (() => {
     const TOL = 0.01;
@@ -5708,40 +6081,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { find, objSegs, TOL };
   })();
 
-  // model/detail-callouts.js
-  var DetailCallouts = /* @__PURE__ */ (() => {
-    const layerOf2 = (doc, id) => doc.layers.find((layer) => layer.detail && layer.detail.boundary === id) || null, viewports = (doc, id) => (doc.sheets || []).flatMap((sheet) => sheet.viewports).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.detail && (id === null || layer.detail.boundary !== id)).map((layer) => layer.name);
-    let parts = { epoch: -1, doc: null, of: /* @__PURE__ */ new Map() };
-    function markersOf(id) {
-      const doc = State.doc;
-      if (parts.epoch !== geometryEpoch() || parts.doc !== doc) parts = { epoch: geometryEpoch(), doc, of: /* @__PURE__ */ new Map() };
-      if (!parts.of.has(id)) {
-        const boundary = doc.objects.find((object) => object.id === id), link = boundary && boundary.markerHost;
-        parts.of.set(
-          id,
-          new Set(
-            link == null ? [] : doc.objects.filter((object) => object.anchor && object.marker && object.marker.host === link).map((object) => object.blockInstance)
-          )
-        );
-      }
-      return parts.of.get(id);
-    }
-    const isOwn = ({ detail }, object) => !!detail && (object.id === detail.boundary || object.blockInstance != null && markersOf(detail.boundary).has(object.blockInstance));
-    function clean(doc) {
-      for (const viewport of (doc.sheets || []).flatMap((sheet) => sheet.viewports || [])) {
-        const { detail } = viewport;
-        if (detail === void 0) continue;
-        const isGood = detail && Number.isFinite(detail.boundary) && Array.isArray(detail.box) && detail.box.length === 4;
-        if (!isGood || !detail.box.every(Number.isFinite)) delete viewport.detail;
-      }
-      for (const layer of doc.layers) {
-        if (layer.detail !== void 0 && !(layer.detail && Number.isFinite(layer.detail.boundary))) delete layer.detail;
-        if (layer.scale !== void 0 && !(Number.isFinite(layer.scale) && layer.scale > 0)) delete layer.scale;
-      }
-    }
-    return { layerOf: layerOf2, viewports, hidden, isOwn, clean };
-  })();
-
   // model/viewport-content.js
   var VpContent = /* @__PURE__ */ (() => {
     const providers = [];
@@ -5769,145 +6108,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       segments: (viewport) => ask(viewport, "segments", []),
       objects: (viewport) => ask(viewport, "objects", []),
       version: () => providers.reduce((sum, own) => sum + own.version(), 0)
-    };
-  })();
-
-  // model/solid-math.js
-  var SolidMath = /* @__PURE__ */ (() => {
-    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], neg = (a) => [-a[0], -a[1], -a[2]], size = (a) => Math.hypot(a[0], a[1], a[2]);
-    const GROUND = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], normal: [0, 0, 1] };
-    function upright({ at, angle }) {
-      const turn = angle * Math.PI / 180, x = [Math.cos(turn), Math.sin(turn), 0];
-      return { origin: [at[0], at[1], 0], x, y: [0, 0, 1], normal: [x[1], -x[0], 0] };
-    }
-    const tilts = ({ tilt }) => !!tilt && tilt.some((angle) => angle !== 0);
-    const towards = (a, b, angle) => add(add([0, 0, 0], a, Math.cos(angle)), b, Math.sin(angle));
-    function sheet(face, { at, turn, lift, tilt, hold }) {
-      const base = lift ? { ...face, origin: add(face.origin, face.normal, lift) } : face, pivot = toWorld(base, at), across = towards(face.x, face.y, (turn || 0) * Math.PI / 180), up = cross(face.normal, across);
-      let own = { origin: pivot, x: across, y: up, normal: face.normal }, plane = base;
-      if (tilts({ tilt })) {
-        const [lean, swing] = tilt.map((angle) => angle * Math.PI / 180), y = towards(up, face.normal, lean), out = cross(across, y);
-        own = { origin: pivot, x: towards(across, out, swing), y, normal: towards(out, neg(across), swing) };
-        const tilted = (v) => add(add(add([0, 0, 0], own.x, dot(v, across)), own.y, dot(v, up)), own.normal, dot(v, face.normal));
-        plane = { origin: add(pivot, tilted(add(base.origin, pivot, -1))), x: tilted(base.x), y: tilted(base.y), normal: own.normal };
-      }
-      return { base, plane, frame: hold ? { ...own, origin: toWorld(own, [-hold[0], -hold[1]]) } : own, pivot };
-    }
-    function against(point, normal) {
-      const level = Math.hypot(normal[0], normal[1]), x = level < 0.014 ? [1, 0, 0] : [-normal[1] / level, normal[0] / level, 0], square = add(x, normal, -dot(x, normal)), long = size(square);
-      return { origin: point, x: square.map((v) => v / long), y: cross(normal, square).map((v) => v / long), normal };
-    }
-    const isFree = (on) => !on || on.key.endsWith("/plane");
-    const toWorld = (frame, p, h = 0) => add(add(add(frame.origin, frame.x, p[0]), frame.y, p[1]), frame.normal, h);
-    const toFace = (frame, p) => [
-      dot(add(p, frame.origin, -1), frame.x),
-      dot(add(p, frame.origin, -1), frame.y),
-      dot(add(p, frame.origin, -1), frame.normal)
-    ];
-    const flipped = (frame, origin = frame.origin) => ({ origin, x: neg(frame.x), y: frame.y, normal: neg(frame.normal) });
-    const area = (ring) => ring.reduce((sum, p, i) => sum + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0) / 2;
-    function inRings(rings, p) {
-      let inside = false;
-      for (const ring of rings)
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const a = ring[i], b = ring[j];
-          if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
-        }
-      return inside;
-    }
-    function nearestOn(p, a, b) {
-      const run = [b[0] - a[0], b[1] - a[1]], l = run[0] * run[0] + run[1] * run[1], part = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * run[0] + (p[1] - a[1]) * run[1]) / l)) : 0;
-      return [a[0] + part * run[0], a[1] + part * run[1]];
-    }
-    function toSegment(p, a, b) {
-      const q = nearestOn(p, a, b);
-      return Math.hypot(p[0] - q[0], p[1] - q[1]);
-    }
-    function crossing(a, b, c, d) {
-      const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
-      if (Math.abs(den) < 1e-9 * Math.hypot(...r) * Math.hypot(...q)) return null;
-      const w = [c[0] - a[0], c[1] - a[1]];
-      return [(w[0] * q[1] - w[1] * q[0]) / den, (w[0] * r[1] - w[1] * r[0]) / den];
-    }
-    const along = (a, b, part) => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
-    const anchorOf = (shape) => shape.kind === "poly" ? shape.points[0] : [shape.x, shape.y];
-    function shapeRing(shape) {
-      if (shape.kind === "circle") {
-        const count = 48;
-        return {
-          ring: Array.from({ length: count }, (_, i) => [
-            shape.x + shape.r * Math.cos(i * 2 * Math.PI / count),
-            shape.y + shape.r * Math.sin(i * 2 * Math.PI / count)
-          ]),
-          names: Array(count).fill("curve")
-        };
-      }
-      const ring = shape.kind === "rect" ? [
-        [shape.x, shape.y],
-        [shape.x + shape.w, shape.y],
-        [shape.x + shape.w, shape.y + shape.h],
-        [shape.x, shape.y + shape.h]
-      ] : shape.points.map((p) => p.slice()), names = ring.map((_, i) => String(i));
-      if (area(ring) < 0) {
-        ring.reverse();
-        names.reverse();
-        names.push(names.shift());
-      }
-      return { ring, names };
-    }
-    const sideNames = (ring, sides) => ring.map((a, i) => {
-      const b = ring[(i + 1) % ring.length], hit = sides.find((side) => toSegment(a, side.a, side.b) < 0.02 && toSegment(b, side.a, side.b) < 0.02);
-      return hit ? hit.name : "edge" + i;
-    });
-    function wallRings({ points, closed, thickness }) {
-      const count = points.length, h = thickness / 2, unit2 = (a, b) => {
-        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (l < 1) throw Error("two of its corners are in the same place");
-        return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-      }, side = (s) => points.map((p, i) => {
-        const before = closed || i > 0 ? unit2(points[(i + count - 1) % count], p) : null, after = closed || i < count - 1 ? unit2(p, points[(i + 1) % count]) : null, a = before || after, b = after || before, k = 1 + a[0] * b[0] + a[1] * b[1];
-        if (k < 0.05) throw Error("two walls fold back on each other");
-        return [p[0] + (-a[1] - b[1]) * s * h / k, p[1] + (a[0] + b[0]) * s * h / k];
-      }), left = side(1), right = side(-1);
-      if (closed) {
-        const turned = area(points) > 0, outer = turned ? right : left.slice().reverse(), inner = turned ? left.slice().reverse() : right, forward = (c) => points.map((_, i) => c + i), back = (c) => points.map((_, i) => c + (2 * count - 2 - i) % count);
-        return [
-          { ring: outer, names: turned ? forward("R") : back("L") },
-          { ring: inner, names: turned ? back("L") : forward("R") }
-        ];
-      }
-      return [
-        {
-          ring: [...right, ...left.slice().reverse()],
-          names: [...points.slice(1).map((_, i) => "R" + i), "tip1", ...points.slice(1).map((_, i) => "L" + (count - 2 - i)), "tip0"]
-        }
-      ];
-    }
-    return {
-      add,
-      dot,
-      cross,
-      neg,
-      size,
-      GROUND,
-      upright,
-      sheet,
-      isFree,
-      tilts,
-      against,
-      toWorld,
-      toFace,
-      flipped,
-      area,
-      inRings,
-      nearestOn,
-      toSegment,
-      sideNames,
-      crossing,
-      along,
-      anchorOf,
-      shapeRing,
-      wallRings
     };
   })();
 
@@ -6100,6 +6300,40 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       handOver,
       clean
     };
+  })();
+
+  // model/detail-callouts.js
+  var DetailCallouts = /* @__PURE__ */ (() => {
+    const layerOf2 = (doc, id) => doc.layers.find((layer) => layer.detail && layer.detail.boundary === id) || null, viewports = (doc, id) => (doc.sheets || []).flatMap((sheet) => sheet.viewports).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.detail && (id === null || layer.detail.boundary !== id)).map((layer) => layer.name);
+    let parts = { epoch: -1, doc: null, of: /* @__PURE__ */ new Map() };
+    function markersOf(id) {
+      const doc = State.doc;
+      if (parts.epoch !== geometryEpoch() || parts.doc !== doc) parts = { epoch: geometryEpoch(), doc, of: /* @__PURE__ */ new Map() };
+      if (!parts.of.has(id)) {
+        const boundary = doc.objects.find((object) => object.id === id), link = boundary && boundary.markerHost;
+        parts.of.set(
+          id,
+          new Set(
+            link == null ? [] : doc.objects.filter((object) => object.anchor && object.marker && object.marker.host === link).map((object) => object.blockInstance)
+          )
+        );
+      }
+      return parts.of.get(id);
+    }
+    const isOwn = ({ detail }, object) => !!detail && (object.id === detail.boundary || object.blockInstance != null && markersOf(detail.boundary).has(object.blockInstance));
+    function clean(doc) {
+      for (const viewport of (doc.sheets || []).flatMap((sheet) => sheet.viewports || [])) {
+        const { detail } = viewport;
+        if (detail === void 0) continue;
+        const isGood = detail && Number.isFinite(detail.boundary) && Array.isArray(detail.box) && detail.box.length === 4;
+        if (!isGood || !detail.box.every(Number.isFinite)) delete viewport.detail;
+      }
+      for (const layer of doc.layers) {
+        if (layer.detail !== void 0 && !(layer.detail && Number.isFinite(layer.detail.boundary))) delete layer.detail;
+        if (layer.scale !== void 0 && !(Number.isFinite(layer.scale) && layer.scale > 0)) delete layer.scale;
+      }
+    }
+    return { layerOf: layerOf2, viewports, hidden, isOwn, clean };
   })();
 
   // model/viewport-vis.js
@@ -6564,585 +6798,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
     return rings;
   }
-
-  // model/ann-kinds.js
-  var AnnKinds = {
-    std: {
-      id: "std",
-      title: (context) => context.paper ? "sheet (paper space)" : (context.title ? context.title + " " : "") + "1:" + context.scale,
-      attach: true,
-      holes: false,
-      onExit: () => {
-      },
-      reselect: () => null
-    },
-    boundary: {
-      id: "boundary",
-      title: () => "viewport boundary",
-      attach: false,
-      holes: true,
-      onExit: (sheet, value) => ViewportBounds.apply(sheet, value),
-      reselect: (viewport) => viewport.boundaryOf
-    },
-    forViewport: (viewport) => viewport && viewport.boundaryOf ? AnnKinds.boundary : AnnKinds.std
-  };
-
-  // model/annotations.js
-  var AnnotationsSt = {
-    annPrev: null,
-    annSheet: null,
-    attach: true
-  };
-  function annFind(drawing) {
-    if (!drawing || !drawing.annotationViewport) return null;
-    for (const sheet of drawing.sheets || []) {
-      const value = (sheet.viewports || []).find((x) => x.id === drawing.annotationViewport) || (sheet.paperViewport && sheet.paperViewport.id === drawing.annotationViewport ? paperVp(sheet) : null);
-      if (value) return { sheet, viewport: value };
-      const found = (sheet.viewports || []).find((x) => x.boundaryVp && x.boundaryVp.id === drawing.annotationViewport);
-      if (found) return { sheet, viewport: ViewportBounds.bound(sheet, found) };
-    }
-    return null;
-  }
-  function paperVp(sheet) {
-    const { width, height } = shDims(sheet), value = sheet.paperViewport || (sheet.paperViewport = { id: "ps" + sheet.id, annotations: [] });
-    Object.assign(value, {
-      paper: 1,
-      x: 0,
-      y: 0,
-      width,
-      height,
-      centreX: width / 2,
-      centreY: height / 2,
-      scale: 1,
-      frame: 0,
-      hiddenLayers: [],
-      hiddenTypes: []
-    });
-    return value;
-  }
-  var annVps = (sheet) => [
-    ...sheet.viewports || [],
-    ...sheet.paperViewport && sheet.paperViewport.annotations && sheet.paperViewport.annotations.length ? [sheet.paperViewport] : []
-  ];
-  var annVpNow = () => {
-    const found = annFind(State.doc);
-    return found && found.viewport;
-  };
-  var dimScale = (object) => {
-    if (!object.viewportId) return 1;
-    for (const sheet of State.doc.sheets || []) {
-      const found = (sheet.viewports || []).find((x) => x.id === object.viewportId);
-      if (found) return found.scale;
-    }
-    return object.viewportScale || 1;
-  };
-  function dimSpan(object) {
-    if (object.orient === "h") return Math.abs(object.end[0] - object.start[0]);
-    if (object.orient === "v") return Math.abs(object.end[1] - object.start[1]);
-    return vecDistance(object.start, object.end);
-  }
-  var dimLen = (object) => dimSpan(object) * dimScale(object);
-  function paperVpAt(point) {
-    const found = State.doc.annotatingPaper && annFind(State.doc);
-    if (!found) return null;
-    return Viewports.viewportAt(found.sheet.viewports, point);
-  }
-  function dimVpOf(first, second) {
-    const context = paperVpAt(vecMid(first, second)) || paperVpAt(first) || paperVpAt(second);
-    return context ? { viewportId: context.id, viewportScale: context.scale } : {};
-  }
-  var annPreviousCamera = () => AnnotationsSt.annPrev;
-  var annAttachMode = () => AnnotationsSt.attach;
-  var annAttachSet = (mode) => {
-    AnnotationsSt.attach = mode == null || mode === "" ? "auto" : mode;
-  };
-  function annAttachTo(list) {
-    const found = State.doc.annotatingPaper && annFind(State.doc), attach = AnnotationsSt.attach, objects = list.filter((object) => object && object.layer === ANN_LAYER_NAME && object.attachedViewport === void 0);
-    if (!found || !objects.length || attach === "none") return;
-    let best = null;
-    if (attach === "auto") {
-      const boxes = objects.map((item) => bbox(item)).filter(Boolean);
-      if (!boxes.length) return;
-      const box = [
-        Math.min(...boxes.map((x) => x[0])),
-        Math.min(...boxes.map((x) => x[1])),
-        Math.max(...boxes.map((x) => x[2])),
-        Math.max(...boxes.map((x) => x[3]))
-      ];
-      best = paperVpAt([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]) || paperVpAt([box[0], box[1]]) || paperVpAt([box[2], box[3]]);
-    } else best = found.sheet.viewports.find((viewport) => viewport.id === attach) || null;
-    if (best) objects.forEach((item) => item.attachedViewport = best.id);
-  }
-  function annTidy(sheet) {
-    const ids = new Set((sheet.viewports || []).map((viewport) => String(viewport.id))), fix = (list) => (list || []).forEach((object) => {
-      if (object && object.attachedViewport !== void 0 && !ids.has(String(object.attachedViewport))) delete object.attachedViewport;
-    });
-    fix(sheet.paperViewport && sheet.paperViewport.annotations);
-    (sheet.viewports || []).forEach((viewport) => fix(viewport.annotations));
-  }
-  function annFollow(sheet, viewport, deltaX, deltaY) {
-    if (!deltaX && !deltaY) return;
-    const moveAll = (list) => list.map(
-      (object) => object.attachedViewport === viewport.id ? transformObject(object, (point) => [point[0] + deltaX, point[1] + deltaY], 1, 1) : object
-    ), paperViewport = sheet.paperViewport;
-    if (paperViewport && paperViewport.annotations) paperViewport.annotations = moveAll(paperViewport.annotations);
-    if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
-      State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? moveAll([object])[0] : object);
-  }
-  function annDetach(sheet, vid) {
-    const unattach = (object) => {
-      if (object.attachedViewport !== vid) return object;
-      const result = { ...object };
-      delete result.attachedViewport;
-      return result;
-    };
-    if (sheet.paperViewport && sheet.paperViewport.annotations)
-      sheet.paperViewport.annotations = sheet.paperViewport.annotations.map(unattach);
-    if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
-      State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? unattach(object) : object);
-  }
-  function annHeal(drawing) {
-    if (!drawing) return;
-    const objs = Array.isArray(drawing.objects) ? drawing.objects : [], annotations = annFoldClouds(
-      drawing,
-      objs.filter((object) => object && object.layer === ANN_LAYER_NAME)
-    );
-    if (!annotations.length && !drawing.annotationViewport) return;
-    const found = annFind(drawing);
-    if (found) found.viewport.annotations = annotations;
-    if (found) AnnKinds.forViewport(found.viewport).onExit(found.sheet, found.viewport);
-    delete drawing.annotatingPaper;
-    drawing.objects = objs.filter((object) => !object || object.layer !== ANN_LAYER_NAME);
-    if (drawing.annotationViewport && drawing.annotationReturnLayer !== void 0) drawing.currentLayer = drawing.annotationReturnLayer;
-    delete drawing.annotationViewport;
-    delete drawing.annotationSheet;
-    delete drawing.annotationReturnLayer;
-  }
-  function annAbsorb(sheet) {
-    const legacy = (viewport) => (viewport.annotations || []).filter((object) => !object.revCloud);
-    if (!(sheet.viewports || []).some((viewport) => legacy(viewport).length)) return;
-    const paperViewport = paperVp(sheet);
-    for (const viewport of sheet.viewports) {
-      if (!legacy(viewport).length) continue;
-      const toPage = (point) => Viewports.toPage(viewport, point);
-      for (const object of legacy(viewport)) {
-        const converted = transformObject(object, toPage, 1 / viewport.scale, 1);
-        converted.layer = ANN_LAYER_NAME;
-        if (converted.kind === "dim" || isExtraDim(converted.kind))
-          Object.assign(converted, { viewportId: viewport.id, viewportScale: viewport.scale });
-        if (converted.legend && converted.legend.scope === "view") converted.legend.viewportId = viewport.id;
-        paperViewport.annotations.push(converted);
-      }
-      viewport.annotations = (viewport.annotations || []).filter((object) => object.revCloud);
-    }
-  }
-  function annUnfoldClouds(sheet) {
-    const unfolded = [];
-    for (const viewport of sheet.viewports || []) {
-      const clouds = (viewport.annotations || []).filter((object) => object.revCloud);
-      if (!clouds.length) continue;
-      viewport.annotations = viewport.annotations.filter((object) => !object.revCloud);
-      for (const cloud of clouds) {
-        const onPage = transformObject(cloud, (point) => Viewports.toPage(viewport, point), 1 / viewport.scale, 1);
-        onPage.layer = ANN_LAYER_NAME;
-        onPage.revCloud = { ...cloud.revCloud, vp: viewport.id };
-        unfolded.push(onPage);
-      }
-    }
-    return unfolded;
-  }
-  function annDismissCloud(drawing, object) {
-    const ids = object.revCloud && object.revCloud.ids, sheet = (drawing.sheets || []).find((item) => item.id === drawing.annotationSheet), viewport = sheet && (sheet.viewports || []).find((item) => item.id === object.revCloud.vp);
-    if (!ids || !ids.length || !viewport) return false;
-    const same = (item) => item.ids.length === ids.length && item.ids.every((id) => ids.includes(id));
-    viewport.revHidden = (viewport.revHidden || []).filter((item) => !same(item)).concat([{ ids: ids.slice(), gone: 1 }]);
-    return true;
-  }
-  function annFoldClouds(drawing, objects) {
-    const sheet = (drawing.sheets || []).find((item) => item.id === drawing.annotationSheet), rest = [];
-    for (const object of objects) {
-      if (!(object && object.revCloud && object.revCloud.vp !== void 0)) {
-        rest.push(object);
-        continue;
-      }
-      const viewport = sheet && (sheet.viewports || []).find((item) => item.id === object.revCloud.vp);
-      if (!viewport) continue;
-      const home = transformObject(object, (point) => Viewports.toModel(viewport, point), viewport.scale, 1);
-      home.revCloud = { ...object.revCloud };
-      delete home.revCloud.vp;
-      (viewport.annotations = viewport.annotations || []).push(home);
-    }
-    return rest;
-  }
-  function annUnfold(drawing, sheet, viewport) {
-    drawing.annotationViewport = viewport.id;
-    if (viewport.paper) drawing.annotatingPaper = 1;
-    drawing.annotationSheet = sheet.id;
-    drawing.annotationReturnLayer = drawing.currentLayer;
-    annTidy(sheet);
-    for (const object of [...viewport.annotations || [], ...annUnfoldClouds(sheet)]) {
-      object.layer = ANN_LAYER_NAME;
-      drawing.objects.push(object);
-    }
-    viewport.annotations = [];
-    drawing.currentLayer = ANN_LAYER_NAME;
-    Paint.annScaleDen = viewport.scale;
-    AnnotationsSt.annSheet = sheet.id;
-  }
-  function annEnter(viewport, opt) {
-    opt = opt || {};
-    const sheet = activeSheet(), drawing = State.doc;
-    if (!sheet || !viewport || drawing.annotationViewport) return;
-    Undo.step();
-    const focus = viewport.paper ? null : viewport;
-    if (focus) {
-      annAbsorb(sheet);
-      viewport = paperVp(sheet);
-    }
-    AnnotationsSt.attach = opt.attach !== void 0 ? opt.attach : focus ? focus.id : "auto";
-    annUnfold(drawing, sheet, viewport);
-    AnnotationsSt.annPrev = DocView.modelCamera;
-    const cam = DocView.camera;
-    Place.openSheet(null);
-    Place.selectViewport(null);
-    Select.clear();
-    Camera.showNewModel(cam);
-    refreshUI();
-    Bus.emit("tool:hint");
-    msg(
-      "Sheet annotations: drawing, text, dimensions and callouts go on the sheet, over or outside the viewports; press Done when finished."
-    );
-  }
-  function annExit() {
-    const drawing = State.doc;
-    if (!drawing.annotationViewport) return;
-    Undo.step();
-    const found = annFind(drawing), sid = found ? found.sheet.id : drawing.annotationSheet, vid = drawing.annotationViewport, again = found && AnnKinds.forViewport(found.viewport).reselect(found.viewport);
-    annHeal(drawing);
-    Paint.annScaleDen = 0;
-    Select.clear();
-    const annPrev = AnnotationsSt.annPrev, cam = DocView.camera;
-    AnnotationsSt.annPrev = null;
-    if (drawing.sheets.some((sheet) => sheet.id === sid)) {
-      Place.openSheet(null);
-      Bus.emit("sheet:go", sid);
-      const back = drawing.sheets.find((sheet) => sheet.id === sid);
-      if (back && cam && isFinite(cam.z) && cam.z > 0) back.view = cam;
-      Camera.use(cam);
-      Place.selectViewport(again || (typeof vid === "string" ? null : vid));
-    } else Place.openSheet(null);
-    if (annPrev) Camera.setModel(annPrev);
-    msg("");
-    refreshUI();
-  }
-  function sheetMoveViewports(from, to, ids, [dx, dy]) {
-    Changes.wide();
-    const moved = from.viewports.filter((viewport) => ids.includes(viewport.id)), goes = (object) => object.attachedViewport !== void 0 && moved.some((viewport) => viewport.id === object.attachedViewport), annotations = from.paperViewport && from.paperViewport.annotations || [], along = annotations.filter(goes);
-    from.viewports = from.viewports.filter((viewport) => !moved.includes(viewport));
-    if (along.length) {
-      from.paperViewport.annotations = annotations.filter((object) => !goes(object));
-      paperVp(to).annotations.push(...along.map((object) => transformObject(object, (point) => [point[0] - dx, point[1] - dy], 1, 1)));
-    }
-    for (const viewport of moved) ViewportBounds.moveTo(viewport, { ...viewport }, viewport.x - dx, viewport.y - dy);
-    to.viewports = [...to.viewports || [], ...moved];
-  }
-  function annMoveToSheet(to, ids, [dx, dy]) {
-    Changes.wide();
-    const drawing = State.doc, goes = (object) => object.layer === ANN_LAYER_NAME && ids.has(object.id), moved = drawing.objects.filter(goes).map((object) => {
-      const placed = transformObject(object, (point) => [point[0] - dx, point[1] - dy], 1, 1);
-      delete placed.attachedViewport;
-      return placed;
-    });
-    drawing.objects = drawing.objects.filter((object) => !goes(object));
-    annHeal(drawing);
-    if (AnnotationsSt.attach !== "none") AnnotationsSt.attach = "auto";
-    annUnfold(drawing, to, paperVp(to));
-    annAttachTo(moved);
-    drawing.objects.push(...moved);
-  }
-  function annRescale(viewport, old) {
-    if (!old || old === viewport.scale) return;
-    const ratio = viewport.scale / old;
-    for (const item of viewport.annotations || []) {
-      if (item.textHeight) item.textHeight *= ratio;
-      if (item.kind === "text" && item.height) item.height *= ratio;
-      if (item.callout && item.callout.height) item.callout.height *= ratio;
-    }
-    annScaleAttached(viewport, old);
-  }
-  function annScaleAttached(viewport, was) {
-    const sheet = (State.doc.sheets || []).find((item) => (item.viewports || []).includes(viewport)), old = typeof was === "object" ? { ...was } : { scale: was };
-    if (!sheet || !old.scale) return;
-    const before = { ...viewport, ...old }, ratio = before.scale / viewport.scale;
-    if (before.scale === viewport.scale && before.centreX === viewport.centreX && before.centreY === viewport.centreY) return;
-    const map = (point) => Viewports.toPage(viewport, Viewports.toModel(before, point)), one = (object) => {
-      if (object.attachedViewport !== viewport.id) return object;
-      const moved = transformObject(object, map, ratio, 1);
-      if (object.kind === "text" && object.height !== void 0) moved.height = object.height;
-      if (object.callout) moved.callout = { ...moved.callout, height: object.callout.height, width: object.callout.width };
-      return moved;
-    };
-    if (sheet.paperViewport && sheet.paperViewport.annotations) sheet.paperViewport.annotations = sheet.paperViewport.annotations.map(one);
-    if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
-      State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? one(object) : object);
-  }
-  function annSync() {
-    const doc = State.doc, found = annFind(doc);
-    if (found) {
-      Paint.annScaleDen = found.viewport.scale;
-      if (activeSheet() || !AnnotationsSt.annSheet) {
-        AnnotationsSt.annSheet = found.sheet.id;
-        if (!activeSheet()) AnnotationsSt.annPrev = AnnotationsSt.annPrev || DocView.modelCamera;
-        Place.openSheet(null);
-        Bus.emit("ann:frame", { viewport: found.viewport });
-      } else if (AnnotationsSt.annSheet !== found.sheet.id) {
-        const from = AnnotationsSt.annSheet;
-        AnnotationsSt.annSheet = found.sheet.id;
-        Bus.emit("ann:sheet", [from, found.sheet.id]);
-      }
-    } else if (Paint.annScaleDen) {
-      Paint.annScaleDen = 0;
-      const sid = AnnotationsSt.annSheet;
-      AnnotationsSt.annSheet = null;
-      if (sid != null && doc.sheets.some((sheet) => sheet.id === sid)) Bus.emit("sheet:go", sid);
-      if (AnnotationsSt.annPrev) Camera.setModel(AnnotationsSt.annPrev);
-      AnnotationsSt.annPrev = null;
-    }
-  }
-  Bus.subscribe("doc:restored", annSync);
-
-  // model/blocks-geometry.js
-  var BlockUtil = {
-    clone: deepClone,
-    now: () => (/* @__PURE__ */ new Date()).toISOString(),
-    uid: () => self.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
-      const random = Math.random() * 16 | 0;
-      return (character === "x" ? random : random & 3 | 8).toString(16);
-    }),
-    // valid block / library name: 1-64 chars, none of the characters DXF forbids
-    name: (name) => {
-      name = String(name == null ? "" : name).trim();
-      return name && name.length <= 64 && !/[<>\/\\":;?*|=`]/.test(name) ? name : "";
-    },
-    uniq: (base, taken) => {
-      const takenLower = new Set([...taken].map((x) => String(x).toLowerCase()));
-      if (!takenLower.has(String(base).toLowerCase())) return base;
-      let i = 2;
-      while (takenLower.has((base + " (" + i + ")").toLowerCase())) i++;
-      return base + " (" + i + ")";
-    },
-    UNITS: { mm: 1, cm: 10, m: 1e3, in: 25.4, ft: 304.8 }
-  };
-  var thumbText = (object) => object.text;
-  var BlockGeom = {
-    provideThumbText(sampler) {
-      thumbText = sampler;
-    },
-    // an object as it is stored inside a block definition (no id, group or type)
-    strip(definition) {
-      const copy = BlockUtil.clone(definition);
-      for (const key of ["id", "bg", "bn", "k", "lm"]) delete copy[key];
-      if (copy.lineStyleFrom === "type") delete copy.lineStyleFrom;
-      if (copy.fillFrom === "type") delete copy.fillFrom;
-      return copy;
-    },
-    // objects -> block geometry relative to a base point
-    capture(objs, base) {
-      return objs.filter((item) => !item.anchor).map((object) => BlockGeom.strip(transformObject(object, (vertex) => vecSub(vertex, base), 1, 1)));
-    },
-    bounds(objs) {
-      let minX = 1e300, minY = 1e300, maxX = -1e300, maxY = -1e300, any = 0;
-      for (const item of objs) {
-        let parsed;
-        try {
-          parsed = bbox(item);
-        } catch {
-          parsed = null;
-        }
-        if (!parsed || !parsed.every(isFinite)) continue;
-        any = 1;
-        if (parsed[0] < minX) minX = parsed[0];
-        if (parsed[1] < minY) minY = parsed[1];
-        if (parsed[2] > maxX) maxX = parsed[2];
-        if (parsed[3] > maxY) maxY = parsed[3];
-      }
-      return any ? [minX, minY, maxX, maxY] : null;
-    },
-    layersOf(objs) {
-      const result = {};
-      for (const object of objs)
-        if (object.layer && result[object.layer] == null) {
-          const found = State.doc.layers.find((layer) => layer.name === object.layer);
-          if (found) result[object.layer] = found.colour;
-        }
-      return result;
-    },
-    mkDef(name, objs, extra) {
-      const result = {
-        id: BlockUtil.uid(),
-        name,
-        description: "",
-        tags: [],
-        objects: objs,
-        layers: {},
-        upd: BlockUtil.now(),
-        ...extra || {}
-      };
-      result.bounds = BlockGeom.bounds(objs);
-      return result;
-    },
-    // 2x2 matrix {a,b,c,d}: world = p + [a*x + c*y, b*x + d*y]
-    mat(rotDeg, scaleX, scaleY, mirror) {
-      const radians = toRadians(rotDeg || 0), cosine = Math.cos(radians), sine = Math.sin(radians), flip = mirror ? -1 : 1;
-      return { a: cosine * scaleX * flip, b: sine * scaleX * flip, c: -sine * scaleY, d: cosine * scaleY };
-    },
-    // block-space geometry -> world geometry (p = where the base point lands)
-    place(objs, matrix, point, base) {
-      base = base || [0, 0];
-      const transform = (vertex) => {
-        const x = vertex[0] - base[0], y = vertex[1] - base[1];
-        return [point[0] + matrix.a * x + matrix.c * y, point[1] + matrix.b * x + matrix.d * y];
-      };
-      const distance = Math.hypot(matrix.a, matrix.b), scaleY = Math.hypot(matrix.c, matrix.d), uniformScale = Math.sqrt(Math.abs(matrix.a * matrix.d - matrix.b * matrix.c)) || NEAR_ZERO, sim = Math.abs(distance - scaleY) <= NEAR_ZERO * Math.max(distance, scaleY, 1e-12), keep = Math.abs(matrix.b) < 1e-12 && Math.abs(matrix.c) < 1e-12, out = [];
-      for (const object of objs) {
-        if (object.kind === "circle" && !sim) {
-          const copy = BlockUtil.clone(object);
-          copy.kind = "poly";
-          delete copy.centre;
-          delete copy.radius;
-          copy.points = arcPts(object.centre, object.radius, 0, 2 * Math.PI).slice(0, -1).map(transform);
-          copy.closed = 1;
-          out.push(copy);
-          continue;
-        }
-        out.push(transformObject(object, transform, uniformScale, keep));
-      }
-      return out;
-    },
-    anchor(point, matrix, x) {
-      return {
-        kind: "loc",
-        anchor: 1,
-        position: [point[0], point[1]],
-        xAxis: [point[0] + 1e3 * matrix.a, point[1] + 1e3 * matrix.b],
-        yAxis: [point[0] + 1e3 * matrix.c, point[1] + 1e3 * matrix.d],
-        ...x || {}
-      };
-    },
-    fromAnchor(object) {
-      return {
-        p: [object.position[0], object.position[1]],
-        A: {
-          a: (object.xAxis[0] - object.position[0]) / 1e3,
-          b: (object.xAxis[1] - object.position[1]) / 1e3,
-          c: (object.yAxis[0] - object.position[0]) / 1e3,
-          d: (object.yAxis[1] - object.position[1]) / 1e3
-        }
-      };
-    },
-    decompose(matrix) {
-      const distance = Math.hypot(matrix.a, matrix.b), scaleY = Math.hypot(matrix.c, matrix.d), mirror = matrix.a * matrix.d - matrix.b * matrix.c < 0;
-      let rot = toDegrees(Math.atan2(matrix.b, matrix.a));
-      if (mirror) rot += 180;
-      rot = ((rot + 180) % 360 + 360) % 360 - 180;
-      return { rot, sx: distance, sy: scaleY, mirror };
-    },
-    // SVG preview (thumbnail) of block geometry; y is flipped, strokes use currentColor
-    svg(objs, bounds, max) {
-      if (!bounds || !objs.length) return "";
-      max = max || 2500;
-      const width = bounds[2] - bounds[0], height = bounds[3] - bounds[1], pad = Math.max(width, height, 1) * 0.09, minX = bounds[0] - pad, maxY = bounds[3] + pad, round = (value) => +(+value).toFixed(2), format = (point) => round(point[0]) + " " + round(-point[1]), step = objs.length > max ? objs.length / max : 1;
-      let text = "", extra = "";
-      for (let i = 0; i < objs.length; i += step) {
-        const object = objs[Math.floor(i)];
-        if (!object) continue;
-        if (object.kind === "circle")
-          extra += `<circle cx="${round(object.centre[0])}" cy="${round(-object.centre[1])}" r="${round(object.radius)}"/>`;
-        else if (object.kind === "text")
-          extra += `<text x="${round(object.position[0])}" y="${round(-object.position[1])}" font-size="${round(object.height)}"${object.pin === "c" ? ' text-anchor="middle"' : object.pin === "r" ? ' text-anchor="end"' : ""} fill="currentColor" stroke="none" font-family="sans-serif">${esc(thumbText(object))}</text>`;
-        else if (object.kind === "loc") {
-        } else if (object.kind === "rect" || object.kind === "poly") {
-          const points = object.kind === "rect" ? rectCorners(object) : object.points;
-          if (!points || points.length < 2) continue;
-          const path = "M" + points.map(format).join("L") + (object.kind === "rect" || object.closed ? "Z" : "");
-          if (object.fill && (object.kind === "rect" || object.closed))
-            extra += `<path d="${path}" fill="${esc(object.fill)}" fill-opacity=".3" stroke="none"/>`;
-          text += path;
-        } else for (const [start, end] of segmentsOf(object)) text += `M${format(start)}L${format(end)}`;
-      }
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round(minX)} ${round(-maxY)} ${round(width + 2 * pad)} ${round(height + 2 * pad)}" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="${text}"/>${extra}</svg>`;
-    }
-  };
-
-  // model/formulas.js
-  var Formulas = /* @__PURE__ */ (() => {
-    const read = (record, field) => field.split(".").reduce((value, part) => value === void 0 ? void 0 : value[part], record);
-    function write(record, field, value) {
-      if (!reaches(record, field)) throw new Error("It has no such number any more");
-      const parts = field.split("."), last = parts.pop();
-      parts.reduce((held, part) => held[part], record)[last] = value;
-    }
-    function clean(record) {
-      if (record.formulas === void 0) return record;
-      const own = Object.entries(Object(record.formulas)).filter(
-        ([field, text]) => typeof text === "string" && (field === "show" || reaches(record, field))
-      );
-      if (own.length) record.formulas = Object.fromEntries(own);
-      else delete record.formulas;
-      return record;
-    }
-    const reaches = (record, field) => {
-      let held = record;
-      return field.split(".").every((part) => held !== null && typeof held === "object" && Object.hasOwn(held, part) && (held = held[part], true));
-    };
-    const number = (value) => +value.toFixed(6);
-    const filled = (text, work) => text.replace(/\{([^{}@]+)\}/g, (_, expression) => String(+work(expression).toFixed(3)));
-    function settle(records, work) {
-      const problems = [], changed = [];
-      for (const record of records) {
-        if (!record.formulas) continue;
-        const before = JSON.stringify(record);
-        for (const [field, text] of Object.entries(record.formulas))
-          try {
-            if (field === "show") {
-              if (work(text)) delete record.unshown;
-              else record.unshown = 1;
-            } else write(record, field, field === "text" ? filled(text, work) : number(work(text)));
-          } catch (error) {
-            problems.push({ id: record.id, field, message: error.message });
-          }
-        if (JSON.stringify(record) !== before) changed.push(record);
-      }
-      return { problems, changed };
-    }
-    const word = (name) => new RegExp(`(?<![\\w.])${name}(?!\\w)`, "g");
-    function moved(record, by, only = () => true) {
-      if (!record.formulas) return record;
-      const formulas = {};
-      for (const [field, text] of Object.entries(record.formulas)) {
-        const axis = /\.[01]$/.test(field) && only(field) ? +field.slice(-1) : -1, distance = axis < 0 ? 0 : number(by[axis]);
-        formulas[field] = distance ? `(${text}) ${distance < 0 ? "-" : "+"} ${Math.abs(distance)}` : text;
-      }
-      return { ...record, formulas };
-    }
-    function bare(record) {
-      const copy = { ...record };
-      delete copy.formulas;
-      delete copy.unshown;
-      return copy;
-    }
-    return {
-      clean,
-      read,
-      write,
-      settle,
-      moved,
-      bare,
-      isShown: (record) => !record.unshown,
-      uses: (text, name) => word(name).test(text),
-      renamed: (text, from, to) => String(text).replace(word(from), to)
-    };
-  })();
 
   // model/basiltem-detail.js
   var BasilTemDetail = (() => {
@@ -8710,6 +8365,455 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     };
   })();
 
+  // model/section-steps.js
+  var SectionSteps = (() => {
+    const MOST = 4, LEAST = 1, each = Array.from({ length: MOST }, (_, i) => i + 1), REACH = each.flatMap((k) => ["S" + k, "D" + k]), NAMES = ["N", ...REACH], PARAMS = [
+      `param N = 0, "Steps", 0, ${MOST}`,
+      ...each.flatMap((k) => [`param S${k} = 0, "Step ${k} along", 0, 1000000`, `param D${k} = 0, "Step ${k} offset", -1000000, 1000000`])
+    ];
+    const point = (along, left) => `${along}*ux-${left}*uy,${along}*uy+${left}*ux`, lastOf = (letter) => each.reduceRight((rest, k) => `if(N < ${k}, ${k === 1 ? 0 : letter + (k - 1)}, ${rest})`, letter + MOST);
+    const LINES = [
+      { was: "let ex = L*ux", now: [`let endStep = ${lastOf("S")}`, `let endLeft = ${lastOf("D")}`, "let ex = L*ux-endLeft*uy"] },
+      { was: "let ey = L*uy", now: ["let ey = L*uy+endLeft*ux", "let endFrom = if(N < 1, r, endStep)"] },
+      {
+        was: "line r*ux,r*uy, ex-r*ux,ey-r*uy if L > r*2",
+        now: [
+          `line ${point("endFrom", "endLeft")}, ex-r*ux,ey-r*uy if N > 0 || L > r*2`,
+          "line r*ux,r*uy, S1*ux,S1*uy if N > 0",
+          ...each.map((k) => `line ${point("S" + k, k === 1 ? 0 : "D" + (k - 1))}, ${point("S" + k, "D" + k)} if N >= ${k}`),
+          ...each.slice(1).map((k) => `line ${point("S" + (k - 1), "D" + (k - 1))}, ${point("S" + k, "D" + (k - 1))} if N >= ${k}`)
+        ]
+      }
+    ];
+    const can = (def) => {
+      const names = BlockParams.params(def).map((param) => param.name);
+      return ["L", "A", ...NAMES].every((name) => names.includes(name));
+    };
+    const of = (values) => each.slice(0, Math.round(values.N || 0)).map((k) => ({ at: values["S" + k], offset: values["D" + k] }));
+    function put(values, steps) {
+      const out = { ...values, N: steps.length };
+      for (const k of each) {
+        const step = steps[k - 1] || { at: 0, offset: 0 };
+        out["S" + k] = +step.at.toFixed(6);
+        out["D" + k] = +step.offset.toFixed(6);
+      }
+      return out;
+    }
+    function stretches(values) {
+      const steps = of(values);
+      return [{ at: 0, offset: 0 }, ...steps].map(({ at, offset }, i) => ({ start: at, end: i < steps.length ? steps[i].at : values.L, offset }));
+    }
+    function parts(values) {
+      const a = toRadians(values.A || 0), [ux, uy] = [Math.cos(a), Math.sin(a)], place = (along, left) => [along * ux - left * uy, along * uy + left * ux];
+      return stretches(values).map(({ start, end, offset }) => ({ from: place(start, offset), to: place(end, offset) }));
+    }
+    function add(values) {
+      const steps = of(values), all = stretches(values);
+      if (steps.length >= MOST) return values;
+      const longest = all.reduce((best, part, i) => part.end - part.start > all[best].end - all[best].start ? i : best, 0), { start, end, offset } = all[longest];
+      if (end - start < 2 * LEAST) return values;
+      const by = Math.max(values.L / 10, LEAST) * (values.F < 0 ? -1 : 1);
+      return put(values, [...steps.slice(0, longest), { at: (start + end) / 2, offset: offset + by }, ...steps.slice(longest)]);
+    }
+    const remove = (values, i) => put(
+      values,
+      of(values).filter((step, k) => k !== i)
+    );
+    const changed = (values, i, patch) => put(
+      values,
+      of(values).map((step, k) => k === i ? { ...step, ...patch } : step)
+    );
+    function slide(values, i, at) {
+      const steps = of(values), low = i ? steps[i - 1].at : 0, high = i + 1 < steps.length ? steps[i + 1].at : values.L;
+      if (high - low < 2 * LEAST) return values;
+      return changed(values, i, { at: Math.min(high - LEAST, Math.max(low + LEAST, at)) });
+    }
+    const shift = (values, i, offset) => changed(values, i, { offset });
+    function reachTo(values, vector) {
+      const steps = of(values), last = steps[steps.length - 1] || { at: 0, offset: 0 }, along = Math.sqrt(vector[0] ** 2 + vector[1] ** 2 - last.offset ** 2);
+      if (!(along > last.at + (steps.length ? LEAST : 0))) return null;
+      const angle = toDegrees(Math.atan2(vector[1], vector[0]) - Math.atan2(last.offset, along)), turned = angle > 180 ? angle - 360 : angle <= -180 ? angle + 360 : angle;
+      return { ...values, L: +along.toFixed(6), A: +turned.toFixed(9) };
+    }
+    function fromPoints(points) {
+      const [start, first] = points, [ux, uy] = vecUnit(vecSub(first, start)), steps = [];
+      let length = vecDistance(start, first), offset = 0;
+      for (const picked of points.slice(2)) {
+        const by = vecSub(picked, start), left = by[1] * ux - by[0] * uy, steppedHere = steps.length > 0 && steps[steps.length - 1].at === length;
+        if (Math.abs(left - offset) > COINCIDENT) {
+          if (steppedHere) steps[steps.length - 1].offset = left;
+          else if (steps.length < MOST) steps.push({ at: length, offset: left });
+          else continue;
+          offset = left;
+        }
+        length = Math.max(length, by[0] * ux + by[1] * uy);
+      }
+      const last = steps[steps.length - 1];
+      return { length, angle: toDegrees(Math.atan2(uy, ux)), steps, isFull: steps.length === MOST && length > last.at };
+    }
+    function upgrade(drawing) {
+      const bare = (line) => line.replace(/\s+/g, "");
+      for (const def of Object.values(drawing.blocks || {})) {
+        if (!def || !def.marker || def.marker.kind !== "section" || !BlockParams.is(def)) continue;
+        const lines = def.parametric.src.split("\n"), { params, lets } = BlockParams.parse(def.parametric.src), taken = new Set([...params, ...lets].map((item) => item.name)), has = (item) => lines.some((line) => bare(line) === bare(item.was));
+        if ([...NAMES, "endStep", "endLeft", "endFrom"].some((name) => taken.has(name)) || !LINES.every(has)) continue;
+        const after = lines.reduce((last, line, i) => /^\s*param\s/.test(line) ? i : last, -1), src = lines.flatMap((line, i) => {
+          const item = LINES.find((each2) => bare(each2.was) === bare(line));
+          return [...item ? item.now : [line], ...i === after ? PARAMS : []];
+        });
+        BlockParams.apply(def, src.join("\n"));
+        def.marker = { ...def.marker, reach: [.../* @__PURE__ */ new Set([...def.marker.reach || [], ...REACH])] };
+      }
+    }
+    return { MOST, NAMES, REACH, PARAMS, LINES, can, of, put, parts, add, remove, slide, shift, reachTo, fromPoints, upgrade };
+  })();
+
+  // model/ann-kinds.js
+  var AnnKinds = {
+    std: {
+      id: "std",
+      title: (context) => context.paper ? "sheet (paper space)" : (context.title ? context.title + " " : "") + "1:" + context.scale,
+      attach: true,
+      holes: false,
+      onExit: () => {
+      },
+      reselect: () => null
+    },
+    boundary: {
+      id: "boundary",
+      title: () => "viewport boundary",
+      attach: false,
+      holes: true,
+      onExit: (sheet, value) => ViewportBounds.apply(sheet, value),
+      reselect: (viewport) => viewport.boundaryOf
+    },
+    forViewport: (viewport) => viewport && viewport.boundaryOf ? AnnKinds.boundary : AnnKinds.std
+  };
+
+  // model/annotations.js
+  var AnnotationsSt = {
+    annPrev: null,
+    annSheet: null,
+    attach: true
+  };
+  function annFind(drawing) {
+    if (!drawing || !drawing.annotationViewport) return null;
+    for (const sheet of drawing.sheets || []) {
+      const value = (sheet.viewports || []).find((x) => x.id === drawing.annotationViewport) || (sheet.paperViewport && sheet.paperViewport.id === drawing.annotationViewport ? paperVp(sheet) : null);
+      if (value) return { sheet, viewport: value };
+      const found = (sheet.viewports || []).find((x) => x.boundaryVp && x.boundaryVp.id === drawing.annotationViewport);
+      if (found) return { sheet, viewport: ViewportBounds.bound(sheet, found) };
+    }
+    return null;
+  }
+  function paperVp(sheet) {
+    const { width, height } = shDims(sheet), value = sheet.paperViewport || (sheet.paperViewport = { id: "ps" + sheet.id, annotations: [] });
+    Object.assign(value, {
+      paper: 1,
+      x: 0,
+      y: 0,
+      width,
+      height,
+      centreX: width / 2,
+      centreY: height / 2,
+      scale: 1,
+      frame: 0,
+      hiddenLayers: [],
+      hiddenTypes: []
+    });
+    return value;
+  }
+  var annVps = (sheet) => [
+    ...sheet.viewports || [],
+    ...sheet.paperViewport && sheet.paperViewport.annotations && sheet.paperViewport.annotations.length ? [sheet.paperViewport] : []
+  ];
+  var annVpNow = () => {
+    const found = annFind(State.doc);
+    return found && found.viewport;
+  };
+  var dimScale = (object) => {
+    if (!object.viewportId) return 1;
+    for (const sheet of State.doc.sheets || []) {
+      const found = (sheet.viewports || []).find((x) => x.id === object.viewportId);
+      if (found) return found.scale;
+    }
+    return object.viewportScale || 1;
+  };
+  function dimSpan(object) {
+    if (object.orient === "h") return Math.abs(object.end[0] - object.start[0]);
+    if (object.orient === "v") return Math.abs(object.end[1] - object.start[1]);
+    return vecDistance(object.start, object.end);
+  }
+  var dimLen = (object) => dimSpan(object) * dimScale(object);
+  function paperVpAt(point) {
+    const found = State.doc.annotatingPaper && annFind(State.doc);
+    if (!found) return null;
+    return Viewports.viewportAt(found.sheet.viewports, point);
+  }
+  function dimVpOf(first, second) {
+    const context = paperVpAt(vecMid(first, second)) || paperVpAt(first) || paperVpAt(second);
+    return context ? { viewportId: context.id, viewportScale: context.scale } : {};
+  }
+  var annPreviousCamera = () => AnnotationsSt.annPrev;
+  var annAttachMode = () => AnnotationsSt.attach;
+  var annAttachSet = (mode) => {
+    AnnotationsSt.attach = mode == null || mode === "" ? "auto" : mode;
+  };
+  function annAttachTo(list) {
+    const found = State.doc.annotatingPaper && annFind(State.doc), attach = AnnotationsSt.attach, objects = list.filter((object) => object && object.layer === ANN_LAYER_NAME && object.attachedViewport === void 0);
+    if (!found || !objects.length || attach === "none") return;
+    let best = null;
+    if (attach === "auto") {
+      const boxes = objects.map((item) => bbox(item)).filter(Boolean);
+      if (!boxes.length) return;
+      const box = [
+        Math.min(...boxes.map((x) => x[0])),
+        Math.min(...boxes.map((x) => x[1])),
+        Math.max(...boxes.map((x) => x[2])),
+        Math.max(...boxes.map((x) => x[3]))
+      ];
+      best = paperVpAt([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]) || paperVpAt([box[0], box[1]]) || paperVpAt([box[2], box[3]]);
+    } else best = found.sheet.viewports.find((viewport) => viewport.id === attach) || null;
+    if (best) objects.forEach((item) => item.attachedViewport = best.id);
+  }
+  function annTidy(sheet) {
+    const ids = new Set((sheet.viewports || []).map((viewport) => String(viewport.id))), fix = (list) => (list || []).forEach((object) => {
+      if (object && object.attachedViewport !== void 0 && !ids.has(String(object.attachedViewport))) delete object.attachedViewport;
+    });
+    fix(sheet.paperViewport && sheet.paperViewport.annotations);
+    (sheet.viewports || []).forEach((viewport) => fix(viewport.annotations));
+  }
+  function annFollow(sheet, viewport, deltaX, deltaY) {
+    if (!deltaX && !deltaY) return;
+    const moveAll = (list) => list.map(
+      (object) => object.attachedViewport === viewport.id ? transformObject(object, (point) => [point[0] + deltaX, point[1] + deltaY], 1, 1) : object
+    ), paperViewport = sheet.paperViewport;
+    if (paperViewport && paperViewport.annotations) paperViewport.annotations = moveAll(paperViewport.annotations);
+    if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
+      State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? moveAll([object])[0] : object);
+  }
+  function annDetach(sheet, vid) {
+    const unattach = (object) => {
+      if (object.attachedViewport !== vid) return object;
+      const result = { ...object };
+      delete result.attachedViewport;
+      return result;
+    };
+    if (sheet.paperViewport && sheet.paperViewport.annotations)
+      sheet.paperViewport.annotations = sheet.paperViewport.annotations.map(unattach);
+    if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
+      State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? unattach(object) : object);
+  }
+  function annHeal(drawing) {
+    if (!drawing) return;
+    const objs = Array.isArray(drawing.objects) ? drawing.objects : [], annotations = annFoldClouds(
+      drawing,
+      objs.filter((object) => object && object.layer === ANN_LAYER_NAME)
+    );
+    if (!annotations.length && !drawing.annotationViewport) return;
+    const found = annFind(drawing);
+    if (found) found.viewport.annotations = annotations;
+    if (found) AnnKinds.forViewport(found.viewport).onExit(found.sheet, found.viewport);
+    delete drawing.annotatingPaper;
+    drawing.objects = objs.filter((object) => !object || object.layer !== ANN_LAYER_NAME);
+    if (drawing.annotationViewport && drawing.annotationReturnLayer !== void 0) drawing.currentLayer = drawing.annotationReturnLayer;
+    delete drawing.annotationViewport;
+    delete drawing.annotationSheet;
+    delete drawing.annotationReturnLayer;
+  }
+  function annAbsorb(sheet) {
+    const legacy = (viewport) => (viewport.annotations || []).filter((object) => !object.revCloud);
+    if (!(sheet.viewports || []).some((viewport) => legacy(viewport).length)) return;
+    const paperViewport = paperVp(sheet);
+    for (const viewport of sheet.viewports) {
+      if (!legacy(viewport).length) continue;
+      const toPage = (point) => Viewports.toPage(viewport, point);
+      for (const object of legacy(viewport)) {
+        const converted = transformObject(object, toPage, 1 / viewport.scale, 1);
+        converted.layer = ANN_LAYER_NAME;
+        if (converted.kind === "dim" || isExtraDim(converted.kind))
+          Object.assign(converted, { viewportId: viewport.id, viewportScale: viewport.scale });
+        if (converted.legend && converted.legend.scope === "view") converted.legend.viewportId = viewport.id;
+        paperViewport.annotations.push(converted);
+      }
+      viewport.annotations = (viewport.annotations || []).filter((object) => object.revCloud);
+    }
+  }
+  function annUnfoldClouds(sheet) {
+    const unfolded = [];
+    for (const viewport of sheet.viewports || []) {
+      const clouds = (viewport.annotations || []).filter((object) => object.revCloud);
+      if (!clouds.length) continue;
+      viewport.annotations = viewport.annotations.filter((object) => !object.revCloud);
+      for (const cloud of clouds) {
+        const onPage = transformObject(cloud, (point) => Viewports.toPage(viewport, point), 1 / viewport.scale, 1);
+        onPage.layer = ANN_LAYER_NAME;
+        onPage.revCloud = { ...cloud.revCloud, vp: viewport.id };
+        unfolded.push(onPage);
+      }
+    }
+    return unfolded;
+  }
+  function annDismissCloud(drawing, object) {
+    const ids = object.revCloud && object.revCloud.ids, sheet = (drawing.sheets || []).find((item) => item.id === drawing.annotationSheet), viewport = sheet && (sheet.viewports || []).find((item) => item.id === object.revCloud.vp);
+    if (!ids || !ids.length || !viewport) return false;
+    const same = (item) => item.ids.length === ids.length && item.ids.every((id) => ids.includes(id));
+    viewport.revHidden = (viewport.revHidden || []).filter((item) => !same(item)).concat([{ ids: ids.slice(), gone: 1 }]);
+    return true;
+  }
+  function annFoldClouds(drawing, objects) {
+    const sheet = (drawing.sheets || []).find((item) => item.id === drawing.annotationSheet), rest = [];
+    for (const object of objects) {
+      if (!(object && object.revCloud && object.revCloud.vp !== void 0)) {
+        rest.push(object);
+        continue;
+      }
+      const viewport = sheet && (sheet.viewports || []).find((item) => item.id === object.revCloud.vp);
+      if (!viewport) continue;
+      const home = transformObject(object, (point) => Viewports.toModel(viewport, point), viewport.scale, 1);
+      home.revCloud = { ...object.revCloud };
+      delete home.revCloud.vp;
+      (viewport.annotations = viewport.annotations || []).push(home);
+    }
+    return rest;
+  }
+  function annUnfold(drawing, sheet, viewport) {
+    drawing.annotationViewport = viewport.id;
+    if (viewport.paper) drawing.annotatingPaper = 1;
+    drawing.annotationSheet = sheet.id;
+    drawing.annotationReturnLayer = drawing.currentLayer;
+    annTidy(sheet);
+    for (const object of [...viewport.annotations || [], ...annUnfoldClouds(sheet)]) {
+      object.layer = ANN_LAYER_NAME;
+      drawing.objects.push(object);
+    }
+    viewport.annotations = [];
+    drawing.currentLayer = ANN_LAYER_NAME;
+    Paint.annScaleDen = viewport.scale;
+    AnnotationsSt.annSheet = sheet.id;
+  }
+  function annEnter(viewport, opt) {
+    opt = opt || {};
+    const sheet = activeSheet(), drawing = State.doc;
+    if (!sheet || !viewport || drawing.annotationViewport) return;
+    Undo.step();
+    const focus = viewport.paper ? null : viewport;
+    if (focus) {
+      annAbsorb(sheet);
+      viewport = paperVp(sheet);
+    }
+    AnnotationsSt.attach = opt.attach !== void 0 ? opt.attach : focus ? focus.id : "auto";
+    annUnfold(drawing, sheet, viewport);
+    AnnotationsSt.annPrev = DocView.modelCamera;
+    const cam = DocView.camera;
+    Place.openSheet(null);
+    Place.selectViewport(null);
+    Select.clear();
+    Camera.showNewModel(cam);
+    refreshUI();
+    Bus.emit("tool:hint");
+    msg(
+      "Sheet annotations: drawing, text, dimensions and callouts go on the sheet, over or outside the viewports; press Done when finished."
+    );
+  }
+  function annExit() {
+    const drawing = State.doc;
+    if (!drawing.annotationViewport) return;
+    Undo.step();
+    const found = annFind(drawing), sid = found ? found.sheet.id : drawing.annotationSheet, vid = drawing.annotationViewport, again = found && AnnKinds.forViewport(found.viewport).reselect(found.viewport);
+    annHeal(drawing);
+    Paint.annScaleDen = 0;
+    Select.clear();
+    const annPrev = AnnotationsSt.annPrev, cam = DocView.camera;
+    AnnotationsSt.annPrev = null;
+    if (drawing.sheets.some((sheet) => sheet.id === sid)) {
+      Place.openSheet(null);
+      Bus.emit("sheet:go", sid);
+      const back = drawing.sheets.find((sheet) => sheet.id === sid);
+      if (back && cam && isFinite(cam.z) && cam.z > 0) back.view = cam;
+      Camera.use(cam);
+      Place.selectViewport(again || (typeof vid === "string" ? null : vid));
+    } else Place.openSheet(null);
+    if (annPrev) Camera.setModel(annPrev);
+    msg("");
+    refreshUI();
+  }
+  function sheetMoveViewports(from, to, ids, [dx, dy]) {
+    Changes.wide();
+    const moved = from.viewports.filter((viewport) => ids.includes(viewport.id)), goes = (object) => object.attachedViewport !== void 0 && moved.some((viewport) => viewport.id === object.attachedViewport), annotations = from.paperViewport && from.paperViewport.annotations || [], along = annotations.filter(goes);
+    from.viewports = from.viewports.filter((viewport) => !moved.includes(viewport));
+    if (along.length) {
+      from.paperViewport.annotations = annotations.filter((object) => !goes(object));
+      paperVp(to).annotations.push(...along.map((object) => transformObject(object, (point) => [point[0] - dx, point[1] - dy], 1, 1)));
+    }
+    for (const viewport of moved) ViewportBounds.moveTo(viewport, { ...viewport }, viewport.x - dx, viewport.y - dy);
+    to.viewports = [...to.viewports || [], ...moved];
+  }
+  function annMoveToSheet(to, ids, [dx, dy]) {
+    Changes.wide();
+    const drawing = State.doc, goes = (object) => object.layer === ANN_LAYER_NAME && ids.has(object.id), moved = drawing.objects.filter(goes).map((object) => {
+      const placed = transformObject(object, (point) => [point[0] - dx, point[1] - dy], 1, 1);
+      delete placed.attachedViewport;
+      return placed;
+    });
+    drawing.objects = drawing.objects.filter((object) => !goes(object));
+    annHeal(drawing);
+    if (AnnotationsSt.attach !== "none") AnnotationsSt.attach = "auto";
+    annUnfold(drawing, to, paperVp(to));
+    annAttachTo(moved);
+    drawing.objects.push(...moved);
+  }
+  function annRescale(viewport, old) {
+    if (!old || old === viewport.scale) return;
+    const ratio = viewport.scale / old;
+    for (const item of viewport.annotations || []) {
+      if (item.textHeight) item.textHeight *= ratio;
+      if (item.kind === "text" && item.height) item.height *= ratio;
+      if (item.callout && item.callout.height) item.callout.height *= ratio;
+    }
+    annScaleAttached(viewport, old);
+  }
+  function annScaleAttached(viewport, was) {
+    const sheet = (State.doc.sheets || []).find((item) => (item.viewports || []).includes(viewport)), old = typeof was === "object" ? { ...was } : { scale: was };
+    if (!sheet || !old.scale) return;
+    const before = { ...viewport, ...old }, ratio = before.scale / viewport.scale;
+    if (before.scale === viewport.scale && before.centreX === viewport.centreX && before.centreY === viewport.centreY) return;
+    const map = (point) => Viewports.toPage(viewport, Viewports.toModel(before, point)), one = (object) => {
+      if (object.attachedViewport !== viewport.id) return object;
+      const moved = transformObject(object, map, ratio, 1);
+      if (object.kind === "text" && object.height !== void 0) moved.height = object.height;
+      if (object.callout) moved.callout = { ...moved.callout, height: object.callout.height, width: object.callout.width };
+      return moved;
+    };
+    if (sheet.paperViewport && sheet.paperViewport.annotations) sheet.paperViewport.annotations = sheet.paperViewport.annotations.map(one);
+    if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
+      State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? one(object) : object);
+  }
+  function annSync() {
+    const doc = State.doc, found = annFind(doc);
+    if (found) {
+      Paint.annScaleDen = found.viewport.scale;
+      if (activeSheet() || !AnnotationsSt.annSheet) {
+        AnnotationsSt.annSheet = found.sheet.id;
+        if (!activeSheet()) AnnotationsSt.annPrev = AnnotationsSt.annPrev || DocView.modelCamera;
+        Place.openSheet(null);
+        Bus.emit("ann:frame", { viewport: found.viewport });
+      } else if (AnnotationsSt.annSheet !== found.sheet.id) {
+        const from = AnnotationsSt.annSheet;
+        AnnotationsSt.annSheet = found.sheet.id;
+        Bus.emit("ann:sheet", [from, found.sheet.id]);
+      }
+    } else if (Paint.annScaleDen) {
+      Paint.annScaleDen = 0;
+      const sid = AnnotationsSt.annSheet;
+      AnnotationsSt.annSheet = null;
+      if (sid != null && doc.sheets.some((sheet) => sheet.id === sid)) Bus.emit("sheet:go", sid);
+      if (AnnotationsSt.annPrev) Camera.setModel(AnnotationsSt.annPrev);
+      AnnotationsSt.annPrev = null;
+    }
+  }
+  Bus.subscribe("doc:restored", annSync);
+
   // model/library-session.js
   var BASIL_CLOUD = {
     client: null,
@@ -9829,8 +9933,13 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
     function cutOf(anchor, def) {
       if (kindOf(def) !== "section" || !["L", "A"].every((name) => names(def).includes(name))) return null;
-      const { L: length, A: angle } = valuesOf(anchor, def);
-      return { start: [...anchor.position], end: toWorld(anchor, vecScale(direction(angle), length)) };
+      const values = valuesOf(anchor, def), parts = SectionSteps.parts(values).map((part) => ({ from: toWorld(anchor, part.from), to: toWorld(anchor, part.to) }));
+      return {
+        start: [...anchor.position],
+        end: parts[parts.length - 1].to,
+        parts,
+        towards: toWorld(anchor, vecScale(direction(values.A), Math.max(1, values.L)))
+      };
     }
     function tipOf(anchor, def) {
       if (kindOf(def) !== "elevation" || !names(def).includes("A")) return null;
@@ -9849,7 +9958,11 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         ...cut ? [
           { name: "start", point: cut.start },
           { name: "end", point: cut.end },
-          { name: "place", point: vecMid(cut.start, cut.end) }
+          { name: "place", point: vecMid(cut.parts[0].from, cut.parts[0].to) },
+          ...cut.parts.slice(1).flatMap((part, i) => [
+            { name: "step" + (i + 1), point: vecMid(cut.parts[i].to, part.from) },
+            { name: "part" + (i + 1), point: vecMid(part.from, part.to) }
+          ])
         ] : [{ name: "place", point: [...anchor.position] }],
         ...tip ? [{ name: "aim", point: tip }] : [],
         ...leader ? [{ name: "leader", point: leader }] : []
@@ -9865,7 +9978,8 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         shift(anchor, vecSub(point, handle.point));
         return;
       }
-      const values = valuesOf(anchor, def), { p: position, A: matrix } = BlockGeom.fromAnchor(anchor);
+      let values = valuesOf(anchor, def);
+      const { p: position, A: matrix } = BlockGeom.fromAnchor(anchor), stepped = /^(step|part)(\d)$/.exec(name);
       let placed = anchor, from = position, to = point;
       if (name === "start") {
         const by = vecSub(point, position);
@@ -9879,15 +9993,24 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         const reach = reachOf(def);
         values[reach[0]] = +local[0].toFixed(3);
         values[reach[1]] = +local[1].toFixed(3);
+      } else if (stepped) {
+        const along = direction(values.A), i = stepped[2] - 1;
+        values = stepped[1] === "step" ? SectionSteps.slide(values, i, vecDot(local, along)) : SectionSteps.shift(values, i, local[1] * along[0] - local[0] * along[1]);
       } else {
         if (vecDistance(from, to) < COINCIDENT) return;
-        values.A = degreesTo(local);
-        if (name !== "aim") values.L = +vecLength(local).toFixed(6);
+        if (name === "aim") values.A = degreesTo(local);
+        else {
+          const reached = SectionSteps.reachTo(values, local);
+          if (!reached) return;
+          const steps = name === "start" ? SectionSteps.of(values).map((step2) => ({ ...step2, at: step2.at + reached.L - values.L })) : [];
+          if (steps.some((step2) => step2.at < 1)) return;
+          values = steps.length ? SectionSteps.put(reached, steps) : reached;
+        }
       }
       BlockDoc.reparam(placed, def, values);
     }
     function placedBy(anchor, def) {
-      if (cutOf(anchor, def)) return ["L", "A", ...names(def).includes("F") ? ["F"] : []];
+      if (cutOf(anchor, def)) return ["L", "A", ...["F", ...SectionSteps.NAMES].filter((name) => names(def).includes(name))];
       if (tipOf(anchor, def)) return ["A"];
       return kindOf(def) === "detail" ? reachOf(def) : [];
     }
@@ -10015,22 +10138,22 @@ line LX*r/d,LY*r/d, LX,LY if d > r*1.05`
       {
         name: "Section line",
         kind: "section",
-        reach: ["L"],
-        description: "A cut line with a head at each end: section mark over its sheet, arrows pointing the way the section looks",
+        reach: ["L", ...SectionSteps.REACH],
+        description: "A cut line, straight or stepped, with a head at each end: section mark over its sheet, arrows pointing the way the section looks",
         src: `# Section line. Base point = the start of the cut. L = its length, A = its angle, F = the side it looks to (1 left of the cut, -1 right).
+# N = its steps: S1.. how far along the cut each is, D1.. how far the part after it lies to the left of the first.
 param H = 250, "Text height", 20, 5000
 param L = 6000, "Cut length", 0, 1000000
 param A = 0, "Cut angle", -360, 360
 param F = 1, "Look side (1 left, -1 right)", -1, 1
+${SectionSteps.PARAMS.join("\n")}
 let r = H*2
 let ux = cos(A)
 let uy = sin(A)
 let s = if(F < 0, -1, 1)
 let nx = -uy*s
 let ny = ux*s
-let ex = L*ux
-let ey = L*uy
-line r*ux,r*uy, ex-r*ux,ey-r*uy if L > r*2
+${SectionSteps.LINES.flatMap((item) => item.now).join("\n")}
 circle 0,0, r
 circle ex,ey, r
 line -r,0, r,0
@@ -10341,7 +10464,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       since: "b607",
       why: "the pointers of section and elevation markers meet the circle at a tangent (they cut through it)",
       run: (drawing) => BlockMarkers.tangentPointers(drawing)
-    }
+    },
+    { since: "b617", why: "section lines can have steps", run: (drawing) => SectionSteps.upgrade(drawing) }
   ];
   function runLoadUpgrades(drawing) {
     for (const item of LOAD_UPGRADES) item.run(drawing);
@@ -14171,6 +14295,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       floor: { label: "Floor plan cut from the model", kind: "plan", azimuth: -90, height: 90, level: 1200 }
     };
     const all = (doc) => Array.isArray(doc.views3d) ? doc.views3d : [], find = (doc, id) => all(doc).find((view) => view.id === id) || null, is = (viewport) => !!viewport && viewport.view3d != null, of = (doc, viewport) => is(viewport) ? find(doc, viewport.view3d) : null, nameOf = (doc, viewport) => (of(doc, viewport) || { name: "3D view" }).name, level = (view) => Math.abs(view.height) < 1e-6, trueScale = (view) => view.kind !== "perspective" && (!!view.axes || level(view) || Math.abs(Math.abs(view.height) - 90) < 1e-6), cuts = (view) => view.kind !== "perspective" && view.kind !== "plan" && level(view) && !!view.at;
+    function axesOf({ azimuth }) {
+      const a = toRadians(azimuth);
+      return { along: [-Math.sin(a), Math.cos(a)], ahead: [-Math.cos(a), -Math.sin(a)] };
+    }
+    function offsets({ steps = [] }) {
+      let forward = -steps.filter(([x]) => x <= 0).reduce((sum, step) => sum + step[1], 0);
+      return [[-Infinity, 0], ...steps].map(([from, jump], i) => ({
+        from,
+        to: i < steps.length ? steps[i][0] : Infinity,
+        forward: forward += jump
+      }));
+    }
+    function parts(view) {
+      const { along, ahead } = axesOf(view), at = view.at || [0, 0], x = at[0] * along[0] + at[1] * along[1];
+      return offsets(view).map(({ from, to, forward }) => ({
+        from: from + x,
+        to: to + x,
+        at: [at[0] + ahead[0] * forward, at[1] + ahead[1] * forward]
+      }));
+    }
     const KIND_OF = { section: "section", elevation: "elevation" };
     const markerKind = (doc, anchor) => {
       const def = anchor && anchor.anchor && (doc.blocks || {})[anchor.blockName];
@@ -14180,9 +14324,23 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function fromMarker(doc, anchor) {
       const kind = markerKind(doc, anchor);
       if (!kind) return null;
-      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), cut = toRadians(values.A ?? (kind === "section" ? 0 : 90)), side = values.F < 0 ? -1 : 1, own = kind === "section" ? [-Math.sin(cut) * side, Math.cos(cut) * side] : [Math.cos(cut), Math.sin(cut)], line = kind === "section" ? [Math.cos(cut), Math.sin(cut)] : null, put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], along = line && put2(line), towards = put2(own), square = along && [-along[1], along[0]], looks = square ? square[0] * towards[0] + square[1] * towards[1] < 0 ? [-square[0], -square[1]] : square : towards, azimuth = tidy(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id;
-      return { kind, azimuth, at: [p[0], p[1]], name: `${kind === "section" ? "Section" : "Elevation"}${id ? " " + id : ""}` };
+      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), cut = toRadians(values.A ?? (kind === "section" ? 0 : 90)), side = values.F < 0 ? -1 : 1, own = kind === "section" ? [-Math.sin(cut) * side, Math.cos(cut) * side] : [Math.cos(cut), Math.sin(cut)], line = kind === "section" ? [Math.cos(cut), Math.sin(cut)] : null, put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], along = line && put2(line), towards = put2(own), square = along && [-along[1], along[0]], looks = square ? square[0] * towards[0] + square[1] * towards[1] < 0 ? [-square[0], -square[1]] : square : towards, azimuth = tidy(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id, steps = kind === "section" && SectionSteps.can(def) ? stepsOf(SectionSteps.parts(values), put2, azimuth) : [];
+      return {
+        kind,
+        azimuth,
+        at: [p[0], p[1]],
+        ...steps.length ? { steps } : {},
+        name: `${kind === "section" ? "Section" : "Elevation"}${id ? " " + id : ""}`
+      };
     }
+    function stepsOf(cut, put2, azimuth) {
+      const { along, ahead } = axesOf({ azimuth }), onto = (v, axis) => v[0] * axis[0] + v[1] * axis[1];
+      return cut.slice(1).map((part, i) => {
+        const before = put2(cut[i].to), after = put2(part.from), jump = onto(after, ahead) - onto(before, ahead), isRight = onto(put2(part.to), along) - onto(after, along) >= 0;
+        return [+onto(after, along).toFixed(4), +(isRight ? jump : -jump).toFixed(4)];
+      }).filter(([, jump]) => Math.abs(jump) > 1e-3).sort((one, two) => one[0] - two[0]);
+    }
+    const sameSteps = (one = [], two = []) => one.length === two.length && one.every((step, i) => step.every((value, k) => Math.abs(value - two[i][k]) < 1e-3));
     const tidy = (angle) => +(((angle + 180) % 360 + 360) % 360 - 180).toFixed(6);
     function stale(doc) {
       const out = [];
@@ -14195,9 +14353,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (view.name !== now.name && !view.named) patch.name = now.name;
         if (Math.abs(view.azimuth - now.azimuth) > 1e-4) patch.azimuth = now.azimuth;
         if (!view.at || Math.hypot(view.at[0] - now.at[0], view.at[1] - now.at[1]) > 1e-3) patch.at = now.at;
+        if (!sameSteps(view.steps, now.steps)) patch.steps = now.steps;
         if (Object.keys(patch).length) out.push([view, patch]);
       }
       return out;
+    }
+    function bring(view, patch) {
+      Object.assign(view, patch);
+      if (!view.steps) delete view.steps;
     }
     const uniqueName = (doc, wanted) => {
       const taken = new Set(all(doc).map((view) => view.name));
@@ -14251,8 +14414,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       if (view.kind === "plan") return view.level == null ? [] : [{ origin: [0, 0, view.level], normal: [0, 0, 1] }];
       if (!view.at) return [];
-      const o = [view.at[0] - origin[0], view.at[1] - origin[1], 0], out = [{ origin: o, normal: back }];
-      if (view.depth > 0) out.push({ origin: [o[0] - back[0] * view.depth, o[1] - back[1] * view.depth, 0], normal: back.map((v) => -v) });
+      const o = [view.at[0] - origin[0], view.at[1] - origin[1], 0], cut = view.steps ? offsets(view) : null, out = [{ origin: o, normal: back, ...cut && { parts: cut.map(({ from, to, forward }) => ({ from, to, back: forward })) } }];
+      if (view.depth > 0)
+        out.push({
+          origin: [o[0] - back[0] * view.depth, o[1] - back[1] * view.depth, 0],
+          normal: back.map((v) => -v),
+          // seen from the other side: right is left, and forward is back
+          ...cut && { parts: cut.map(({ from, to, forward }) => ({ from: -to, to: -from, back: -forward })).reverse() }
+        });
       return out;
     }
     const number = (value) => typeof value === "number" && Number.isFinite(value), point = (value, length) => Array.isArray(value) && value.length === length && value.every(number);
@@ -14270,6 +14439,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           if (!Array.isArray(view.cutKept) || !view.cutKept.every((line) => point(line, 4))) delete view.cutKept;
         }
         if (view.at !== void 0 && !point(view.at, 2)) delete view.at;
+        if (view.steps !== void 0 && !(view.at && Array.isArray(view.steps) && view.steps.length && view.steps.every((step) => point(step, 2))))
+          delete view.steps;
         if (view.frame !== void 0 && !(point(view.frame, 2) && view.frame.every((v) => v > 0))) delete view.frame;
         for (const key of ["depth", "level"]) if (view[key] !== void 0 && !number(view[key])) delete view[key];
         view.name = String(view.name || "3D view");
@@ -14290,6 +14461,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       fromMarker,
       markers,
       stale,
+      bring,
+      parts,
       uniqueName,
       put,
       add,
@@ -16169,7 +16342,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const pieceLook = (piece) => Object.fromEntries(Object.entries(piece).filter(([key]) => !LOOK_LEFT_OUT.has(key)));
     function bands(doc, view, origin, lens) {
       if (!Views3d.cuts(view) || doc !== State.doc) return [];
-      const a = toRadians(view.azimuth), along = [-Math.sin(a), Math.cos(a)], out = [];
+      const a = toRadians(view.azimuth), along = [-Math.sin(a), Math.cos(a)], middle = view.at[0] * along[0] + view.at[1] * along[1], parts = Views3d.parts(view), out = [];
       for (const item of Building.of(doc).list) {
         if (item.op !== "plan" || !(item.height > 0)) continue;
         const base = item.base || 0, top = base + item.height;
@@ -16177,10 +16350,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           if (!Walls.any(wall) || wall.layer !== item.layer) continue;
           for (const piece of Walls.Geo.prims(wall)) {
             if (piece.kind !== "poly" || !piece.closed || !piece.points || piece.points.length < 3) continue;
-            for (const [s0, s1] of inside(piece.points, view.at, along)) {
-              const point = (s, z) => lens.project([view.at[0] + along[0] * s - origin[0], view.at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
-              out.push({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], look: pieceLook(piece) });
-            }
+            for (const { from, to, at } of parts)
+              for (const [start, end] of inside(piece.points, at, along)) {
+                const s0 = Math.max(start, from - middle), s1 = Math.min(end, to - middle);
+                if (s1 - s0 < 1e-6) continue;
+                const point = (s, z) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+                out.push({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], look: pieceLook(piece) });
+              }
           }
         }
       }
@@ -17441,24 +17617,45 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       M = library;
       ({ Manifold, CrossSection, Mesh64 } = library);
     }
-    const CUT = "#cut";
+    const CUT = "#cut", isCut = (key) => key.startsWith(CUT) && !isStep(key), isStep = (key) => key.startsWith(CUT) && key.includes("/step");
+    function steppedTool(id, { origin, normal, across, parts }, centre, far) {
+      const middle2 = dot(add(centre, origin, -1), across), depth = dot(add(origin, centre, -1), normal), frame = { origin: add(centre, [0, 0, 1], -far), x: across, y: neg(normal), normal: [0, 0, 1] }, ends = parts.map(({ from, to, back }) => ({
+        from: Math.max(from - middle2, -far),
+        to: Math.min(to - middle2, far),
+        back: Math.max(-far, Math.min(far, back - depth))
+      })).filter((part) => part.from < part.to).reduce((list, part) => {
+        const last = list[list.length - 1];
+        if (last && last.back === part.back)
+          last.to = part.to;
+        else list.push(part);
+        return list;
+      }, []), ring = [
+        [-far, -2 * far],
+        [far, -2 * far]
+      ], names = ["a", "b"];
+      ends.reverse().forEach(({ from, to, back }, k) => {
+        ring.push([to, back], [from, back]);
+        names.push("cut", k < ends.length - 1 ? "step" + k : "c");
+      });
+      return prism(id, [{ ring, names }], frame, 0, 2 * far);
+    }
     function cutAway(result, planes) {
       if (!result.body || !planes.length) return result.view;
       const { min, max } = result.body.boundingBox(), centre = min.map((low, k) => (low + max[k]) / 2), far = Math.hypot(...min.map((low, k) => max[k] - low)) + 1e3, frames = new Map(result.last.frames);
       let body = result.body;
-      planes.forEach(({ origin, normal }, i) => {
+      planes.forEach(({ origin, normal, parts }, i) => {
         const x = Math.abs(normal[2]) > 0.9 ? cross([0, 1, 0], normal) : cross([0, 0, 1], normal), across = add([0, 0, 0], x, 1 / size(x)), frame = { origin: add(centre, normal, dot(add(origin, centre, -1), normal)), x: across, y: cross(normal, across), normal }, square = [
           [-far, -far],
           [far, -far],
           [far, far],
           [-far, far]
         ], depth = dot(add(origin, centre, -1), normal);
-        if (depth > far) return;
-        const tool = prism(CUT + i, [{ ring: square, names: ["a", "b", "c", "d"] }], frame, 0, Math.max(1, 2 * far - depth), { start: "cut" }), rest = body.subtract(tool.solid);
+        if (!parts && depth > far) return;
+        const tool = parts ? steppedTool(CUT + i, { origin, normal, across, parts }, centre, far) : prism(CUT + i, [{ ring: square, names: ["a", "b", "c", "d"] }], frame, 0, Math.max(1, 2 * far - depth), { start: "cut" }), rest = body.subtract(tool.solid);
         tool.solid.delete();
         if (body !== result.body) body.delete();
         body = rest;
-        for (const [key, frame2] of tool.frames) frames.set(key, key.endsWith("/cut") ? { ...frame2, normal } : frame2);
+        for (const [key, frame2] of tool.frames) frames.set(key, parts ? flipped(frame2) : key.endsWith("/cut") ? { ...frame2, normal } : frame2);
       });
       const view = analyse(body, frames, result.last.order);
       if (body !== result.body) body.delete();
@@ -17480,7 +17677,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       rebuild,
       remember,
       cutAway,
-      CUT,
+      isCut,
+      isStep,
       rings,
       frameOf: (result, key) => key ? result.last.frames.get(key) : GROUND,
       faceOutline: (result, face, key) => rings(face).map((ring) => ring.map((p) => toFace(result.last.frames.get(key), toWorld(face.frame, p)).slice(0, 2))),
@@ -17639,7 +17837,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           const v = view.triVerts[triangle * 3 + k] * view.stride;
           points.set(corner2, look.project([view.position[v], view.position[v + 1], view.position[v + 2]]));
         });
-        const face = view.faces[view.triFace[triangle]], [a, b, c] = corners.map(at), area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), cut = [...face.keys].some((key) => key.startsWith(SolidEngine.CUT));
+        const face = view.faces[view.triFace[triangle]], [a, b, c] = corners.map(at), area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), cut = [...face.keys].some(SolidEngine.isCut);
         tris.push({
           index: triangle,
           corners,
@@ -17650,6 +17848,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           curved: !!face.frame.curved,
           key: view.triKey[triangle],
           cut,
+          step: SolidEngine.isStep(view.triKey[triangle]),
           // seen from its outer side; what a perspective's own near plane cuts through is not part of the picture
           front: area > 1e-6 * Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1])) && (look.parallel || !cut)
         });
@@ -17669,6 +17868,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function kindOf(one, two) {
       if (!one.front && !two.front) return null;
+      if (one.cut && two.step || two.cut && one.step) return "step";
       if (one.cut !== two.cut) return (one.cut ? one : two).front ? "cut" : "outline";
       if (one.front !== two.front) return "outline";
       return one.face !== two.face ? "edge" : null;
@@ -17777,6 +17977,24 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return out;
     }
+    function stepEnds(edges) {
+      const at = /* @__PURE__ */ new Map(), out = [];
+      for (const { a, b, beside } of edges) {
+        const key = beside.find((tri) => tri.step).key;
+        if (!at.has(key)) at.set(key, []);
+        at.get(key).push([a[0], Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
+      }
+      for (const list of at.values()) {
+        const heights = list.flatMap(([, low, high]) => [low, high]).sort((one, two) => one - two);
+        for (let i = 0; i + 1 < heights.length; i++) {
+          const low = heights[i], high = heights[i + 1], middle2 = (low + high) / 2;
+          if (high - low < SHORT) continue;
+          const over = list.filter((end) => end[1] < middle2 && end[2] > middle2);
+          if (over.length % 2) out.push([over[0][0], low, over[0][0], high]);
+        }
+      }
+      return out;
+    }
     function backToFront(tris) {
       if (tris.length > MOST_SPLIT)
         return tris.map((tri) => ({ tri, points: [tri.a, tri.b, tri.c] })).sort((one, two) => middle(two.points) - middle(one.points));
@@ -17862,7 +18080,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const lines = { cut: [], outline: [], edge: [] }, { tris, edges } = gather(view, look), front = tris.filter((tri) => tri.front);
       if (!front.length) return { lines, cut: [], faces: [], box: null };
       const near = gridOf(front);
-      for (const edge of edges) lines[edge.kind].push(...shownParts(edge, near));
+      for (const edge of edges) if (edge.kind !== "step") lines[edge.kind].push(...shownParts(edge, near));
+      lines.cut.push(...stepEnds(edges.filter((edge) => edge.kind === "step")));
       for (const kind in lines) lines[kind] = join(lines[kind]);
       const box = [Infinity, Infinity, -Infinity, -Infinity];
       for (const list of Object.values(lines))
@@ -18217,11 +18436,23 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return lines.list;
     }
-    function toModel(view, [x, y], origin) {
-      const [ax, ay] = along(view), back = [ay, -ax], at = view.at || [0, 0], off = at[0] * back[0] + at[1] * back[1];
+    function onPart(view, { at }, [x, y], origin) {
+      const [ax, ay] = along(view), back = [ay, -ax], off = at[0] * back[0] + at[1] * back[1];
       return [ax * x + back[0] * off - origin[0], ay * x + back[1] * off - origin[1], y];
     }
-    return { fits, layerOf: layerOf2, ensure, viewNow, drawn, follow, mirror, showsModel, setShowsModel, under, objects, toModel, along };
+    const toModel = (view, p, origin) => onPart(
+      view,
+      Views3d.parts(view).findLast((part) => part.from <= p[0]),
+      p,
+      origin
+    );
+    function outline(view, [x0, y0], [x1, y1], origin) {
+      const ends = Views3d.parts(view).filter((part) => part.from < x1 && part.to > x0).flatMap((part) => [Math.max(part.from, x0), Math.min(part.to, x1)].map((x) => ({ part, x })));
+      return [...ends.map((end) => ({ ...end, y: y0 })), ...ends.reverse().map((end) => ({ ...end, y: y1 }))].map(
+        ({ part, x, y }) => onPart(view, part, [x, y], origin)
+      );
+    }
+    return { fits, layerOf: layerOf2, ensure, viewNow, drawn, follow, mirror, showsModel, setShowsModel, under, objects, toModel, outline, along };
   })();
 
   // model/detail-drawings.js
@@ -26244,7 +26475,10 @@ paper_v|Vinyl wallpaper
         const view = layer.view3d != null && Views3d.find(doc, layer.view3d);
         if (view) {
           const all = [...points || [], ...bounds.map((p) => across(view, p, origin))];
-          if (view.at && all.length) out.push({ layer: layer.name, ring: round(all).map((p) => SectionLayers.toModel(view, p, origin)) });
+          if (view.at && all.length) {
+            const [low, , high] = round(all);
+            out.push({ layer: layer.name, ring: SectionLayers.outline(view, low, high, origin) });
+          }
           continue;
         }
         if (!points || layer.view3d != null) continue;
@@ -27667,7 +27901,7 @@ paper_v|Vinyl wallpaper
     block: 1
   };
   var POLYS = ["poly", "polygon", "dline", "doublePolygon", "fill", "cloud", "cdim", "detail", "basiltem"];
-  var drawsCorners = () => POLYS.includes(UiState.tool) || UiState.tool === "opening" && Opts.openingShape === "poly";
+  var drawsCorners = () => POLYS.includes(UiState.tool) || UiState.tool === "opening" && Opts.openingShape === "poly" || UiState.tool === "section" && Opts.sectionCut === "stepped";
   addToolHints({
     pan: "Drag to pan the view.",
     zoom: "Click to zoom in (Shift/Alt-click zooms out). Drag a box to zoom to it.",
@@ -38715,6 +38949,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         title: "The marker type this tool places (marker types are the blocks in the Markers folder of a library)"
       },
       {
+        id: "sectionCut",
+        kind: "list",
+        label: "Cut",
+        title: "Straight: click both ends. Stepped: click where each part of the cut ends; the line steps square across to the next part. Enter or a right-click ends it",
+        choices: [
+          ["straight", "Straight"],
+          ["stepped", "Stepped"]
+        ]
+      },
+      {
         id: "viewAngle",
         kind: "number",
         label: "View angle (\xB0)",
@@ -38849,7 +39093,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     mvp: ["mvpSource"],
     detail: ["markerType", "detailShape", "detailRadius"],
     basiltem: ["detailShape", "detailRadius"],
-    section: ["markerType"],
+    section: ["markerType", "sectionCut"],
     elevation: ["markerType"],
     room: ["markerType"],
     rotateView: ["viewAngle"],
@@ -58031,7 +58275,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   // controller/markers-run.js
   var MarkerTools = (() => {
     const KIND = { detail: "detail", section: "section", elevation: "elevation", room: "room" }, NEEDED = { section: 3, elevation: 2, room: 1 };
-    const state = { phase: "outline", host: null, closed: null, drag: null };
+    const state = { phase: "outline", host: null, closed: null, drag: null, isLineDone: false };
+    const stepped = () => UiState.tool === "section" && Opts.sectionCut === "stepped";
     const rectangular = () => Opts.detailShape !== "polygon";
     function typeFor(kind) {
       const list = BlockMarkers.types().filter((item) => item.kind === kind);
@@ -58055,21 +58300,35 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       };
     }
     const degrees = (from, to) => toDegrees(Math.atan2(to[1] - from[1], to[0] - from[0]));
+    function alongCut(start, end, point) {
+      const [ux, uy] = vecUnit(vecSub(end, start)), by = vecSub(point, start);
+      return { x: by[0] * ux + by[1] * uy, left: by[1] * ux - by[0] * uy };
+    }
+    function cutValues(def, points, scale) {
+      const isLine = stepped() && !state.isLineDone, cut = isLine ? points : points.slice(0, stepped() ? -1 : 2), side = isLine ? null : points[stepped() ? points.length - 1 : 2], [start, end] = cut, names = BlockParams.params(def).map((param) => param.name), has = (name) => names.includes(name);
+      let values = {};
+      if (end && vecDistance(start, end) > COINCIDENT) {
+        const { length, steps } = SectionSteps.fromPoints(cut), canStep = SectionSteps.can(def);
+        if (has("L")) values.L = length / scale;
+        if (has("A")) values.A = +degrees(start, end).toFixed(6);
+        if (canStep && steps.length)
+          values = SectionSteps.put(
+            values,
+            steps.map(({ at, offset }) => ({ at: at / scale, offset: offset / scale }))
+          );
+        if (side && has("F")) {
+          const { x, left } = alongCut(start, end, side), part = canStep && steps.findLast((step) => step.at <= x);
+          values.F = left < (part ? part.offset : 0) ? -1 : 1;
+        }
+      }
+      return values;
+    }
     function plan(tool, points) {
       const kind = KIND[tool], found = kind && typeFor(kind);
       if (!found || !points.length) return null;
       const { context, matrix, scale } = placing(found.def), settings = { id: BlockMarkers.nextId(kind) }, result = { found, point: points[0], context, matrix, values: {}, settings, host: null, area: null }, names = BlockParams.params(found.def).map((param) => param.name), has = (name) => names.includes(name);
       if (kind === "section") {
-        const start = points[0], end = points[1];
-        if (end && vecDistance(start, end) > COINCIDENT) {
-          if (has("L")) result.values.L = vecDistance(start, end) / scale;
-          if (has("A")) result.values.A = +degrees(start, end).toFixed(6);
-          const side = points[2];
-          if (side && has("F")) {
-            const along = vecSub(end, start), cross = along[0] * (side[1] - start[1]) - along[1] * (side[0] - start[0]);
-            result.values.F = cross < 0 ? -1 : 1;
-          }
-        }
+        Object.assign(result.values, cutValues(found.def, points, scale));
       } else if (kind === "elevation") {
         if (points[1] && vecDistance(points[0], points[1]) > COINCIDENT && has("A"))
           result.values.A = +degrees(points[0], points[1]).toFixed(6);
@@ -58245,6 +58504,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       ToolHandlers.def(tool, {
         typed: ({ count, first }) => count === 1 && TYPED[tool] ? TypedEntry.polar(first, TYPED[tool]) : null,
         click(point) {
+          if (stepped() && !state.isLineDone) return addPart(point);
           ToolInput.addPoint(point);
           if (Input.points.length < NEEDED[tool]) {
             showToolHint();
@@ -58253,17 +58513,40 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           const points = [...Input.points];
           ToolInput.resetPoints();
           const made = plan(tool, points);
+          state.isLineDone = false;
           if (!made) msg("There is no " + BlockMarkers.KINDS[KIND[tool]].toLowerCase() + " marker in the drawing or the libraries.");
           else place(made);
           showToolHint();
         },
+        finish() {
+          if (stepped()) endLine();
+        },
         preview: () => null
       });
+    function addPart(point) {
+      const last = Input.points[Input.points.length - 1];
+      if (!last || vecDistance(point, last) > COINCIDENT) ToolInput.addPoint(point);
+      if (Input.points.length > 1 && SectionSteps.fromPoints(Input.points).isFull) state.isLineDone = true;
+      showToolHint();
+    }
+    function endLine() {
+      if (Input.points.length > 1) state.isLineDone = true;
+      showToolHint();
+    }
+    ClickUndo.def("section", {
+      back() {
+        if (!state.isLineDone) return false;
+        state.isLineDone = false;
+        return true;
+      },
+      forward: () => false
+    });
     Bus.subscribe("tool:reset", () => {
       state.phase = "outline";
       state.host = null;
       state.closed = null;
       state.drag = null;
+      state.isLineDone = false;
     });
     function calloutHint() {
       if (state.phase === "bubble")
@@ -58272,6 +58555,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         return rectangular() ? "Opposite corner of the rectangle" : "Next corner (click the first corner or press Enter to close)";
       return rectangular() ? "Drag a rectangle (or click two opposite corners)" : "First corner of the detail boundary";
     }
+    const SIDE_HINT = "Click the side the section looks to";
     addToolHints({
       get detail() {
         return calloutHint();
@@ -58279,7 +58563,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       get basiltem() {
         return calloutHint();
       },
-      section: ["Start of the cut", "End of the cut", "Click the side the section looks to"],
+      get section() {
+        if (!stepped()) return ["Start of the cut", "End of the cut", SIDE_HINT];
+        if (state.isLineDone) return [SIDE_HINT];
+        return ["Start of the cut", "End of the first part", "End of the next part: the line steps across to it (Enter to finish)"];
+      },
       elevation: ["Centre of the elevation marker", "Click the direction it looks"],
       room: "Click inside a room: the marker shows the area of the closed shape around it."
     });
@@ -64768,10 +65056,44 @@ line 0,D/2, W,D/2`;
       const number = (control, label, value, tip2) => `<label${tip2 ? ` data-tip="${esc(tip2)}"` : ""}>${label} <input type="number" step="any" data-control="${control}" value="${value}"></label>`, length = (value) => +(value / unitScale()).toFixed(4), angle = (from, to) => +toDegrees(Math.atan2(to[1] - from[1], to[0] - from[0])).toFixed(4), row = (...cells) => `<div class="row">${cells.join("")}</div>`, point = (name, title, at) => row(number(name + "X", title + " X", length(at[0])), number(name + "Y", title + " Y", length(at[1]))), cut = BlockMarkers.cutOf(anchor, def), tip = BlockMarkers.tipOf(anchor, def), leader = BlockMarkers.leaderOf(anchor, def);
       if (cut)
         return point("markerStart", "Start", cut.start) + point("markerEnd", "End", cut.end) + row(
-          number("markerLength", "Length", length(vecDistance(cut.start, cut.end)), "Length of the cut, from its start"),
-          number("markerAngle", "Angle \xB0", angle(cut.start, cut.end), "Direction of the cut, about its start")
-        );
+          number("markerLength", "Length", length(vecDistance(cut.start, cut.towards)), "Length of the cut, from its start"),
+          number("markerAngle", "Angle \xB0", angle(cut.start, cut.towards), "Direction of the cut, about its start")
+        ) + stepsHtml(def, anchor, number, row);
       return point("markerPlace", "Position", anchor.position) + (tip ? row(number("markerAngle", "Looks to \xB0", angle(anchor.position, tip), "0 is right, 90 is up")) : "") + (leader ? point("markerLeader", "Leader end", leader) : "");
+    }
+    function stepsHtml(def, anchor, number, row) {
+      if (!SectionSteps.can(def)) return "";
+      const steps = SectionSteps.of(BlockParams.values(def.parametric.src, anchor.paramValues)), shown = (value) => +(value / unitScale()).toFixed(4);
+      return steps.map(
+        ({ at, offset }, i) => row(
+          number(`markerStep${i}At`, `Step ${i + 1} at`, shown(at), "How far along the cut it steps, from its start"),
+          number(
+            `markerStep${i}Offset`,
+            "Offset",
+            shown(offset),
+            "How far the next part lies to the left of the first one; less than 0 is to the right"
+          ),
+          Button.remove(`Remove step ${i + 1}`, `data-control="markerStep${i}Remove"`)
+        )
+      ).join("") + (steps.length < SectionSteps.MOST ? row(
+        '<button type="button" data-control="markerStepAdd" data-tip="Add a step|The cut goes on beside itself from there. Drag the round handles to place it">Add a step</button>'
+      ) : "");
+    }
+    function bindSteps(card, anchor, def) {
+      if (!SectionSteps.can(def)) return;
+      const values = BlockParams.values(def.parametric.src, anchor.paramValues), field = (name) => card.querySelector(`[data-control="markerStep${name}"]`), set = (next) => BlockParamEdit.setValues(anchor, def, next), typed = (input, change) => {
+        input.onchange = () => {
+          const value = parseFloat(input.value);
+          if (isFinite(value)) set(change(value * unitScale()));
+          else input.value = input.defaultValue;
+        };
+      };
+      SectionSteps.of(values).forEach((step, i) => {
+        typed(field(i + "At"), (at) => SectionSteps.slide(values, i, at));
+        typed(field(i + "Offset"), (offset) => SectionSteps.shift(values, i, offset));
+        field(i + "Remove").onclick = () => set(SectionSteps.remove(values, i));
+      });
+      if (field("Add")) field("Add").onclick = () => set(SectionSteps.add(values));
     }
     function bindPlace(card, anchor, def) {
       const field = (name) => card.querySelector(`[data-control="${name}"]`), cut = BlockMarkers.cutOf(anchor, def), change = (names, handle, target) => {
@@ -64789,13 +65111,17 @@ line 0,D/2, W,D/2`;
       coordinates("markerPlace", "place", anchor.position);
       coordinates("markerLeader", "leader", BlockMarkers.leaderOf(anchor, def));
       if (cut) {
-        const along = vecSub(cut.end, cut.start);
+        const along = vecSub(cut.towards, cut.start), across = vecSub(cut.end, cut.towards), square = [-along[1], along[0]], left = vecDot(across, square) / vecDot(square, square), endOf = (length, direction) => {
+          const [x, y] = vecScale(direction, length);
+          return vecAdd(cut.start, [x - direction[1] * left * vecLength(along), y + direction[0] * left * vecLength(along)]);
+        };
+        change(["markerLength"], "end", (inputs, input, typed) => endOf(Math.max(0, typed * unitScale()), vecUnit(along)));
         change(
-          ["markerLength"],
+          ["markerAngle"],
           "end",
-          (inputs, input, typed) => vecAdd(cut.start, vecScale(vecUnit(along), Math.max(0, typed * unitScale())))
+          (inputs, input, typed) => endOf(vecLength(along), [Math.cos(toRadians(typed)), Math.sin(toRadians(typed))])
         );
-        change(["markerAngle"], "end", (inputs, input, typed) => towards(cut.start, vecLength(along), typed));
+        bindSteps(card, anchor, def);
       } else change(["markerAngle"], "aim", (inputs, input, typed) => towards(anchor.position, 1e3, typed));
     }
     function unitsHtml(settings) {
@@ -69998,7 +70324,7 @@ line 0,D/2, W,D/2`;
         const flipped = [];
         for (const [view, patch] of stale) {
           const was = { ...view };
-          Object.assign(view, patch);
+          Views3d.bring(view, patch);
           if (SectionLayers.follow(State.doc, view, was).flipped) flipped.push(view.id);
         }
         if (flipped.length) Bus.emit("section:flipped", flipped);
