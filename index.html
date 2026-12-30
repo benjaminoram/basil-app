@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b633"><meta name="drafter-build" content="b633"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b634"><meta name="drafter-build" content="b634"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-f3YjzwLXf0f9web1Abnn4s+JE3vP4Ox9OVHXRvfO59k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-MtbqIODiNVb0gUTpX+LVY5TQAuvuCC8LX6G7tmSWt38=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -10234,7 +10234,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
 
   // model/blocks-marker.js
   var BlockMarkers = (() => {
-    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = BlockParams.MARKER_FIELDS, KINDS = { level: "Level", position: "Position", detail: "Detail callout", section: "Section", elevation: "Elevation", room: "Room" }, TEXT_MAX = 40;
+    const FOLDER = "Markers", UNITS = ["mm", "cm", "m", "in", "ft"], DECIMALS = { mm: 0, cm: 1, m: 3, in: 2, ft: 3 }, FIELD = /\{@(\w+)\}/g, FIELDS = BlockParams.MARKER_FIELDS, KINDS = { level: "Level", position: "Position", detail: "Detail callout", section: "Section", elevation: "Elevation", room: "Room" }, SMALLEST = 0.02, TEXT_MAX = 40;
     const live = (object) => !!object && object.kind === "text" && typeof object.text === "string" && object.text.indexOf("{@") >= 0;
     const uses = (def, field) => (def.objects || []).some((object) => live(object) && object.text.indexOf("{@" + field + "}") >= 0);
     const is = (def) => !!def && (!!def.marker || (def.objects || []).some(live));
@@ -10519,6 +10519,28 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       );
       return instances.size ? doc.objects.filter((object) => instances.has(object.blockInstance)) : [];
     }
+    function callouts(doc = State.doc) {
+      const byLink = /* @__PURE__ */ new Map(), byInstance2 = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
+      for (const object of doc.objects || [])
+        if (object.markerHost != null && !byLink.has(object.markerHost)) byLink.set(object.markerHost, { boundary: object, objects: [object] });
+      if (!byLink.size) return byId;
+      for (const object of doc.objects)
+        if (object.anchor && object.marker && byLink.has(object.marker.host) && kindOf(BlockDoc.table()[object.blockName]) === "detail")
+          byInstance2.set(object.blockInstance, byLink.get(object.marker.host));
+      if (!byInstance2.size) return byId;
+      for (const object of doc.objects)
+        if (object.blockInstance != null && byInstance2.has(object.blockInstance)) byInstance2.get(object.blockInstance).objects.push(object);
+      for (const callout of byInstance2.values()) for (const object of callout.objects) byId.set(object.id, callout);
+      return byId;
+    }
+    function wholeCallouts(ids) {
+      const whole = new Set(ids), byId = callouts();
+      if (byId.size) {
+        for (const id of ids) if (byId.has(id)) for (const object of byId.get(id).objects) whole.add(object.id);
+      }
+      return [...whole];
+    }
+    const boundaryOf = (anchor, def) => kindOf(def) === "detail" && hostOf(settingsOf(anchor).host) || null;
     function headBox(anchor, def) {
       const reach = BlockParams.is(def) ? reachOf(def) : [];
       if (!reach.length) return BlockGeom.bounds(BlockDoc.members(anchor.blockInstance).filter((object) => !object.anchor));
@@ -10567,7 +10589,15 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       return toWorld(anchor, [values[reach[0]], values[reach[1]]]);
     }
     function handles(anchor, def) {
-      const cut = cutOf(anchor, def), tip = tipOf(anchor, def), leader = leaderOf(anchor, def);
+      const cut = cutOf(anchor, def), tip = tipOf(anchor, def), leader = leaderOf(anchor, def), boundary = boundaryOf(anchor, def);
+      if (boundary) {
+        const box = bbox(boundary);
+        return [
+          { name: "place", point: boxMiddle(box) },
+          { name: "bubble", point: [...anchor.position] },
+          ...boxCorners(box).map((point, i) => ({ name: "corner" + i, point }))
+        ];
+      }
       return [
         ...cut ? [
           { name: "start", point: cut.start },
@@ -10582,13 +10612,36 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         ...leader ? [{ name: "leader", point: leader }] : []
       ];
     }
+    const boxMiddle = (box) => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], boxCorners = ([x0, y0, x1, y1]) => [
+      [x0, y1],
+      [x1, y1],
+      [x1, y0],
+      [x0, y0]
+    ];
+    function setBoundaryHandle(boundary, { name, point: from }, point) {
+      const by = vecSub(point, from);
+      let moved = [boundary], map = null;
+      if (name === "place") {
+        moved = callouts().get(boundary.id).objects;
+        map = (vertex) => vecAdd(vertex, by);
+      } else {
+        const fixed = boxCorners(bbox(boundary))[(+name.slice(-1) + 2) % 4], ratio = [0, 1].map((axis) => Math.max(SMALLEST, (point[axis] - fixed[axis]) / (from[axis] - fixed[axis] || 1)));
+        map = (vertex) => vertex.map((value, axis) => fixed[axis] + (value - fixed[axis]) * ratio[axis]);
+      }
+      const ids = new Set(moved.map((object) => object.id));
+      State.doc.objects = State.doc.objects.map((object) => ids.has(object.id) ? { ...transformObject(object, map, 1, 1) } : object);
+    }
     function shift(anchor, by) {
       BlockDoc.xformGroup(anchor.blockInstance, (point) => vecAdd(point, by), 1, 1);
     }
     function setHandle(anchor, def, name, point) {
       const handle = handles(anchor, def).find((item) => item.name === name);
       if (!handle) return;
-      if (name === "place") {
+      if (boundaryOf(anchor, def) && name !== "bubble") {
+        setBoundaryHandle(boundaryOf(anchor, def), handle, point);
+        return;
+      }
+      if (name === "place" || name === "bubble") {
         shift(anchor, vecSub(point, handle.point));
         return;
       }
@@ -10860,6 +10913,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       aim,
       stale,
       followers,
+      callouts,
+      wholeCallouts,
+      boundaryOf,
       headBox,
       scale,
       cutOf,
@@ -16565,11 +16621,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
     },
     current() {
-      const objects = State.doc.objects.filter((object) => DocView.selection.has(object.id));
-      if (!objects.length || objects.some((item) => item.blockInstance == null)) return null;
+      const selected = State.doc.objects.filter((object) => DocView.selection.has(object.id)), objects = selected.filter((object) => object.blockInstance != null);
+      if (!objects.length || selected.length > objects.length + 1) return null;
       const instanceIds = new Set(objects.map((item) => item.blockInstance));
       if (instanceIds.size !== 1) return null;
       const blockInstance = objects[0].blockInstance;
+      if (selected.length > objects.length) {
+        const boundary = selected.find((object) => object.blockInstance == null), callout = BlockMarkers.callouts().get(boundary.id);
+        if (!callout || !callout.objects.includes(objects[0])) return null;
+      }
       return {
         bg: blockInstance,
         name: objects[0].blockName,
@@ -19525,6 +19585,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return null;
     }
     const all = (doc) => stores(doc).flatMap((store) => store.list.filter(isOf).map((boundary) => homeIn(doc, store, boundary)));
+    const unclaimed = (doc) => stores(doc).filter((store) => !store.layer).flatMap(
+      (store) => store.list.filter((object) => object && object.layer === ANN_LAYER_NAME && !isOf(object) && (object.detail || object.markerHost != null)).map((boundary) => homeIn(doc, store, boundary))
+    ).filter((own) => own.viewport);
     const markers = ({ list, boundary }) => boundary.markerHost == null ? [] : list.filter((object) => object.anchor && object.marker && object.marker.host === boundary.markerHost);
     function box({ boundary, viewport }) {
       const own = bbox(boundary);
@@ -19698,7 +19761,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const hit = callouts(doc, view).findLast((callout) => callout.objects.some((object) => hitDistance(object, point) < reach));
       return hit ? hit.id : null;
     }
-    return { home, box, markers, take, settle, reshape, transform, ghosts, at };
+    return { home, unclaimed, box, markers, take, settle, reshape, transform, ghosts, at };
   })();
 
   // model/section-layers.js
@@ -19999,11 +20062,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return made;
     }
-    function adoptOnSheet(doc, boundary) {
-      const { viewport } = SectionCallouts.home(doc, boundary.id), view = viewport && !viewport.detail && Views3d.of(doc, viewport);
-      if (!SectionLayers.fits(view)) return null;
-      boundary.detail = { ...boundary.detail, view3d: view.id };
-      return ensureLayer(doc, boundary, NOTES_SCALE);
+    function adoptOnSheet(doc) {
+      const made = [];
+      for (const own of SectionCallouts.unclaimed(doc)) {
+        const { boundary, viewport } = own, view = Views3d.of(doc, viewport), [anchor] = SectionCallouts.markers(own);
+        if (boundary.basiltemDetail || !(boundary.detail || anchor && isDetailMarker(doc, anchor)) || !SectionLayers.fits(view)) continue;
+        boundary.detail = { ...boundary.detail, view3d: view.id };
+        Changes.touch([boundary]);
+        made.push(ensureLayer(doc, boundary, NOTES_SCALE));
+      }
+      return made;
     }
     function window2(doc, boundary, scale) {
       const box = boxOf(doc, boundary), view = viewOf(doc, boundary);
@@ -20348,7 +20416,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         DetailCallouts.clean(drawing);
         if (keepSession) return;
         SectionLayers.dropSides(drawing);
-        if (DetailDrawings.adopt(drawing).length) DetailDrawings.follow(drawing);
+        if ([...DetailDrawings.adopt(drawing), ...DetailDrawings.adoptOnSheet(drawing)].length) DetailDrawings.follow(drawing);
       }
     ]
   ];
@@ -20822,7 +20890,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/snap-basic.js
   var snapAperturePx = () => UiState.touchUI ? Math.max(18, UiPrefs.snapAperture * 1.8) : UiPrefs.snapAperture;
-  var inHand = (object) => !!Input.grip && !!Input.grip.marker && object.blockInstance === Input.grip.instance;
+  var inHand = (object) => !!Input.grip && !!Input.grip.marker && (object.blockInstance === Input.grip.instance || object.id === Input.grip.boundary);
   function basicSnap(worldPoint, shift) {
     let snapped = worldPoint, found = null;
     const tol = snapAperturePx() / DocView.camera.z;
@@ -22594,7 +22662,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return ids.size;
       },
       select(ids) {
-        Select.set(ObjLock.free(ids || []));
+        Select.set(ObjLock.free(BlockMarkers.wholeCallouts(ids || [])));
         selectionChanged();
       },
       // the box around the selected objects (a copy, null when none has one); worked out again only when the drawing (geomEpoch) or the selection has
@@ -24249,11 +24317,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   function markerSelected() {
     if (!DocView.selection.size || DocView.selection.size > 200) return null;
-    const first = State.doc.objects.find((object) => DocView.selection.has(object.id));
-    if (!first || first.blockInstance == null) return null;
-    const members = BlockDoc.members(first.blockInstance), anchor = members.find((object) => object.anchor), def = anchor && BlockDoc.table()[anchor.blockName];
-    if (!def || !BlockMarkers.is(def)) return null;
-    return members.filter((object) => DocView.selection.has(object.id)).length === DocView.selection.size ? { anchor, def } : null;
+    const { anchor } = BlockInstances.current() || {}, def = anchor && BlockDoc.table()[anchor.blockName];
+    return def && BlockMarkers.is(def) ? { anchor, def } : null;
   }
   function selectionScalable() {
     if (DrawingLock.held) return false;
@@ -24317,7 +24382,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   function markerHandles() {
     if (DrawingLock.held || !["select", "reshape"].includes(UiState.tool)) return [];
     const marker = markerSelected();
-    return marker ? BlockMarkers.handles(marker.anchor, marker.def) : [];
+    if (!marker) return [];
+    return BlockMarkers.handles(marker.anchor, marker.def).filter(({ name }) => UiState.tool === "select" || !name.startsWith("corner"));
   }
   function markerGripAt(point) {
     let best = null, bestDistance = (UiState.touchUI ? 17 : 10) / DocView.camera.z;
@@ -24328,13 +24394,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         best = handle;
       }
     }
-    return best && { marker: best.name, instance: markerSelected().anchor.blockInstance, at: [...point] };
+    if (!best) return null;
+    const { anchor, def } = markerSelected(), boundary = BlockMarkers.boundaryOf(anchor, def);
+    return { marker: best.name, instance: anchor.blockInstance, boundary: boundary && boundary.id, at: [...point] };
   }
   function placeMarkerHandle(instance, name, point) {
     const anchor = State.doc.objects.find((object) => object.anchor && object.blockInstance === instance), def = anchor && BlockDoc.table()[anchor.blockName];
     if (!def) return;
     BlockMarkers.setHandle(anchor, def, name, point);
-    Select.set(BlockDoc.members(instance).map((object) => object.id));
+    Select.set(BlockMarkers.wholeCallouts(BlockDoc.members(instance).map((object) => object.id)));
   }
   var gripPoints = (box) => [
     [box[0], box[3]],
@@ -29234,12 +29302,14 @@ paper_v|Vinyl wallpaper
 
   // controller/blocks-edit.js
   var BlockSelect = {
-    // the ids of everything that is picked with an object: its block instance and its outermost group
+    // the ids of everything that is picked with an object: its block instance, its outermost group and the rest of its detail callout
     whole(hit) {
-      return Grouping.expand(hit.blockInstance != null ? BlockDoc.members(hit.blockInstance).map((object) => object.id) : [hit.id]);
+      return BlockMarkers.wholeCallouts(
+        Grouping.expand(hit.blockInstance != null ? BlockDoc.members(hit.blockInstance).map((object) => object.id) : [hit.id])
+      );
     },
     pick(hit, event) {
-      const ids = Platform.cmd(event) ? [hit.id] : BlockSelect.whole(hit);
+      const ids = Platform.cmd(event) ? BlockMarkers.wholeCallouts([hit.id]) : BlockSelect.whole(hit);
       if (event.shiftKey) {
         const has = DocView.selection.has(hit.id);
         ids.forEach((i) => has ? Select.remove(i) : Select.add(i));
@@ -29248,7 +29318,7 @@ paper_v|Vinyl wallpaper
     // after a box selection: complete every instance that was only partly selected
     expand() {
       const byId = new Map(State.doc.objects.map((object) => [object.id, object]));
-      for (const id of Grouping.expand([...DocView.selection])) {
+      for (const id of BlockMarkers.wholeCallouts(Grouping.expand([...DocView.selection]))) {
         const layer = layerOf(byId.get(id).layer);
         if (layerShown(layer) && !layer.locked && !byId.get(id).locked) Select.add(id);
       }
@@ -29825,6 +29895,7 @@ paper_v|Vinyl wallpaper
           }
         });
       }
+    Select.addAll(BlockMarkers.wholeCallouts([...DocView.selection]));
     pickReshapePoints(picked);
     Model.changed();
     Bus.emit(
@@ -30003,7 +30074,8 @@ paper_v|Vinyl wallpaper
     const hit = objectAtPoint(Input.raw);
     pickReshapePoints([]);
     if (hit) {
-      Select.set(BlockMarkers.isPart(hit) ? BlockDoc.members(hit.blockInstance).map((object) => object.id) : [hit.id]);
+      const ids = BlockMarkers.isPart(hit) ? BlockDoc.members(hit.blockInstance).map((object) => object.id) : [hit.id];
+      Select.set(BlockMarkers.wholeCallouts(ids));
       refreshPanels();
     } else {
       Gesture.start("box", {
@@ -30637,16 +30709,17 @@ paper_v|Vinyl wallpaper
       const anchor = objects.find((object) => object.anchor), def = anchor && BlockDoc.table()[anchor.blockName], alone = def && objects.every((object) => object.blockInstance === anchor.blockInstance);
       return alone && BlockMarkers.is(def) && BlockMarkers.headBox(anchor, def) || unionBox(objects.filter((object) => !object.anchor)) || unionBox(objects);
     }
-    const unitKey = (object) => {
+    const unitKey = (object, callouts) => {
+      if (callouts.has(object.id)) return "c" + callouts.get(object.id).boundary.id;
       if (Grouping.outer(object) !== null) return "g" + Grouping.outer(object);
       return object.blockInstance != null ? "b" + object.blockInstance : "o" + object.id;
     };
     function modelUnits() {
-      const byId = new Map(State.doc.objects.map((object) => [object.id, object])), units = /* @__PURE__ */ new Map();
+      const byId = new Map(State.doc.objects.map((object) => [object.id, object])), callouts = BlockMarkers.callouts(), units = /* @__PURE__ */ new Map();
       for (const id of DocView.selection) {
         const object = byId.get(id);
         if (!object) continue;
-        const key = unitKey(object);
+        const key = unitKey(object, callouts);
         if (!units.has(key)) units.set(key, []);
         units.get(key).push(object);
       }
@@ -43715,14 +43788,14 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       layersView();
     }, rename = () => Prompts.text("Rename folder", LayerFolders.leaf(path), { label: "Folder name", confirmLabel: "Rename" }).then((name) => {
       if (name && !Layers.renameFolder(path, name)) msg(`There is a folder \u201C${name}\u201D already.`);
-    }), visible = state("visible"), locked = state("locked");
+    }), lead = (title, on, icon) => `<button type="button" title="${title}" aria-label="${title}" aria-pressed="${["false", "true", "mixed"][on]}">${icon}</button>`, visible = state("visible"), locked = state("locked");
     const row = ItemList.row({
       group: true,
       current: isClosed && layers.some((layer) => layer.name === State.doc.currentLayer),
       data: { folder: path },
       twisty: { open: !isClosed, title: "Show / hide the layers inside", toggle: fold },
       lead: {
-        html: `<button title="Visible (all layers inside)">${eyeIcon(visible === 1 ? true : visible === 2 ? 2 : false)}</button><button title="Lock (all layers inside)">${lockIcon(locked)}</button>`
+        html: `${lead("Visible (all layers inside)", visible, eyeIcon(visible === 1 ? true : visible))}${lead("Lock (all layers inside)", locked, lockIcon(locked))}`
       },
       name: LayerFolders.leaf(path),
       title: path,
@@ -60401,7 +60474,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         BlockMarkers.set(anchor, settings);
       }
       const layer = anchor ? SectionRun.made(anchor) : "";
-      Select.set(out.map((object) => object.id));
+      Select.set(BlockMarkers.wholeCallouts(out.map((object) => object.id)));
       if (layer) {
         refreshPanels();
         msg(`\u201C${layer}\u201D has a layer of its own now. Double-click the marker to draw on it.`);
@@ -60453,11 +60526,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       redraw();
     }
     const callout = {
+      // a finger draws the rectangle as the mouse does; elsewhere it aims at one point
+      finger: () => rectangular() && state.phase === "outline" && !Input.points.length ? "hold" : "",
+      showsLoupe: () => !!state.drag,
       click(point) {
         if (refuses()) return;
         if (state.phase === "bubble") {
           if (!state.host || !State.doc.objects.includes(state.host)) state.host = null;
-          const { host } = state, anchor = place(plan(UiState.tool, [point])), layer = host && State.doc.annotationViewport ? DetailDrawings.adoptOnSheet(State.doc, host) : null;
+          const { host } = state, anchor = place(plan(UiState.tool, [point])), layer = host && State.doc.annotationViewport ? DetailCallouts.layerOf(State.doc, host.id) : null;
           state.phase = "outline";
           state.host = null;
           if (layer) {
@@ -60529,6 +60605,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         redraw();
       },
       active: () => !!state.drag,
+      drop: () => void (state.drag = null),
+      // a second finger came down
       move: () => redraw(),
       up() {
         const drag = state.drag;
@@ -67149,8 +67227,12 @@ line 0,D/2, W,D/2`;
           number("markerLength", "Length", length(vecDistance(cut.start, cut.towards)), "Length of the cut, from its start"),
           number("markerAngle", "Angle \xB0", angle(cut.start, cut.towards), "Direction of the cut, about its start")
         ) + stepsHtml(def, anchor, number, row);
+      const boundary = BlockMarkers.boundaryOf(anchor, def);
+      if (boundary)
+        return point("markerPlace", "Position", placeOf(anchor, def)) + point("markerBubble", "Marker", anchor.position) + (RoundShape.valid(boundary) ? row(number("markerRadius", "Corner radius", length(boundary.round.radius))) : "");
       return point("markerPlace", "Position", anchor.position) + (tip ? row(number("markerAngle", "Looks to \xB0", angle(anchor.position, tip), "0 is right, 90 is up")) : "") + (leader ? point("markerLeader", "Leader end", leader) : "");
     }
+    const placeOf = (anchor, def) => BlockMarkers.handles(anchor, def).find((handle) => handle.name === "place").point;
     function stepsHtml(def, anchor, number, row) {
       if (!SectionSteps.can(def)) return "";
       const steps = SectionSteps.of(BlockParams.values(def.parametric.src, anchor.paramValues)), shown = (value) => +(value / unitScale()).toFixed(4);
@@ -67198,7 +67280,10 @@ line 0,D/2, W,D/2`;
       }, moved = (from) => (inputs, input, typed) => from.map((value, axis) => inputs[axis] === input ? typed * unitScale() : value), towards = (from, length, degrees) => vecAdd(from, vecScale([Math.cos(toRadians(degrees)), Math.sin(toRadians(degrees))], length)), coordinates = (name, handle, from) => from && change([name + "X", name + "Y"], handle, moved(from));
       coordinates("markerStart", "start", cut && cut.start);
       coordinates("markerEnd", "end", cut && cut.end);
-      coordinates("markerPlace", "place", anchor.position);
+      coordinates("markerPlace", "place", placeOf(anchor, def));
+      coordinates("markerBubble", "bubble", anchor.position);
+      const radius = field("markerRadius");
+      if (radius) radius.onchange = () => ObjProps.roundSet(BlockMarkers.boundaryOf(anchor, def), (+radius.value || 0) * unitScale());
       coordinates("markerLeader", "leader", BlockMarkers.leaderOf(anchor, def));
       if (cut) {
         const along = vecSub(cut.towards, cut.start), across = vecSub(cut.end, cut.towards), square = [-along[1], along[0]], left = vecDot(across, square) / vecDot(square, square), endOf = (length, direction) => {
@@ -70679,9 +70764,9 @@ line 0,D/2, W,D/2`;
       36,
       () => {
         if (State.draft) return;
-        const made = DetailDrawings.adopt(State.doc, MarkerTools.held), changed = DetailDrawings.follow(State.doc);
+        const made = DetailDrawings.adopt(State.doc, MarkerTools.held), madeOnSheet = DetailDrawings.adoptOnSheet(State.doc), changed = DetailDrawings.follow(State.doc);
         if (made.length) drawOn(made[made.length - 1]);
-        if (!changed && !made.length) return;
+        if (!changed && !made.length && !madeOnSheet.length) return;
         Changes.touch(changed || []);
         MarkerTools.follow();
         return "drawing";
@@ -71103,7 +71188,7 @@ line 0,D/2, W,D/2`;
       } else {
         const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
         if (locked) items.push({ title: "Unlock", run: () => CtxMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
-        if (object && !DocView.selection.has(object.id)) Model.select([object.id]);
+        if (object && !DocView.selection.has(object.id)) Model.select(BlockSelect.whole(object));
         if (object) {
           items.push(
             icons("Clipboard", "edit.cut", "edit.copy", "edit.paste", "edit.pasteInPlace"),
@@ -71132,7 +71217,7 @@ line 0,D/2, W,D/2`;
     frozen(worldPoint, items) {
       const sheet = activeSheet(), hit = sheet ? Viewports.viewportAt(sheet.viewports, worldPoint) : objectAtPoint(worldPoint);
       if (hit && sheet) Place.selectViewport(hit.id);
-      else if (hit && !DocView.selection.has(hit.id)) Model.select([hit.id]);
+      else if (hit && !DocView.selection.has(hit.id)) Model.select(BlockSelect.whole(hit));
       if (hit) items.push(CtxMenu.item("edit.copy"));
       if (!sheet) items.push(...hit ? [CtxMenu.item("edit.selectSimilar")] : [], CtxMenu.item("edit.selectAll"));
       items.push({ sep: 1 }, CtxMenu.item("view.zoomFit"));
@@ -78662,7 +78747,7 @@ line 0,D/2, W,D/2`;
       const found = [...sheet.paperViewport && sheet.paperViewport.annotations || []].reverse().find((object2) => hitDistance(object2, worldPoint2) < tol), value = Viewports.viewportAt(sheet.viewports, worldPoint2);
       if (found || value) {
         annEnter(found ? paperVp(sheet) : value);
-        if (found) Select.set([found.id]);
+        if (found) Select.set(BlockSelect.whole(found));
         redraw();
       }
       return;
