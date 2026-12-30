@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b625"><meta name="drafter-build" content="b625"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b626"><meta name="drafter-build" content="b626"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-osNkIB03Iu+qXQv9QVzgUR5en/+ZLHjmWdStOUgFULs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-0K/vlMc9MdiBN8PLnljSCN1p8W9fQT66FWqcbnOls0w=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -18849,6 +18849,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       doc.layers = [...doc.layers, made];
       return made;
     }
+    function unopened(doc) {
+      const viewOf = {
+        view: (id) => Views3d.find(doc, +id),
+        marker: (id) => {
+          const anchor = doc.objects.find((object) => object.anchor && object.blockInstance === +id);
+          return { ...Views3d.fromMarker(doc, anchor), marker: +id };
+        },
+        new: (key) => ({ ...Views3d.STANDARD[key], name: Views3d.STANDARD[key].label })
+      };
+      return Views3d.choices(doc).map(({ value }) => {
+        const [kind, key] = value.split(":");
+        return { choice: value, view: { height: 0, ...viewOf[kind](key) } };
+      }).filter(({ view }) => fits(view) && (view.id === void 0 || !layerOf2(doc, view.id)));
+    }
     function viewNow() {
       if (State.draft || State.doc.annotationViewport) return null;
       const own = LayerPlace.root(State.doc, State.doc.currentLayer);
@@ -18943,7 +18957,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (view.at) return view;
       if (!bounds.length) return null;
       const [bx, by] = back(view), out = bounds.reduce((most, [x, y]) => Math.max(most, (x + origin[0]) * bx + (y + origin[1]) * by), -Infinity) + BEFORE;
-      return { ...view, at: [bx * out, by * out] };
+      return { ...view, at: [bx * out, by * out], hasNoPlace: true };
     }
     const reach = (points) => points.reduce(
       ([x0, y0, x1, y1], [x, y]) => [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)],
@@ -18954,7 +18968,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const markerOf = (doc, view) => view.marker == null ? [] : doc.objects.filter((object) => object.blockInstance === view.marker);
     function held(doc, view) {
-      if (!view.at)
+      if (!view.at || view.hasNoPlace)
         return "This elevation stands before the whole building. Place an elevation marker on the plan for one that can be moved.";
       return markerOf(doc, view).some((object) => object.locked || (LayerPlace.find(doc, object.layer) || {}).locked) ? `The marker of \u201C${view.name}\u201D is locked on the plan.` : "";
     }
@@ -18993,6 +19007,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       fits,
       layerOf: layerOf2,
       ensure,
+      unopened,
       viewNow,
       drawn,
       follow,
@@ -27021,6 +27036,19 @@ paper_v|Vinyl wallpaper
     };
     function of(doc, boxes, origin, sheetAt, bounds = []) {
       const out = [], placed = /* @__PURE__ */ new Set(), open = LayerPlace.root(doc, doc.currentLayer);
+      function stand(found, choice, layer, points) {
+        const view = SectionLayers.standing(found, bounds, origin), all = [...points || [], ...bounds.map((p) => across(view, p, origin))];
+        if (!view || !all.length) return;
+        const [low, , high] = round(all);
+        out.push({
+          layer,
+          choice,
+          view,
+          extent: [...low, ...high],
+          box: points ? SectionLayers.reach(points) : null,
+          ring: SectionLayers.outline(view, low, high, origin)
+        });
+      }
       for (const item of doc.model3d ? doc.model3d.list : []) {
         if (item.op !== "surface" || item.quiet) continue;
         const sheet = sheetAt(item.id), points = boxes.get(item.layer) || (sheet ? sheet.rings.flat() : []);
@@ -27033,23 +27061,14 @@ paper_v|Vinyl wallpaper
         if (!(layerShown(layer, doc) || layer === open) || layer.laidOn || placed.has(layer.name)) continue;
         const found = layer.view3d != null && Views3d.find(doc, layer.view3d);
         if (found) {
-          const view = SectionLayers.standing(found, bounds, origin), all = [...points || [], ...bounds.map((p) => across(view, p, origin))];
-          if (view && all.length) {
-            const [low, , high] = round(all);
-            out.push({
-              layer: layer.name,
-              view,
-              extent: [...low, ...high],
-              box: points ? SectionLayers.reach(points) : null,
-              ring: SectionLayers.outline(view, low, high, origin)
-            });
-          }
+          stand(found, "view:" + found.id, layer.name, points);
           continue;
         }
         if (!points || layer.view3d != null) continue;
         const level = LayerPlace.level(doc, layer.name);
         out.push({ layer: layer.name, ring: round(points).map((p) => [p[0] - origin[0], p[1] - origin[1], level]) });
       }
+      if (bounds.length) for (const { choice, view } of SectionLayers.unopened(doc)) stand(view, choice, "", null);
       return out;
     }
     return { drawn, of };
@@ -27424,10 +27443,11 @@ paper_v|Vinyl wallpaper
       if (!edges) edges = LayerBorders.drawn(State.doc);
       return result ? LayerBorders.of(State.doc, edges, model.origin, (id) => SolidEngine.surfaceAt(result, id), cornersOf(result.body)) : [];
     }
-    const planesNow = () => subject ? [] : bordersNow().filter(({ view }) => view).map(({ layer, view, extent, box, ring }) => {
+    const planesNow = () => subject ? [] : bordersNow().filter(({ view }) => view).map(({ layer, choice, view, extent, box, ring }) => {
       const objects = box ? SectionLayers.objects3d(State.doc, layer) : [];
       return {
-        id: view.id,
+        id: choice,
+        view,
         name: view.name,
         normal: [...SectionLayers.back(view), 0],
         ring,
@@ -27440,12 +27460,12 @@ paper_v|Vinyl wallpaper
     });
     function openPlane(id) {
       if (docked) Bus.emit("building:front", false);
-      sections.open("view:" + id);
+      sections.open(id);
     }
     function slidePlane(id, by) {
-      const view = Views3d.find(State.doc, id), held2 = DrawingLock.held ? "This drawing cannot be changed here." : SectionLayers.held(State.doc, view);
+      const { view } = api.planes.find((plane) => plane.id === id), held2 = DrawingLock.held ? "This drawing cannot be changed here." : SectionLayers.held(State.doc, view);
       if (held2) return say(held2);
-      Model.edit((doc) => SectionLayers.slide(doc, Views3d.find(doc, id), by));
+      Model.edit((doc) => SectionLayers.slide(doc, Views3d.add(doc, id, null), by));
       say(`\u201C${view.name}\u201D moved. Its marker on the plan went along.`);
       sync();
     }
@@ -71405,7 +71425,7 @@ line 0,D/2, W,D/2`;
     }
     const tell = (ray) => BuildingRun.say(`\u201C${named(ray).name}\u201D: double-click it to open its drawing. Move takes it to another place in the building.`);
     function begin(ray, plane) {
-      const held = SectionLayers.held(State.doc, Views3d.find(State.doc, plane.id));
+      const held = SectionLayers.held(State.doc, plane.view);
       if (held) return void BuildingRun.say(held);
       const { normal } = plane, den = dot(normal, ray.direction), t = Math.abs(den) < 0.02 ? 0 : through(ray, plane) ?? dot(add(plane.ring[0], ray.origin, -1), normal) / den, act = {
         tool: "plane",
