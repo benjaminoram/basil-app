@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b629"><meta name="drafter-build" content="b629"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b630"><meta name="drafter-build" content="b630"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-YY3H94XvaYgN2xtZJ2NKkGksPcqaZ4E4oQ6DlYw5CwU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-5MiLHef2/BCHnFRVK5vSaxm1/1KO6vxdecfI8xsUTzk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -928,7 +928,6 @@ body.annotate-active #annotateBar{display:flex}
 #annotateBar.boundary-mode #annBool{display:inline-flex;gap:calc(4*var(--u))}
 #annotateBar.boundary-mode .standard-hint,#annotateBar.boundary-mode label{display:none}
 @media(max-width:1100px){#annotateBar .boundary-hint{display:none}}
-body.block-editing #appHeader,body.block-editing #tabs{pointer-events:none;opacity:.45}
 #blockEditBar b,.edit-bar b{max-width:calc(220*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* dialogs */
 .block-dialog{width:min(calc(640*var(--u)),100%)}
@@ -26801,7 +26800,7 @@ paper_v|Vinyl wallpaper
 
   // controller/edit-stage.js
   var EditStage = (() => {
-    const BUSY = "Finish or cancel what you are editing first.", WHOLE = /^(file|drawing|revisions)\.|^window\.(duplicate|close)$/;
+    const BUSY = "Finish or cancel what you are editing first.", WHOLE = /^(file|drawing|template|revisions|views)\.|^layout\.(?!model$)|^window\.(duplicate|close)$|^blocks\.(purge|report)$/;
     let place = null;
     Cmd.guards.push((commandId) => place && WHOLE.test(commandId) ? BUSY : "");
     return {
@@ -73616,7 +73615,7 @@ line 0,D/2, W,D/2`;
       const template = Templates.linked();
       return before + (template ? " \u201C" + template.name + "\u201D" : "") + after;
     };
-    def("template.save", "Save as template\u2026", () => EditStage.free() && UiServices.askSaveTemplate());
+    def("template.save", "Save as template\u2026", () => UiServices.askSaveTemplate());
     Cmd.def("template.update", {
       get title() {
         return templateNamed("Update template", "\u2026");
