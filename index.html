@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b618"><meta name="drafter-build" content="b618"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b619"><meta name="drafter-build" content="b619"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-VU/9CZvMvuRmzleR3z/yg2gOzj1m1p4eUiLQ0Pi+eDQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-PeIn5USTAekosa5/zAVt5bOMPvcvlSZ74hs5zeA56D0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -543,8 +543,6 @@ body:is(.solid-only,.split-front) #snapPalette [data-key]:not([data-key=grid],[d
 /* the selection box, as on the plan (view/render-scene.js) */
 .building-box{--pick-box:#2f6fed;position:absolute;pointer-events:none;box-sizing:border-box;border:1px solid var(--pick-box);background:color-mix(in srgb,var(--pick-box) 8%,transparent)}.building-box-cross{border-style:dashed}
 .building-label{position:absolute;pointer-events:none;white-space:nowrap;transform:translate(calc(14*var(--u)),-130%);padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(5*var(--u));background:var(--ink);color:var(--panel)}
-/* what the tool asks for is in the status bar; on a phone, where that has no room, it lies over the picture */
-.building-hint{display:none;position:absolute;left:0;right:0;bottom:calc(var(--botH,0px) + 80*var(--u));margin:0;padding:0 calc(10*var(--u));text-align:center;pointer-events:none;color:var(--ink);text-shadow:0 0 calc(4*var(--u)) var(--bg),0 0 calc(4*var(--u)) var(--bg)}
 .building-wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:calc(20*var(--u));background:var(--bg)}
 /* the model has the canvas area to itself: what is measured or typed on the drawing does not show, and the options of a tool of the plan have no use */
 body.solid-only :is(#hud,#tabs,#toolLook){display:none}
@@ -555,13 +553,12 @@ body.split-view{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) var(--split,
 .split-divider{flex:0 0 calc(9*var(--u));display:grid;place-items:center;cursor:col-resize;touch-action:none;background:var(--panel);border:solid var(--line);border-width:0 1px}.split-divider::before{content:"";width:calc(3*var(--u));height:calc(34*var(--u));border-radius:calc(2*var(--u));background:var(--mute)}
 .split-divider:hover::before,.split-divider:focus-visible::before{background:var(--acc)}@media(pointer:coarse){.split-divider{flex-basis:calc(16*var(--u))}}
 .split-host{position:relative;flex:1;min-width:0;min-height:0}.split-note{position:absolute;inset:0;margin:0;display:grid;place-items:center;text-align:center;padding:calc(20*var(--u));color:var(--mute)}
-#buildingPanel.building-docked{inset:0;height:auto}.building-docked>.building-hint{bottom:calc(8*var(--u))}
+#buildingPanel.building-docked{inset:0;height:auto}
 /* which side has the keys: a line in the accent along its top */
 body.split-view:not(.split-front) #canvasStage::before,body.split-front #splitPane::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(3*var(--u));background:var(--acc);z-index:var(--z-action-bar);pointer-events:none}
 @media(max-aspect-ratio:1/1){body.split-view{grid-template:auto var(--split,50%) minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "split" "cv" "bot"}#splitPane{flex-direction:column-reverse}.split-divider{cursor:row-resize;border-width:1px 0}.split-divider::before{width:calc(34*var(--u));height:calc(3*var(--u))}}
 /* the 3D model on a phone, beside the plan or alone (view/split-view.js): the status bar is slimmer and has what looks at the model, and the palettes are icon tabs (view/palettes-compact.js) */
 body.split-small #statusBar{padding-top:0;padding-bottom:var(--sa-bottom,env(safe-area-inset-bottom))}body.split-small :is(#statusMessage,#statusMessageMore){display:none}body.split-small #viewDirection{margin-left:auto}body.split-small #zoomControls{margin-left:0}
-body.split-small .building-hint{display:block;font-size:calc(11*var(--u))}
 body.split-small .palette-tab :is(.tab-grip,.tab-label){display:none}body.split-small .palette-tab{min-width:calc(32*var(--u));min-height:calc(34*var(--u));justify-content:center;font-size:calc(15*var(--u))}body.split-small .palette-tab .tab-icon{margin:0}
 /* Drawing thumbnails and compact move control */
 
@@ -865,7 +862,7 @@ body:is(.solid-only,.split-front) .block-tile[data-flat]{opacity:.45}
 .block-ghost svg{width:100%;height:100%}
 /* block editor bar */
 #blockEditBar,.edit-bar{position:absolute;z-index:var(--z-edit-bar);left:50%;top:calc(6*var(--u));transform:translateX(-50%);display:none;align-items:center;gap:calc(8*var(--u));flex-wrap:wrap;justify-content:center;max-width:96%;padding:calc(6*var(--u)) calc(10*var(--u));background:var(--panel);border:2px solid var(--acc);border-radius:calc(10*var(--u));box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(0,0,0,.3)}
-body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #patternEditBar,body.template-editing:not(.block-editing):not(.surface-editing):not(.annotate-active):not(.junction-open) #templateEditBar,body.surface-editing #surfaceBar,body.section-editing:not(.block-editing):not(.surface-editing):not(.annotate-active) #sectionBar,body.junction-open:not(.block-editing):not(.surface-editing) #basilTemBar{display:flex}
+body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #patternEditBar,body.template-editing:not(.block-editing):not(.surface-editing):not(.annotate-active):not(.junction-open) #templateEditBar,body.surface-editing #surfaceBar,body.section-editing:not(.block-editing):not(.surface-editing):not(.annotate-active) #sectionBar,body.all-sheets:not(.block-editing,.pattern-editing,.template-editing,.surface-editing,.section-editing,.annotate-active,.junction-open) #sheetsBar,body.junction-open:not(.block-editing):not(.surface-editing) #basilTemBar{display:flex}
 /* templates (view/templates-dialog.js): the cards of New drawing, what a template keeps, the lists of changes */
 .template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(150*var(--u)),1fr));gap:calc(8*var(--u))}
 .template-card{display:flex;flex-direction:column;align-items:stretch;gap:calc(4*var(--u));height:auto;min-width:0;padding:calc(6*var(--u));text-align:left;border:1px solid var(--line);border-radius:calc(8*var(--u));background:transparent;color:var(--ink)}
@@ -878,7 +875,7 @@ body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #pat
 @media(max-width:600px){.template-save{grid-template-columns:minmax(0,1fr)}.template-side{display:none}.template-grid{grid-template-columns:1fr 1fr}}
 .detail-stale{color:var(--warn);font-weight:600}
 #blockEditBar #surfaceBar{position:static;transform:none;flex-basis:100%;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}body.surface-editing #blockEditBar [data-action=base]{display:none}#blockEditBar #surfaceBar{order:1}#blockEditBar #blockParameterPanel{order:2}@media(max-width:560px){body.surface-editing #blockEditBar>:is([data-action=save],[data-action=saveas],[data-action=cancel]){display:none}}
-.edit-bar,#blockEditBar{width:max-content}@media(max-width:560px){#blockEditBar{gap:calc(5*var(--u));padding:calc(5*var(--u))}#blockEditBar .block-edit-words{display:none}#blockEditBar>button{padding-inline:calc(7*var(--u))}}
+.edit-bar,#blockEditBar{width:max-content}@media(max-width:560px){#sheetsBar .sheets-bar-words{display:none}#blockEditBar{gap:calc(5*var(--u));padding:calc(5*var(--u))}#blockEditBar .block-edit-words{display:none}#blockEditBar>button{padding-inline:calc(7*var(--u))}}
 .edit-bar label{display:flex;align-items:center;gap:calc(4*var(--u));white-space:nowrap}.edit-bar label input{width:calc(64*var(--u));min-height:calc(26*var(--u))}
 /* the parameters of the block being edited (view/block-parameters.js), under the bar and at the top of the 3D workspace's list */
 #blockParameterPanel{flex:0 0 100%;width:0;min-width:100%;box-sizing:border-box;max-height:min(calc(420*var(--u)),55vh);overflow:auto;border-top:1px solid var(--line);padding-top:calc(6*var(--u))}
@@ -23048,15 +23045,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const was = SheetDesk.shown;
       if (layout) save("sheetLayout", layout);
       save("allSheets", layout ? 1 : 0);
+      if (layout && SheetDesk.frame() === null) to(State.doc.sheets[0].id);
+      selectionChanged();
       if (!layout) {
         const sheet = activeSheet();
         if (was && sheet) glide(sheetView(sheet));
-      } else {
-        if (SheetDesk.frame() === null) to(State.doc.sheets[0].id);
-        if (layout === "grid") fitAll();
-        else to(SheetDesk.frame());
-      }
-      selectionChanged();
+      } else if (layout === "grid") fitAll();
+      else to(SheetDesk.frame());
     }
     function step(by) {
       const sheets = State.doc.sheets, home = SheetDesk.frame();
@@ -51889,9 +51884,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const [width, height] = visibleSize(), top = visibleTop(), whole = { x: 0, y: top, width, height };
       if (!canvasElement.clientHeight) return whole;
       const origin = canvasElement.getBoundingClientRect(), blocks = [];
-      for (const palette of Object.values(Palettes)) {
-        if (palette.bar || palIsHid(palette) || !palette.element.getClientRects().length) continue;
-        const rect = palette.element.getBoundingClientRect();
+      const covers = Object.values(Palettes).filter((palette) => !palette.bar && !palIsHid(palette)).map((palette) => palette.element);
+      for (const element of [...covers, queryOne("#sheetsBar")]) {
+        if (!element || !element.getClientRects().length) continue;
+        const rect = element.getBoundingClientRect();
         const block = [rect.left - origin.left - 4, rect.top - origin.top - 4, rect.right - origin.left + 4, rect.bottom - origin.top + 4];
         if (block[2] > 0 && block[0] < width && block[3] > top && block[1] < top + height) blocks.push(block);
       }
@@ -64235,6 +64231,20 @@ line 0,D/2, W,D/2`;
     }
   });
 
+  // view/sheets-bar.js
+  EditBar.define("sheets", {
+    id: "sheetsBar",
+    shows: ["all-sheets"],
+    html: () => '<span class="sheets-bar-words">All sheets</span>' + Button.html("Grid", { action: "grid" }) + Button.html("Facing pages", { action: "facing" }) + Button.html("One column", { action: "column" }) + Button.html("One sheet", { action: "single" }),
+    update(bar, { layout }) {
+      for (const button of bar.querySelectorAll("button:not([data-action=single])")) {
+        const isOn = button.dataset.action === layout;
+        button.classList.toggle("on", isOn);
+        Button.press(button, isOn);
+      }
+    }
+  });
+
   // view/pattern-editbar.js
   {
     const FIELDS = [
@@ -67143,7 +67153,7 @@ line 0,D/2, W,D/2`;
   // view/building-scene.js
   var BuildingScene = (() => {
     const { shapeRing, toWorld } = SolidMath, FIELD = 38, HOME = { azimuth: -0.95, height: 0.36, distance: 16e3 }, NEAR = 100, FAR = 4e5, STEEPEST = 1.5607, AXES = ["#d9342b", "#1f9d3a", "#2f6fe4"], HOME_SMALL = { azimuth: -0.95, height: 0.5, distance: 4500 };
-    let T = null, canvas, renderer, scene, camera, caster, things, view, planBox = null, bounds = null, hung = [], onPlanes = [], written = /* @__PURE__ */ new Map(), prepare = null, queued = 0;
+    let T = null, canvas, renderer, scene, camera, caster, things, view, planBox = null, bounds = null, hung = [], onPlanes = [], written = /* @__PURE__ */ new Map(), signInk = null, prepare = null, queued = 0;
     const segments = (color, options) => new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color, ...options }));
     const flat = (color, opacity) => new T.MeshBasicMaterial({
       color,
@@ -67221,11 +67231,12 @@ line 0,D/2, W,D/2`;
       });
       hung.push({ texture, meshes });
     }
+    const isDark = () => scene.background.r + scene.background.g + scene.background.b < 0.6;
     function planes(given) {
       if (!T) return;
       onPlanes = given;
       takeDown();
-      const { background } = scene, rim = background.r + background.g + background.b < 0.6 && new T.Color("#fff"), points = [], inks = [];
+      const rim = isDark() && new T.Color("#fff"), points = [], inks = [];
       for (const plane of given) {
         if (plane.box && plane.objects.length) hang(plane, PlanePicture.of(plane).canvas, rim);
         for (const { colour, lines } of plane.lines) {
@@ -67246,16 +67257,15 @@ line 0,D/2, W,D/2`;
       const { mesh } = written.get(id);
       scene.remove(mesh);
       mesh.geometry.dispose();
-      mesh.material.map.dispose();
+      mesh.material.alphaMap.dispose();
       mesh.material.dispose();
       written.delete(id);
     }
     function writing(canvas2) {
       const map = new T.CanvasTexture(canvas2), geometry = new T.BufferGeometry(), mesh = new T.Mesh(
         geometry,
-        new T.MeshBasicMaterial({ map, transparent: true, side: T.DoubleSide, depthTest: false, depthWrite: false })
+        new T.MeshBasicMaterial({ alphaMap: map, color: signInk, transparent: true, side: T.DoubleSide, depthTest: false, depthWrite: false })
       );
-      map.colorSpace = "srgb";
       map.anisotropy = 8;
       geometry.setAttribute("uv", new T.BufferAttribute(Float32Array.from([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), 2));
       geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(18), 3));
@@ -67267,14 +67277,13 @@ line 0,D/2, W,D/2`;
     function signs(given) {
       if (!T) return;
       const ids = new Set(given.map(({ id }) => id));
-      for (const [id, { canvas: canvas2 }] of written)
-        if (!ids.has(id) || given.find((sign) => sign.id === id).canvas !== canvas2) unwrite(id);
+      for (const [id, { canvas: canvas2 }] of written) if (!ids.has(id) || given.find((sign) => sign.id === id).canvas !== canvas2) unwrite(id);
       for (const { id, canvas: canvas2, corners: corners2, faint } of given) {
         if (!written.has(id)) written.set(id, { canvas: canvas2, mesh: writing(canvas2) });
         const { geometry, material } = written.get(id).mesh, { position } = geometry.attributes;
         [0, 1, 2, 0, 2, 3].forEach((corner2, i) => position.setXYZ(i, ...corners2[corner2]));
         position.needsUpdate = true;
-        material.opacity = faint ? 0.4 : 1;
+        material.opacity = faint ? 0.65 : 1;
       }
     }
     function lights() {
@@ -67374,6 +67383,8 @@ line 0,D/2, W,D/2`;
       things.grid.material.color = mix("--bg", "--mute", 0.3);
       things.borders.material.color = token("--mute");
       things.ground.material.color = mix("--ink", "--bg", 0.1);
+      signInk = isDark() ? new T.Color("#fff") : token("--ink");
+      for (const { mesh } of written.values()) mesh.material.color = signInk;
       planes(onPlanes);
     }
     function paint() {
@@ -67541,11 +67552,12 @@ line 0,D/2, W,D/2`;
       const deep = -new T.Vector3(...point).applyMatrix4(camera.matrixWorldInverse).z;
       return deep > camera.near ? deep * perPixel() : null;
     }
-    function hides(point) {
+    function solidBy(point) {
       const way = new T.Vector3(...point).sub(camera.position), far = way.length();
       caster.set(camera.position, way.normalize());
       const hit = solidAt();
-      return !!hit && hit.distance < far - Math.max(20, far * 2e-3);
+      if (!hit) return "";
+      return hit.distance < far - Math.max(20, far * 2e-3) ? "before" : "behind";
     }
     function onFace({ origin, direction }, ring) {
       const [corner2, right, up] = [ring[0], ring[1], ring[3]].map((p) => new T.Vector3(...p)), across = right.sub(corner2), upward = up.sub(corner2), normal = across.clone().cross(upward).normalize(), far = corner2.clone().sub(origin).dot(normal) / direction.dot(normal);
@@ -67645,7 +67657,7 @@ line 0,D/2, W,D/2`;
       borders,
       planes,
       seen,
-      hides,
+      solidBy,
       onPlane,
       beforePaint: (fn) => void (prepare = fn),
       signs,
@@ -67821,31 +67833,26 @@ line 0,D/2, W,D/2`;
 
   // view/plane-names.js
   var PlaneNames = (() => {
-    const { add, dot, cross } = SolidMath, PLACES = [24, 8], GRID = [9, 6], SAMPLES = [3, 0, 6, 1, 5, 2, 4].flatMap((i) => [0.5, 0.15, 0.85].map((up) => [i / 6, up])), TALL = 2.2, MOST = 0.35, INSET = 0.35, GAP = 6, SLACK = 6, GLIDE = 180, LOOK = 120, REST = 350, FONT = 96, DOWN = 1.5;
-    let names = /* @__PURE__ */ new Map(), look = null, host = null, timer = 0, isAtRest = false;
+    const { add, dot, cross } = SolidMath, PLACES = [24, 8], GRID = [9, 6], SAMPLES = [3, 0, 6, 1, 5, 2, 4].flatMap((i) => [0.5, 0.15, 0.85].map((up) => [i / 6, up])), TALL = 2.2, MOST = 0.35, INSET = 0.35, GAP = 6, SLACK = 6, GLIDE = 180, LOOK = 120, REST = 350, FONT = 96, SCALES = [1, 0.65], ABOVE = 2, DOWN = 1.5;
+    let names = /* @__PURE__ */ new Map(), look = null, timer = 0, isAtRest = false;
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     function faceOf(ring) {
       const [corner2, right, , top] = ring, x = add(right, corner2, -1), y = add(top, corner2, -1), [width, height] = [SolidMath.size(x), SolidMath.size(y)], alongX = x.map((v) => v / width), alongY = y.map((v) => v / height);
       return { ring, corner: corner2, alongX, alongY, width, height, normal: cross(alongX, alongY) };
     }
-    function colours() {
-      const styles = getComputedStyle(host), token = (name) => styles.getPropertyValue(name).trim();
-      look = { font: styles.fontFamily, size: parseFloat(styles.fontSize), ink: token("--acc"), paper: token("--bg") };
-      for (const name of names.values()) name.canvas = null;
-    }
     function write(text) {
-      const canvas = document.createElement("canvas"), context = canvas.getContext("2d"), font = `600 ${FONT}px ${look.font}`, margin = FONT * 0.2;
+      const canvas = document.createElement("canvas"), context = canvas.getContext("2d"), font = `600 ${FONT}px ${look.fontFamily}`, margin = FONT * 0.12;
       context.font = font;
       canvas.width = Math.ceil(context.measureText(text).width + margin * 2);
       canvas.height = Math.ceil(FONT * 1.25);
-      Object.assign(context, { font, textBaseline: "middle", lineJoin: "round", lineWidth: FONT * 0.16, strokeStyle: look.paper, fillStyle: look.ink });
-      context.strokeText(text, margin, canvas.height / 2);
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      Object.assign(context, { font, textBaseline: "middle", fillStyle: "#fff" });
       context.fillText(text, margin, canvas.height / 2);
       return canvas;
     }
     function show(element, planes) {
       const before = names;
-      host = element;
+      look = getComputedStyle(element);
       names = /* @__PURE__ */ new Map();
       for (const plane of planes) {
         const held = before.get(plane.id), name = held || { spot: null, from: null, looked: 0, quad: null, canvas: null };
@@ -67857,21 +67864,20 @@ line 0,D/2, W,D/2`;
         name.plane = plane;
         names.set(plane.id, name);
       }
-      if (planes.length) colours();
-      else clearTimeout(timer);
+      if (!planes.length) clearTimeout(timer);
     }
     const isBehind = (face, scene) => dot(face.normal, add(scene.eye(), face.corner, -1)) < 0;
     const pointOn = (face, behind, left, under2) => add(add(face.corner, face.alongX, behind ? face.width - left : left), face.alongY, face.height - under2);
-    function sizeAt(name, face, scene, point) {
+    function sizeAt(name, face, scene, point, scale = 1) {
       const pixel = scene.pixelAt(point), ratio = name.canvas.width / name.canvas.height;
       if (!pixel) return null;
-      const high = Math.min(look.size * TALL * pixel, face.height * MOST, face.width / (ratio + 2 * INSET)), wide = high * ratio, inset = high * INSET;
+      const high = Math.min(parseFloat(look.fontSize) * TALL * scale * pixel, face.height * MOST, face.width / (ratio + 2 * INSET)), wide = high * ratio, inset = high * INSET;
       return { high, wide, inset, across: face.width - wide - 2 * inset, down: face.height - high - 2 * inset };
     }
-    function lay(name, { face, across, down }, scene) {
-      const behind = isBehind(face, scene), size = sizeAt(name, face, scene, pointOn(face, behind, across * face.width, down * face.height));
+    function lay(name, { face, across, down, scale }, scene) {
+      const behind = isBehind(face, scene), size = sizeAt(name, face, scene, pointOn(face, behind, across * face.width, Math.max(0, down) * face.height), scale);
       if (!size) return null;
-      const left = size.inset + size.across * across, top = size.inset + size.down * down, corners = [
+      const left = size.inset + size.across * across, top = size.inset + (down < 0 ? size.high + size.inset * 1.5 : size.down) * down, corners = [
         [left, top + size.high],
         [left + size.wide, top + size.high],
         [left + size.wide, top],
@@ -67879,19 +67885,27 @@ line 0,D/2, W,D/2`;
       ].map((at2) => pointOn(face, behind, ...at2)), quad = corners.map(scene.seen);
       if (!quad.every(Boolean)) return null;
       const xs = quad.map((p) => p[0]), ys = quad.map((p) => p[1]);
-      return { corners, quad, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], far: left + top * DOWN };
+      return {
+        corners,
+        quad,
+        box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+        far: left + Math.abs(top) * DOWN + (down < 0 ? ABOVE * (face.width + face.height) : 0)
+      };
     }
     const middle = ([a, , c]) => a.map((v, k) => (v + c[k]) / 2);
     const apart = (a, b) => a[2] + GAP < b[0] || b[2] + GAP < a[0] || a[3] + GAP < b[1] || b[3] + GAP < a[1];
     const fits = ([x0, y0, x1, y1], room, taken) => x0 >= room.x + GAP && y0 >= room.y + GAP && x1 <= room.x + room.width - GAP && y1 <= room.y + room.height - GAP && taken.every((other) => apart([x0, y0, x1, y1], other));
-    const isClear = ([corner2, right, , top], scene) => {
+    function isClear([corner2, right, , top], scene, isFree = false) {
       const x = add(right, corner2, -1), y = add(top, corner2, -1);
-      return SAMPLES.every(([along, up]) => !scene.hides(add(add(corner2, x, along), y, up)));
-    };
+      return SAMPLES.every(([along, up]) => {
+        const solid = scene.solidBy(add(add(corner2, x, along), y, up));
+        return isFree ? !solid : solid !== "before";
+      });
+    }
     function* places(name, scene, room) {
       for (const face of name.faces)
         for (let i = 0; i <= PLACES[0]; i++)
-          for (let j = 0; j <= PLACES[1]; j++) yield { face, across: i / PLACES[0], down: j / PLACES[1] };
+          for (let j = -1; j <= PLACES[1]; j++) yield { face, across: i / PLACES[0], down: j < 0 ? -1 : j / PLACES[1] };
       for (let i = 0; i < GRID[0]; i++)
         for (let j = 0; j < GRID[1]; j++) {
           const at2 = [room.x + (i + 0.5) / GRID[0] * room.width, room.y + (j + 0.5) / GRID[1] * room.height];
@@ -67907,22 +67921,30 @@ line 0,D/2, W,D/2`;
           }
         }
     }
-    function choose(name, scene, room, taken) {
-      const now = !isAtRest && name.spot && lay(name, name.spot, scene), open = [], starts = /* @__PURE__ */ new Map();
+    function open(name, scale, scene, room, taken) {
+      const now = !isAtRest && name.spot && lay(name, name.spot, scene), found = [], starts = /* @__PURE__ */ new Map();
       let start = 0;
       for (const face of isBehind(name.faces[0], scene) ? [...name.faces].reverse() : name.faces) {
         starts.set(face, start);
         start += face.width;
       }
-      for (const spot of places(name, scene, room)) {
-        const laid = lay(name, spot, scene);
+      for (const at2 of places(name, scene, room)) {
+        const spot = { ...at2, scale }, laid = lay(name, spot, scene);
         if (!laid || !fits(laid.box, room, taken)) continue;
         const cost = now ? SolidMath.size(add(middle(laid.corners), middle(now.corners), -1)) : starts.get(spot.face) + laid.far;
-        open.push({ spot, corners: laid.corners, cost });
+        found.push({ spot, corners: laid.corners, cost });
       }
-      open.sort((a, b) => a.cost - b.cost);
-      const free = open.find(({ corners }) => isClear(corners, scene)), best = free || open[0];
-      return best ? { ...best.spot, faint: !free } : null;
+      return found.sort((a, b) => a.cost - b.cost);
+    }
+    function choose(name, scene, room, taken) {
+      const sizes = SCALES.map((scale) => open(name, scale, scene, room, taken));
+      for (const isFree of [true, false])
+        for (const found of sizes) {
+          const best2 = found.find(({ spot, corners }) => (isFree || spot.down >= 0) && isClear(corners, scene, isFree));
+          if (best2) return { ...best2.spot, faint: false };
+        }
+      const [covered] = sizes.flatMap((found) => found.filter(({ spot }) => spot.down >= 0)), best = covered || open(name, SCALES.at(-1), scene, room, [])[0];
+      return best ? { ...best.spot, faint: true } : null;
     }
     function stays(name, scene, room, taken, now) {
       if (isAtRest) return false;
@@ -67938,7 +67960,8 @@ line 0,D/2, W,D/2`;
       const { spot } = name;
       name.looked = now;
       name.spot = next;
-      if (!next || !spot || next.face === spot.face && next.across === spot.across && next.down === spot.down) return;
+      if (!next || !spot || next.face === spot.face && next.across === spot.across && next.down === spot.down && next.scale === spot.scale)
+        return;
       name.from = next.face === spot.face && !still() ? { across: spot.across, down: spot.down, since: now } : null;
     }
     function under(name, now) {
@@ -67981,7 +68004,7 @@ line 0,D/2, W,D/2`;
       for (const [id, { quad }] of names) if (quad && outside([x, y], quad) <= SLACK) return id;
       return null;
     }
-    return { show, place, colours, at };
+    return { show, place, at };
   })();
 
   // view/building-view.js
@@ -67998,7 +68021,7 @@ line 0,D/2, W,D/2`;
     const swipe = threeFingerSwipe();
     let drawing = false;
     const pointers = /* @__PURE__ */ new Map(), part = (name) => panel.querySelector(`[data-part="${name}"]`);
-    const markup = () => `<canvas class="building-canvas" tabindex="0" aria-label="3D model"></canvas><div class="building-box" data-part="box" hidden></div><div class="building-label" data-part="label" hidden></div><p class="building-hint" data-part="hint" aria-hidden="true"></p><div class="building-wait" data-part="wait" role="status">Loading the 3D engine\u2026</div>`;
+    const markup = () => `<canvas class="building-canvas" tabindex="0" aria-label="3D model"></canvas><div class="building-box" data-part="box" hidden></div><div class="building-label" data-part="label" hidden></div><div class="building-wait" data-part="wait" role="status">Loading the 3D engine\u2026</div>`;
     const room = () => run.docked ? null : CanvasArea.freeBox();
     let started = false, place = { shift: [0, 0], part: 1 };
     function placed() {
@@ -68140,14 +68163,14 @@ line 0,D/2, W,D/2`;
       }
       part("wait").hidden = true;
       listen();
-      const sizes = new ResizeObserver(BuildingScene.paint), theme = new MutationObserver(recolour), dark = matchMedia("(prefers-color-scheme:dark)");
+      const sizes = new ResizeObserver(BuildingScene.paint), theme = new MutationObserver(BuildingScene.colours), dark = matchMedia("(prefers-color-scheme:dark)");
       sizes.observe(canvas);
       theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
-      dark.addEventListener("change", recolour);
+      dark.addEventListener("change", BuildingScene.colours);
       offs.push(
         () => sizes.disconnect(),
         () => theme.disconnect(),
-        () => dark.removeEventListener("change", recolour)
+        () => dark.removeEventListener("change", BuildingScene.colours)
       );
       started = true;
       run.useView(looks);
@@ -68180,10 +68203,6 @@ line 0,D/2, W,D/2`;
       panel = canvas = null;
       ToolPalette.solid(null);
       Bus.emit("tool:hint");
-    }
-    function recolour() {
-      PlaneNames.colours();
-      BuildingScene.colours();
     }
     function borders() {
       if (!panel || !run.result) return;
@@ -68222,7 +68241,6 @@ line 0,D/2, W,D/2`;
       if (run.tools.tool === "turn") run.tools.see(BuildingScene.ray(canvas.clientWidth / 2, canvas.clientHeight / 2));
       const now = run.tools.overlay, label = part("label");
       BuildingScene.overlay(now);
-      part("hint").textContent = run.text;
       label.hidden = !now.label;
       label.textContent = now.label;
       box(now.box);
@@ -73360,6 +73378,15 @@ line 0,D/2, W,D/2`;
       ["layout.sheetsColumn", "One column", "column"]
     ])
       def(id, title, () => showSheets(layout), { isDisabled: noSheets, isOn: () => SheetDesk.shown && UiPrefs.sheetLayout === layout });
+    const sheetsBarActions = {
+      grid: () => showSheets("grid"),
+      facing: () => showSheets("facing"),
+      column: () => showSheets("column"),
+      single: () => showSheets("")
+    };
+    const syncSheetsBar = () => UiServices.editBar("sheets", SheetDesk.shown && !ViewMode.solidOnly ? { actions: sheetsBarActions, layout: UiPrefs.sheetLayout } : null);
+    Bus.subscribe("ui:render", syncSheetsBar);
+    Bus.subscribe("viewmode:changed", syncSheetsBar);
     def("layout.nextSheet", "Next sheet", () => SheetNav.step(1), { key: "PageDown", isDisabled: noSheets });
     def("layout.previousSheet", "Previous sheet", () => SheetNav.step(-1), { key: "PageUp", isDisabled: noSheets });
     def(
@@ -73878,25 +73905,23 @@ line 0,D/2, W,D/2`;
         "-",
         "edit.findReplace"
       ],
-      // the views menu behind the document name in the menu bar (view/menubar.js): model space and every sheet, the saved views of model space, then New sheet
+      // the views menu behind the document name in the menu bar (view/menubar.js): the All sheets view (its layouts are
+      // on the bar over it, view/sheets-bar.js), New sheet, model space and every sheet, then the saved views
       Views: [
+        "layout.allSheets",
+        "-",
+        "layout.newSheet",
+        "-",
         "layout.model",
         "view.plan",
         "building.open",
         "view.split",
         "@sheets",
         "-",
-        "layout.allSheets",
-        "layout.sheetsGrid",
-        "layout.sheetsFacing",
-        "layout.sheetsColumn",
-        "-",
         "@savedViews",
         "views.save",
         "views.edit",
-        "views3d.edit",
-        "-",
-        "layout.newSheet"
+        "views3d.edit"
       ],
       Layout: [
         submenu(
