@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b611"><meta name="drafter-build" content="b611"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b612"><meta name="drafter-build" content="b612"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Jr+2SoWgRSaiD5PQZXLP5k7uyMoAYhvt7eS8F3YJLE8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-M2LMqoYBCo9VJNsqaMI/ct93oNPDxvPU1+v5hoS1kSQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -520,7 +520,9 @@ body:is(.solid-only,.split-front) #snapPalette [data-key]:not([data-key=grid],[d
 .building-buttons{display:flex;flex-wrap:wrap;gap:calc(6*var(--u));margin-top:calc(6*var(--u))}
 .building-start{display:flex;flex-direction:column;gap:calc(8*var(--u));padding:calc(10*var(--u))}.building-start p{margin:0;color:var(--mute)}.building-start button{min-height:calc(34*var(--u))}
 .building-marker{display:block;width:100%;margin:calc(4*var(--u)) 0;min-height:calc(28*var(--u))}
-#buildingPanel .building-canvas{position:absolute;inset:0;width:100%;height:100%;background:var(--bg);touch-action:none;cursor:crosshair;outline:none}#buildingPanel .building-canvas.building-turns{cursor:grab}
+#buildingPanel .building-canvas{position:absolute;inset:0;width:100%;height:100%;background:var(--bg);touch-action:none;cursor:crosshair;outline:none}#buildingPanel .building-canvas.building-turns{cursor:grab}#buildingPanel .building-canvas.building-picks{cursor:default}
+/* the selection box, as on the plan (view/render-scene.js) */
+.building-box{--pick-box:#2f6fed;position:absolute;pointer-events:none;box-sizing:border-box;border:1px solid var(--pick-box);background:color-mix(in srgb,var(--pick-box) 8%,transparent)}.building-box-cross{border-style:dashed}
 .building-label{position:absolute;pointer-events:none;white-space:nowrap;transform:translate(calc(14*var(--u)),-130%);padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(5*var(--u));background:var(--ink);color:var(--panel)}
 /* what the tool asks for is in the status bar; on a phone, where that has no room, it lies over the picture */
 .building-hint{display:none;position:absolute;left:0;right:0;bottom:calc(var(--botH,0px) + 80*var(--u));margin:0;padding:0 calc(10*var(--u));text-align:center;pointer-events:none;color:var(--ink);text-shadow:0 0 calc(4*var(--u)) var(--bg),0 0 calc(4*var(--u)) var(--bg)}
@@ -14757,22 +14759,30 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       list.splice(list.indexOf(maker) + 1, 0, ...family);
       return {};
     }
-    function shift(list, id, [dx, dy]) {
+    function movers(list, ids, copying) {
+      const found = ids.map((id) => root(list, id).id), roots = [...new Set(found.filter(Boolean))], carried = (id) => {
+        const item = pick(list, id);
+        return (copying || item.op !== "object" || !!item.via) && roots.some((other) => other !== id && built(list, other).some((each) => each.id === id || each.op === "push" && each.inside.includes(id)));
+      };
+      return { go: roots.filter((id) => !carried(id)), stay: found.filter((id) => !id).length };
+    }
+    const once = (done, name) => !done.has(name) && !!done.add(name);
+    function shift(list, id, [dx, dy], done = /* @__PURE__ */ new Set()) {
       const item = pick(list, id), by = (p) => {
         p[0] += dx;
         p[1] += dy;
-      }, place = (shape) => shape.points ? shape.points.forEach(by) : (shape.x += dx, shape.y += dy);
+      }, place = (shape) => once(done, shape.id) && (shape.points ? shape.points.forEach(by) : (shape.x += dx, shape.y += dy)), seed = (push) => once(done, push.id + " seed") && by(push.seed);
       if (item.op === "object")
         item.shift = [dx, dy];
       else if (item.op === "push") {
         item.inside.forEach((shape) => pick(list, shape) && place(pick(list, shape)));
-        by(item.seed);
+        seed(item);
       } else if (item.op === "copy") by(item.by);
       else if (item.op === "block") by(item.at);
       else if (item.op === "surface") replace(list, id, () => by(item.at));
       else {
         place(item);
-        for (const user of usersOf(list, id)) by(user.seed);
+        for (const user of usersOf(list, id)) seed(user);
       }
     }
     const drawnBy = (list, item) => item.op === "push" ? item.inside.map((id) => pick(list, id)).filter(Boolean) : [item];
@@ -14786,9 +14796,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!pushes.length) return "A drawn shape stays on its face. Pull it up first, then it can be moved off it.";
       return pushes.some(({ depth, through }) => through || depth < 0) ? "A cut stays in its face." : null;
     }
-    function raise(list, id, distance) {
+    function raise(list, id, distance, done = /* @__PURE__ */ new Set()) {
       const item = pick(list, id), by = { object: "base", copy: "by.2" }[item.op] || "lift";
-      for (const each of drawnBy(list, item)) write(each, by, +(read(each, by) + distance).toFixed(6));
+      for (const each of drawnBy(list, item)) if (once(done, each.id + " up")) write(each, by, +(read(each, by) + distance).toFixed(6));
     }
     function example() {
       const on = (key) => ({ key, point: [0, 0, 0], normal: [0, 0, 1] }), rect = (id, name, face, x, y, w, h) => ({ id, op: "shape", name, on: face && on(face), kind: "rect", x, y, w, h }), hole = (id, name, face, inside, seed) => ({ id, op: "push", name, on: on(face), inside: [inside], seed, depth: -300, through: true });
@@ -14845,6 +14855,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       remove,
       eraseEdge,
       root,
+      movers,
       shift,
       raise,
       fixed,
@@ -21543,7 +21554,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     { id: "clip", title: "Clip", key: "Shift+N" }
   ];
   var TOOLS_3D = [
-    { id: "select", twin: "select", help: "Drag to turn the model. Tap a part to select it, or a drawn side or line; Delete takes it away." },
+    { id: "select", twin: "select", help: "Click a part, or drag a box: to the right for what is wholly inside, to the left for all it touches. Shift or Ctrl adds. With a finger, hold still first; the middle or right button turns the model." },
     { id: "pan", twin: "pan", help: "Drag to slide the model. Double-tap a point to bring it to the middle." },
     { id: "zoom", twin: "zoom", help: "Drag up to come closer and down to go back. Tap to come closer there." },
     {
@@ -22210,6 +22221,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     sheetDrag: () => !!PointerSt.sheetDrag,
     touch: () => !!(PointerSt.touchPoints || PointerSt.pinchZoom)
   };
+  var HeldModifiers = { shift: false, ctrl: false };
 
   // controller/sheet-nav.js
   var SheetNav = (() => {
@@ -25884,16 +25896,108 @@ paper_v|Vinyl wallpaper
       const layer = layerOf(object.layer);
       return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object);
     };
-    function select(ids) {
-      if (activeSheet() || UiState.tool !== "select") return [];
+    function whole(ids) {
       const wanted = new Set(ids), blocks = new Set(
         State.doc.objects.filter((object) => wanted.has(object.id) && object.anchor && object.blockInstance).map((object) => object.blockInstance)
-      ), found = State.doc.objects.filter((object) => (wanted.has(object.id) || blocks.has(object.blockInstance)) && open(object));
-      Select.set(found.map((object) => object.id));
-      selectionChanged();
-      return found.map((object) => object.id);
+      );
+      return State.doc.objects.filter((object) => (wanted.has(object.id) || blocks.has(object.blockInstance)) && open(object)).map((object) => object.id);
     }
-    return { sources, patch, select };
+    function select(ids) {
+      if (activeSheet() || UiState.tool !== "select") return [];
+      const found = whole(ids);
+      Select.set(found);
+      selectionChanged();
+      return found;
+    }
+    return { sources, patch, whole, select };
+  })();
+
+  // model/solid-box.js
+  var SolidBox = /* @__PURE__ */ (() => {
+    const inside = ([a, b, c, d], [x, y, z]) => a * x + b * y + c * z + d;
+    const holds = (wedge, points) => points.every((point) => wedge.every((plane) => inside(plane, point) >= 0));
+    function touches(wedge, points) {
+      let left = points;
+      for (const plane of wedge) {
+        const next = [];
+        left.forEach((point, i) => {
+          const before = left[(i || left.length) - 1], here = inside(plane, point), there = inside(plane, before);
+          if (here >= 0 !== there >= 0) next.push(before.map((v, k) => v + (point[k] - v) * there / (there - here)));
+          if (here >= 0) next.push(point);
+        });
+        if (!next.length) return false;
+        left = next;
+      }
+      return true;
+    }
+    return { holds, touches };
+  })();
+
+  // controller/building-box.js
+  var BuildingBox = /* @__PURE__ */ (() => {
+    const FROM_PLAN = /* @__PURE__ */ new Set(["plan", "blocks"]);
+    const nameOf = ({ id, drawn }) => drawn === null ? id : id + "/" + drawn;
+    function ofSolid(items, { view }, offer) {
+      const known = /* @__PURE__ */ new Map(), corner2 = (v) => Array.from(view.position.slice(v * view.stride, v * view.stride + 3));
+      view.triKey.forEach((key, triangle) => {
+        if (!known.has(key)) {
+          const id = key.split("/")[0], item = Building.pick(items, id), fromPlan = item && FROM_PLAN.has(item.op), [drawn = null] = fromPlan ? BuildingLink.sources(key, items, () => [], null) : [];
+          known.set(key, !item || fromPlan && drawn === null ? null : { id, drawn });
+        }
+        const part = known.get(key);
+        if (part)
+          offer(
+            part,
+            [0, 1, 2].map((k) => corner2(view.triVerts[triangle * 3 + k]))
+          );
+      });
+    }
+    function ofPlan(items, offer) {
+      for (const item of items)
+        if (item.op === "plan" && !item.off)
+          for (const wall of item.plan.walls) {
+            const rings = [wall.ring, ...wall.holes || []], flat = rings.flat();
+            for (const triangle of SolidEngine.triangulate(rings))
+              for (const z of [item.base || 0, (item.base || 0) + item.height])
+                offer(
+                  { id: item.id, drawn: +wall.id },
+                  triangle.map((i) => [flat[i][0], flat[i][1], z])
+                );
+          }
+    }
+    function ofLines(result, guides, offer) {
+      const line = (id, a, b) => offer({ id: Building.owner(id), drawn: null }, [a, b]);
+      for (const { shape, frame } of SolidEngine.openShapes(result)) {
+        const ring = SolidMath.shapeRing(shape).ring.map((p) => SolidMath.toWorld(frame, p));
+        ring.forEach((p, i) => line(shape.id, p, ring[(i + 1) % ring.length]));
+      }
+      for (const { id, a, b } of SolidEngine.openLines(result)) line(id, a, b);
+      for (const { id, frame, lines } of guides) for (const ends of lines) line(id, ...ends.map((p) => SolidMath.toWorld(frame, p)));
+    }
+    function parts(wedge, cross, { items, limit, result, guides }) {
+      const seen = /* @__PURE__ */ new Map(), offer = (part, points) => {
+        const name = nameOf(part);
+        if (!seen.has(name)) seen.set(name, { part, picked: !cross });
+        const entry = seen.get(name);
+        if (entry.picked === cross) return;
+        if (cross) entry.picked = SolidBox.touches(wedge, points);
+        else entry.picked = SolidBox.holds(wedge, points);
+      };
+      ofSolid(items, result, offer);
+      ofPlan(items.slice(0, limit), offer);
+      ofLines(result, guides, offer);
+      return [...seen.values()].filter(({ picked }) => picked).map(({ part }) => part);
+    }
+    function join(old, more, how2) {
+      if (how2 === "new") return more;
+      const names = (list) => new Set(list.map(nameOf)), had = names(old), now = names(more), left = how2 === "add" ? old : old.filter((part) => !now.has(nameOf(part)));
+      return how2 === "remove" ? left : [...left, ...more.filter((part) => !had.has(nameOf(part)))];
+    }
+    function how({ shift, add }) {
+      const toggles = shift || HeldModifiers.shift, adds = add || HeldModifiers.ctrl;
+      return toggles ? adds ? "remove" : "toggle" : adds ? "add" : "new";
+    }
+    return { FROM_PLAN, parts, join, how };
   })();
 
   // controller/derive.js
@@ -26043,7 +26147,8 @@ paper_v|Vinyl wallpaper
   var BuildingRun = (() => {
     const QUIET = 120, LONGEST = 1500;
     const BARE = { lines: [], marks: [] };
-    let shown = false, docked = false, inFront = false, held = null, looks = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, ground = BARE, guides = [], edges = null, linework = /* @__PURE__ */ new Map(), items = [], linked = [], tools = null, surfaces = null, views = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, chosen = null, upto = null, text = "", next = 0;
+    let shown = false, docked = false, inFront = false, held = null, looks = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, ground = BARE, guides = [], edges = null, linework = /* @__PURE__ */ new Map(), items = [], parts = [], linked = [], tools = null, surfaces = null, views = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, upto = null, text = "", next = 0;
+    const only = (id) => parts = id ? [{ id, drawn: null }] : [], picks = () => [...new Set(parts.map(({ id }) => id))], chosenNow = () => picks().length === 1 ? parts[0].id : null;
     const list = () => draft ? draft.list : model.list, limit = () => {
       const to = draft ? draft.upto : upto;
       return to === null ? list().length : Math.min(to, list().length);
@@ -26076,7 +26181,7 @@ paper_v|Vinyl wallpaper
       ground = subject ? BlockDraft.ground(State.doc) : BARE;
       linework.clear();
       edges = null;
-      if (chosen && !Building.pick(model.list, chosen)) chosen = null;
+      parts = parts.filter(({ id, drawn }) => Building.pick(model.list, id) && (drawn === null || State.doc.objects.some((object) => object.id === drawn)));
       if (upto !== null && upto >= model.list.length) upto = null;
       const from = JSON.stringify([
         model,
@@ -26181,7 +26286,7 @@ paper_v|Vinyl wallpaper
     function insert(items2, item) {
       items2.splice(upto === null ? items2.length : Math.min(upto, items2.length), 0, item);
       if (upto !== null) upto++;
-      chosen = item.id;
+      only(item.id);
     }
     const ONE = /* @__PURE__ */ new Set(["roof", "stair", "ramp"]);
     const objectItem = (id, kind, extra) => ({
@@ -26244,7 +26349,7 @@ paper_v|Vinyl wallpaper
         object.layer = layer.name;
         doc.objects.push(object);
       }, `Opening made in \u201C${floor.name}\u201D. It is on the layer \u201C${layer.name}\u201D of the plan too.`);
-      chosen = id;
+      only(id);
       changed();
     }
     const openingsIn = (id) => {
@@ -26365,8 +26470,8 @@ paper_v|Vinyl wallpaper
       built = "";
       if (!dock2) surfaces.leave();
       subject = given;
-      const again = held && held.block === !!subject ? held : { id: null, linked: [] };
-      chosen = again.id;
+      const again = held && held.block === !!subject ? held : { parts: [], linked: [] };
+      ({ parts } = again);
       linked = again.linked.filter((id) => DocView.selection.has(id));
       held = upto = null;
       UiServices.showBuilding(api);
@@ -26379,7 +26484,7 @@ paper_v|Vinyl wallpaper
       }
       if (!shown || mine !== session) return;
       sync();
-      const chose = chosen && Building.pick(model.list, chosen);
+      const chose = Building.pick(model.list, chosenNow());
       tools.set("select");
       Bus.emit("building:ready");
       if (toolId !== "select") takeUp(toolId);
@@ -26391,31 +26496,56 @@ paper_v|Vinyl wallpaper
       clearTimeout(timer);
       shown = docked = stale = inFront = false;
       draft = subject = looks = null;
-      chosen = upto = null;
+      parts = [];
+      upto = null;
       Bus.emit("building:closed");
     }
     function removeChosen() {
       if (tools.erasePicked()) return;
-      const item = chosen && Building.pick(model.list, chosen);
-      if (!item) return say("Nothing is selected in the 3D model.");
-      if (linked.length && (item.op === "plan" || item.op === "blocks")) {
-        const ids = linked;
-        linked = [];
-        return Model.remove(ids);
-      }
-      api.remove(chosen);
+      if (!parts.length) return say("Nothing is selected in the 3D model.");
+      const drawn = parts.filter((part) => part.drawn !== null).map((part) => part.drawn), ids = parts.filter((part) => part.drawn === null).map(({ id }) => id), gone = drawn.length ? new Set(BuildingLink.whole(drawn)) : null;
+      if (ids.length)
+        return removeAll(ids, gone && ((doc) => doc.objects = doc.objects.filter((object) => !gone.has(object.id))));
+      parts = [];
+      linked = [];
+      Model.remove([...gone]);
+      changed();
+    }
+    function removeAll(ids, also) {
+      const before = model.list, shown2 = limit();
+      if (!change((items2) => ids.forEach((id) => Building.remove(items2, id)), "", also) || upto === null) return;
+      upto = before.slice(0, shown2).filter(({ id }) => Building.pick(model.list, id)).length;
+      sync();
+    }
+    const isFromPlan = (id) => BuildingBox.FROM_PLAN.has(Building.pick(items, id)?.op), sourcesOf = (key, at = null) => BuildingLink.sources(key, items, (item) => sourceOf(item, model.list), at);
+    function take(wanted) {
+      tools.unpick();
+      linked = BuildingLink.select(wanted.flatMap(({ id, drawn }) => drawn !== null ? [drawn] : isFromPlan(id) ? [] : sourcesOf(id + "/")));
+      parts = wanted.filter(({ drawn }) => drawn === null || linked.includes(drawn));
+      changed();
+      return wanted.length - parts.length;
+    }
+    function chooseBox(wedge, cross, how) {
+      const found = BuildingBox.parts(wedge, cross, { items, limit: limit(), result: api.result, guides }), lost = take(BuildingBox.join(parts, found, how)), count = parts.length;
+      say(
+        (count ? `${count} ${count === 1 ? "part is" : "parts are"} selected.` : "Nothing is selected.") + (lost ? ` ${lost} from the plan cannot be selected there: locked, hidden, or a sheet is open.` : "")
+      );
     }
     function letGo() {
       if (!result) return;
       if (tools.busy) tools.cancel();
       else if (tools.tool !== "select") tools.set("select");
-      else if (chosen) api.choose(null);
+      else if (parts.length) api.choose(null);
       else if (docked) Bus.emit("building:front", false);
     }
     const api = {
       open,
       close,
-      hold: (id = chosen) => void (held = id ? { id, block: !!State.doc.blockEdit, linked: id === chosen ? linked : [] } : null),
+      // an instruction, or what is selected now
+      hold(id = null) {
+        const same = !id || id === chosenNow();
+        held = { parts: same ? parts : [{ id, drawn: null }], block: !!State.doc.blockEdit, linked: same ? linked : [] };
+      },
       get front() {
         return shown && (!docked || inFront);
       },
@@ -26441,10 +26571,6 @@ paper_v|Vinyl wallpaper
       settle: () => stale && sync(),
       removeChosen,
       linkPatch: () => result && !draft ? BuildingLink.patch(DocView.selection, items, (item) => sourceOf(item, model.list), result.view) : [],
-      // a part that was tapped is selected on the plan
-      get linked() {
-        return linked.length > 0;
-      },
       get docked() {
         return docked;
       },
@@ -26486,7 +26612,18 @@ paper_v|Vinyl wallpaper
         return text;
       },
       get chosen() {
-        return chosen;
+        return chosenNow();
+      },
+      get parts() {
+        return parts;
+      },
+      get picks() {
+        return picks();
+      },
+      // what is tinted by what it comes from on the plan (linkPatch) is not tinted twice
+      get tinted() {
+        const on = new Set(linked);
+        return new Set(parts.filter(({ id, drawn }) => drawn === null && !sourcesOf(id + "/").some((source) => on.has(source))).map(({ id }) => id));
       },
       get upto() {
         return upto;
@@ -26506,14 +26643,23 @@ paper_v|Vinyl wallpaper
       useSurfaces(given) {
         surfaces = given;
       },
-      // face: the name of the face that was tapped, at: where. What it comes from is selected on the plan
-      choose(id, face = null, at = null) {
+      // face: the name of the face that was tapped, at: where. What it comes from is selected on the plan. how: with what is selected already (controller/building-box.js)
+      choose(id, face = null, at = null, how = "new") {
+        const sources = face ? sourcesOf(face, at) : [];
+        if (how !== "new") {
+          if (!id) return;
+          const now = isFromPlan(id) && sources.length ? sources.map((drawn) => ({ id, drawn })) : [{ id, drawn: null }];
+          return void take(BuildingBox.join(parts, now, how));
+        }
         tools.unpick();
-        chosen = id;
-        if (face) linked = BuildingLink.select(BuildingLink.sources(face, items, (item) => sourceOf(item, model.list), at));
+        only(id);
+        if (face) linked = BuildingLink.select(sources);
         else linked = id ? [] : BuildingLink.select([]);
+        if (id && isFromPlan(id) && linked.length) parts = sources.filter((drawn) => linked.includes(drawn)).map((drawn) => ({ id, drawn }));
         changed();
       },
+      chooseBox,
+      chooseAll: (ids) => void take(ids.map((id) => ({ id, drawn: null }))),
       showUpTo(count) {
         tools.cancel();
         upto = count === null || count >= model.list.length ? null : count;
@@ -26667,14 +26813,7 @@ paper_v|Vinyl wallpaper
         const at = items2.findIndex((item) => item.id === id);
         items2.splice(at + by, 0, items2.splice(at, 1)[0]);
       }),
-      remove(id) {
-        const at = model.list.findIndex((item) => item.id === id), before = model.list.length;
-        change((items2) => Building.remove(items2, id));
-        if (upto !== null && at < upto) {
-          upto -= before - model.list.length;
-          sync();
-        }
-      },
+      remove: (id) => removeAll([id]),
       clear: () => change((items2) => items2.splice(0)),
       undo: () => Cmd.run("edit.undo"),
       // a shape being drawn loses its last click
@@ -26686,7 +26825,8 @@ paper_v|Vinyl wallpaper
       if (shown && tools.busy) tools.cancel();
     });
     Bus.subscribe("drawing:opened", () => {
-      chosen = upto = held = null;
+      parts = [];
+      upto = held = null;
     });
     return api;
   })();
@@ -50626,775 +50766,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     };
   })();
 
-  // controller/ops.js
-  function endFree() {
-    const points = ToolsSt.freehand;
-    ToolsSt.freehand = null;
-    if (points.length > 2) {
-      const smoothed = [points[0]];
-      points.forEach((item) => {
-        if (vecDistance(item, smoothed[smoothed.length - 1]) > 3 / DocView.camera.z) smoothed.push(item);
-      });
-      smoothed.push(points[points.length - 1]);
-      addObj(bezierPoly(simplifyPolyline(smoothed, 3 / DocView.camera.z), 0));
-    }
-    redraw();
-  }
-  function nodeToolDown(event) {
-    Gesture.setShift(event.shiftKey);
-    const count = Input.points.length;
-    toolClick(Input.snapped);
-    if (bezierNodesOn() && Input.points.length > count) ToolsSt.nodePull = [...Input.raw];
-    redraw();
-  }
-  function nodeToolMove(shift) {
-    const point = Input.points[Input.points.length - 1];
-    if (!point) return;
-    const pulled = vecSub(Input.raw, ToolsSt.nodePull);
-    if (vecLength(pulled) * DocView.camera.z < (UiState.touchUI ? 6 : 3)) ToolsSt.nodeHandles.delete(point);
-    else ToolsSt.nodeHandles.set(point, shift ? [...Input.snapped] : vecAdd(point, pulled));
-  }
-  Bus.subscribe("opts:changed", ({ key }) => {
-    if (key !== "nodeKind" || !NODE_TOOLS.includes(UiState.tool)) return;
-    showToolHint();
-    redrawOverlay();
-  });
-  addToolHints({
-    region: "Click inside an area enclosed by lines, arcs or shapes to fill it."
-  });
-
-  // controller/tool-gestures.js
-  var ToolGestures = /* @__PURE__ */ (() => {
-    const gestures = [];
-    return {
-      register: (gesture) => void gestures.push(gesture),
-      // the active tool takes this press: true, or false when the tool has no gesture of its own
-      down(event, screenPoint) {
-        const gesture = gestures.find((item) => item.tool === UiState.tool && item.down);
-        if (gesture) gesture.down(event, screenPoint);
-        return !!gesture;
-      },
-      move(event) {
-        for (const gesture of gestures) if (gesture.active && gesture.active() && gesture.move) gesture.move(event);
-      },
-      // a running gesture ends with this release: true when one did
-      up(event) {
-        const gesture = gestures.find((item) => item.active && item.active());
-        if (gesture) gesture.up(event);
-        return !!gesture;
-      },
-      drop() {
-        const gesture = gestures.find((item) => item.active && item.active());
-        if (gesture && gesture.drop) gesture.drop();
-      },
-      changesDrawing: () => gestures.some((item) => item.changesDrawing && item.changesDrawing())
-    };
-  })();
-  ToolHandlers.def("pan", { cursor: () => "grab", fingerPans: true });
-  ToolHandlers.def("zoom", { fingerPans: true });
-  ToolHandlers.def("free", { finger: () => "drag" });
-  ToolHandlers.def("reshape", { finger: () => "drag", showsLoupe: () => true });
-  for (const tool of NODE_TOOLS)
-    ToolGestures.register({
-      tool,
-      down: (event) => nodeToolDown(event),
-      active: () => !!ToolsSt.nodePull && UiState.tool === tool,
-      move: (event) => nodeToolMove(event.shiftKey),
-      up() {
-        ToolsSt.nodePull = null;
-        redraw();
-      }
-    });
-  ToolGestures.register({
-    tool: "pan",
-    down: (event, screenPoint) => Gesture.start("pan", { startScreen: screenPoint, startView: { ...DocView.camera }, moved: 0, btn: 0 })
-  });
-  function endZoom() {
-    const z = ToolsSt.zoomBox;
-    ToolsSt.zoomBox = null;
-    Gesture.end("box");
-    const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), shown = viewAxes([
-      Math.min(z.start[0], z.end[0]),
-      Math.min(z.start[1], z.end[1]),
-      Math.max(z.start[0], z.end[0]),
-      Math.max(z.start[1], z.end[1])
-    ]), magnitude = shown[2] - shown[0], deltaY = shown[3] - shown[1], clamp2 = (key) => Math.max(5e-4, Math.min(200, key));
-    if (magnitude * DocView.camera.z < 6 && deltaY * DocView.camera.z < 6) {
-      Camera.anchor(z.start, z.screen, clamp2(DocView.camera.z * (z.out ? 0.5 : 2)));
-    } else {
-      Camera.anchor(vecMid(z.start, z.end), [width / 2, canvasTop + height / 2], clamp2(Math.min(width / magnitude, height / deltaY) * 0.95));
-    }
-    redraw();
-  }
-  ToolGestures.register({
-    tool: "zoom",
-    down(event, screenPoint) {
-      ToolsSt.zoomBox = { start: Input.raw, end: Input.raw, screen: screenPoint, out: event.shiftKey || event.altKey };
-      Gesture.start("box", ToolsSt.zoomBox);
-    },
-    active: () => !!ToolsSt.zoomBox,
-    up: () => endZoom()
-  });
-  ToolGestures.register({
-    tool: "free",
-    down: () => ToolsSt.freehand = [Input.raw],
-    active: () => !!ToolsSt.freehand,
-    move() {
-      if (vecDistance(Input.raw, ToolsSt.freehand[ToolsSt.freehand.length - 1]) > 3 / DocView.camera.z) ToolsSt.freehand.push(Input.raw);
-    },
-    up: () => endFree()
-  });
-  ToolGestures.register({
-    tool: "split",
-    down(event) {
-      Gesture.setShift(event.shiftKey);
-      ToolsSt.cutFrom = [...Input.raw];
-      ToolInput.setPoints([[...Input.snapped]]);
-    },
-    active: () => !!ToolsSt.cutFrom,
-    drop() {
-      ToolsSt.cutFrom = null;
-      ToolInput.resetPoints();
-    },
-    up() {
-      const pressed = ToolsSt.cutFrom, [start] = Input.points, end = [...Input.snapped];
-      ToolsSt.cutFrom = null;
-      ToolInput.resetPoints();
-      if (start) {
-        if (vecDistance(pressed, Input.raw) * DocView.camera.z < (UiState.touchUI ? 10 : 4)) {
-          Cursor.setRaw(pressed);
-          toolClick(pressed);
-        } else {
-          const done = cutAlong(start, end);
-          reportEdit(done.reason, done);
-        }
-      }
-      redraw();
-    }
-  });
-  ToolGestures.register({
-    tool: "mesh",
-    down: (event) => MeshTool.click(event),
-    active: () => !!ToolsSt.meshDrag,
-    move: () => MeshTool.drag(),
-    up: () => MeshTool.drop(),
-    changesDrawing: () => !!ToolsSt.meshDrag
-  });
-  ToolGestures.register({
-    tool: "reshape",
-    down: (event) => reshapeDown(event),
-    active: () => !!ToolsSt.reshapeHandle,
-    move: (event) => reshapeDrag(event.altKey),
-    up() {
-      const still = ToolsSt.reshapeHandle.press;
-      ToolsSt.reshapeHandle = null;
-      if (!still) Model.changed();
-      redraw();
-    },
-    changesDrawing: () => !!ToolsSt.reshapeHandle
-  });
-  ToolGestures.register({
-    tool: "reshape",
-    active: () => !!ToolsSt.reshapeGroup,
-    move: (event) => rsGroupDrag(event.altKey),
-    up() {
-      ToolsSt.reshapeGroup = null;
-      Model.changed();
-      redraw();
-    },
-    changesDrawing: () => !!ToolsSt.reshapeGroup
-  });
-
-  // controller/pattern-edit.js
-  var TileFrame = (() => {
-    const STALK = 26, MAGNET = 6, SIMPLE = [0, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1];
-    let drag = null;
-    function handles() {
-      const tile = TilePattern.editing();
-      if (!tile || UiState.tool !== "select") return [];
-      const { width, height, shift } = tile, foot = w2s([shift, height]), above = w2s([shift, height * 2]), far = vecDistance(foot, above) || 1;
-      return [
-        { kind: "width", at: w2s([width, height / 2]) },
-        { kind: "height", at: w2s([width / 2, height]) },
-        { kind: "corner", at: w2s([width, height]) },
-        { kind: "shift", foot, at: vecAdd(foot, vecScale(vecSub(above, foot), STALK / far)) }
-      ];
-    }
-    function at(point) {
-      const screen = w2s(point), reach = UiState.touchUI ? 22 : 9;
-      return handles().find((handle) => vecDistance(handle.at, screen) < reach) || null;
-    }
-    function shiftAt(x, width) {
-      const wrapped = (x % width + width) % width, simple = SIMPLE.find((part) => Math.abs(part * width - wrapped) * DocView.camera.z < MAGNET);
-      return simple === void 0 ? wrapped : simple * width;
-    }
-    ToolGestures.register({
-      active: () => !!drag,
-      move() {
-        const tile = TilePattern.editing();
-        if (!drag.pushed) {
-          Model.undoStep();
-          drag.pushed = true;
-        }
-        const least = 2 / DocView.camera.z, patch = {};
-        if (drag.kind === "width" || drag.kind === "corner") patch.width = Math.max(least, Input.snapped[0]);
-        if (drag.kind === "height" || drag.kind === "corner") patch.height = Math.max(least, Input.snapped[1]);
-        if (patch.width) patch.shift = drag.part * patch.width;
-        if (drag.kind === "shift") patch.shift = shiftAt(Input.raw[0] + drag.from, tile.width);
-        TilePattern.setEdit(patch);
-        UiServices.editBar("pattern", { tile: TilePattern.editing() });
-      },
-      up() {
-        const moved = drag.pushed;
-        drag = null;
-        TilePattern.holdGhosts(false);
-        if (moved) Model.changed();
-        redraw();
-      },
-      changesDrawing: () => !!drag
-    });
-    return {
-      handles,
-      at,
-      // a press with the Select tool: true when it took a handle
-      press(point) {
-        const handle = at(point), tile = handle && TilePattern.editing();
-        if (!handle) return false;
-        drag = { kind: handle.kind, from: tile.shift - point[0], part: tile.shift / tile.width, pushed: false };
-        TilePattern.holdGhosts(true);
-        return true;
-      }
-    };
-  })();
-  var PatternEditor = (() => {
-    let now = null;
-    const cleanName = (text) => String(text || "").trim().slice(0, 64);
-    const fillable = () => State.doc.objects.filter(
-      (object) => DocView.selection.has(object.id) && !object.anchor && !object.callout && (object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && object.closed)
-    );
-    const patternOf = (object) => {
-      const look = effectiveObject(object);
-      return look.fill && look.fillMode === "pattern" && look.fillTile ? look.fillTile : null;
-    };
-    const newSize = () => ["in", "ft"].includes(Opts.unit) ? 203.2 : 200;
-    function show(tile) {
-      const [width, height] = CanvasArea.visibleSize(), z = Math.max(5e-4, Math.min(200, Math.min(width / (tile.width * 3.6), height / (tile.height * 3.6))));
-      Camera.anchor([tile.width / 2, tile.height / 2], [width / 2, CanvasArea.visibleTop() + height / 2], z);
-    }
-    const showBar = () => UiServices.editBar("pattern", {
-      title: now.title,
-      actions: { size: setSize, fit, save: () => save(false), saveas: () => save(true), cancel }
-    });
-    function start({ name = null, tile = null, objects = null }) {
-      if (DrawingLock.held || !EditStage.free()) return;
-      const source = tile || name && TilePattern.find(name), selected = fillable(), size = TilePattern.size(source || { width: newSize(), height: newSize(), shift: 0 }), own = name && !PanelData.tilePreset(name);
-      let content = source && source.objects || [], frame = size;
-      if (objects) {
-        const box = BlockGeom.bounds(objects), taken = TilePattern.capture(objects);
-        if (!box || !taken.objects.length) return msg("Select the lines and shapes that make up one tile first.");
-        const across = box[2] - box[0], up = box[3] - box[1];
-        frame = TilePattern.size({ width: across || up, height: up || across, shift: 0 });
-        content = taken.objects.map((object) => transformObject(object, (point) => vecSub(point, [box[0], box[1]]), 1, 1));
-      }
-      now = {
-        name: own || name && tile && !TilePattern.find(name) ? name : null,
-        suggested: name ? name + " copy" : "Pattern",
-        title: "",
-        targets: objects ? [] : (name ? selected.filter((object) => (patternOf(object) || {}).name === name) : selected).map((object) => object.id)
-      };
-      now.title = now.name || (name ? now.suggested : "New pattern");
-      EditStage.enter();
-      TilePattern.setEdit(frame);
-      Model.setObjs(content.map((object) => ({ ...deepClone(object), id: Model.nextId(), layer: State.doc.currentLayer })));
-      showBar();
-      refreshPanels();
-      show(frame);
-      redraw();
-      msg("Pattern editor: draw one tile with any tool; it repeats as you draw. Drag the frame\u2019s handles to size it. Save when done.");
-    }
-    function resume(about, putBack) {
-      now = about;
-      EditStage.enter();
-      putBack();
-      showBar();
-      refreshPanels();
-    }
-    function setSize(patch) {
-      const tile = TilePattern.editing();
-      if (!now || Object.values(patch).some((value) => !isFinite(value))) return;
-      if (patch.width > 0) patch.shift = tile.shift / tile.width * patch.width;
-      if (patch.width <= 0 || patch.height <= 0) return UiServices.editBar("pattern", { tile });
-      Model.edit(() => TilePattern.setEdit(patch));
-    }
-    function fit() {
-      const box = BlockGeom.bounds(State.doc.objects.filter((object) => !object.anchor));
-      if (!box || !(box[2] > box[0]) || !(box[3] > box[1])) return msg("Draw something with a width and a height first.");
-      Model.edit(() => {
-        Model.mapObjs((object) => transformObject(object, (point) => vecSub(point, [box[0], box[1]]), 1, 1));
-        TilePattern.setEdit({ width: box[2] - box[0], height: box[3] - box[1] });
-      });
-      show(TilePattern.editing());
-      redraw();
-    }
-    async function save(asNew) {
-      if (!now) return;
-      const { objects, left, fancy } = TilePattern.capture(State.doc.objects), size = TilePattern.editing();
-      if (!objects.length) return msg("The tile is empty. Draw some lines or shapes first, or Cancel.");
-      let name = now.name;
-      if (asNew || !name) {
-        name = cleanName(
-          await UiServices.askText("Save repeating pattern", asNew && now.name ? now.name + " copy" : now.suggested, {
-            label: "Name",
-            confirmLabel: "Save"
-          })
-        );
-        if (!name || !now) return;
-        if (name !== now.name && TilePattern.find(name) && !await UiServices.askYes("A pattern named \u201C" + name + "\u201D already exists. Replace it?", { confirmLabel: "Replace" }))
-          return;
-      }
-      const targets = new Set(now.targets);
-      const draft = finish(true);
-      const count = Model.edit(() => {
-        EditStage.bring(draft);
-        const found = TilePattern.save(name, { ...size, objects }), shapes = State.doc.objects.filter((object) => targets.has(object.id) && (patternOf(object) || {}).name !== name);
-        TilePattern.apply(shapes, name);
-        return found + shapes.length;
-      });
-      const notes = [];
-      if (count) notes.push(count + (count === 1 ? " fill uses it." : " fills use it."));
-      else notes.push("Choose it as a fill: Repeating pattern.");
-      if (left) notes.push("Text, dimensions and pictures do not repeat; " + left + " left out.");
-      if (fancy) notes.push("Only solid fills repeat; other fills were left out.");
-      msg("Pattern \u201C" + name + "\u201D saved. " + notes.join(" "));
-    }
-    async function cancel() {
-      if (!now) return;
-      if (EditStage.changed() && !await UiServices.askYes("Discard your changes to this pattern?", { confirmLabel: "Discard", danger: true }))
-        return;
-      if (!now) return;
-      finish();
-      msg("Pattern editing cancelled.");
-    }
-    function finish(saved = false) {
-      now = null;
-      const draft = EditStage.leave(saved);
-      UiServices.editBar("pattern", null);
-      drawingChanged();
-      return draft;
-    }
-    DraftKeeper.register("pattern", { about: () => now, resume, abandon: finish });
-    Bus.subscribe("ui:render", () => now && TilePattern.editing() && UiServices.editBar("pattern", { tile: TilePattern.editing() }));
-    return {
-      start,
-      save,
-      cancel,
-      fit,
-      fillable,
-      // the pattern of the selected shape: {name, ...tile} or null
-      current: () => fillable().map(patternOf).find(Boolean) || null,
-      get active() {
-        return !!now;
-      }
-    };
-  })();
-
-  // controller/go-to-object.js
-  var GoToObject = {
-    MOST: 4,
-    // layers, and types, offered from below
-    typeOf: (object) => object.blockType || object.type || null,
-    // a block counts as one object, of the block's own type
-    // the menu items for a point of the drawing, or of the annotate session over it; object: what the press picked, or null
-    inModel(object, point) {
-      const viewport = annVpNow();
-      if (viewport && viewport.paper) {
-        const below = paperVpAt(point);
-        return GoToObject.items(object, [
-          ...objectsUnder(point),
-          ...below ? SheetAct.vpUnder(below, point).map((item) => ({
-            ...item,
-            away: true
-          })) : []
-        ]);
-      }
-      const under = objectsUnder(point, {
-        hides: viewport ? (item) => VpVis.hides(viewport, item) : null
-      });
-      if (!object && !under.length)
-        return GoToObject.items(
-          null,
-          State.doc.objects.filter((item) => DocView.selection.has(item.id)).map((item) => ({ object: item }))
-        );
-      return GoToObject.items(object, under);
-    },
-    // picked: the object the press picked, or null (then the topmost); under: objectsUnder's list; away: all of it is seen from a sheet
-    items(picked, under, away) {
-      const first = picked || under[0] && under[0].object;
-      if (!first) return [];
-      const list = [under.find((item) => item.object === first) || { object: first }, ...under.filter((item) => item.object !== first)], offers = { layer: [], type: [] }, seen = { layer: /* @__PURE__ */ new Set(), type: /* @__PURE__ */ new Set() };
-      for (const item of list) {
-        const { object } = item, top = object === first, travels = !!(away || item.away || item.through || State.doc.annotationViewport && object.layer !== ANN_LAYER_NAME), names = {
-          layer: object.layer === ANN_LAYER_NAME ? null : object.layer,
-          type: GoToObject.typeOf(object)
-        };
-        for (const kind of ["layer", "type"]) {
-          const name = names[kind], isCurrent = !travels && name === (kind === "layer" ? State.doc.currentLayer : State.doc.currentType);
-          if (!name || seen[kind].has(name)) continue;
-          seen[kind].add(name);
-          if (!top && (isCurrent || offers[kind].filter((offer) => !offer.top).length >= GoToObject.MOST)) continue;
-          offers[kind].push({
-            top,
-            title: `Go to ${kind} \u201C${name}\u201D${top ? "" : " (below)"}`,
-            isDisabled: isCurrent,
-            run: () => GoToObject.run(kind, name, object, travels)
-          });
-        }
-      }
-      const all = [...offers.layer, ...offers.type];
-      return [...all.filter((offer) => offer.top), ...all.filter((offer) => !offer.top)];
-    },
-    run(kind, name, object, travels) {
-      if (travels) goModel();
-      if (kind === "type") Act.typeSelect(true, name);
-      if (kind === "layer" || travels) Act.layerSelect({ name: object.layer });
-      if (kind === "layer" || travels) {
-        const layer = layerOf(object.layer);
-        Model.select(layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) ? BlockSelect.whole(object) : []);
-        if (travels) GoToObject.show(object);
-      }
-      msg(`The current ${kind} is now \u201C${name}\u201D.`);
-      redraw();
-    },
-    // slide the drawing so that the object is in the middle, when none of it is on screen
-    show(object) {
-      const box = bbox(object);
-      if (!box || !box.every(isFinite)) return;
-      const free = CanvasArea.freeBox(), corners = [w2s([box[0], box[1]]), w2s([box[2], box[1]]), w2s([box[0], box[3]]), w2s([box[2], box[3]])], xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
-      if (Math.max(...xs) > free.x && Math.min(...xs) < free.x + free.width && Math.max(...ys) > free.y && Math.min(...ys) < free.y + free.height)
-        return;
-      const middle = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-      Camera.anchor(middle, [free.x + free.width / 2, free.y + free.height / 2], DocView.camera.z);
-    }
-  };
-
-  // controller/context-menu.js
-  var CtxMenu = {
-    item: (commandId) => {
-      const element = Cmd.get(commandId);
-      return { title: element.title, run: () => Cmd.run(commandId), isDisabled: !Cmd.can(commandId) };
-    },
-    // screen point s (canvas pixels), client point [x, y]
-    open(point, [x, y]) {
-      SheetNav.under(point);
-      const worldPoint = s2w(point), item = CtxMenu.item, items = [];
-      if (DrawingLock.held) CtxMenu.frozen(worldPoint, items);
-      else if (activeSheet()) {
-        const context = Viewports.viewportAt(activeSheet().viewports, worldPoint), goTo = context ? GoToObject.items(SheetAct.vpPick(context, worldPoint), SheetAct.vpUnder(context, worldPoint), true) : [];
-        if (context) Place.selectViewport(context.id);
-        if (goTo.length) items.push(...goTo, { sep: 1 });
-        if (context)
-          items.push(
-            item("layout.annotate"),
-            ...["views3d.open", "views3d.detailNew", "views3d.detailAccept"].filter((id) => Cmd.can(id)).map(item),
-            item("layout.editBoundary"),
-            item("layout.vpFit"),
-            item("layout.vpModelView"),
-            item("layout.vpDelete"),
-            { sep: 1 }
-          );
-        else items.push(item("layout.addViewport"), item("layout.add3dView"), { sep: 1 });
-        items.push(item("edit.undo"), item("edit.redo"), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
-        refreshPanels();
-      } else {
-        const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
-        if (locked) items.push({ title: "Unlock", run: () => CtxMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
-        if (object && !DocView.selection.has(object.id)) Model.select([object.id]);
-        if (object) {
-          items.push(item("edit.cut"), item("edit.copy"), item("edit.duplicate"), item("edit.delete"), item("modify.lock"), { sep: 1 });
-          if (object.pdf) items.push(item("pdf.explode"), { sep: 1 });
-          items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
-          if (Cmd.can("wall.fromShapes")) items.push(item("wall.fromShapes"));
-          if (Cmd.can("wall.toShapes")) items.push(item("wall.toShapes"));
-          for (const id of ["opening.fromShapes", "opening.toShapes", "opening.forStair"]) if (Cmd.can(id)) items.push(item(id));
-          items.push(item("solid.make"));
-          for (const id of ["views3d.open", "views3d.marker", "views3d.detailAccept"]) if (Cmd.can(id)) items.push(item(id));
-          items.push(item("edit.selectSimilar"), { sep: 1 });
-        }
-        const goTo = GoToObject.inModel(object, worldPoint);
-        if (goTo.length) items.push(...goTo, { sep: 1 });
-        items.push(
-          item("edit.paste"),
-          item("edit.pasteInPlace"),
-          { sep: 1 },
-          item("edit.undo"),
-          item("edit.redo"),
-          { sep: 1 },
-          item("edit.selectAll"),
-          item("view.zoomFit")
-        );
-      }
-      UiServices.openPopMenu(null, { items, at: [x, y] });
-      redraw();
-    },
-    // a saved revision is on screen: only what changes nothing
-    frozen(worldPoint, items) {
-      const sheet = activeSheet(), hit = sheet ? Viewports.viewportAt(sheet.viewports, worldPoint) : objectAtPoint(worldPoint);
-      if (hit && sheet) Place.selectViewport(hit.id);
-      else if (hit && !DocView.selection.has(hit.id)) Model.select([hit.id]);
-      if (hit) items.push(CtxMenu.item("edit.copy"));
-      if (!sheet) items.push(...hit ? [CtxMenu.item("edit.selectSimilar")] : [], CtxMenu.item("edit.selectAll"));
-      items.push({ sep: 1 }, CtxMenu.item("view.zoomFit"));
-      if (sheet) items.push(CtxMenu.item("layout.model"));
-      refreshPanels();
-    },
-    // unlock one locked object (with its group or block instance) and select it
-    unlock(object) {
-      let changed = [];
-      Model.edit(() => Changes.touch(changed = ObjLock.set([object], false)), "selection");
-      Model.select(changed.map((item) => item.id));
-      msg("Unlocked " + changed.length + " object" + (changed.length === 1 ? "" : "s") + ".");
-    }
-  };
-
-  // controller/pointer-touch.js
-  var pointerScreenPoint = (event) => {
-    const rect = CanvasArea.pageRect();
-    return [event.clientX - rect.left, event.clientY - rect.top];
-  };
-  var activePointers = /* @__PURE__ */ new Map();
-  var TWO_TAP_MS = 350;
-  var TWO_TAP_SLOP = 12;
-  var twoFingerTap = null;
-  var undoSwipe = threeFingerSwipe();
-  var atFirstTouch = null;
-  var HeldModifiers = { shift: false, ctrl: false };
-  var replayAsMouse = (kind, screenPoint, options = {}) => {
-    const rect = CanvasArea.pageRect();
-    (kind === "mousedown" ? canvasElement : window).dispatchEvent(
-      new MouseEvent(kind, {
-        clientX: screenPoint[0] + rect.left,
-        clientY: screenPoint[1] + rect.top,
-        button: 0,
-        bubbles: true,
-        shiftKey: HeldModifiers.shift,
-        ctrlKey: HeldModifiers.ctrl,
-        metaKey: HeldModifiers.ctrl,
-        ...options
-      })
-    );
-  };
-  var setTouch = () => {
-    if (UiPrefs.touchControls === "off") return;
-    Mode.setTouchSeen(true);
-    if (!UiState.touchUI) {
-      Mode.setTouchMode(true);
-      UiServices.applyTouch();
-      showToolHint();
-    }
-  };
-  if (matchMedia("(pointer:coarse)").matches) Mode.setTouchMode(true);
-  function fingerAt(worldPoint) {
-    if (DrawingLock.held) return "";
-    const sheet = activeSheet();
-    if (sheet)
-      return sheet.viewports.some(
-        (viewport) => viewport.id === DocView.soleVpId && ViewportBounds.HANDLES.some((item) => vecDistance(w2s(worldPoint), w2s(ViewportBounds.handlePt(viewport, item))) < 22) || DocView.selectedVpIds.includes(viewport.id) && ViewportBounds.hit(viewport, worldPoint)
-      ) ? "hold" : "";
-    const { finger } = ToolHandlers.current();
-    return finger && finger(worldPoint) || "";
-  }
-  var handleAt = (point) => gripAt(point) !== -1 || TileFrame.at(point);
-  ToolHandlers.def("select", {
-    cursor: () => Input.hover ? "pointer" : "default",
-    finger(point) {
-      if (handleAt(point)) return "drag";
-      const object = objectAtPoint(point);
-      return !!object && DocView.selection.has(object.id) && "hold";
-    },
-    fingerPans: true,
-    showsLoupe: () => !!Input.grip
-  });
-  function abortTouch() {
-    if (PointerSt.touchPoints) {
-      clearTimeout(PointerSt.touchPoints.timer);
-      ToolGestures.drop();
-      if (PointerSt.touchPoints.mode === "fwd" || PointerSt.touchPoints.mode === "box") replayAsMouse("mouseup", PointerSt.touchPoints.point);
-    }
-    PointerSt.touchPoints = null;
-    redrawSame();
-  }
-  function startFwd(touchState) {
-    touchState.mode = "fwd";
-    clearTimeout(touchState.timer);
-    replayAsMouse("mousedown", touchState.startScreen, { altKey: PointerSt.vpPan });
-    if (touchState.point !== touchState.startScreen) replayAsMouse("mousemove", touchState.point);
-    const { showsLoupe } = ToolHandlers.current();
-    if (!activeSheet() && showsLoupe && showsLoupe()) {
-      touchState.loupe = true;
-      touchState.timer = setTimeout(() => {
-        if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== touchState.id || PointerSt.touchPoints.mode !== "fwd") return;
-        PointerSt.touchPoints.prec = true;
-        redraw();
-      }, 200);
-    }
-  }
-  function beginPinch() {
-    const [pointA, pointB] = [...activePointers.values()];
-    PointerSt.pinchZoom = { startDistance: vecDistance(pointA, pointB) || 1, centre: vecMid(pointA, pointB), startView: { ...DocView.camera } };
-  }
-  function swipeUndo() {
-    PointerSt.pinchZoom = null;
-    Camera.restore(atFirstTouch.view);
-    if (Model.undoLatest() > atFirstTouch.step || Input.points.length > atFirstTouch.points) SyncedUndo.undo();
-    Cmd.run("edit.undo");
-    redrawView();
-  }
-  function touchPress(event) {
-    if (event.pointerType !== "touch") return;
-    event.preventDefault();
-    setTouch();
-    try {
-      canvasElement.setPointerCapture(event.pointerId);
-    } catch (error) {
-      dbg("pointer:73", error);
-    }
-    const screenPoint = pointerScreenPoint(event);
-    if (!activePointers.size) atFirstTouch = { step: Model.undoLatest(), points: Input.points.length, view: { ...DocView.camera } };
-    activePointers.set(event.pointerId, screenPoint);
-    undoSwipe.down(event.pointerId, ...screenPoint);
-    if (activePointers.size === 2) {
-      abortTouch();
-      beginPinch();
-      twoFingerTap = { time: performance.now(), starts: new Map(activePointers) };
-      return;
-    }
-    if (activePointers.size > 2) {
-      twoFingerTap = null;
-      return;
-    }
-    twoFingerTap = null;
-    const pointerId = event.pointerId;
-    PointerSt.touchPoints = {
-      id: pointerId,
-      startScreen: screenPoint,
-      point: screenPoint,
-      mode: "wait",
-      prec: false,
-      startView: { ...DocView.camera }
-    };
-    const does = fingerAt(s2w(screenPoint));
-    if (does === "drag") return startFwd(PointerSt.touchPoints);
-    if (does === "hold") {
-      PointerSt.touchPoints.mode = "pend";
-      PointerSt.touchPoints.timer = setTimeout(() => {
-        if (PointerSt.touchPoints && PointerSt.touchPoints.id === pointerId && PointerSt.touchPoints.mode === "pend")
-          startFwd(PointerSt.touchPoints);
-      }, 120);
-      return;
-    }
-    if (!activeSheet())
-      PointerSt.touchPoints.timer = setTimeout(
-        () => {
-          if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== pointerId || PointerSt.touchPoints.mode !== "wait") return;
-          PointerSt.touchPoints.prec = true;
-          navigator.vibrate && navigator.vibrate(12);
-          if (UiState.tool === "select") {
-            PointerSt.touchPoints.mode = "box";
-            replayAsMouse("mousedown", PointerSt.touchPoints.point);
-          } else PointerSt.touchPoints.mode = "prec";
-          replayAsMouse("mousemove", PointerSt.touchPoints.point);
-          redrawSame();
-        },
-        UiState.tool === "select" ? 350 : 120
-      );
-  }
-  function touchDrag(event) {
-    if (event.pointerType !== "touch") return;
-    const screenPoint = pointerScreenPoint(event);
-    activePointers.set(event.pointerId, screenPoint);
-    if (undoSwipe.move(event.pointerId, ...screenPoint)) return swipeUndo();
-    if (twoFingerTap && twoFingerTap.starts.has(event.pointerId) && vecDistance(screenPoint, twoFingerTap.starts.get(event.pointerId)) > TWO_TAP_SLOP)
-      twoFingerTap = null;
-    if (PointerSt.pinchZoom && activePointers.size === 2) {
-      const [pointA, pointB] = [...activePointers.values()], distance = vecDistance(pointA, pointB), midpoint = vecMid(pointA, pointB), z = Math.max(5e-4, Math.min(200, PointerSt.pinchZoom.startView.z * distance / PointerSt.pinchZoom.startDistance)), startLocal = Camera.unturn(PointerSt.pinchZoom.startView, PointerSt.pinchZoom.centre), anchorWorld = [
-        PointerSt.pinchZoom.startView.x + startLocal[0] / PointerSt.pinchZoom.startView.z,
-        PointerSt.pinchZoom.startView.y - startLocal[1] / PointerSt.pinchZoom.startView.z
-      ];
-      Camera.anchor(anchorWorld, midpoint, z);
-      redrawView();
-      return;
-    }
-    if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== event.pointerId) return;
-    PointerSt.touchPoints.point = screenPoint;
-    if (PointerSt.touchPoints.mode === "pend" && vecDistance(screenPoint, PointerSt.touchPoints.startScreen) > 8)
-      startFwd(PointerSt.touchPoints);
-    if (PointerSt.touchPoints.mode === "wait" && vecDistance(screenPoint, PointerSt.touchPoints.startScreen) > 10) {
-      clearTimeout(PointerSt.touchPoints.timer);
-      if (ToolHandlers.current().fingerPans || activeSheet()) PointerSt.touchPoints.mode = "pan";
-      else {
-        PointerSt.touchPoints.mode = "prec";
-        PointerSt.touchPoints.prec = true;
-      }
-    }
-    if (PointerSt.touchPoints.loupe && PointerSt.touchPoints.mode === "fwd" && !PointerSt.touchPoints.prec && vecDistance(screenPoint, PointerSt.touchPoints.startScreen) > 6)
-      PointerSt.touchPoints.prec = true;
-    if (PointerSt.touchPoints.mode === "pan") {
-      Camera.panFrom(
-        PointerSt.touchPoints.startView,
-        screenPoint[0] - PointerSt.touchPoints.startScreen[0],
-        screenPoint[1] - PointerSt.touchPoints.startScreen[1],
-        (x, y, z) => Rubber.resist(x, y, z)
-      );
-      redrawView();
-      return;
-    } else if (PointerSt.touchPoints.mode !== "wait") replayAsMouse("mousemove", screenPoint);
-    redrawSame();
-  }
-  function touchRelease(event) {
-    if (event.pointerType !== "touch") return;
-    activePointers.delete(event.pointerId);
-    undoSwipe.up(event.pointerId);
-    if (activePointers.size < 2) PointerSt.pinchZoom = null;
-    else if (activePointers.size === 2 && !undoSwipe.fired) beginPinch();
-    if (twoFingerTap && twoFingerTap.starts.has(event.pointerId)) twoFingerEnd(event);
-    if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== event.pointerId) return;
-    clearTimeout(PointerSt.touchPoints.timer);
-    const touchState = PointerSt.touchPoints, screenPoint = pointerScreenPoint(event);
-    PointerSt.touchPoints = null;
-    if (touchState.mode === "pan") Rubber.settle();
-    if (event.type === "pointercancel") {
-      ToolGestures.drop();
-      if (touchState.mode === "fwd" || touchState.mode === "box") replayAsMouse("mouseup", touchState.point);
-    } else if (touchState.mode === "fwd" || touchState.mode === "box") {
-      replayAsMouse("mousemove", screenPoint);
-      replayAsMouse("mouseup", screenPoint);
-    } else if (touchState.mode === "prec" || touchState.mode === "wait" || touchState.mode === "pend") {
-      replayAsMouse("mousemove", screenPoint);
-      replayAsMouse("mousedown", screenPoint);
-      replayAsMouse("mouseup", screenPoint);
-    }
-    redrawSame();
-  }
-  function twoFingerEnd(event) {
-    const tap = twoFingerTap;
-    if (event.type === "pointercancel" || performance.now() - tap.time > TWO_TAP_MS) {
-      twoFingerTap = null;
-      return;
-    }
-    if (activePointers.size) return;
-    twoFingerTap = null;
-    if (PointerSt.touchPoints) return;
-    const [pointA, pointB] = [...tap.starts.values()], centre = vecMid(pointA, pointB), rect = CanvasArea.pageRect();
-    CtxMenu.open(centre, [centre[0] + rect.left, centre[1] + rect.top]);
-  }
-  canvasElement.addEventListener("pointerdown", touchPress);
-  canvasElement.addEventListener("pointermove", touchDrag);
-  canvasElement.addEventListener("pointerup", touchRelease);
-  canvasElement.addEventListener("pointercancel", touchRelease);
-  function toolGestureDown(event, screenPoint) {
-    return ToolGestures.down(event, screenPoint) ? 1 : 0;
-  }
-
   // controller/fab-actions.js
   var FabAct = {
     // flip a keyboard modifier button (shift / ctrl) held on screen; returns whether it is now on
@@ -53495,19 +52866,24 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       });
       return box;
     }
+    function together(count) {
+      const note = document.createElement("p");
+      note.textContent = `${count} parts are selected. Move, Copy part and Delete work on all of them.`;
+      return note;
+    }
     const panel = () => queryOne("#props");
     function draw() {
-      const host = panel(), before = host.querySelector(":scope > .part-card"), item = shown && shown.result && shown.chosen && Building.pick(shown.list, shown.chosen), active = document.activeElement, focus = before && before.contains(active) && active.id ? "#" + active.id : "";
+      const host = panel(), before = host.querySelector(":scope > .part-card"), item = shown && shown.result && shown.chosen && Building.pick(shown.list, shown.chosen), several = shown && shown.result && shown.picks.length > 1 ? shown.parts.length : 0, active = document.activeElement, focus = before && before.contains(active) && active.id ? "#" + active.id : "";
       if (before) before.remove();
       const alone = !DocView.selection.size && !activeSheet();
-      palEmpty("properties", alone && !item);
-      host.classList.toggle("part-alone", alone && !!item);
-      if (!item) return;
+      palEmpty("properties", alone && !item && !several);
+      host.classList.toggle("part-alone", alone && (!!item || !!several));
+      if (!item && !several) return;
       const card = document.createElement("div"), title = document.createElement("div");
       card.className = "part-card";
       title.className = "properties-head";
       title.textContent = "In 3D";
-      card.append(title, editor(item, shown));
+      card.append(title, item ? editor(item, shown) : together(several));
       host.append(card);
       const again = focus && card.querySelector(focus);
       if (again) again.focus({ preventScroll: true });
@@ -53677,7 +53053,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     const STATE = { error: "building-error", repaired: "building-repaired" };
     function rowOf({ item, depth }, run) {
-      const at = run.list.indexOf(item), step = run.result.steps[at], status = step ? step.status : "later", current = run.chosen === item.id;
+      const at = run.list.indexOf(item), step = run.result.steps[at], status = step ? step.status : "later", current = run.picks.includes(item.id), alone = run.chosen === item.id;
       return {
         id: item.id,
         name: item.name,
@@ -53689,7 +53065,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         dimmed: status === "later" || status === "off",
         cls: STATE[status],
         attrs: { tabindex: 0, "aria-current": String(current) },
-        onPick: (event) => event.target.closest("button") || run.choose(current ? null : item.id),
+        onPick: (event) => event.target.closest("button") || run.choose(alone ? null : item.id),
         menu: (button) => PopMenu.open(button, { title: item.name, items: menuOf(item, run).map((entry) => ({ ...entry })) })
       };
     }
@@ -54305,6 +53681,378 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       redraw();
     }
   });
+
+  // controller/ops.js
+  function endFree() {
+    const points = ToolsSt.freehand;
+    ToolsSt.freehand = null;
+    if (points.length > 2) {
+      const smoothed = [points[0]];
+      points.forEach((item) => {
+        if (vecDistance(item, smoothed[smoothed.length - 1]) > 3 / DocView.camera.z) smoothed.push(item);
+      });
+      smoothed.push(points[points.length - 1]);
+      addObj(bezierPoly(simplifyPolyline(smoothed, 3 / DocView.camera.z), 0));
+    }
+    redraw();
+  }
+  function nodeToolDown(event) {
+    Gesture.setShift(event.shiftKey);
+    const count = Input.points.length;
+    toolClick(Input.snapped);
+    if (bezierNodesOn() && Input.points.length > count) ToolsSt.nodePull = [...Input.raw];
+    redraw();
+  }
+  function nodeToolMove(shift) {
+    const point = Input.points[Input.points.length - 1];
+    if (!point) return;
+    const pulled = vecSub(Input.raw, ToolsSt.nodePull);
+    if (vecLength(pulled) * DocView.camera.z < (UiState.touchUI ? 6 : 3)) ToolsSt.nodeHandles.delete(point);
+    else ToolsSt.nodeHandles.set(point, shift ? [...Input.snapped] : vecAdd(point, pulled));
+  }
+  Bus.subscribe("opts:changed", ({ key }) => {
+    if (key !== "nodeKind" || !NODE_TOOLS.includes(UiState.tool)) return;
+    showToolHint();
+    redrawOverlay();
+  });
+  addToolHints({
+    region: "Click inside an area enclosed by lines, arcs or shapes to fill it."
+  });
+
+  // controller/tool-gestures.js
+  var ToolGestures = /* @__PURE__ */ (() => {
+    const gestures = [];
+    return {
+      register: (gesture) => void gestures.push(gesture),
+      // the active tool takes this press: true, or false when the tool has no gesture of its own
+      down(event, screenPoint) {
+        const gesture = gestures.find((item) => item.tool === UiState.tool && item.down);
+        if (gesture) gesture.down(event, screenPoint);
+        return !!gesture;
+      },
+      move(event) {
+        for (const gesture of gestures) if (gesture.active && gesture.active() && gesture.move) gesture.move(event);
+      },
+      // a running gesture ends with this release: true when one did
+      up(event) {
+        const gesture = gestures.find((item) => item.active && item.active());
+        if (gesture) gesture.up(event);
+        return !!gesture;
+      },
+      drop() {
+        const gesture = gestures.find((item) => item.active && item.active());
+        if (gesture && gesture.drop) gesture.drop();
+      },
+      changesDrawing: () => gestures.some((item) => item.changesDrawing && item.changesDrawing())
+    };
+  })();
+  ToolHandlers.def("pan", { cursor: () => "grab", fingerPans: true });
+  ToolHandlers.def("zoom", { fingerPans: true });
+  ToolHandlers.def("free", { finger: () => "drag" });
+  ToolHandlers.def("reshape", { finger: () => "drag", showsLoupe: () => true });
+  for (const tool of NODE_TOOLS)
+    ToolGestures.register({
+      tool,
+      down: (event) => nodeToolDown(event),
+      active: () => !!ToolsSt.nodePull && UiState.tool === tool,
+      move: (event) => nodeToolMove(event.shiftKey),
+      up() {
+        ToolsSt.nodePull = null;
+        redraw();
+      }
+    });
+  ToolGestures.register({
+    tool: "pan",
+    down: (event, screenPoint) => Gesture.start("pan", { startScreen: screenPoint, startView: { ...DocView.camera }, moved: 0, btn: 0 })
+  });
+  function endZoom() {
+    const z = ToolsSt.zoomBox;
+    ToolsSt.zoomBox = null;
+    Gesture.end("box");
+    const [width, height] = CanvasArea.visibleSize(), canvasTop = CanvasArea.visibleTop(), shown = viewAxes([
+      Math.min(z.start[0], z.end[0]),
+      Math.min(z.start[1], z.end[1]),
+      Math.max(z.start[0], z.end[0]),
+      Math.max(z.start[1], z.end[1])
+    ]), magnitude = shown[2] - shown[0], deltaY = shown[3] - shown[1], clamp2 = (key) => Math.max(5e-4, Math.min(200, key));
+    if (magnitude * DocView.camera.z < 6 && deltaY * DocView.camera.z < 6) {
+      Camera.anchor(z.start, z.screen, clamp2(DocView.camera.z * (z.out ? 0.5 : 2)));
+    } else {
+      Camera.anchor(vecMid(z.start, z.end), [width / 2, canvasTop + height / 2], clamp2(Math.min(width / magnitude, height / deltaY) * 0.95));
+    }
+    redraw();
+  }
+  ToolGestures.register({
+    tool: "zoom",
+    down(event, screenPoint) {
+      ToolsSt.zoomBox = { start: Input.raw, end: Input.raw, screen: screenPoint, out: event.shiftKey || event.altKey };
+      Gesture.start("box", ToolsSt.zoomBox);
+    },
+    active: () => !!ToolsSt.zoomBox,
+    up: () => endZoom()
+  });
+  ToolGestures.register({
+    tool: "free",
+    down: () => ToolsSt.freehand = [Input.raw],
+    active: () => !!ToolsSt.freehand,
+    move() {
+      if (vecDistance(Input.raw, ToolsSt.freehand[ToolsSt.freehand.length - 1]) > 3 / DocView.camera.z) ToolsSt.freehand.push(Input.raw);
+    },
+    up: () => endFree()
+  });
+  ToolGestures.register({
+    tool: "split",
+    down(event) {
+      Gesture.setShift(event.shiftKey);
+      ToolsSt.cutFrom = [...Input.raw];
+      ToolInput.setPoints([[...Input.snapped]]);
+    },
+    active: () => !!ToolsSt.cutFrom,
+    drop() {
+      ToolsSt.cutFrom = null;
+      ToolInput.resetPoints();
+    },
+    up() {
+      const pressed = ToolsSt.cutFrom, [start] = Input.points, end = [...Input.snapped];
+      ToolsSt.cutFrom = null;
+      ToolInput.resetPoints();
+      if (start) {
+        if (vecDistance(pressed, Input.raw) * DocView.camera.z < (UiState.touchUI ? 10 : 4)) {
+          Cursor.setRaw(pressed);
+          toolClick(pressed);
+        } else {
+          const done = cutAlong(start, end);
+          reportEdit(done.reason, done);
+        }
+      }
+      redraw();
+    }
+  });
+  ToolGestures.register({
+    tool: "mesh",
+    down: (event) => MeshTool.click(event),
+    active: () => !!ToolsSt.meshDrag,
+    move: () => MeshTool.drag(),
+    up: () => MeshTool.drop(),
+    changesDrawing: () => !!ToolsSt.meshDrag
+  });
+  ToolGestures.register({
+    tool: "reshape",
+    down: (event) => reshapeDown(event),
+    active: () => !!ToolsSt.reshapeHandle,
+    move: (event) => reshapeDrag(event.altKey),
+    up() {
+      const still = ToolsSt.reshapeHandle.press;
+      ToolsSt.reshapeHandle = null;
+      if (!still) Model.changed();
+      redraw();
+    },
+    changesDrawing: () => !!ToolsSt.reshapeHandle
+  });
+  ToolGestures.register({
+    tool: "reshape",
+    active: () => !!ToolsSt.reshapeGroup,
+    move: (event) => rsGroupDrag(event.altKey),
+    up() {
+      ToolsSt.reshapeGroup = null;
+      Model.changed();
+      redraw();
+    },
+    changesDrawing: () => !!ToolsSt.reshapeGroup
+  });
+
+  // controller/pattern-edit.js
+  var TileFrame = (() => {
+    const STALK = 26, MAGNET = 6, SIMPLE = [0, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1];
+    let drag = null;
+    function handles() {
+      const tile = TilePattern.editing();
+      if (!tile || UiState.tool !== "select") return [];
+      const { width, height, shift } = tile, foot = w2s([shift, height]), above = w2s([shift, height * 2]), far = vecDistance(foot, above) || 1;
+      return [
+        { kind: "width", at: w2s([width, height / 2]) },
+        { kind: "height", at: w2s([width / 2, height]) },
+        { kind: "corner", at: w2s([width, height]) },
+        { kind: "shift", foot, at: vecAdd(foot, vecScale(vecSub(above, foot), STALK / far)) }
+      ];
+    }
+    function at(point) {
+      const screen = w2s(point), reach = UiState.touchUI ? 22 : 9;
+      return handles().find((handle) => vecDistance(handle.at, screen) < reach) || null;
+    }
+    function shiftAt(x, width) {
+      const wrapped = (x % width + width) % width, simple = SIMPLE.find((part) => Math.abs(part * width - wrapped) * DocView.camera.z < MAGNET);
+      return simple === void 0 ? wrapped : simple * width;
+    }
+    ToolGestures.register({
+      active: () => !!drag,
+      move() {
+        const tile = TilePattern.editing();
+        if (!drag.pushed) {
+          Model.undoStep();
+          drag.pushed = true;
+        }
+        const least = 2 / DocView.camera.z, patch = {};
+        if (drag.kind === "width" || drag.kind === "corner") patch.width = Math.max(least, Input.snapped[0]);
+        if (drag.kind === "height" || drag.kind === "corner") patch.height = Math.max(least, Input.snapped[1]);
+        if (patch.width) patch.shift = drag.part * patch.width;
+        if (drag.kind === "shift") patch.shift = shiftAt(Input.raw[0] + drag.from, tile.width);
+        TilePattern.setEdit(patch);
+        UiServices.editBar("pattern", { tile: TilePattern.editing() });
+      },
+      up() {
+        const moved = drag.pushed;
+        drag = null;
+        TilePattern.holdGhosts(false);
+        if (moved) Model.changed();
+        redraw();
+      },
+      changesDrawing: () => !!drag
+    });
+    return {
+      handles,
+      at,
+      // a press with the Select tool: true when it took a handle
+      press(point) {
+        const handle = at(point), tile = handle && TilePattern.editing();
+        if (!handle) return false;
+        drag = { kind: handle.kind, from: tile.shift - point[0], part: tile.shift / tile.width, pushed: false };
+        TilePattern.holdGhosts(true);
+        return true;
+      }
+    };
+  })();
+  var PatternEditor = (() => {
+    let now = null;
+    const cleanName = (text) => String(text || "").trim().slice(0, 64);
+    const fillable = () => State.doc.objects.filter(
+      (object) => DocView.selection.has(object.id) && !object.anchor && !object.callout && (object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && object.closed)
+    );
+    const patternOf = (object) => {
+      const look = effectiveObject(object);
+      return look.fill && look.fillMode === "pattern" && look.fillTile ? look.fillTile : null;
+    };
+    const newSize = () => ["in", "ft"].includes(Opts.unit) ? 203.2 : 200;
+    function show(tile) {
+      const [width, height] = CanvasArea.visibleSize(), z = Math.max(5e-4, Math.min(200, Math.min(width / (tile.width * 3.6), height / (tile.height * 3.6))));
+      Camera.anchor([tile.width / 2, tile.height / 2], [width / 2, CanvasArea.visibleTop() + height / 2], z);
+    }
+    const showBar = () => UiServices.editBar("pattern", {
+      title: now.title,
+      actions: { size: setSize, fit, save: () => save(false), saveas: () => save(true), cancel }
+    });
+    function start({ name = null, tile = null, objects = null }) {
+      if (DrawingLock.held || !EditStage.free()) return;
+      const source = tile || name && TilePattern.find(name), selected = fillable(), size = TilePattern.size(source || { width: newSize(), height: newSize(), shift: 0 }), own = name && !PanelData.tilePreset(name);
+      let content = source && source.objects || [], frame = size;
+      if (objects) {
+        const box = BlockGeom.bounds(objects), taken = TilePattern.capture(objects);
+        if (!box || !taken.objects.length) return msg("Select the lines and shapes that make up one tile first.");
+        const across = box[2] - box[0], up = box[3] - box[1];
+        frame = TilePattern.size({ width: across || up, height: up || across, shift: 0 });
+        content = taken.objects.map((object) => transformObject(object, (point) => vecSub(point, [box[0], box[1]]), 1, 1));
+      }
+      now = {
+        name: own || name && tile && !TilePattern.find(name) ? name : null,
+        suggested: name ? name + " copy" : "Pattern",
+        title: "",
+        targets: objects ? [] : (name ? selected.filter((object) => (patternOf(object) || {}).name === name) : selected).map((object) => object.id)
+      };
+      now.title = now.name || (name ? now.suggested : "New pattern");
+      EditStage.enter();
+      TilePattern.setEdit(frame);
+      Model.setObjs(content.map((object) => ({ ...deepClone(object), id: Model.nextId(), layer: State.doc.currentLayer })));
+      showBar();
+      refreshPanels();
+      show(frame);
+      redraw();
+      msg("Pattern editor: draw one tile with any tool; it repeats as you draw. Drag the frame\u2019s handles to size it. Save when done.");
+    }
+    function resume(about, putBack) {
+      now = about;
+      EditStage.enter();
+      putBack();
+      showBar();
+      refreshPanels();
+    }
+    function setSize(patch) {
+      const tile = TilePattern.editing();
+      if (!now || Object.values(patch).some((value) => !isFinite(value))) return;
+      if (patch.width > 0) patch.shift = tile.shift / tile.width * patch.width;
+      if (patch.width <= 0 || patch.height <= 0) return UiServices.editBar("pattern", { tile });
+      Model.edit(() => TilePattern.setEdit(patch));
+    }
+    function fit() {
+      const box = BlockGeom.bounds(State.doc.objects.filter((object) => !object.anchor));
+      if (!box || !(box[2] > box[0]) || !(box[3] > box[1])) return msg("Draw something with a width and a height first.");
+      Model.edit(() => {
+        Model.mapObjs((object) => transformObject(object, (point) => vecSub(point, [box[0], box[1]]), 1, 1));
+        TilePattern.setEdit({ width: box[2] - box[0], height: box[3] - box[1] });
+      });
+      show(TilePattern.editing());
+      redraw();
+    }
+    async function save(asNew) {
+      if (!now) return;
+      const { objects, left, fancy } = TilePattern.capture(State.doc.objects), size = TilePattern.editing();
+      if (!objects.length) return msg("The tile is empty. Draw some lines or shapes first, or Cancel.");
+      let name = now.name;
+      if (asNew || !name) {
+        name = cleanName(
+          await UiServices.askText("Save repeating pattern", asNew && now.name ? now.name + " copy" : now.suggested, {
+            label: "Name",
+            confirmLabel: "Save"
+          })
+        );
+        if (!name || !now) return;
+        if (name !== now.name && TilePattern.find(name) && !await UiServices.askYes("A pattern named \u201C" + name + "\u201D already exists. Replace it?", { confirmLabel: "Replace" }))
+          return;
+      }
+      const targets = new Set(now.targets);
+      const draft = finish(true);
+      const count = Model.edit(() => {
+        EditStage.bring(draft);
+        const found = TilePattern.save(name, { ...size, objects }), shapes = State.doc.objects.filter((object) => targets.has(object.id) && (patternOf(object) || {}).name !== name);
+        TilePattern.apply(shapes, name);
+        return found + shapes.length;
+      });
+      const notes = [];
+      if (count) notes.push(count + (count === 1 ? " fill uses it." : " fills use it."));
+      else notes.push("Choose it as a fill: Repeating pattern.");
+      if (left) notes.push("Text, dimensions and pictures do not repeat; " + left + " left out.");
+      if (fancy) notes.push("Only solid fills repeat; other fills were left out.");
+      msg("Pattern \u201C" + name + "\u201D saved. " + notes.join(" "));
+    }
+    async function cancel() {
+      if (!now) return;
+      if (EditStage.changed() && !await UiServices.askYes("Discard your changes to this pattern?", { confirmLabel: "Discard", danger: true }))
+        return;
+      if (!now) return;
+      finish();
+      msg("Pattern editing cancelled.");
+    }
+    function finish(saved = false) {
+      now = null;
+      const draft = EditStage.leave(saved);
+      UiServices.editBar("pattern", null);
+      drawingChanged();
+      return draft;
+    }
+    DraftKeeper.register("pattern", { about: () => now, resume, abandon: finish });
+    Bus.subscribe("ui:render", () => now && TilePattern.editing() && UiServices.editBar("pattern", { tile: TilePattern.editing() }));
+    return {
+      start,
+      save,
+      cancel,
+      fit,
+      fillable,
+      // the pattern of the selected shape: {name, ...tile} or null
+      current: () => fillable().map(patternOf).find(Boolean) || null,
+      get active() {
+        return !!now;
+      }
+    };
+  })();
 
   // controller/act-look.js
   Object.assign(Act, {
@@ -65447,7 +65195,7 @@ line 0,D/2, W,D/2`;
     function paintSolid(data, chosen, isRoof) {
       const count = data.triVerts.length / 3, position = new Float32Array(count * 9), normal = new Float32Array(count * 9), color = new Float32Array(count * 9), tints = { plain: new T.Color("#ece8df"), roof: new T.Color("#b9705a"), chosen: new T.Color("#7cc79a") }, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
       for (let triangle = 0; triangle < count; triangle++) {
-        const [id, part] = data.triKey[triangle].split("/"), tint = id === chosen ? tints.chosen : isRoof(id) && !part.includes("gable") ? tints.roof : tints.plain;
+        const [id, part] = data.triKey[triangle].split("/"), tint = chosen.has(id) ? tints.chosen : isRoof(id) && !part.includes("gable") ? tints.roof : tints.plain;
         [a, b, c].forEach(
           (v, k) => v.fromArray(data.position, data.triVerts[triangle * 3 + k] * data.stride).toArray(position, triangle * 9 + k * 3)
         );
@@ -65672,6 +65420,18 @@ line 0,D/2, W,D/2`;
         const { origin, direction } = sightAt(x, y);
         return { origin: origin.toArray(), direction: direction.toArray(), pixel: perPixel() };
       },
+      wedge(from, to) {
+        aim();
+        const { elements: m } = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse), [across, up, , deep] = [0, 1, 2, 3].map((k) => [m[k], m[k + 4], m[k + 8], m[k + 12]]), xs = [from[0], to[0]].map((x) => x / canvas.clientWidth * 2 - 1).sort((a, b) => a - b), ys = [from[1], to[1]].map((y) => 1 - y / canvas.clientHeight * 2).sort((a, b) => a - b), side = (row, edge, sign) => row.map((v, k) => (v - edge * deep[k]) * sign);
+        return [
+          [deep[0], deep[1], deep[2], deep[3] - 1],
+          // 1 mm before the eye
+          side(across, xs[0], 1),
+          side(across, xs[1], -1),
+          side(up, ys[0], 1),
+          side(up, ys[1], -1)
+        ];
+      },
       // where a point of the model is on the canvas
       place(point) {
         aim();
@@ -65803,7 +65563,7 @@ line 0,D/2, W,D/2`;
     const swipe = threeFingerSwipe();
     let drawing = false;
     const pointers = /* @__PURE__ */ new Map(), part = (name) => panel.querySelector(`[data-part="${name}"]`);
-    const markup = () => `<canvas class="building-canvas" tabindex="0" aria-label="3D model"></canvas><div class="building-label" data-part="label" hidden></div><p class="building-hint" data-part="hint" aria-hidden="true"></p><div class="building-wait" data-part="wait" role="status">Loading the 3D engine\u2026</div>`;
+    const markup = () => `<canvas class="building-canvas" tabindex="0" aria-label="3D model"></canvas><div class="building-box" data-part="box" hidden></div><div class="building-label" data-part="label" hidden></div><p class="building-hint" data-part="hint" aria-hidden="true"></p><div class="building-wait" data-part="wait" role="status">Loading the 3D engine\u2026</div>`;
     const room = () => run.docked ? null : CanvasArea.freeBox();
     let started = false, place = { shift: [0, 0], part: 1 };
     function placed() {
@@ -65833,7 +65593,7 @@ line 0,D/2, W,D/2`;
       },
       // what is selected, or all of it
       fitChosen() {
-        const patch = run.linkPatch(), { faces } = run.result.view, points = patch.length ? patch : faces.filter((face) => run.chosen && face.key.split("/")[0] === run.chosen).flatMap((face) => face.edges.flatMap(({ a, b }) => [a, b]));
+        const patch = run.linkPatch(), { faces } = run.result.view, points = patch.length ? patch : faces.filter((face) => run.picks.includes(face.key.split("/")[0])).flatMap((face) => face.edges.flatMap(({ a, b }) => [a, b]));
         if (!points.length) return looks.fit();
         BuildingScene.fit(run.result, { room: room(), points });
         looked();
@@ -65968,6 +65728,7 @@ line 0,D/2, W,D/2`;
       offs = [];
       for (const id of pointers.keys()) swipe.up(id);
       pointers.clear();
+      clearTimeout(resting);
       nav = tap = rolled = null;
       BuildingScene.stop();
       if (document.body.classList.contains("solid-only")) {
@@ -65988,8 +65749,8 @@ line 0,D/2, W,D/2`;
       borders();
       BuildingScene.model(
         run.result,
-        run.linked ? null : run.chosen,
-        // the wall that was tapped is tinted, not all of them
+        run.tinted,
+        // of the walls of a plan only those that are selected: link()
         (id) => ops.get(id) === "roof"
       );
       if (!fitted && (run.result.body || run.ground.lines.length || layers.length) && !run.tools.busy) {
@@ -66013,10 +65774,20 @@ line 0,D/2, W,D/2`;
       part("hint").textContent = run.text;
       label.hidden = !now.label;
       label.textContent = now.label;
+      box(now.box);
+    }
+    function box(drawn) {
+      const element = part("box");
+      element.hidden = !drawn;
+      if (!drawn) return;
+      const [left, top] = [0, 1].map((k) => Math.min(drawn.from[k], drawn.to[k])), [width, height] = [0, 1].map((k) => Math.abs(drawn.to[k] - drawn.from[k]));
+      Object.assign(element.style, { left: left + "px", top: top + "px", width: width + "px", height: height + "px" });
+      element.classList.toggle("building-box-cross", drawn.cross);
     }
     function tools() {
       if (!panel) return;
-      canvas.classList.toggle("building-turns", run.tools.looking);
+      canvas.classList.toggle("building-turns", run.tools.looking && run.tools.tool !== "select");
+      canvas.classList.toggle("building-picks", run.tools.tool === "select");
       ToolPalette.solid({
         tools: run.tools.list.filter(({ id }) => !run.subject || id !== "layer").map(({ id }) => id),
         // a block has no layers of its own to place
@@ -66065,8 +65836,8 @@ line 0,D/2, W,D/2`;
       }
     };
     const inPicture = () => {
-      const box = canvas.getBoundingClientRect();
-      return [box.left + box.width / 3, box.top + box.height / 5];
+      const box2 = canvas.getBoundingClientRect();
+      return [box2.left + box2.width / 3, box2.top + box2.height / 5];
     };
     function pickMenu(id) {
       if (id === "plan" && run.subject) return run.addPlanShapes();
@@ -66113,13 +65884,15 @@ line 0,D/2, W,D/2`;
       return true;
     }
     const sight = (event) => {
-      const box = canvas.getBoundingClientRect(), at = [event.clientX - box.left, event.clientY - box.top];
+      const box2 = canvas.getBoundingClientRect(), at = [event.clientX - box2.left, event.clientY - box2.top];
       return {
         ...BuildingScene.ray(...at),
         at,
         page: [event.clientX, event.clientY],
         touch: event.pointerType !== "mouse",
-        shift: event.shiftKey
+        shift: event.shiftKey,
+        add: event.ctrlKey || event.metaKey || event.altKey,
+        wedge: (from) => BuildingScene.wedge(from, at)
       };
     };
     function looked() {
@@ -66131,15 +65904,26 @@ line 0,D/2, W,D/2`;
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) };
     };
     function placeLabel(event) {
-      const box = canvas.getBoundingClientRect(), label = part("label");
-      label.style.left = Math.min(event.clientX - box.left, box.width - 110) + "px";
-      label.style.top = Math.max(event.clientY - box.top, 60) + "px";
+      const box2 = canvas.getBoundingClientRect(), label = part("label");
+      label.style.left = Math.min(event.clientX - box2.left, box2.width - 110) + "px";
+      label.style.top = Math.max(event.clientY - box2.top, 60) + "px";
+    }
+    const HOLD = 350;
+    let resting = 0;
+    function rest(event) {
+      clearTimeout(resting);
+      resting = setTimeout(() => {
+        if (!nav || nav.moved || nav.mode === "two" || !panel || run.tools.tool !== "select") return;
+        nav = null;
+        if (navigator.vibrate) navigator.vibrate(12);
+        run.tools.down(sight(event));
+      }, HOLD);
     }
     const DRAGS = { select: "turn", pan: "pan", rotateView: "turn", zoom: "zoom" };
     const TWICE = 350, NEARBY = 24, CENTRES = /* @__PURE__ */ new Set(["pan", "rotateView"]);
     const grab = (x, y, turns) => {
-      const box = canvas.getBoundingClientRect();
-      return BuildingScene[turns ? "pivot" : "grab"](x - box.left, y - box.top);
+      const box2 = canvas.getBoundingClientRect();
+      return BuildingScene[turns ? "pivot" : "grab"](x - box2.left, y - box2.top);
     };
     const dragMode = ({ button }, { buttons, shiftKey }) => {
       const mode = button ? "turn" : DRAGS[run.tools.tool];
@@ -66178,14 +65962,17 @@ line 0,D/2, W,D/2`;
       if (!pointers.size) drawing = run.tools.busy;
       pointers.set(event.pointerId, at);
       if (event.pointerType === "touch") swipe.down(event.pointerId, at.x, at.y);
+      clearTimeout(resting);
       if (pointers.size > 2) return;
+      const picks = run.tools.tool === "select" && event.button === 0;
       if (pointers.size === 2) {
         if (!run.tools.started) run.tools.cancel();
         nav = { mode: "two", ...spread(), about: null };
         tap = null;
-      } else if (event.button > 0 || run.tools.looking)
+      } else if (event.button > 0 || run.tools.looking && !(picks && event.pointerType !== "touch")) {
         nav = { mode: dragMode(event, event), ...at, from: { ...at }, button: event.button, about: null };
-      else {
+        if (picks) rest(event);
+      } else {
         placeLabel(event);
         run.tools.down(sight(event));
       }
@@ -66205,6 +65992,8 @@ line 0,D/2, W,D/2`;
           BuildingScene[run.tools.looking ? "pan" : "turn"](now.x - nav.x, now.y - nav.y, nav.about);
           Object.assign(nav, now);
         } else if (held) {
+          if (event.pointerType === "touch" && !nav.moved && Math.hypot(x - nav.from.x, y - nav.from.y) < 4) return;
+          nav.moved = true;
           const mode = dragMode(nav, event);
           if (mode !== nav.mode) Object.assign(nav, { mode, about: null });
           nav.about = nav.about || grab(nav.x, nav.y, mode === "turn");
@@ -66217,11 +66006,12 @@ line 0,D/2, W,D/2`;
       }
       if (!held && event.pointerType !== "mouse") return;
       placeLabel(event);
-      if (!run.tools.looking) run.tools.move(sight(event));
+      if (run.tools.busy || !run.tools.looking) run.tools.move(sight(event));
     }
     function up(event) {
       if (!pointers.delete(event.pointerId)) return;
       swipe.up(event.pointerId);
+      clearTimeout(resting);
       if (nav) {
         const { button } = nav, still = nav.mode !== "two" && event.type === "pointerup" && Math.hypot(event.clientX - nav.from.x, event.clientY - nav.from.y) < 6;
         if (!pointers.size) nav = null;
@@ -66230,7 +66020,10 @@ line 0,D/2, W,D/2`;
         return;
       }
       if (event.type === "pointercancel") run.tools.cancel();
-      else run.tools.up(sight(event));
+      else if (run.tools.tool === "select" && run.tools.still(sight(event))) {
+        run.tools.cancel();
+        tapped(event, 0);
+      } else run.tools.up(sight(event));
     }
     function listen() {
       canvas.addEventListener("pointerdown", down);
@@ -66402,6 +66195,402 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("solid:drawn", () => State.doc.layers.some((layer) => layer.detail) && refreshPanels());
     return { chosen, open, toSheet, shown, go, accept };
   })();
+
+  // controller/go-to-object.js
+  var GoToObject = {
+    MOST: 4,
+    // layers, and types, offered from below
+    typeOf: (object) => object.blockType || object.type || null,
+    // a block counts as one object, of the block's own type
+    // the menu items for a point of the drawing, or of the annotate session over it; object: what the press picked, or null
+    inModel(object, point) {
+      const viewport = annVpNow();
+      if (viewport && viewport.paper) {
+        const below = paperVpAt(point);
+        return GoToObject.items(object, [
+          ...objectsUnder(point),
+          ...below ? SheetAct.vpUnder(below, point).map((item) => ({
+            ...item,
+            away: true
+          })) : []
+        ]);
+      }
+      const under = objectsUnder(point, {
+        hides: viewport ? (item) => VpVis.hides(viewport, item) : null
+      });
+      if (!object && !under.length)
+        return GoToObject.items(
+          null,
+          State.doc.objects.filter((item) => DocView.selection.has(item.id)).map((item) => ({ object: item }))
+        );
+      return GoToObject.items(object, under);
+    },
+    // picked: the object the press picked, or null (then the topmost); under: objectsUnder's list; away: all of it is seen from a sheet
+    items(picked, under, away) {
+      const first = picked || under[0] && under[0].object;
+      if (!first) return [];
+      const list = [under.find((item) => item.object === first) || { object: first }, ...under.filter((item) => item.object !== first)], offers = { layer: [], type: [] }, seen = { layer: /* @__PURE__ */ new Set(), type: /* @__PURE__ */ new Set() };
+      for (const item of list) {
+        const { object } = item, top = object === first, travels = !!(away || item.away || item.through || State.doc.annotationViewport && object.layer !== ANN_LAYER_NAME), names = {
+          layer: object.layer === ANN_LAYER_NAME ? null : object.layer,
+          type: GoToObject.typeOf(object)
+        };
+        for (const kind of ["layer", "type"]) {
+          const name = names[kind], isCurrent = !travels && name === (kind === "layer" ? State.doc.currentLayer : State.doc.currentType);
+          if (!name || seen[kind].has(name)) continue;
+          seen[kind].add(name);
+          if (!top && (isCurrent || offers[kind].filter((offer) => !offer.top).length >= GoToObject.MOST)) continue;
+          offers[kind].push({
+            top,
+            title: `Go to ${kind} \u201C${name}\u201D${top ? "" : " (below)"}`,
+            isDisabled: isCurrent,
+            run: () => GoToObject.run(kind, name, object, travels)
+          });
+        }
+      }
+      const all = [...offers.layer, ...offers.type];
+      return [...all.filter((offer) => offer.top), ...all.filter((offer) => !offer.top)];
+    },
+    run(kind, name, object, travels) {
+      if (travels) goModel();
+      if (kind === "type") Act.typeSelect(true, name);
+      if (kind === "layer" || travels) Act.layerSelect({ name: object.layer });
+      if (kind === "layer" || travels) {
+        const layer = layerOf(object.layer);
+        Model.select(layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) ? BlockSelect.whole(object) : []);
+        if (travels) GoToObject.show(object);
+      }
+      msg(`The current ${kind} is now \u201C${name}\u201D.`);
+      redraw();
+    },
+    // slide the drawing so that the object is in the middle, when none of it is on screen
+    show(object) {
+      const box = bbox(object);
+      if (!box || !box.every(isFinite)) return;
+      const free = CanvasArea.freeBox(), corners = [w2s([box[0], box[1]]), w2s([box[2], box[1]]), w2s([box[0], box[3]]), w2s([box[2], box[3]])], xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
+      if (Math.max(...xs) > free.x && Math.min(...xs) < free.x + free.width && Math.max(...ys) > free.y && Math.min(...ys) < free.y + free.height)
+        return;
+      const middle = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+      Camera.anchor(middle, [free.x + free.width / 2, free.y + free.height / 2], DocView.camera.z);
+    }
+  };
+
+  // controller/context-menu.js
+  var CtxMenu = {
+    item: (commandId) => {
+      const element = Cmd.get(commandId);
+      return { title: element.title, run: () => Cmd.run(commandId), isDisabled: !Cmd.can(commandId) };
+    },
+    // screen point s (canvas pixels), client point [x, y]
+    open(point, [x, y]) {
+      SheetNav.under(point);
+      const worldPoint = s2w(point), item = CtxMenu.item, items = [];
+      if (DrawingLock.held) CtxMenu.frozen(worldPoint, items);
+      else if (activeSheet()) {
+        const context = Viewports.viewportAt(activeSheet().viewports, worldPoint), goTo = context ? GoToObject.items(SheetAct.vpPick(context, worldPoint), SheetAct.vpUnder(context, worldPoint), true) : [];
+        if (context) Place.selectViewport(context.id);
+        if (goTo.length) items.push(...goTo, { sep: 1 });
+        if (context)
+          items.push(
+            item("layout.annotate"),
+            ...["views3d.open", "views3d.detailNew", "views3d.detailAccept"].filter((id) => Cmd.can(id)).map(item),
+            item("layout.editBoundary"),
+            item("layout.vpFit"),
+            item("layout.vpModelView"),
+            item("layout.vpDelete"),
+            { sep: 1 }
+          );
+        else items.push(item("layout.addViewport"), item("layout.add3dView"), { sep: 1 });
+        items.push(item("edit.undo"), item("edit.redo"), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
+        refreshPanels();
+      } else {
+        const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
+        if (locked) items.push({ title: "Unlock", run: () => CtxMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
+        if (object && !DocView.selection.has(object.id)) Model.select([object.id]);
+        if (object) {
+          items.push(item("edit.cut"), item("edit.copy"), item("edit.duplicate"), item("edit.delete"), item("modify.lock"), { sep: 1 });
+          if (object.pdf) items.push(item("pdf.explode"), { sep: 1 });
+          items.push(item("modify.front"), item("modify.forward"), item("modify.backward"), item("modify.back"), { sep: 1 });
+          if (Cmd.can("wall.fromShapes")) items.push(item("wall.fromShapes"));
+          if (Cmd.can("wall.toShapes")) items.push(item("wall.toShapes"));
+          for (const id of ["opening.fromShapes", "opening.toShapes", "opening.forStair"]) if (Cmd.can(id)) items.push(item(id));
+          items.push(item("solid.make"));
+          for (const id of ["views3d.open", "views3d.marker", "views3d.detailAccept"]) if (Cmd.can(id)) items.push(item(id));
+          items.push(item("edit.selectSimilar"), { sep: 1 });
+        }
+        const goTo = GoToObject.inModel(object, worldPoint);
+        if (goTo.length) items.push(...goTo, { sep: 1 });
+        items.push(
+          item("edit.paste"),
+          item("edit.pasteInPlace"),
+          { sep: 1 },
+          item("edit.undo"),
+          item("edit.redo"),
+          { sep: 1 },
+          item("edit.selectAll"),
+          item("view.zoomFit")
+        );
+      }
+      UiServices.openPopMenu(null, { items, at: [x, y] });
+      redraw();
+    },
+    // a saved revision is on screen: only what changes nothing
+    frozen(worldPoint, items) {
+      const sheet = activeSheet(), hit = sheet ? Viewports.viewportAt(sheet.viewports, worldPoint) : objectAtPoint(worldPoint);
+      if (hit && sheet) Place.selectViewport(hit.id);
+      else if (hit && !DocView.selection.has(hit.id)) Model.select([hit.id]);
+      if (hit) items.push(CtxMenu.item("edit.copy"));
+      if (!sheet) items.push(...hit ? [CtxMenu.item("edit.selectSimilar")] : [], CtxMenu.item("edit.selectAll"));
+      items.push({ sep: 1 }, CtxMenu.item("view.zoomFit"));
+      if (sheet) items.push(CtxMenu.item("layout.model"));
+      refreshPanels();
+    },
+    // unlock one locked object (with its group or block instance) and select it
+    unlock(object) {
+      let changed = [];
+      Model.edit(() => Changes.touch(changed = ObjLock.set([object], false)), "selection");
+      Model.select(changed.map((item) => item.id));
+      msg("Unlocked " + changed.length + " object" + (changed.length === 1 ? "" : "s") + ".");
+    }
+  };
+
+  // controller/pointer-touch.js
+  var pointerScreenPoint = (event) => {
+    const rect = CanvasArea.pageRect();
+    return [event.clientX - rect.left, event.clientY - rect.top];
+  };
+  var activePointers = /* @__PURE__ */ new Map();
+  var TWO_TAP_MS = 350;
+  var TWO_TAP_SLOP = 12;
+  var twoFingerTap = null;
+  var undoSwipe = threeFingerSwipe();
+  var atFirstTouch = null;
+  var replayAsMouse = (kind, screenPoint, options = {}) => {
+    const rect = CanvasArea.pageRect();
+    (kind === "mousedown" ? canvasElement : window).dispatchEvent(
+      new MouseEvent(kind, {
+        clientX: screenPoint[0] + rect.left,
+        clientY: screenPoint[1] + rect.top,
+        button: 0,
+        bubbles: true,
+        shiftKey: HeldModifiers.shift,
+        ctrlKey: HeldModifiers.ctrl,
+        metaKey: HeldModifiers.ctrl,
+        ...options
+      })
+    );
+  };
+  var setTouch = () => {
+    if (UiPrefs.touchControls === "off") return;
+    Mode.setTouchSeen(true);
+    if (!UiState.touchUI) {
+      Mode.setTouchMode(true);
+      UiServices.applyTouch();
+      showToolHint();
+    }
+  };
+  if (matchMedia("(pointer:coarse)").matches) Mode.setTouchMode(true);
+  function fingerAt(worldPoint) {
+    if (DrawingLock.held) return "";
+    const sheet = activeSheet();
+    if (sheet)
+      return sheet.viewports.some(
+        (viewport) => viewport.id === DocView.soleVpId && ViewportBounds.HANDLES.some((item) => vecDistance(w2s(worldPoint), w2s(ViewportBounds.handlePt(viewport, item))) < 22) || DocView.selectedVpIds.includes(viewport.id) && ViewportBounds.hit(viewport, worldPoint)
+      ) ? "hold" : "";
+    const { finger } = ToolHandlers.current();
+    return finger && finger(worldPoint) || "";
+  }
+  var handleAt = (point) => gripAt(point) !== -1 || TileFrame.at(point);
+  ToolHandlers.def("select", {
+    cursor: () => Input.hover ? "pointer" : "default",
+    finger(point) {
+      if (handleAt(point)) return "drag";
+      const object = objectAtPoint(point);
+      return !!object && DocView.selection.has(object.id) && "hold";
+    },
+    fingerPans: true,
+    showsLoupe: () => !!Input.grip
+  });
+  function abortTouch() {
+    if (PointerSt.touchPoints) {
+      clearTimeout(PointerSt.touchPoints.timer);
+      ToolGestures.drop();
+      if (PointerSt.touchPoints.mode === "fwd" || PointerSt.touchPoints.mode === "box") replayAsMouse("mouseup", PointerSt.touchPoints.point);
+    }
+    PointerSt.touchPoints = null;
+    redrawSame();
+  }
+  function startFwd(touchState) {
+    touchState.mode = "fwd";
+    clearTimeout(touchState.timer);
+    replayAsMouse("mousedown", touchState.startScreen, { altKey: PointerSt.vpPan });
+    if (touchState.point !== touchState.startScreen) replayAsMouse("mousemove", touchState.point);
+    const { showsLoupe } = ToolHandlers.current();
+    if (!activeSheet() && showsLoupe && showsLoupe()) {
+      touchState.loupe = true;
+      touchState.timer = setTimeout(() => {
+        if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== touchState.id || PointerSt.touchPoints.mode !== "fwd") return;
+        PointerSt.touchPoints.prec = true;
+        redraw();
+      }, 200);
+    }
+  }
+  function beginPinch() {
+    const [pointA, pointB] = [...activePointers.values()];
+    PointerSt.pinchZoom = { startDistance: vecDistance(pointA, pointB) || 1, centre: vecMid(pointA, pointB), startView: { ...DocView.camera } };
+  }
+  function swipeUndo() {
+    PointerSt.pinchZoom = null;
+    Camera.restore(atFirstTouch.view);
+    if (Model.undoLatest() > atFirstTouch.step || Input.points.length > atFirstTouch.points) SyncedUndo.undo();
+    Cmd.run("edit.undo");
+    redrawView();
+  }
+  function touchPress(event) {
+    if (event.pointerType !== "touch") return;
+    event.preventDefault();
+    setTouch();
+    try {
+      canvasElement.setPointerCapture(event.pointerId);
+    } catch (error) {
+      dbg("pointer:73", error);
+    }
+    const screenPoint = pointerScreenPoint(event);
+    if (!activePointers.size) atFirstTouch = { step: Model.undoLatest(), points: Input.points.length, view: { ...DocView.camera } };
+    activePointers.set(event.pointerId, screenPoint);
+    undoSwipe.down(event.pointerId, ...screenPoint);
+    if (activePointers.size === 2) {
+      abortTouch();
+      beginPinch();
+      twoFingerTap = { time: performance.now(), starts: new Map(activePointers) };
+      return;
+    }
+    if (activePointers.size > 2) {
+      twoFingerTap = null;
+      return;
+    }
+    twoFingerTap = null;
+    const pointerId = event.pointerId;
+    PointerSt.touchPoints = {
+      id: pointerId,
+      startScreen: screenPoint,
+      point: screenPoint,
+      mode: "wait",
+      prec: false,
+      startView: { ...DocView.camera }
+    };
+    const does = fingerAt(s2w(screenPoint));
+    if (does === "drag") return startFwd(PointerSt.touchPoints);
+    if (does === "hold") {
+      PointerSt.touchPoints.mode = "pend";
+      PointerSt.touchPoints.timer = setTimeout(() => {
+        if (PointerSt.touchPoints && PointerSt.touchPoints.id === pointerId && PointerSt.touchPoints.mode === "pend")
+          startFwd(PointerSt.touchPoints);
+      }, 120);
+      return;
+    }
+    if (!activeSheet())
+      PointerSt.touchPoints.timer = setTimeout(
+        () => {
+          if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== pointerId || PointerSt.touchPoints.mode !== "wait") return;
+          PointerSt.touchPoints.prec = true;
+          navigator.vibrate && navigator.vibrate(12);
+          if (UiState.tool === "select") {
+            PointerSt.touchPoints.mode = "box";
+            replayAsMouse("mousedown", PointerSt.touchPoints.point);
+          } else PointerSt.touchPoints.mode = "prec";
+          replayAsMouse("mousemove", PointerSt.touchPoints.point);
+          redrawSame();
+        },
+        UiState.tool === "select" ? 350 : 120
+      );
+  }
+  function touchDrag(event) {
+    if (event.pointerType !== "touch") return;
+    const screenPoint = pointerScreenPoint(event);
+    activePointers.set(event.pointerId, screenPoint);
+    if (undoSwipe.move(event.pointerId, ...screenPoint)) return swipeUndo();
+    if (twoFingerTap && twoFingerTap.starts.has(event.pointerId) && vecDistance(screenPoint, twoFingerTap.starts.get(event.pointerId)) > TWO_TAP_SLOP)
+      twoFingerTap = null;
+    if (PointerSt.pinchZoom && activePointers.size === 2) {
+      const [pointA, pointB] = [...activePointers.values()], distance = vecDistance(pointA, pointB), midpoint = vecMid(pointA, pointB), z = Math.max(5e-4, Math.min(200, PointerSt.pinchZoom.startView.z * distance / PointerSt.pinchZoom.startDistance)), startLocal = Camera.unturn(PointerSt.pinchZoom.startView, PointerSt.pinchZoom.centre), anchorWorld = [
+        PointerSt.pinchZoom.startView.x + startLocal[0] / PointerSt.pinchZoom.startView.z,
+        PointerSt.pinchZoom.startView.y - startLocal[1] / PointerSt.pinchZoom.startView.z
+      ];
+      Camera.anchor(anchorWorld, midpoint, z);
+      redrawView();
+      return;
+    }
+    if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== event.pointerId) return;
+    PointerSt.touchPoints.point = screenPoint;
+    if (PointerSt.touchPoints.mode === "pend" && vecDistance(screenPoint, PointerSt.touchPoints.startScreen) > 8)
+      startFwd(PointerSt.touchPoints);
+    if (PointerSt.touchPoints.mode === "wait" && vecDistance(screenPoint, PointerSt.touchPoints.startScreen) > 10) {
+      clearTimeout(PointerSt.touchPoints.timer);
+      if (ToolHandlers.current().fingerPans || activeSheet()) PointerSt.touchPoints.mode = "pan";
+      else {
+        PointerSt.touchPoints.mode = "prec";
+        PointerSt.touchPoints.prec = true;
+      }
+    }
+    if (PointerSt.touchPoints.loupe && PointerSt.touchPoints.mode === "fwd" && !PointerSt.touchPoints.prec && vecDistance(screenPoint, PointerSt.touchPoints.startScreen) > 6)
+      PointerSt.touchPoints.prec = true;
+    if (PointerSt.touchPoints.mode === "pan") {
+      Camera.panFrom(
+        PointerSt.touchPoints.startView,
+        screenPoint[0] - PointerSt.touchPoints.startScreen[0],
+        screenPoint[1] - PointerSt.touchPoints.startScreen[1],
+        (x, y, z) => Rubber.resist(x, y, z)
+      );
+      redrawView();
+      return;
+    } else if (PointerSt.touchPoints.mode !== "wait") replayAsMouse("mousemove", screenPoint);
+    redrawSame();
+  }
+  function touchRelease(event) {
+    if (event.pointerType !== "touch") return;
+    activePointers.delete(event.pointerId);
+    undoSwipe.up(event.pointerId);
+    if (activePointers.size < 2) PointerSt.pinchZoom = null;
+    else if (activePointers.size === 2 && !undoSwipe.fired) beginPinch();
+    if (twoFingerTap && twoFingerTap.starts.has(event.pointerId)) twoFingerEnd(event);
+    if (!PointerSt.touchPoints || PointerSt.touchPoints.id !== event.pointerId) return;
+    clearTimeout(PointerSt.touchPoints.timer);
+    const touchState = PointerSt.touchPoints, screenPoint = pointerScreenPoint(event);
+    PointerSt.touchPoints = null;
+    if (touchState.mode === "pan") Rubber.settle();
+    if (event.type === "pointercancel") {
+      ToolGestures.drop();
+      if (touchState.mode === "fwd" || touchState.mode === "box") replayAsMouse("mouseup", touchState.point);
+    } else if (touchState.mode === "fwd" || touchState.mode === "box") {
+      replayAsMouse("mousemove", screenPoint);
+      replayAsMouse("mouseup", screenPoint);
+    } else if (touchState.mode === "prec" || touchState.mode === "wait" || touchState.mode === "pend") {
+      replayAsMouse("mousemove", screenPoint);
+      replayAsMouse("mousedown", screenPoint);
+      replayAsMouse("mouseup", screenPoint);
+    }
+    redrawSame();
+  }
+  function twoFingerEnd(event) {
+    const tap = twoFingerTap;
+    if (event.type === "pointercancel" || performance.now() - tap.time > TWO_TAP_MS) {
+      twoFingerTap = null;
+      return;
+    }
+    if (activePointers.size) return;
+    twoFingerTap = null;
+    if (PointerSt.touchPoints) return;
+    const [pointA, pointB] = [...tap.starts.values()], centre = vecMid(pointA, pointB), rect = CanvasArea.pageRect();
+    CtxMenu.open(centre, [centre[0] + rect.left, centre[1] + rect.top]);
+  }
+  canvasElement.addEventListener("pointerdown", touchPress);
+  canvasElement.addEventListener("pointermove", touchDrag);
+  canvasElement.addEventListener("pointerup", touchRelease);
+  canvasElement.addEventListener("pointercancel", touchRelease);
+  function toolGestureDown(event, screenPoint) {
+    return ToolGestures.down(event, screenPoint) ? 1 : 0;
+  }
 
   // controller/blocks-boot.js
   ToolGuards.push((toolName) => {
@@ -67415,7 +67604,7 @@ line 0,D/2, W,D/2`;
     };
     let tool = "select", copying = false, placing = null, attaching = null, standing = null, kind = "slab", act = null, picked = null, hover = "";
     const LOOKS = /* @__PURE__ */ new Set(["select", "pan", "zoom", "rotateView"]);
-    const blank = () => ({ lines: [], patch: [], mark: [], axes: [], label: "", canFinish: false });
+    const blank = () => ({ lines: [], patch: [], mark: [], axes: [], label: "", canFinish: false, box: null });
     let overlay2 = blank();
     const show = (parts) => {
       Object.assign(overlay2, parts);
@@ -67724,8 +67913,8 @@ line 0,D/2, W,D/2`;
       BuildingRun.preview(list, act.upto === null ? null : act.upto + (act.make && depth ? 1 : 0));
     }
     function failed() {
-      const step = BuildingRun.result.steps.find((played) => played.id === act.shown);
-      return step && step.status === "error" ? step.note : "";
+      const shown = new Set(act.copying ? act.made : act.all ? act.all.map(({ id }) => id) : [act.shown]), step = BuildingRun.result.steps.find((played) => shown.has(played.id) && played.status === "error");
+      return step ? step.note : "";
     }
     function endPush() {
       const problem = failed(), done = act;
@@ -67823,13 +68012,52 @@ line 0,D/2, W,D/2`;
       }
       return true;
     }
+    function homeOf(item, copies) {
+      const { result } = BuildingRun;
+      if (item.op === "surface") return SolidEngine.surfaceAt(result, item.id)?.base || GROUND;
+      if (item.op === "object" && !copies) {
+        const sheet = item.via && SolidEngine.surfaceAt(result, item.via);
+        return sheet ? sheet.frame : GROUND;
+      }
+      return item.on && SolidEngine.frameOf(result, item.on.key) || item.on && item.on.frame || GROUND;
+    }
+    function beginMoveAll(ray, at, held) {
+      const { list, picks } = BuildingRun, { go, stay } = Building.movers(list, picks, copying), ids = go.filter((id) => {
+        const item = Building.pick(list, id);
+        return item.op !== "surface" || !copying && !(item.on && item.on.spot);
+      }), left = stay + go.length - ids.length;
+      if (!ids.length) return say("None of the selected parts can go: walls and blocks of the plan are moved in the drawing.");
+      const own = Building.pick(list, held);
+      act = {
+        tool: "move",
+        id: ids[0],
+        frame: { ...own.op === "surface" ? GROUND : homeOf(own, copying), origin: toWorld(at.frame, at.p) },
+        before: list,
+        upto: BuildingRun.upto,
+        delta: [0, 0, 0],
+        shown: ids[0],
+        copying,
+        all: ids.map((id) => ({ id, home: homeOf(Building.pick(list, id), copying), fixed: !!Building.fixed(list, id) }))
+      };
+      startMove(ray, ids.every((id) => Building.fixed(list, id)) ? Building.fixed(list, ids[0]) : null);
+      if (left) say(`${left} of the selected parts ${left === 1 ? "stays" : "stay"}: walls and blocks of the plan are moved in the drawing.`);
+    }
+    function sharesOf() {
+      const { x, y, normal } = act.frame, [dx, dy, out] = act.delta, way = add(add(add([0, 0, 0], x, dx), y, dy), normal, out);
+      return act.all.map(({ id, home, fixed }) => ({
+        id,
+        by: [dot(way, home.x), dot(way, home.y), fixed ? 0 : dot(way, home.normal)].map((v) => +v.toFixed(6))
+      }));
+    }
     function beginMove(ray, at) {
+      const several = BuildingRun.picks.length > 1, grabbed = several && Building.owner(partAt(ray, at));
+      if (grabbed && BuildingRun.picks.includes(grabbed)) return beginMoveAll(ray, at, grabbed);
       if (!copying && beginMoveHole(ray, at)) return;
-      const { list, result } = BuildingRun, found = Building.owner(partAt(ray, at)), root = Building.root(list, found);
+      const { list } = BuildingRun, found = Building.owner(partAt(ray, at)), root = Building.root(list, found);
       const id = root.error && copying && Building.pick(list, found) ? found : root.id;
       if (!id) return say(root.error);
       if (Building.pick(list, id).op === "surface") return beginSlide(ray, at, id);
-      const item = Building.pick(list, id), sheet = item.via && SolidEngine.surfaceAt(result, item.via), onIt = item.on && SolidEngine.frameOf(result, item.on.key) || item.on && item.on.frame || GROUND, home = item.op === "object" && !copying ? sheet ? sheet.frame : GROUND : onIt, frame = { ...home, origin: toWorld(at.frame, at.p) };
+      const frame = { ...homeOf(Building.pick(list, id), copying), origin: toWorld(at.frame, at.p) };
       act = { tool: "move", id, frame, before: list, upto: BuildingRun.upto, delta: [0, 0, 0], shown: id, copying };
       BuildingRun.choose(id);
       startMove(ray, Building.fixed(list, id));
@@ -67892,34 +68120,43 @@ line 0,D/2, W,D/2`;
     }
     function moved(list, newId) {
       if (act.hole) {
-        for (const id2 of act.hole.floors) Building.pick(list, id2).holeShift = { id: act.hole.id, by: act.delta.slice(0, 2) };
+        for (const id of act.hole.floors) Building.pick(list, id).holeShift = { id: act.hole.id, by: act.delta.slice(0, 2) };
         return;
       }
       if (act.spot) return void Object.assign(Building.pick(list, act.id), { on: deepClone(act.spot), at: [0, 0] });
-      if (!act.copying) {
-        const [dx, dy, out] = act.delta;
-        if (dx || dy) Building.shift(list, act.id, [dx, dy]);
-        if (out) Building.raise(list, act.id, out);
+      const shares = act.all ? sharesOf() : [{ id: act.id, by: act.delta }], done = /* @__PURE__ */ new Set();
+      if (act.copying) {
+        act.made = shares.map(({ id, by }, i) => addCopy(list, id, by, newId(), (act.upto === null ? list.length : act.upto) + (act.upto === null ? 0 : i)));
+        [act.shown] = act.made;
         return;
       }
-      const item = Building.pick(list, act.id), users = Building.usersOf(list, act.id), at = act.upto === null ? list.length : act.upto, id = newId(), source = users.length ? users[0].id : act.id;
+      for (const {
+        id,
+        by: [dx, dy, out]
+      } of shares) {
+        if (dx || dy) Building.shift(list, id, [dx, dy], done);
+        if (out) Building.raise(list, id, out, done);
+      }
+    }
+    function addCopy(list, of, by, id, at) {
+      const item = Building.pick(list, of), users = Building.usersOf(list, of), source = users.length ? users[0].id : of;
       let copy = {
         id,
         op: "copy",
         name: "Copy of " + item.name,
         on: item.on ? deepClone(item.on) : null,
         of: source,
-        by: act.delta.slice(),
+        by: by.slice(),
         count: 1
       };
       if (item.op === "shape" || item.op === "line") {
         if (!users.length) {
           copy = { ...deepClone(item), id };
-          Building.shift([copy], id, act.delta);
+          Building.shift([copy], id, by);
         }
       }
       list.splice(at, 0, copy);
-      act.shown = id;
+      return id;
     }
     function typedNow() {
       const value = parseFloat(act.typed.replace(",", "."));
@@ -67950,8 +68187,9 @@ line 0,D/2, W,D/2`;
       show({ label, axes: axisBars(distance) });
       if (same) return;
       const list = deepClone(act.before), any = delta.some(Boolean);
-      if (any) moved(list, () => "draft");
-      BuildingRun.preview(list, act.upto === null ? null : act.upto + (act.copying && any ? 1 : 0));
+      let count = 0;
+      if (any) moved(list, () => "draft" + count++);
+      BuildingRun.preview(list, act.upto === null ? null : act.upto + count);
     }
     const LOCKS = { ArrowRight: 0, ArrowLeft: 1, ArrowUp: 2, ArrowDown: null };
     function keyMove(key) {
@@ -67980,17 +68218,18 @@ line 0,D/2, W,D/2`;
         else hint();
         return;
       }
-      let made = act.id;
+      const { id, all, upto, copying: copies } = act, ids = [];
       BuildingRun.change(
         (list, { newId }) => moved(list, () => {
-          made = newId();
-          return made;
+          ids.push(newId());
+          return ids[ids.length - 1];
         })
       );
-      if (act.copying && act.upto !== null) BuildingRun.showUpTo(act.upto + 1);
       act = null;
+      if (copies && upto !== null) BuildingRun.showUpTo(upto + ids.length);
       clear();
-      BuildingRun.choose(made);
+      if (!all) BuildingRun.choose(copies ? ids[0] : id);
+      else if (copies) BuildingRun.chooseAll(ids);
       hint();
     }
     function beginPlace(ray, at) {
@@ -68141,6 +68380,16 @@ line 0,D/2, W,D/2`;
       set("select");
       BuildingRun.placeLayer(standing, { from, to });
     }
+    function flatPicks() {
+      const { result, picks, guides } = BuildingRun, on = new Set(picks), patch = [], mark = [];
+      if (!on.size || !result) return {};
+      for (const { shape, frame } of SolidEngine.openShapes(result))
+        if (on.has(Building.owner(shape.id))) patch.push(...patchOf({ rings: [shapeRing(shape).ring], frame }));
+      for (const { id, a, b, normal } of SolidEngine.openLines(result))
+        if (on.has(Building.owner(id))) mark.push([add(a, normal, 3), add(b, normal, 3)]);
+      for (const { id, frame, lines } of guides) if (on.has(id)) mark.push(...lines.map((line) => line.map((p) => toWorld(frame, p, 3))));
+      return { patch, mark };
+    }
     const stillPicked = () => !!picked && picked.on === BuildingRun.result;
     const PICKED = {
       shape: "This side is selected. Delete takes it away; the rest stays as a line. To delete the whole shape, use its row in the Build sequence.",
@@ -68182,8 +68431,21 @@ line 0,D/2, W,D/2`;
         ]
       });
     }
+    function moveBox(ray) {
+      const from = act.start;
+      if (!act.drawn && still(ray)) return;
+      act.drawn = true;
+      show({ box: { from, to: ray.at, cross: ray.at[0] < from[0] } });
+    }
+    function endBox(ray) {
+      const { from, cross } = overlay2.box;
+      cancel();
+      BuildingRun.chooseBox(ray.wedge(from), cross, BuildingBox.how(ray));
+    }
+    const still = (ray) => !!act && !act.drawn && Math.hypot(ray.at[0] - act.start[0], ray.at[1] - act.start[1]) < 6;
     function down(ray) {
       if (act) return move(ray);
+      if (tool === "select") return void (act = { tool: "box", start: ray.at });
       if (tool === "attach" || tool === "turn") {
         (tool === "attach" ? moveAttach : beginTurn)(ray);
         if (act) Object.assign(act, { start: ray.at, fresh: true });
@@ -68203,6 +68465,7 @@ line 0,D/2, W,D/2`;
       if (tool === "erase") show({ mark: act.found ? act.found.segments : [] });
     }
     const MOVE = {
+      box: moveBox,
       push: movePush,
       move: moveMove,
       rect: moveDraw,
@@ -68237,7 +68500,11 @@ line 0,D/2, W,D/2`;
     }
     function up(ray) {
       if (!act) return;
-      const still = Math.hypot(ray.at[0] - act.start[0], ray.at[1] - act.start[1]) < 6, fresh = act.fresh;
+      if (act.tool === "box") {
+        moveBox(ray);
+        return act.drawn ? endBox(ray) : cancel();
+      }
+      const still2 = Math.hypot(ray.at[0] - act.start[0], ray.at[1] - act.start[1]) < 6, fresh = act.fresh;
       act.fresh = false;
       if (act.tool === "erase") {
         const { found } = act;
@@ -68246,21 +68513,21 @@ line 0,D/2, W,D/2`;
       }
       if (act.tool === "surface") {
         act = null;
-        return still ? onSurface(ray) : void 0;
+        return still2 ? onSurface(ray) : void 0;
       }
       if (act.tool === "push") return endPush();
-      if (act.tool === "move") return fresh && still && !ray.touch && !act.round ? void 0 : endMove();
+      if (act.tool === "move") return fresh && still2 && !ray.touch && !act.round ? void 0 : endMove();
       if (act.tool === "attach") return endAttach();
       if (act.tool === "turn") return endTurn();
       if (act.tool === "block") return endPlace();
-      if (act.tool === "stand") return fresh && still ? void 0 : endStand();
+      if (act.tool === "stand") return fresh && still2 ? void 0 : endStand();
       if (act.tool === "spot") {
         const { now, at } = act;
         cancel();
         return endMake({ kind: "loc", position: onPlan(now, at.frame) }, at);
       }
-      if (act.tool === "line" || act.tool === "walls" || act.tool === "run") return fresh && still ? void 0 : addPoint();
-      if (fresh && still) {
+      if (act.tool === "line" || act.tool === "walls" || act.tool === "run") return fresh && still2 ? void 0 : addPoint();
+      if (fresh && still2) {
         if (ray.touch) set(tool);
         return;
       }
@@ -68296,15 +68563,17 @@ line 0,D/2, W,D/2`;
         showPoints();
         return true;
       },
+      still,
       // a tap with the Select tool
       choose(ray) {
-        const near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index], plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
+        const how = BuildingBox.how(ray), near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index], plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
         if (near && near.kind !== "part") {
-          BuildingRun.choose(Building.owner(near.id));
+          BuildingRun.choose(Building.owner(near.id), null, null, how);
+          if (how !== "new") return;
           picked = { ...near, on: BuildingRun.result };
           say(PICKED[near.kind]);
-        } else if (plane) BuildingRun.choose(plane.id);
-        else BuildingRun.choose(face ? face.split("/")[0] : null, face, hit && add(ray.origin, ray.direction, hit.t).slice(0, 2));
+        } else if (plane) BuildingRun.choose(plane.id, null, null, how);
+        else BuildingRun.choose(face ? face.split("/")[0] : null, face, hit && add(ray.origin, ray.direction, hit.t).slice(0, 2), how);
       },
       unpick: () => void (picked = null),
       // Delete, after a side or a line was tapped; false: none is
@@ -68363,6 +68632,7 @@ line 0,D/2, W,D/2`;
       },
       get overlay() {
         if (tool === "select" && stillPicked()) return { ...overlay2, mark: picked.segments };
+        if (tool === "select") return { ...overlay2, ...flatPicks() };
         if (tool === "turn" && !act) return { ...overlay2, lines: rings().flatMap(ringLines) };
         return overlay2;
       }
@@ -74143,6 +74413,7 @@ line 0,D/2, W,D/2`;
   __pub("fab", () => fab);
   __pub("leaving", () => leaving);
   __pub("nodeKindRow", () => nodeKindRow);
+  __pub("render", () => render);
   __pub("unit", () => unit);
 })();
 
