@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b626"><meta name="drafter-build" content="b626"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b627"><meta name="drafter-build" content="b627"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-0K/vlMc9MdiBN8PLnljSCN1p8W9fQT66FWqcbnOls0w=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-CWi05xOLU5eEHHxOvpi3AvnAxpfg1q5OHDPG4BZByoc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -3375,6 +3375,12 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       traceCurves: true,
       traceResolution: "1000",
       traceWeights: true,
+      roofForm: "gable",
+      roofPitch: "35",
+      roofRidge: "long",
+      roofOverhang: "400",
+      roofThickness: "200",
+      roofLevel: "2400",
       ocrAdd: true,
       ocrReaders: "hand",
       ocrDoubt: "60",
@@ -7164,8 +7170,21 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
               ["mono", "Mono-pitch"],
               ["flat", "Flat"]
             ]
+          ],
+          [
+            "ridge",
+            "Ridge",
+            [
+              ["long", "Lengthways"],
+              ["short", "Crossways"]
+            ]
           ]
-        ]
+        ],
+        checks: [["ends", "Walls up to the mono-pitch"]],
+        uses({ form, ends }, key) {
+          const mono = form === "mono", only = { pitch: form !== "flat", gable: form === "gable" || mono && !!ends, side: mono, ends: mono, ridge: form === "gable" };
+          return only[key] ?? true;
+        }
       },
       cone: {
         label: "Cone or pyramid",
@@ -7195,6 +7214,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       for (const [key] of checks) if (key === "upright") out[key] = true;
       return out;
     };
+    const uses = (kind, item, key) => !KINDS[kind].uses || KINDS[kind].uses(item, key);
     const wide = (outline) => Math.abs(area(outline.ring));
     const pathsOf = ({ outlines, paths }) => paths.length ? paths : outlines.map(({ id, ring }) => ({ id, points: ring, closed: true }));
     function track({ outlines, paths }) {
@@ -7373,6 +7393,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
                 );
       return out;
     }
+    function fallsTo(ring, i) {
+      const a = ring[i], b = ring[(i + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return ring.every((p) => ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l > -1);
+    }
     function under(ring, low, eave, tan, rises, kit) {
       const box = boxOf(ring), high = eave + tan * Math.hypot(box[0][1] - box[0][0], box[1][1] - box[1][0]) + 1;
       let solid = kit.Manifold.extrude(new kit.CrossSection([ring]), high - low).translate([0, 0, low]);
@@ -7408,10 +7432,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         throw Error(
           form === "hip" ? "a hipped roof needs an outline without inward corners, or with square corners only" : "a gabled roof needs an outline with square corners"
         );
-      if (form === "mono" && !convex(ring)) throw Error("a mono-pitch roof needs an outline without inward corners");
       const low = (Math.round(item.side || 1) - 1) % ring.length, long = (wing) => {
         const [a, b] = [0, 1].map((i) => Math.hypot(wing[i + 1][0] - wing[i][0], wing[i + 1][1] - wing[i][1]));
-        return a >= b ? 0 : 1;
+        return a >= b === !(item.ridge === "short" && wings.length === 1) ? 0 : 1;
       }, shared = (wing, i) => wings.some((other) => {
         if (other === wing) return false;
         const eaves = [long(other), long(other) + 2].map((k) => [other[k], other[(k + 1) % 4]]), mid = along(wing[i], wing[(i + 1) % 4], 0.5);
@@ -7425,26 +7448,36 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         return [0, 1].map((k) => p[k] + (before[k] - after[k]) * overhang);
       }) : spread(wing, overhang, kit), layer = (bottom, up) => union(
         wings.map((wing) => under(form === "gable" ? grow(wing) : spread(wing, overhang, kit), bottom, eave + up, tan, rises(wing), kit))
-      );
+      ), endWalls = (wing, rise) => {
+        const body = under(wing, -SINK, SINK, tan, rise, kit);
+        return wing.flatMap((a, i) => {
+          if (rise(i)) return [];
+          const b = wing[(i + 1) % wing.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), normal = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0];
+          return [body.trimByPlane(normal, normal[0] * a[0] + normal[1] * a[1] - item.gable)];
+        });
+      }, label = item.op === "roof" ? (normal, corner2) => {
+        const on = Math.abs(normal[2]) < 1e-6 && ring.findIndex((a, i) => corner2.every((p) => toSegment(p, a, ring[(i + 1) % ring.length]) < 0.1));
+        return on === false || on < 0 ? null : "gable" + on;
+      } : null;
+      if (form === "mono" && !fallsTo(ring, low)) throw Error("a mono-pitch falls to an outer side of the outline: choose another low side");
       if (form === "mono") {
         const a = ring[low], b = ring[(low + 1) % ring.length], grown = spread(ring, overhang, kit), at = grown.findIndex((p, i) => {
           const q = grown[(i + 1) % grown.length];
           return (q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1]) > 0.9999 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(b[0] - a[0], b[1] - a[1]);
         }), piece = (bottom, up) => under(grown, bottom, eave + up, tan, (i) => i === at, kit);
-        return kit.dress(item.id, piece(eave, thick).subtract(piece(eave - 1, 0)), frame, null);
+        let cover = piece(eave, thick).subtract(piece(eave - 1, 0));
+        if (item.ends && item.gable > 0) {
+          const body = under(ring, -SINK, SINK, tan, (i) => i === low, kit), inside = new kit.CrossSection([ring]).offset(-item.gable, "Miter", 10);
+          cover = cover.add(body.subtract(kit.Manifold.extrude(inside, body.boundingBox().max[2] + 2).translate([0, 0, -1])));
+        }
+        return kit.dress(item.id, cover, frame, label);
       }
       let solid = layer(eave, thick).subtract(layer(eave - 1, 0));
       if (form === "gable" && item.gable > 0) {
-        const ends = wings.flatMap((wing) => {
-          const rise = rises(wing), body = under(wing, -SINK, SINK, tan, rise, kit);
-          return [0, 1, 2, 3].filter((i) => !rise(i)).map((i) => {
-            const a = wing[i], b = wing[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]), normal = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0];
-            return body.trimByPlane(normal, normal[0] * a[0] + normal[1] * a[1] - item.gable);
-          });
-        });
+        const ends = wings.flatMap((wing) => endWalls(wing, rises(wing)));
         if (ends.length) solid = solid.add(union(ends));
       }
-      return kit.dress(item.id, solid, frame, null);
+      return kit.dress(item.id, solid, frame, label);
     }
     function revolve(item, { outlines, paths }, { frame, kit }) {
       const axis = corners(paths[0]), a = axis[0], b = axis.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]), direction = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], flatten = (p) => [
@@ -7604,7 +7637,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       if (made.solid.status() !== "NoError" || made.solid.isEmpty()) throw Error("the solid could not be made");
       return made;
     }
-    return { KINDS, create, fits, make, well, UP };
+    return { KINDS, create, uses, fits, fallsTo, make, well, UP };
   })();
 
   // model/solid-source.js
@@ -15267,7 +15300,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       wire: "Free lines",
       push: "Pull",
       copy: "Copy",
-      roof: "Gable roof",
+      roof: "Roof",
       surface: "Drawing on a face",
       object: "Object",
       block: "Block",
@@ -15300,6 +15333,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       field("hold.1", "Held at Y (drawing)")
     ];
     const liftOf = (item) => field("lift", item.on ? "Off the face" : "Level");
+    const roofFields = (item) => SolidObjects.KINDS.roof.fields.filter(([key]) => key !== "base" && key !== "gable" && SolidObjects.uses("roof", item, key)).map(([key, label, , step, min]) => field(key, label, step, min));
     function fields(item) {
       switch (item.op) {
         case "shape":
@@ -15321,6 +15355,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         case "floor":
           return [field("thickness", "Thickness", 50, 1)];
         case "roof":
+          if (item.form) return roofFields(item);
           return [field("pitch", "Pitch (degrees)", 1, 1), field("overhang", "Overhang", 50, 0), field("thickness", "Thickness", 10, 1)];
         case "block":
           return [
@@ -15352,18 +15387,25 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             ...TURNS
           ];
         case "object":
-          return SolidObjects.KINDS[item.kind].fields.filter(([key]) => !(item.cut && item.through && DEPTHS.has(key))).map(([key, label, , step, min]) => field(key, label, step, min));
+          return SolidObjects.KINDS[item.kind].fields.filter(([key]) => !(item.cut && item.through && DEPTHS.has(key)) && SolidObjects.uses(item.kind, item, key)).map(([key, label, , step, min]) => field(key, label, step, min));
         default:
           return [];
       }
     }
     const DEPTHS = /* @__PURE__ */ new Set(["height", "thickness", "base"]);
     const canThrough = (item) => item.op === "object" && (item.kind === "solid" || item.kind === "slab");
-    const choices = (item) => item.op === "object" ? (SolidObjects.KINDS[item.kind].choices || []).map(([key, label, options]) => ({ key, label, options })) : [];
+    const OLD_ROOF = { form: "gable", ridge: "long", side: 1, ends: true };
+    const objectOf = (item) => item.op === "object" ? item : item.op === "roof" ? { ...item.form ? {} : OLD_ROOF, ...item, kind: "roof" } : null;
+    function choices(item) {
+      const object = objectOf(item);
+      return object ? (SolidObjects.KINDS[object.kind].choices || []).filter(([key]) => SolidObjects.uses(object.kind, object, key)).map(([key, label, options]) => ({ key, label, options, value: object[key] ?? options[0][0] })) : [];
+    }
     function checks(item) {
       if (item.op === "surface") return [{ key: "quiet", label: "Hide its lines in 3D" }];
-      if (item.op !== "object") return [];
-      const own = (SolidObjects.KINDS[item.kind].checks || []).map(([key, label]) => ({ key, label }));
+      const object = objectOf(item);
+      if (!object) return [];
+      const own = (SolidObjects.KINDS[object.kind].checks || []).filter(([key]) => SolidObjects.uses(object.kind, object, key)).map(([key, label]) => ({ key, label }));
+      if (item.op === "roof") return own;
       own.push({ key: "cut", label: "Cut it out of the model" });
       if (item.cut && canThrough(item)) own.push({ key: "through", label: "Cut right through" });
       return own;
@@ -15371,6 +15413,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const read = (item, key) => key.split(".").reduce((value, part) => value?.[part], item) ?? 0;
     function ready(item, key) {
       const [name, place] = key.split(".");
+      if (item.op === "roof" && !item.form && Object.hasOwn(OLD_ROOF, key)) return Object.assign(item, OLD_ROOF);
       if (item.op !== "surface" || !TURNS.some((each) => each.key === key)) return item;
       if (place) item[name] ?? (item[name] = [0, 0]);
       else item[name] ?? (item[name] = 0);
@@ -15391,6 +15434,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const standing = (list, id) => list.filter(
       (item) => owner(makerOf(item.on)) === id || item.via === id || item.op === "push" && item.inside.some((shape) => shape !== owner(shape) && owner(shape) === id) || (item.op === "roof" || item.op === "floor") && item.on === id || item.op === "copy" && item.of === id
     );
+    function wallsOf(list, id) {
+      const item = id && pick(list, id);
+      if (!item) return null;
+      if (item.op === "plan" || item.op === "walls") return item;
+      if (item.op === "roof" || item.op === "floor") return wallsOf(list, item.on);
+      return item.op === "push" && (item.through || item.depth < 0) ? wallsOf(list, owner(makerOf(item.on))) : null;
+    }
     function remove(list, id) {
       const item = pick(list, id);
       if (!item) return;
@@ -15587,6 +15637,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       labelOf,
       owner,
       choices,
+      wallsOf,
       checks,
       of,
       put,
@@ -17738,6 +17789,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return made && [dress(id, made, frame)];
     }
     const raised = (at, lift) => lift ? { ...at, face: null, frame: { ...at.frame, origin: add(at.frame.origin, at.frame.normal, lift) } } : at;
+    function eavesOf(at, id) {
+      const walls = at.prints.get(id), frame = at.frames.get(id + "/end");
+      if (!walls || !frame) return null;
+      const { from, thickness: thickness2, shut } = walls, outer = walls.ring.map((p) => [p[0] - from[0], p[1] - from[1]]), [[x0, x1], [y0, y1]] = [0, 1].map((k) => [Math.min(...outer.map((p) => p[k])), Math.max(...outer.map((p) => p[k]))]), corners = outer.filter((p, i) => toSegment(p, outer.at(i - 1), outer[(i + 1) % outer.length]) > 1), round = shut ? corners : [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ], facing = area(round) < 0 ? round.slice().reverse() : round, first = facing.reduce((best, p, i) => p[0] + p[1] < facing[best][0] + facing[best][1] - 1 ? i : best, 0);
+      return { ring: [...facing.slice(first), ...facing.slice(0, first)], frame, thickness: thickness2 };
+    }
     const PLAY = {
       walls(step, instruction) {
         const at = raised(find(step, instruction.on), instruction.lift);
@@ -17745,7 +17807,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const rings2 = wallRings(instruction), p = prism(instruction.id, rings2, at.frame, at.face ? -EPS : 0, instruction.height, { base: 0 });
         return {
           ...at,
-          print: { ...rings2[0], frame: at.frame, thickness: instruction.thickness, from: instruction.points[0] },
+          print: { ...rings2[0], frame: at.frame, thickness: instruction.thickness, from: instruction.points[0], shut: instruction.closed },
           tools: [{ solid: p.solid, frames: shiftEnd(p.frames, instruction.id + "/end", at.frame, instruction.points[0]) }]
         };
       },
@@ -17774,7 +17836,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const outer = rings2.reduce((best, ring) => area(ring.ring) > area(best.ring) ? ring : best);
         return {
           tools: [{ solid, frames }],
-          print: { ...outer, frame, thickness: Math.max(...instruction.plan.walls.map((w) => w.thickness)), from: [0, 0] }
+          print: {
+            ...outer,
+            frame,
+            thickness: Math.max(...instruction.plan.walls.map((w) => w.thickness)),
+            from: [0, 0],
+            shut: rings2.some(({ ring }) => area(ring) < 0 && inRings([outer.ring], ring[0]))
+          }
         };
       },
       floor(step, instruction) {
@@ -17936,8 +18004,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return { ...at, tools: [{ solid: q, cut: true, frames: shiftEnd(frames, instruction.id + "/end", at.frame, origin) }], depth: deep };
       },
       roof(step, instruction) {
-        const walls = step.prints.get(instruction.on), stand = step.frames.get(instruction.on + "/end");
-        if (!walls || !stand) throw Error("the walls it covers are gone");
+        const walls = step.prints.get(instruction.on), eaves = eavesOf(step, instruction.on);
+        if (!eaves) throw Error("the walls it covers are gone");
+        const stand = eaves.frame;
+        if (instruction.form) {
+          const source = { outlines: [{ id: instruction.on, ring: eaves.ring }], paths: [], points: [] }, item = { ...instruction, kind: "roof", base: 0, gable: eaves.thickness };
+          return { tools: [SolidObjects.make(item, source, stand, { Manifold, CrossSection, prism, dress, skin })] };
+        }
         if (!(instruction.pitch > 0 && instruction.pitch < 75)) throw Error("its pitch must be between 0 and 75 degrees");
         const outer = walls.ring.map((p) => [p[0] - walls.from[0], p[1] - walls.from[1]]), box = [0, 1].map((k) => [Math.min(...outer.map((p) => p[k])), Math.max(...outer.map((p) => p[k]))]), along2 = box[0][1] - box[0][0] >= box[1][1] - box[1][0] ? 0 : 1, [r0, r1] = box[along2], [s0, s1] = box[1 - along2], span = s1 - s0, tan = Math.tan(instruction.pitch * Math.PI / 180), ridge = along2 ? stand.y : stand.x, acrossDir = along2 ? stand.x : stand.y, normal = cross(acrossDir, stand.normal), sign = Math.sign(dot(normal, ridge)), fr = { origin: toWorld(stand, along2 ? [0, sign > 0 ? r0 : r1] : [sign > 0 ? r0 : r1, 0]), x: acrossDir, y: stand.normal, normal }, thickness2 = instruction.thickness / Math.cos(Math.atan(tan)), overhang = instruction.overhang, len = r1 - r0, mid = (s0 + s1) / 2, peak = span / 2 * tan, roof = [
           {
@@ -18178,6 +18251,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       isCut,
       isStep,
       rings,
+      // the outline of the tops of walls or a plan, for a roof over them: {ring, frame}, or null
+      eaves: (result, id) => eavesOf(result.last, id),
       frameOf: (result, key) => key ? result.last.frames.get(key) : GROUND,
       faceOutline: (result, face, key) => rings(face).map((ring) => ring.map((p) => toFace(result.last.frames.get(key), toWorld(face.frame, p)).slice(0, 2))),
       // the region of a face under a point (in the coordinates of the patch named key): which shapes hold it, its outline, and whether the shapes reach beyond the face
@@ -22839,7 +22914,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       id: "make",
       title: "3D objects",
       key: "o",
-      help: "Choose a kind of object, such as a slab, stair or roof, then draw its outline, line or point."
+      help: "Choose a kind of object, such as a slab, stair or column, then draw its outline, line or point."
+    },
+    {
+      id: "roof",
+      title: "Roof",
+      key: "r",
+      help: "Click walls to put a roof over them, or drag a rectangle on the ground or a level face. A mono-pitch falls to the wall you click."
     },
     {
       id: "plan",
@@ -27008,6 +27089,31 @@ paper_v|Vinyl wallpaper
     return { start, create, setValues };
   })();
 
+  // model/roof-options.js
+  var RoofOptions = (() => {
+    const FIELD = {
+      roofForm: "form",
+      roofPitch: "pitch",
+      roofRidge: "ridge",
+      roofOverhang: "overhang",
+      roofThickness: "thickness",
+      roofLevel: "base"
+    }, CHOICES = /* @__PURE__ */ new Set(["roofForm", "roofRidge"]), LIMITS = { roofPitch: [1, 75], roofOverhang: [0, Infinity], roofThickness: [1, Infinity] }, KEYS = Object.keys(FIELD);
+    function number(key) {
+      const given = parseFloat(Opts.get(key)), [least, most] = LIMITS[key] || [-Infinity, Infinity];
+      return Number.isFinite(given) ? Math.max(least, Math.min(most, given)) : +Opts.defaultOf(key);
+    }
+    return {
+      KEYS,
+      shows: (key) => SolidObjects.uses("roof", { form: Opts.roofForm }, FIELD[key]),
+      read: () => ({
+        ...Object.fromEntries(KEYS.map((key) => [FIELD[key], CHOICES.has(key) ? Opts.get(key) : number(key)])),
+        side: 1,
+        ends: true
+      })
+    };
+  })();
+
   // model/layer-borders.js
   var LayerBorders = /* @__PURE__ */ (() => {
     const MARGIN = 0.03, LEAST = 100;
@@ -27619,7 +27725,7 @@ paper_v|Vinyl wallpaper
       axis: "Select a closed outline and a line to turn it round.",
       track: "Select a closed outline and a line to run it along."
     };
-    function makeDrawn(kind, drawn, on) {
+    function makeDrawn(kind, drawn, on, numbers = {}) {
       const layer = layerOf(surfaces.planLayer);
       if (layer.locked) return say(`The current layer \u201C${layer.name}\u201D is locked, and what is drawn here goes on it.`);
       let number;
@@ -27627,7 +27733,7 @@ paper_v|Vinyl wallpaper
         (items2, { newId: id }) => {
           number = +id().slice(1);
           const level = on ? { on, ...LIES.has(kind) ? { base: 0 } : {} } : {};
-          insert(items2, objectItem(id(), kind, { from: [number], ...level }));
+          insert(items2, objectItem(id(), kind, { from: [number], ...numbers, ...level }));
         },
         `${SolidObjects.KINDS[kind].label} made. Its outline is on the layer \u201C${layer.name}\u201D of the plan.`,
         (doc) => doc.objects.push({ ...drawn, id: number, layer: layer.name, ...doc.currentType ? { type: doc.currentType } : {} })
@@ -28081,9 +28187,21 @@ paper_v|Vinyl wallpaper
       addExample() {
         change((items2) => items2.push(...Building.example()), "Example house added.");
       },
-      addOn(op, on) {
-        const extra = op === "roof" ? { pitch: 35, overhang: 400, thickness: 200 } : { thickness: 200 };
-        change((items2, { newId: id }) => insert(items2, { id: id(), op, name: Building.LABEL[op], on, ...extra }));
+      addFloor: (on) => change((items2, { newId: id }) => insert(items2, { id: id(), op: "floor", name: Building.LABEL.floor, on, thickness: 200 })),
+      addRoof(on, point) {
+        const there = model.list.find((item) => item.op === "roof" && item.on === on);
+        if (there) {
+          api.choose(there.id);
+          return say("These walls have a roof already. Its shape and sizes are in Properties.");
+        }
+        const { ring, frame } = SolidEngine.eaves(result, on), p = SolidMath.toFace(frame, point).slice(0, 2), far = ring.map((a, i) => SolidObjects.fallsTo(ring, i) ? SolidMath.toSegment(p, a, ring[(i + 1) % ring.length]) : Infinity), { base, ...numbers } = RoofOptions.read();
+        change(
+          (items2, { newId: id }) => insert(items2, { id: id(), op: "roof", name: Building.LABEL.roof, on, ...numbers, side: far.indexOf(Math.min(...far)) + 1 })
+        );
+        const { status, note } = result.steps.find((step) => step.id === chosenNow()) || {};
+        say(
+          status === "error" ? `${note} Another shape can be chosen in Properties.` : "Roof made. It follows the walls; its shape and sizes are in Properties."
+        );
       },
       setField: (id, key, value) => change((items2) => {
         const item = Building.pick(items2, id), write = () => Building.write(item, key, value);
@@ -34867,6 +34985,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     "3d-push": '<path class="icon-white" d="M12 10l9 4.500v3L12 22l-9-4.500v-3z"/><path d="M3 14.500l9 4.500 9-4.500M12 19v3"/><path class="icon-stroke" d="M12 14.500V2M8.800 5.200 12 2l3.200 3.200"/>',
     "3d-surface": '<path d="M3.500 5.500 20.500 3.500v15l-17 2z"/><path class="icon-fill" d="M8 16.500l.700-3 6-6 2.300 2.300-6 6z"/>',
     "3d-make": '<path d="M3 20.500V14l4.500-2 4.500 2v6.500zM7.500 12v8.500"/><circle class="icon-fill" cx="17" cy="16.500" r="4"/><path class="icon-fill" d="M12 3l4 7H8z"/>',
+    "3d-roof": '<path class="icon-white" d="M5.500 12v8.500h13V12"/><path class="icon-fill" d="M12 3.500l9.500 8-1.800 2.200L12 7.200l-7.700 6.500-1.800-2.200z"/>',
     "3d-plan": '<path class="icon-white" d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z"/><path class="icon-stroke" d="M4 12h6M14 12h6M11 4v6M11 14v6"/>',
     "3d-layer": '<path class="icon-fill" d="M3 8.500 12 4l9 4.500-9 4.500z"/><path class="icon-stroke" d="M12 15.500V21M9 18.200l3 3 3-3"/>',
     "3d-hole": '<path d="M2.500 10 12 5.200 21.500 10 12 14.800zM2.500 10v4L12 18.800l9.500-4.800v-4"/><path class="icon-fill" d="M7.500 10 12 7.700l4.500 2.300-4.500 2.300z"/>',
@@ -35340,6 +35459,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       get inModel() {
         return !!model;
       },
+      // the tool in hand that only the 3D model has, or null
+      get ownTool() {
+        return model && model.own;
+      },
       shut: () => setOpen(null)
     };
   })();
@@ -35557,7 +35680,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
       const hand = model && model.front ? ToolInfo.flat(model.tool) : null;
       for (const button of grid.querySelectorAll("[data-tool]")) button.classList.toggle("in-model", button.dataset.tool === hand);
-      ToolGroups.side(model && model.front ? { hand, alone: model.alone } : null);
+      const own = model && ToolInfo.list3d().some(({ id }) => id === model.tool) ? model.tool : null;
+      ToolGroups.side(model && model.front ? { hand, own, alone: model.alone } : null);
       grid.classList.toggle("solid-front", !!(model && model.front));
     }
     function solid(state) {
@@ -39473,7 +39597,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   Slider.syncAll();
 
   // view/tool-option-rows.js
-  var ToolOptionRows = /* @__PURE__ */ (() => {
+  var ToolOptionRows = (() => {
     const ROWS = [
       { id: "wallWidth", kind: "number", label: "Wall width", step: "any", min: "0" },
       {
@@ -39654,6 +39778,52 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         value: "0"
       },
       {
+        id: "roofForm",
+        kind: "list",
+        label: "Shape",
+        title: "The shape of the roof",
+        choices: SolidObjects.KINDS.roof.choices.find(([key]) => key === "form")[2]
+      },
+      {
+        id: "roofPitch",
+        kind: "number",
+        label: "Pitch (\xB0)",
+        title: "The slope of the roof, from 1 to 75 degrees",
+        step: "any",
+        min: "1",
+        max: "75"
+      },
+      {
+        id: "roofRidge",
+        kind: "list",
+        label: "Ridge",
+        title: "Which way the ridge of a gabled roof over a rectangle runs",
+        choices: SolidObjects.KINDS.roof.choices.find(([key]) => key === "ridge")[2]
+      },
+      {
+        id: "roofOverhang",
+        kind: "number",
+        label: "Overhang",
+        title: "How far the roof reaches beyond the walls, on plan",
+        step: "any",
+        min: "0"
+      },
+      {
+        id: "roofThickness",
+        kind: "number",
+        label: "Thickness",
+        title: "The thickness of the roof, square to its slope",
+        step: "any",
+        min: "1"
+      },
+      {
+        id: "roofLevel",
+        kind: "number",
+        label: "Wall height",
+        title: "How high the wall tops are under a roof drawn on the ground. A roof over walls, or drawn on a face, starts there",
+        step: "any"
+      },
+      {
         id: "traceOutput",
         kind: "list",
         aria: "Trace as",
@@ -39794,7 +39964,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       "traceCurves",
       "traceResolution",
       "traceWeights"
-    ]
+    ],
+    roof: RoofOptions.KEYS
+    // of the 3D model
   };
   var fab = queryOne("#actionBar");
   var canvasWrap = queryOne("#canvasStage");
@@ -39825,6 +39997,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     // the buttons and separators in sight in the grid in order, the slot left out
     items: (grid) => [...grid.children].filter((element) => element.id !== "toolSlot" && !element.hidden),
     isTool: (element) => element.classList.contains("toolbar-button"),
+    // the button of a tool of the plan, or of one only the 3D model has
+    buttonOf: (grid, toolId) => grid.querySelector(`button:is([data-tool="${toolId}"],[data-tool3d="${toolId}"])`),
     // the element the slot goes after: the last of the selected tool's row, within its group
     rowEnd(grid, button) {
       const items = ToolSlot.items(grid), at = items.indexOf(button), columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length);
@@ -39854,7 +40028,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (toolId !== ToolSlot.tool) ToolSlot.closed = false;
       ToolSlot.tool = toolId;
       ToolSlot.hasOptions = hasOptions;
-      const group = ToolGroups.use(toolId), mine = !ToolGroups.inModel && (!group || group.tools.includes(toolId)), wanted = group ? group.tools : mine && hasOptions && !ToolSlot.closed ? [toolId] : [], button = wanted.map((id) => grid.querySelector(`button[data-tool="${id}"]:not([hidden])`)).find(Boolean);
+      const group = ToolGroups.use(UiState.tool), mine = ToolGroups.inModel ? toolId === ToolGroups.ownTool && !group : !group || group.tools.includes(toolId), wanted = group ? group.tools : mine && hasOptions && !ToolSlot.closed ? [toolId] : [], button = wanted.map((id) => ToolSlot.buttonOf(grid, id)).find((found) => found && !found.hidden);
       clearTimeout(ToolSlot.timer);
       cancelAnimationFrame(ToolSlot.frame);
       if (ToolSlot.animation) ToolSlot.animation.cancel();
@@ -39865,7 +40039,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         ToolSlot.timer = setTimeout(() => !slot.classList.contains("open") && (slot.hidden = true), 280);
         return;
       }
-      const title = grid.querySelector(`button[data-tool="${toolId}"]`).getAttribute("aria-label") || toolId;
+      const title = ToolSlot.buttonOf(grid, toolId).getAttribute("aria-label") || toolId;
       slot.querySelector(".tool-slot-title").textContent = title.replace(/\s*\(.*\)\s*$/, "") || title;
       slot.querySelector(".tool-slot-title").title = title;
       slot.setAttribute("aria-label", mine ? title + " options" : group.name);
@@ -39935,15 +40109,15 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   };
   queryOne("#toolSlot .tool-slot-close").addEventListener("click", () => {
     ToolSlot.closed = true;
-    if (ToolGroups.use(ToolSlot.tool)) ToolGroups.shut();
+    if (ToolGroups.use(UiState.tool)) ToolGroups.shut();
     else ToolSlot.again();
   });
   Bus.subscribe("toolpalette:changed", () => {
-    ToolSlot.again();
+    showToolOptions();
     layoutPals();
   });
   function showToolOptions() {
-    const from = ToolSlot.height(), ids = TOOLOPT[UiState.tool] || [];
+    const from = ToolSlot.height(), tool = ToolGroups.ownTool || UiState.tool, ids = (TOOLOPT[tool] || []).filter((id) => tool !== "roof" || RoofOptions.shows(id));
     [...queryOne("#toolOptionsFields").children].filter((element) => element.tagName === "LABEL").forEach((element) => element.hidden = !ids.includes(element.querySelector("input,select").id));
     for (const controlId of ids) {
       const element = queryOne("#" + controlId), value = Opts.byId(controlId);
@@ -39952,13 +40126,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         else element.value = value;
       }
     }
-    if (["detail", "section", "elevation", "room"].includes(UiState.tool)) fillMarkerTypes();
-    if (UiState.tool === "rotateView") showViewAngle();
-    queryOne("#traceToggles").hidden = UiState.tool !== "trace";
+    if (["detail", "section", "elevation", "room"].includes(tool)) fillMarkerTypes();
+    if (tool === "rotateView") showViewAngle();
+    queryOne("#traceToggles").hidden = tool !== "trace";
     nodeKindButtons(ids.includes("nodeKind"));
-    alignButtons(UiState.tool === "align");
-    traceButtons(UiState.tool === "trace");
-    if (UiState.tool === "trace") {
+    alignButtons(tool === "align");
+    traceButtons(tool === "trace");
+    if (tool === "trace") {
       const lines = Opts.traceOutput === "lines";
       queryOne("#traceTones").closest("label").hidden = lines;
       queryOne("#traceWeights").closest("label").hidden = !lines;
@@ -39967,7 +40141,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     refreshPickers();
     showSpecks();
     queryOne("#toolOptionsFields").hidden = !ids.length;
-    ToolSlot.show(UiState.tool, ids.length > 0, from);
+    ToolSlot.show(tool, ids.length > 0, from);
   }
   function fillMarkerTypes() {
     const element = queryOne("#markerType"), list = BlockMarkers.types().filter((item) => item.kind === UiState.tool);
@@ -39986,6 +40160,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   Bus.subscribe("opts:changed", ({ key }) => {
     showRangeValue(key);
     if (key === "traceOutput" && UiState.tool === "trace") showToolOptions();
+    if (key === "roofForm" && ToolGroups.ownTool === "roof") showToolOptions();
   });
   var speckButton = queryOne("#traceSpeckButton");
   var showSpecks = () => speckButton.querySelector(".speck-n").textContent = String(Opts.traceSpeckle);
@@ -54418,14 +54593,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         { id: "buildingValue" + i }
       )
     ).join("");
-    const canCarry = (item, run, op) => !run.list.some((other) => other.op === op && other.on === item.id);
+    const hasFloor = (item, run) => run.list.some((other) => other.op === "floor" && other.on === item.id);
     function buttonsOf(item, run) {
       const button = (label, act, kind) => Button.element(label, { kind, run: act });
       if (item.op === "plan" || item.op === "walls")
-        return [
-          canCarry(item, run, "floor") && !item.on && button("Add floor", () => run.addOn("floor", item.id)),
-          canCarry(item, run, "roof") && button("Add roof", () => run.addOn("roof", item.id))
-        ].filter(Boolean);
+        return item.on || hasFloor(item, run) ? [] : [button("Add floor", () => run.addFloor(item.id))];
       if (item.op === "surface")
         return [
           button("Edit drawing", () => run.editSurface(item.id), "on"),
@@ -54471,7 +54643,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           { id: "buildingField" + i }
         )
       ).join("") + (item.op === "push" && (item.through || item.depth < 0) ? Field.check("Always cut right through", `id="buildingThrough"${item.through ? " checked" : ""}`) : "") + (item.op === "push" && !SolidMath.isFree(item.on) && item.depth > 0 && item.inside.length ? Field.check("Also beyond the edge of the face", `id="buildingWhole"${item.whole ? " checked" : ""}`) : "") + Building.choices(item).map(
-        ({ key, label, options }) => Field.row(label, `<select id="building-${key}" data-choice="${key}">${Field.options(options, item[key])}</select>`, {
+        ({ key, label, options, value }) => Field.row(label, `<select id="building-${key}" data-choice="${key}">${Field.options(options, value)}</select>`, {
           id: "building-" + key
         })
       ).join("") + Building.checks(item).map(({ key, label }) => Field.check(label, `id="building-${key}" data-check="${key}"${item[key] ? " checked" : ""}`)).join("") + (item.op === "plan" ? openingsOf(item, run) : "") + holesOf(item, run) + (item.op === "block" ? valuesOf(item, run) : "") + cornersOf(item, input) + (parameters ? Field.row("Only if", input("show", "Only if", "buildingShow"), { id: "buildingShow" }) : "");
@@ -68985,7 +69157,8 @@ line 0,D/2, W,D/2`;
       make: () => ({
         title: "3D objects",
         note: "What you draw goes on the plan too. A selection in the drawing can also be made into any of these (Make 3D object).",
-        items: Object.entries(SolidObjects.KINDS).filter(([, { draw }]) => draw).map(([kind, { label }]) => ({ title: label, run: () => run.tools.make(kind) }))
+        items: Object.entries(SolidObjects.KINDS).filter(([, { draw }]) => draw).map(([kind, { label }]) => ({ title: label, run: () => kind === "roof" ? run.takeUp(kind) : run.tools.make(kind) }))
+        // roofs have a tool of their own
       }),
       plan() {
         const walls = run.planLayers(), { layers, blocks } = run.blockChoices();
@@ -69448,6 +69621,7 @@ line 0,D/2, W,D/2`;
       "3D tools": {
         "building.tool.push": "Push or pull",
         "building.tool.surface": "Draw on a face",
+        "building.tool.roof": "Roof",
         "building.tool.copy": "Copy part",
         "building.tool.erase": "Erase"
       },
@@ -71508,7 +71682,7 @@ line 0,D/2, W,D/2`;
       circle: "drag it out from its centre, on the ground or a level face.",
       run: "tap its points, then the last one again or Finish. Tap the first to close it.",
       spot: "tap where it stands."
-    }, DRAWS = /* @__PURE__ */ new Set(["rect", "circle", "line", "walls", "make", "block"]), where = () => {
+    }, DRAWS = /* @__PURE__ */ new Set(["rect", "circle", "line", "walls", "make", "roof", "block"]), where = () => {
       const layer = Building.pick(BuildingRun.list, workPlane());
       if (layer) return ` Drawing on \u201C${layer.layer}\u201D.`;
       return BuildingRun.guides.some(({ free, plane }) => free && plane !== GROUND) ? " To draw on a placed layer, select it in the list first." : "";
@@ -71652,13 +71826,16 @@ line 0,D/2, W,D/2`;
         return say("This slab is drawn on a placed layer: draw the opening there with the Floor opening tool (Edit drawing in the list).");
       return floor;
     }
+    const making = () => tool === "make" ? kind : tool === "roof" ? "roof" : null;
     function beginDraw(ray, at) {
+      const walls = tool === "roof" && wallsAt(at), cover = walls && { id: walls.id, point: toWorld(at.frame, at.p) };
+      if (cover && at.frame.normal[2] < 0.999) return void (act = { tool: "cover", cover });
       if (tool === "walls" && at.frame.normal[2] < 0.99) return say("Walls stand on the ground or on a level face.");
-      if (tool === "make" && at.frame.normal[2] < 0.999)
+      if (making() && at.frame.normal[2] < 0.999)
         return say("Objects stand on the ground or a level face. To build on this one, use \u201CDraw on a face\u201D first, then Edit drawing.");
       const floor = tool === "hole" && floorAt(at);
       if (tool === "hole" && !floor) return;
-      act = { tool: tool === "hole" ? "rect" : tool === "make" ? SolidObjects.KINDS[kind].draw : tool, floor, points: [], ...onFace(at) };
+      act = { tool: tool === "hole" ? "rect" : making() ? SolidObjects.KINDS[making()].draw : tool, floor, cover, points: [], ...onFace(at) };
       act.points = [snap(at.p, null, ray)];
       moveDraw(ray);
     }
@@ -71681,8 +71858,22 @@ line 0,D/2, W,D/2`;
     };
     const square = ([x, y], r) => shapeRing({ kind: "rect", x: x - r, y: y - r, w: r * 2, h: r * 2 }).ring;
     function endMake(drawn, at) {
-      BuildingRun.makeDrawn(kind, drawn, reference(at));
+      BuildingRun.makeDrawn(making(), drawn, reference(at), tool === "roof" ? RoofOptions.read() : {});
       set("select");
+    }
+    const wallsAt = (at) => at.key && Building.wallsOf(BuildingRun.list, Building.owner(at.key.split("/")[0]));
+    function endCover() {
+      const { id, point: from } = act.cover;
+      set("select");
+      BuildingRun.addRoof(id, from);
+    }
+    function showCover(ray) {
+      const at = pick(ray), walls = at && wallsAt(at), eaves = walls && SolidEngine.eaves(BuildingRun.result, walls.id), now = eaves ? walls.id : "";
+      if (now === hover) return;
+      hover = now;
+      show(
+        eaves ? { lines: outline(eaves.ring, eaves.frame, 4), patch: patchOf({ rings: [eaves.ring], frame: eaves.frame }) } : { lines: [], patch: [] }
+      );
     }
     function rectOnPlan(shape, frame) {
       const ring = shapeRing(shape).ring.map((p) => onPlan(p, frame));
@@ -71692,7 +71883,7 @@ line 0,D/2, W,D/2`;
       const { shape, at, floor } = act;
       cancel();
       if (shape.kind === "rect" ? shape.w < 1 || shape.h < 1 : shape.r < 1) return;
-      if (tool === "make") {
+      if (making()) {
         if (shape.kind === "circle") return endMake({ kind: "circle", centre: onPlan([shape.x, shape.y], at.frame), radius: shape.r }, at);
         return endMake(rectOnPlan(shape, at.frame), at);
       }
@@ -72368,7 +72559,9 @@ line 0,D/2, W,D/2`;
       block: movePlace,
       stand: moveStand,
       attach: moveAttach,
-      turn: moveTurn
+      turn: moveTurn,
+      cover: () => {
+      }
     };
     function move(ray) {
       if (!act) return point(ray);
@@ -72384,6 +72577,7 @@ line 0,D/2, W,D/2`;
         return;
       }
       if (tool === "line") return LineTool.hover(ray);
+      if (tool === "roof") return showCover(ray);
       if (tool !== "push" && tool !== "erase") return;
       const at = tool === "push" && pick(ray), region = at && !at.frame.curved ? SolidEngine.regionAt(BuildingRun.result, at.face, at.p, at.key) : null, found = tool === "erase" ? edgeAt(ray) : null, now = JSON.stringify(region ? [at.key, region.rings] : found && [found.id, found.index]);
       if (now === hover) return;
@@ -72420,6 +72614,8 @@ line 0,D/2, W,D/2`;
         return still2 ? onSurface(ray) : void 0;
       }
       if (act.tool === "push") return endPush();
+      if (act.cover && fresh && still2) return endCover();
+      if (act.tool === "cover") return cancel();
       if (Object.hasOwn(SLIDES, act.tool)) return fresh && still2 && !ray.touch && !act.round ? void 0 : SLIDES[act.tool]();
       if (Object.hasOwn(ENDS, act.tool)) return ENDS[act.tool]();
       if (act.tool === "stand") return fresh && still2 ? void 0 : endStand();
