@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b619"><meta name="drafter-build" content="b619"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b624"><meta name="drafter-build" content="b624"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-PeIn5USTAekosa5/zAVt5bOMPvcvlSZ74hs5zeA56D0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-8tMPF97xFcc5Iy5ZBnCsr3De9hTTVZYQzkSDBoe4MFM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -3405,6 +3405,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     "fillImage",
     "fillImageTile",
     "fillTile",
+    "fillBatt",
     "fillMesh"
   ];
   function effectiveObject(object) {
@@ -5748,7 +5749,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   var Region = /* @__PURE__ */ (() => {
     const TOL = 0.01;
     const cross = (pointA, pointB) => pointA[0] * pointB[1] - pointA[1] * pointB[0];
-    function circlePts(object) {
+    function circlePoints(object) {
       const radius = object.radius, count = Math.max(
         24,
         Math.min(720, Math.ceil(Math.PI / Math.acos(Math.max(0, Math.min(1, 1 - 0.02 / Math.max(radius, 0.05))))) || 24)
@@ -5761,7 +5762,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
     function objSegs(object) {
       if (object.kind === "circle") {
-        const points = circlePts(object), result = [];
+        const points = circlePoints(object), result = [];
         for (let i = 0; i < points.length; i++) result.push([points[i], points[(i + 1) % points.length]]);
         return result;
       }
@@ -6076,7 +6077,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
       return { error: "open" };
     }
-    return { find, objSegs, TOL };
+    return { find, objSegs, circlePoints, TOL };
   })();
 
   // model/viewport-content.js
@@ -10951,7 +10952,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       "hatchSpacing",
       "hatchPattern",
       "hatchScale",
-      "fillTile"
+      "fillTile",
+      "fillBatt"
     ], OPS = Object.keys(Bool.KINDS);
     const rings = (parts, op, bodies = []) => {
       const shapes = parts.map((part, i) => ({ ring: bodies[i] || ViewportBounds.ringOf(part) })).filter((item) => item.ring);
@@ -13685,13 +13687,423 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   })();
 
+  // model/delaunay.js
+  var Delaunay = /* @__PURE__ */ (() => {
+    const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    function inCircle(a, b, c, p) {
+      const ax = a[0] - p[0], ay = a[1] - p[1], bx = b[0] - p[0], by = b[1] - p[1], cx = c[0] - p[0], cy = c[1] - p[1];
+      return (ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay) + (cx * cx + cy * cy) * (ax * by - bx * ay) > 0;
+    }
+    function of(points) {
+      const box = boxOfPoints(points), count = points.length, reach = 50 * (Math.max(box[2] - box[0], box[3] - box[1]) || 1), middle = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], all = [...points, [middle[0] - reach, middle[1] - reach], [middle[0] + reach, middle[1] - reach], [middle[0], middle[1] + reach]], corners = [count, count + 1, count + 2], across = [-1, -1, -1], free = [];
+      let last = 0;
+      const holds = (triangle, p) => inCircle(...[0, 1, 2].map((k) => all[corners[triangle * 3 + k]]), p);
+      function find(p) {
+        let at = last;
+        for (let steps = corners.length; steps > 0; steps--) {
+          const way = [0, 1, 2].find(
+            (k) => side(all[corners[at * 3 + k]], all[corners[at * 3 + (k + 1) % 3]], p) < 0 && across[at * 3 + k] >= 0
+          );
+          if (way === void 0) return at;
+          at = across[at * 3 + way];
+        }
+        return at;
+      }
+      const COARSEST = 1024;
+      for (const [first, step] of [
+        [0, COARSEST],
+        ...Array.from({ length: Math.log2(COARSEST) }, (_, i) => [COARSEST >> i + 1, COARSEST >> i])
+      ])
+        for (let index = first; index < count; index += step) add(index);
+      function add(index) {
+        const p = all[index], start = find(p), gone = /* @__PURE__ */ new Set([start]), rim = [];
+        for (const triangle of gone)
+          for (let k = 0; k < 3; k++) {
+            const beyond = across[triangle * 3 + k];
+            if (beyond >= 0 && !gone.has(beyond) && holds(beyond, p)) gone.add(beyond);
+          }
+        for (const triangle of gone)
+          for (let k = 0; k < 3; k++) {
+            const beyond = across[triangle * 3 + k];
+            if (beyond < 0 || !gone.has(beyond)) rim.push([corners[triangle * 3 + k], corners[triangle * 3 + (k + 1) % 3], beyond]);
+          }
+        free.push(...gone);
+        const startingAt = /* @__PURE__ */ new Map(), made = rim.map(([from, to, beyond]) => {
+          const triangle = free.length ? free.pop() : corners.length / 3;
+          for (const [k, corner2] of [from, to, index].entries()) corners[triangle * 3 + k] = corner2;
+          across[triangle * 3] = beyond;
+          if (beyond >= 0) across[beyond * 3 + [0, 1, 2].find((k) => corners[beyond * 3 + k] === to)] = triangle;
+          startingAt.set(from, triangle);
+          return triangle;
+        });
+        rim.forEach(([, to], i) => {
+          const next = startingAt.get(to);
+          across[made[i] * 3 + 1] = next;
+          across[next * 3 + 2] = made[i];
+        });
+        last = made[0];
+      }
+      const kept = [], number = /* @__PURE__ */ new Map();
+      for (let triangle = 0; triangle * 3 < corners.length; triangle++)
+        if ([0, 1, 2].every((k) => corners[triangle * 3 + k] < count)) number.set(triangle, kept.push(triangle) - 1);
+      return {
+        corners: kept.flatMap((triangle) => corners.slice(triangle * 3, triangle * 3 + 3)),
+        across: kept.flatMap((triangle) => across.slice(triangle * 3, triangle * 3 + 3).map((beyond) => number.get(beyond) ?? -1))
+      };
+    }
+    return { of };
+  })();
+
+  // model/shape-runs.js
+  var ShapeRuns = /* @__PURE__ */ (() => {
+    const UNIT = 100, PER_THICKNESS = 14, MOST_POINTS = 4e3, FACING = 128, SHORTEST = 0.6, MOST_RUNS = 40, OFF = 1.9, MOST_SLICES = 1200;
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], along = (point, direction, distance) => [point[0] + direction[0] * distance, point[1] + direction[1] * distance], inside = (rings, point) => rings.reduce((odd, ring) => odd !== pointInPolygon(point, ring), false), eachEdge = (rings, callback) => rings.forEach((ring) => ring.forEach((a, i) => callback(a, ring[(i + 1) % ring.length])));
+    function reach(rings, from, direction) {
+      let best = Infinity;
+      eachEdge(rings, (a, b) => {
+        const edge = vecSub(b, a), turn = direction[0] * edge[1] - direction[1] * edge[0];
+        if (Math.abs(turn) < 1e-12) return;
+        const to = vecSub(a, from), distance = (to[0] * edge[1] - to[1] * edge[0]) / turn, share = (to[0] * direction[1] - to[1] * direction[0]) / turn;
+        if (distance > 1e-6 && share >= -NEAR_ZERO && share <= 1 + NEAR_ZERO && distance < best) best = distance;
+      });
+      return best;
+    }
+    function nearest(rings, point) {
+      let best = { distance: Infinity, direction: [1, 0] };
+      eachEdge(rings, (a, b) => {
+        const edge = vecSub(b, a), square = vecDot(edge, edge);
+        if (square < NEAR_ZERO) return;
+        const share = clamp(vecDot(vecSub(point, a), edge) / square, 0, 1), distance = vecDistance(point, mix(a, b, share));
+        if (distance < best.distance) best = { distance, direction: vecScale(edge, 1 / Math.sqrt(square)) };
+      });
+      return best;
+    }
+    function middle(rings, perimeter) {
+      const step = Math.max(UNIT / PER_THICKNESS, perimeter / MOST_POINTS), points = [];
+      eachEdge(rings, (a, b) => {
+        const count = Math.max(1, Math.ceil(vecDistance(a, b) / step));
+        for (let i = 0; i < count; i++) {
+          const point = mix(a, b, (i + 0.5) / count);
+          points.push([point[0] + Math.sin(points.length * 7.1) * 1e-5, point[1] + Math.cos(points.length * 3.3) * 1e-5]);
+        }
+      });
+      const { corners, across } = Delaunay.of(points), centres = [], links = [];
+      for (let i = 0; i < corners.length; i += 3) {
+        const a = points[corners[i]], b = vecSub(points[corners[i + 1]], a), c = vecSub(points[corners[i + 2]], a), twice = 2 * (b[0] * c[1] - b[1] * c[0]);
+        centres.push([
+          a[0] + (c[1] * vecDot(b, b) - b[1] * vecDot(c, c)) / twice,
+          a[1] + (b[0] * vecDot(c, c) - c[0] * vecDot(b, b)) / twice
+        ]);
+        links.push([]);
+      }
+      const lies = centres.map((centre) => isFinite(centre[0]) && isFinite(centre[1]) && inside(rings, centre)), limit = Math.cos(toRadians(FACING));
+      across.forEach((other, place) => {
+        const own = Math.floor(place / 3);
+        if (other < own || !lies[own] || !lies[other]) return;
+        const at = vecMid(centres[own], centres[other]), first = vecUnit(vecSub(points[corners[place]], at)), second = vecUnit(vecSub(points[corners[place % 3 === 2 ? place - 2 : place + 1]], at));
+        if (vecDot(first, second) > limit) return;
+        const length = vecDistance(centres[own], centres[other]);
+        links[own].push([other, length]);
+        links[other].push([own, length]);
+      });
+      return { centres, links };
+    }
+    function furthest(links, start, taken) {
+      const lengths = /* @__PURE__ */ new Map([[start, 0]]), from = /* @__PURE__ */ new Map(), open = [start];
+      let best = start;
+      while (open.length) {
+        const nearestOpen = open.reduce((least, id, i) => lengths.get(id) < lengths.get(open[least]) ? i : least, 0), [here] = open.splice(nearestOpen, 1);
+        if (lengths.get(here) > lengths.get(best)) best = here;
+        for (const [next, length] of links[here]) {
+          const total = lengths.get(here) + length;
+          if (taken.has(next) || lengths.has(next) && lengths.get(next) <= total + 1e-12) continue;
+          if (!lengths.has(next)) open.push(next);
+          lengths.set(next, total);
+          from.set(next, here);
+        }
+      }
+      const way = [best];
+      while (from.has(way[0])) way.unshift(from.get(way[0]));
+      return { length: lengths.get(best), way, seen: lengths };
+    }
+    function longest(links, taken) {
+      const seen = /* @__PURE__ */ new Set();
+      let best = null;
+      links.forEach((list, id) => {
+        if (!list.length || taken.has(id) || seen.has(id)) return;
+        const first = furthest(links, id, taken);
+        for (const other of first.seen.keys()) seen.add(other);
+        const whole = furthest(links, first.way[first.way.length - 1], taken);
+        if (!best || whole.length > best.length) best = whole;
+      });
+      return best;
+    }
+    function roundWay(links) {
+      const left = links.map((list) => new Set(list.map(([other]) => other))), ends = left.flatMap((set, id) => set.size === 1 ? [id] : []);
+      while (ends.length) {
+        const id = ends.pop();
+        for (const other of left[id]) {
+          left[other].delete(id);
+          if (left[other].size === 1) ends.push(other);
+        }
+        left[id].clear();
+      }
+      const start = left.findIndex((set) => set.size > 1);
+      if (start < 0) return null;
+      const way = [start], met = new Set(way);
+      for (let here = start, before = -1; ; ) {
+        const next = [...left[here]].find((id) => id !== before && (id === start || !met.has(id)));
+        if (next === void 0) return null;
+        if (next === start) return way.length > 2 ? way : null;
+        way.push(next);
+        met.add(next);
+        [before, here] = [here, next];
+      }
+    }
+    function evenly(line, step, closed) {
+      const path = closed ? [...line, line[0]] : line, sums = [0];
+      for (let i = 1; i < path.length; i++) sums.push(sums[i - 1] + vecDistance(path[i], path[i - 1]));
+      const total = sums[sums.length - 1], count = Math.max(2, Math.round(total / step)), out = [];
+      for (let i = 0, at = 0; i <= count - (closed ? 1 : 0); i++) {
+        const want = total * i / count;
+        while (at < sums.length - 2 && sums[at + 1] < want) at++;
+        out.push(mix(path[at], path[at + 1], (want - sums[at]) / (sums[at + 1] - sums[at] || 1)));
+      }
+      return out;
+    }
+    const smoothed = (line, width, closed) => line.map((_, i) => {
+      const count = line.length, span = closed ? width : Math.min(width, i, count - 1 - i);
+      let x = 0, y = 0;
+      for (let k = -span; k <= span; k++) {
+        const point = line[((i + k) % count + count) % count];
+        x += point[0];
+        y += point[1];
+      }
+      return [x / (2 * span + 1), y / (2 * span + 1)];
+    });
+    function toTheEnds(rings, line, step) {
+      const more = (atEnd) => {
+        const count = line.length, end = line[atEnd ? count - 1 : 0], before = line[atEnd ? Math.max(0, count - 11) : Math.min(count - 1, 10)], direction = vecUnit(vecSub(end, before)), distance = reach(rings, end, direction), out = [];
+        if (!isFinite(distance)) return out;
+        for (let at = step; at < distance; at += step) out.push(along(end, direction, at));
+        return [...out, along(end, direction, Math.max(0, distance - 1e-4))];
+      };
+      return [...more(false).reverse(), ...line, ...more(true)];
+    }
+    function squareToEnds(rings, line, ways) {
+      const count = line.length, turned = Math.min(18, count >> 1);
+      for (const atEnd of [false, true]) {
+        const own = ways[atEnd ? count - 1 : 0], { direction } = nearest(rings, line[atEnd ? count - 1 : 0]);
+        let across = [-direction[1], direction[0]];
+        if (vecDot(across, own) < 0) across = vecScale(across, -1);
+        if (vecDot(across, own) < 0.6) continue;
+        for (let i = 0; i < turned; i++) {
+          const place = atEnd ? count - 1 - i : i;
+          ways[place] = vecUnit(mix(across, ways[place], i / turned));
+        }
+      }
+    }
+    function stationsOf(rings, centres, closed) {
+      const step = UNIT / PER_THICKNESS;
+      let line = smoothed(evenly(centres, step, closed), 4, closed);
+      if (!closed) line = toTheEnds(rings, line, step);
+      line = evenly(line, step, closed);
+      const count = line.length, place = (i) => closed ? (i + count) % count : clamp(i, 0, count - 1), raw = line.map((_, i) => vecUnit(vecSub(line[place(i + 1)], line[place(i - 1)]))), ways = smoothed(smoothed(raw, 9, closed), 6, closed).map(vecUnit);
+      if (!closed) squareToEnds(rings, line, ways);
+      const stations = line.map((point, i) => {
+        const normal = [-ways[i][1], ways[i][0]], isEnd = !closed && Math.min(i, count - 1 - i) < PER_THICKNESS, most = isEnd ? Infinity : nearest(rings, point).distance * OFF, face = (direction) => {
+          const distance = reach(rings, point, direction);
+          return distance <= most && isFinite(distance) ? along(point, direction, distance) : null;
+        };
+        return { left: face(normal), right: face(vecScale(normal, -1)) };
+      });
+      return bridged(stations, "left") && bridged(stations, "right") ? stations : [];
+    }
+    function bridged(stations, face) {
+      const known = stations.flatMap((station, i) => station[face] ? [i] : []);
+      if (!known.length) return false;
+      let next = 0;
+      stations.forEach((station, i) => {
+        while (next < known.length && known[next] < i) next++;
+        if (station[face]) return;
+        const before = known[Math.max(0, next - 1)], after = known[Math.min(next, known.length - 1)];
+        station[face] = mix(stations[before][face], stations[after][face], after > before ? (i - before) / (after - before) : 0);
+      });
+      return true;
+    }
+    const ringsOf = ({ closed, stations }) => {
+      const left = stations.map((station) => station.left), right = stations.map((station) => station.right);
+      return closed ? [left, right] : [[...left, ...right.reverse()]];
+    };
+    function runsAlong(rings, perimeter) {
+      const { centres, links } = middle(rings, perimeter), taken = /* @__PURE__ */ new Set(), runs = [];
+      let faces = rings;
+      const add = (way, closed) => {
+        way.forEach((id) => taken.add(id));
+        const line = way.map((id) => centres[id]).filter((point) => !runs.some((run2) => inside(ringsOf(run2), point)));
+        if (line.length < 4) return;
+        const run = { closed, stations: stationsOf(faces, line, closed) };
+        if (run.stations.length < 4) return;
+        runs.push(run);
+        faces = [...faces, ...ringsOf(run)];
+      };
+      const round = rings.length > 1 && roundWay(links);
+      if (round) add(round, true);
+      for (let i = 0; i < MOST_RUNS; i++) {
+        const best = longest(links, taken);
+        if (!best || best.length < UNIT * SHORTEST) break;
+        add(best.way, false);
+      }
+      return runs;
+    }
+    function straight(rings, angle) {
+      const way = [Math.cos(toRadians(angle)), Math.sin(toRadians(angle))], across = [-way[1], way[0]], corners = rings.flat().map((point) => vecDot(point, way)), low = corners.reduce((a, b) => Math.min(a, b), Infinity), high = corners.reduce((a, b) => Math.max(a, b), -Infinity), margin = (high - low) * 1e-6, even = Array.from({ length: 201 }, (_, i) => low + (high - low) * i / 200), exact = corners.length * 2 <= MOST_SLICES ? corners.flatMap((at) => [at - margin, at + margin]) : [], runs = [];
+      let open = [];
+      if (!(high > low)) return runs;
+      for (const at of [...even, ...exact].map((value) => clamp(value, low + margin, high - margin)).sort((a, b) => a - b)) {
+        const hits = [];
+        eachEdge(rings, (a, b) => {
+          const before = vecDot(a, way) - at, after = vecDot(b, way) - at;
+          if (before < 0 !== after < 0) hits.push(vecDot(mix(a, b, before / (before - after)), across));
+        });
+        hits.sort((a, b) => a - b);
+        const spans = [], point = (value) => [way[0] * at + across[0] * value, way[1] * at + across[1] * value];
+        for (let i = 0; i + 1 < hits.length; i += 2) spans.push([hits[i], hits[i + 1]]);
+        const goesOn = spans.length === open.length && spans.every(([from, to], i) => from <= open[i].to && to >= open[i].from);
+        open = spans.map(([from, to], i) => {
+          const run = goesOn ? open[i].run : { closed: false, stations: [] };
+          if (!goesOn) runs.push(run);
+          run.stations.push({ left: point(to), right: point(from) });
+          return { run, from, to };
+        });
+      }
+      return runs.filter((run) => run.stations.length > 1);
+    }
+    function follow(rings) {
+      let perimeter = 0, side = { length: 0, angle: 0 };
+      eachEdge(rings, (a, b) => {
+        const length = vecDistance(a, b);
+        perimeter += length;
+        if (length > side.length * (1 + COINCIDENT)) side = { length, angle: toDegrees(Math.atan2(b[1] - a[1], b[0] - a[0])) };
+      });
+      const thickness = 2 * Math.abs(rings.reduce((sum, ring) => sum + ringArea(ring), 0)) / perimeter;
+      const angle = side.length > perimeter * 0.05 ? side.angle : 0;
+      if (!(thickness > perimeter * 1e-5)) return straight(rings, angle);
+      const factor = UNIT / thickness, runs = runsAlong(
+        rings.map((ring) => ring.map((point) => vecScale(point, factor))),
+        perimeter * factor
+      );
+      if (!runs.length) return straight(rings, angle);
+      for (const run of runs)
+        run.stations = run.stations.map(({ left, right }) => ({ left: vecScale(left, 1 / factor), right: vecScale(right, 1 / factor) }));
+      return runs;
+    }
+    return { follow, straight };
+  })();
+
+  // model/batt-fill.js
+  var BattFill = /* @__PURE__ */ (() => {
+    const DEFAULTS = { repeat: 75, by: "length", share: 0.5, fitEnds: 1, direction: "follow", background: 1 }, COLOURS = { fill: "#8a5a00", fill2: "#fbf0cf" }, MOST_LOOPS = 2e3, MOST_KEPT = 600, WIDE = 0.62, NARROW = 0.35, ARC = 9, LEG = 6;
+    const positive = (value, fallback) => +value > 0 && isFinite(+value) ? +value : fallback;
+    function record(settings) {
+      const given = settings && typeof settings === "object" ? settings : {};
+      return {
+        repeat: clamp(positive(given.repeat, DEFAULTS.repeat), COINCIDENT, 1e9),
+        by: given.by === "thickness" ? "thickness" : "length",
+        share: clamp(positive(given.share, DEFAULTS.share), 0.01, 100),
+        fitEnds: given.fitEnds === void 0 || +given.fitEnds ? 1 : 0,
+        direction: given.direction === "angle" ? "angle" : "follow",
+        background: given.background === void 0 || +given.background ? 1 : 0
+      };
+    }
+    const is = (object) => !!object.fill && object.fillMode === "batt", behind = (object) => record(object.fillBatt).background ? safeColor(object.fill2, "#ffffff") : null;
+    function outline(object) {
+      if (object.fillBounds) return [object.fillBounds];
+      if (object.kind === "circle") return [Region.circlePoints(object)];
+      return Walls.Shape.read({ points: object.kind === "rect" ? rectCorners(object) : object.points }).rings;
+    }
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], thicknessAt = ({ left, right }) => vecDistance(left, right), middleOf = ({ left, right }) => vecMid(left, right);
+    function thickPart({ closed, stations }, least) {
+      if (closed) return [...stations, stations[0]];
+      const thick = stations.map((station) => thicknessAt(station) > least);
+      return stations.slice(Math.max(0, thick.indexOf(true)), thick.lastIndexOf(true) + 1);
+    }
+    function halfLoop(half, thickness) {
+      let radius = Math.min(half * WIDE, thickness * 0.45);
+      while (2 * radius > 0.93 * Math.hypot(half, thickness - 2 * radius)) radius *= 0.96;
+      const drop = 2 * radius - thickness, touch = Math.atan2(drop, half) + Math.acos(Math.min(1, 2 * radius / Math.hypot(half, drop))), arc = (centre, from, to) => Array.from({ length: ARC + 1 }, (_, i) => {
+        const angle = from + (to - from) * i / ARC;
+        return [centre[0] + radius * Math.cos(angle), centre[1] + radius * Math.sin(angle)];
+      }), first = arc([0, thickness - radius], Math.PI / 2, touch), second = arc([half, radius], touch + Math.PI, 1.5 * Math.PI), leg = Array.from({ length: LEG - 1 }, (_, i) => mix(first[ARC], second[0], (i + 1) / LEG));
+      return [...first, ...leg, ...second];
+    }
+    function loopsAlong(run, settings) {
+      const byShare = settings.by === "thickness", widest = Math.max(...run.stations.map(thicknessAt)), stations = thickPart(run, byShare ? widest * 0.05 : settings.repeat * NARROW);
+      if (stations.length < 2) return null;
+      const counts = [0];
+      let length = 0;
+      for (let i = 1; i < stations.length; i++) {
+        const step = vecDistance(middleOf(stations[i]), middleOf(stations[i - 1])), repeat = byShare ? Math.max(thicknessAt(stations[i]), widest * 0.05) * settings.share : settings.repeat;
+        length += step;
+        counts.push(counts[i - 1] + step / repeat);
+      }
+      const wanted = counts[counts.length - 1];
+      if (!(wanted > NEAR_ZERO)) return null;
+      const count = Math.min(MOST_LOOPS, run.closed || settings.fitEnds ? Math.max(1, Math.round(wanted)) : wanted);
+      let last = 0;
+      const at = (place) => {
+        const want = clamp(place / count * wanted, 0, wanted);
+        while (last > 0 && counts[last] > want) last--;
+        while (last < counts.length - 2 && counts[last + 1] <= want) last++;
+        const share = (want - counts[last]) / (counts[last + 1] - counts[last] || 1);
+        return {
+          left: mix(stations[last].left, stations[last + 1].left, share),
+          right: mix(stations[last].right, stations[last + 1].right, share)
+        };
+      };
+      const points = [];
+      for (let half = 0; half < Math.ceil(2 * count - COINCIDENT); half++) {
+        const start = half / 2, middle = start + 0.25, low = Math.max(0, middle - 0.1), high = Math.min(count, middle + 0.1), repeat = high > low ? vecDistance(middleOf(at(low)), middleOf(at(high))) / (high - low) : 0, thickness = thicknessAt(at(middle));
+        if (!(repeat > 0) || !(thickness > 0)) continue;
+        for (const [along, across] of halfLoop(repeat / 2, thickness)) {
+          const place = start + along / repeat;
+          if (place < -COINCIDENT || place > count + COINCIDENT) continue;
+          const { left, right } = at(place), share = across / thickness;
+          points.push(half % 2 ? mix(left, right, share) : mix(right, left, share));
+        }
+      }
+      return points.length > 1 ? { points, closed: run.closed, length: length / count } : null;
+    }
+    const kept = /* @__PURE__ */ new Map();
+    function of(object) {
+      const settings = record(object.fillBatt), rings = outline(object).filter((ring) => ring.length > 2);
+      if (!rings.length) return { origin: [0, 0], lines: [], length: 0 };
+      const origin = rings[0][0], own = rings.map((ring) => ring.map((point) => [+(point[0] - origin[0]).toFixed(4), +(point[1] - origin[1]).toFixed(4)])), key = JSON.stringify([own, settings, settings.direction === "angle" ? +object.hatchAngle || 0 : 0]);
+      let made = kept.get(key);
+      if (made) kept.delete(key);
+      else {
+        const runs = settings.direction === "angle" ? ShapeRuns.straight(own, +object.hatchAngle || 0) : ShapeRuns.follow(own), lines2 = runs.map((run) => loopsAlong(run, settings)).filter(Boolean);
+        made = { lines: lines2, length: lines2.length ? lines2.reduce((sum, line) => sum + line.length, 0) / lines2.length : 0 };
+        if (kept.size >= MOST_KEPT) kept.delete(kept.keys().next().value);
+      }
+      kept.set(key, made);
+      return { origin, ...made };
+    }
+    const lines = (object) => {
+      const made = of(object);
+      return made.lines.map(({ points, closed }) => ({ points: points.map((point) => vecAdd(point, made.origin)), closed }));
+    };
+    return { DEFAULTS, COLOURS, record, is, behind, of, lines };
+  })();
+
   // model/fill.js
-  var FILL_MODES = ["none", "solid", "hatch", "pattern", "grad", "mesh", "image"];
+  var FILL_MODES = ["none", "solid", "hatch", "pattern", "batt", "grad", "mesh", "image"];
   var FILL_NAMES = {
     none: "None",
     solid: "Solid",
     hatch: "Hatch",
     pattern: "Repeating pattern",
+    batt: "Insulation batt",
     grad: "Gradient",
     mesh: "Gradient mesh",
     image: "Image"
@@ -13700,8 +14112,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // set by the Gradient mesh tool: the indices of the selected nodes of a mesh object, or null
     meshSelection: null,
     // the opacity of a fill that has none set
-    defaultOpacity: (mode) => mode === "pattern" ? 1 : mode === "hatch" ? 0.8 : 0.3,
-    // v = {mode, colour1, colour2, angle, spacing (display units), pattern, opacity, scale, originX, originY, hatchLines, tile, repeat: {name, ...tile}}
+    defaultOpacity: (mode) => mode === "pattern" || mode === "batt" ? 1 : mode === "hatch" ? 0.8 : 0.3,
+    // v = {mode, colour1, colour2, angle, spacing (display units), pattern, opacity, scale, originX, originY, hatchLines, tile, repeat: {name, ...tile},
+    // batt: the settings of an insulation batt, repeat in display units}
     apply(list, context) {
       list.forEach((x) => {
         const before = { fill: x.fill, fill2: x.fill2, mesh: x.fillMode === "mesh" && MeshFill.valid(x.fillMesh) };
@@ -13736,6 +14149,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           if (context.mode === "pattern" && TilePattern.valid(context.repeat))
             x.fillTile = TilePattern.record(context.repeat.name, context.repeat);
           else delete x.fillTile;
+          if (context.mode === "batt")
+            x.fillBatt = BattFill.record({ ...context.batt, repeat: context.batt && context.batt.repeat * unitScale() });
+          else delete x.fillBatt;
           if (context.mode === "mesh") {
             if (!MeshFill.valid(x.fillMesh)) x.fillMesh = MeshFill.make(context.colour1, context.colour2, 3, 3);
             else if (before.mesh && (before.fill !== context.colour1 || before.fill2 !== context.colour2)) {
@@ -13828,6 +14244,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       "fillImage",
       "fillImageTile",
       "fillTile",
+      "fillBatt",
       "fillMesh"
     ],
     list: () => State.doc.appearanceSets || (State.doc.appearanceSets = []),
@@ -13939,6 +14356,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (["solid", "hatch", "grad"].includes(value.fillMode)) context.fillMode = value.fillMode;
       if (value.fillMode === "pattern" && TilePattern.valid(value.fillTile))
         Object.assign(context, { fillMode: "pattern", fillTile: TilePattern.record(String(value.fillTile.name || ""), value.fillTile) });
+      if (value.fillMode === "batt") Object.assign(context, { fillMode: "batt", fillBatt: BattFill.record(value.fillBatt) });
       if (["lines", "cross", "custom"].includes(value.hatchPattern)) context.hatchPattern = value.hatchPattern;
       if (Array.isArray(value.hatchLines) && value.hatchLines.length <= 16)
         context.hatchLines = value.hatchLines.filter((hatchLine) => hatchLine && typeof hatchLine === "object").map(
@@ -16222,6 +16640,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return [put(patternId2)];
       }
       if (mode === "pattern") return TilePattern.valid(object.fillTile) ? [put(SvgObj.tilePattern(object, context))] : [text];
+      if (mode === "batt") return [put(SvgObj.battPattern(object, context))];
       const angleDegrees = object.hatchAngle == null ? 45 : object.hatchAngle, scale = object.hatchScale || 1, origin = object.hatchOriginX == null ? null : context.transform([object.hatchOriginX, object.hatchOriginY]);
       if (object.hatchPattern === "custom" && object.hatchLines && object.hatchLines.length) {
         return object.hatchLines.map((hatchLine, i) => {
@@ -16243,6 +16662,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return `<path d="${path}" stroke="${LineStyle.isNone(item.lineStyle) ? "none" : item.colour || object.fill}" stroke-width="${(item.weight * context.swu).toFixed(context.swd)}" fill="${item.fill || "none"}" fill-opacity="${item.fillOpacity}"${dash.length ? ` stroke-dasharray="${dash.map((x) => (x * context.dashK).toFixed(context.dashD)).join(" ")}"` : ""}/>`;
       });
       context.defs += `<pattern id="${patternId}" width="${format(cell.width * scale)}" height="${format(cell.height * scale)}" patternUnits="userSpaceOnUse" patternTransform="translate(${origin[0]} ${origin[1]}) rotate(${-(+object.hatchAngle || 0)})">${paths.join("")}</pattern>`;
+      return patternId;
+    },
+    // an insulation batt (model/batt-fill.js) as a <pattern> of one cell that covers the shape; returns its id
+    battPattern(object, context) {
+      const patternId = "f" + context.gradientCounter++, margin = +context.hairlineWidth, box = object.fillBounds ? boxOfPoints(object.fillBounds) : bbox(object), origin = context.transform([box[0], box[3]]), width = SvgObj.fmt((box[2] - box[0]) * context.scale + 2 * margin), height = SvgObj.fmt((box[3] - box[1]) * context.scale + 2 * margin), at = (point) => SvgObj.fmt((point[0] - box[0]) * context.scale + margin) + " " + SvgObj.fmt((box[3] - point[1]) * context.scale + margin), behind = BattFill.behind(object), loops = BattFill.lines(object).map(({ points, closed }) => "M" + points.map(at).join("L") + (closed ? "Z" : "")).join("");
+      context.defs += `<pattern id="${patternId}" width="${width}" height="${height}" patternUnits="userSpaceOnUse" patternTransform="translate(${origin[0] - margin} ${origin[1] - margin})">` + (behind ? `<path d="M0 0L${width} 0L${width} ${height}L0 ${height}Z" stroke="none" fill="${behind}"/>` : "") + `<path d="${loops}" stroke="${object.fill}" stroke-width="${context.hairlineWidth}" fill="none"/></pattern>`;
       return patternId;
     },
     // markup for object o0 (its layer L supplies the colour); annotation extras ride along via Ann
@@ -16352,8 +16777,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               for (const [start, end] of inside(piece.points, at, along)) {
                 const s0 = Math.max(start, from - middle), s1 = Math.min(end, to - middle);
                 if (s1 - s0 < 1e-6) continue;
-                const point = (s, z) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
-                out.push({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], look: pieceLook(piece) });
+                const look = pieceLook(piece), point = (s, z) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+                out.push({
+                  box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+                  // the loops of an insulation batt go through the whole layer, not through each triangle of the cut
+                  look: BattFill.is(effectiveObject(look)) ? { ...look, fillBounds: corners } : look
+                });
               }
           }
         }
@@ -20663,7 +21092,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         case "lineStyle":
           return context.lineStyle || 0;
         case "fill":
-          return context.fill ? String(context.fill).toLowerCase() + "|" + (context.fillMode || "solid") + (context.fillMode === "pattern" && context.fillTile ? "|" + context.fillTile.name : "") : "";
+          return context.fill ? String(context.fill).toLowerCase() + "|" + (context.fillMode || "solid") + (context.fillMode === "pattern" && context.fillTile ? "|" + context.fillTile.name : "") + (context.fillMode === "batt" ? "|" + JSON.stringify(BattFill.record(context.fillBatt)) : "") : "";
       }
     },
     same: (first, second, crit) => crit.every((key) => Similar.val(first, key) === Similar.val(second, key)),
@@ -21337,6 +21766,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     "fillImage",
     "fillImageTile",
     "fillTile",
+    "fillBatt",
     "fillMesh",
     "wall"
     // a wall cut, trimmed, chamfered or offset stays a wall of the same type
@@ -33657,6 +34087,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           "fillImage",
           "fillImageTile",
           "fillTile",
+          "fillBatt",
           "fillMesh",
           "type",
           "lineStyleFrom",
@@ -33753,6 +34184,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           } else if (object.fillMode === "pattern" && object.fillTile) {
             object.hatchAngle = Math.round((ang % 360 + 360) % 360 * 1e3) / 1e3;
             object.hatchScale = distance / object.fillTile.width;
+          } else if (object.fillMode === "batt") {
+            object.hatchAngle = Math.round((ang % 360 + 360) % 360 * 1e3) / 1e3;
+            object.fillBatt = { ...BattFill.record(object.fillBatt), direction: "angle", by: "length", repeat: distance };
           } else object.gradientAngle = Math.round(ang * 1e3) / 1e3;
         });
         Model.select([pend.object.id]);
@@ -42854,6 +43288,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M2.5 6.200h11M2.5 9.800h11M8 2.500v3.700M5 6.200v3.600M11 6.200v3.600M8 9.800v3.700" stroke-width="1"/>'
         )
       ],
+      "fill-batt": [
+        "Insulation batt",
+        svg(
+          '<path d="M1.5 3.500h13M1.5 12.500h13" stroke-width="1"/><path d="M2 12.500c2.200 0 .2-9 2.200-9s0 9 2 9 0-9 2-9 0 9 2 9 0-9 2-9 0 9 1.800 9" stroke-width="1"/>'
+        )
+      ],
       "fill-grad": [
         "Gradient",
         svg(
@@ -42883,11 +43323,45 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
 
   // view/fill-widget.js
   var FillView = {
-    ids: ["Mode", "Colour1", "Colour2", "Repeat", "Angle", "Spacing", "Pattern", "Opacity", "Scale", "StartX", "StartY", "Tile"],
-    pattern: ["Repeat", "Angle", "Spacing", "Pattern", "Scale", "StartX", "StartY", "Tile"],
+    ids: [
+      "Mode",
+      "Colour1",
+      "Colour2",
+      "Repeat",
+      "Angle",
+      "Spacing",
+      "Pattern",
+      "Opacity",
+      "Scale",
+      "StartX",
+      "StartY",
+      "Tile",
+      "BattBy",
+      "BattRepeat",
+      "BattShare",
+      "BattFit",
+      "BattDirection",
+      "BattBackground"
+    ],
+    pattern: [
+      "Repeat",
+      "Angle",
+      "Spacing",
+      "Pattern",
+      "Scale",
+      "StartX",
+      "StartY",
+      "Tile",
+      "BattBy",
+      "BattRepeat",
+      "BattShare",
+      "BattFit",
+      "BattDirection",
+      "BattBackground"
+    ],
     // the inputs kept in ex[p]
     // one state record per widget prefix: {image: picture (data URL) chosen for an image fill, hatchLines: the line families of its custom hatch,
-    // kept: (compact widget) {Angle, Spacing, Pattern, Scale, StartX, StartY} = the pattern inputs' values, source: the object the markup was made from,
+    // kept: (compact widget) {Angle, Spacing, Pattern, ...} = the pattern inputs' values, source: the object the markup was made from,
     // callback: what to call with the read value after an edit}
     widgets: {},
     of(prefix) {
@@ -42898,25 +43372,57 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const names = Object.keys(PanelData.tileLib()), own = object.fillTile && object.fillTile.name;
       return own && !names.includes(own) ? [own, ...names] : names;
     },
-    // the hatch angle and the angle of a pattern start differently: a hatch is diagonal, a pattern upright
+    // the hatch angle and the angle of a pattern start differently: a hatch is diagonal, a pattern and a batt upright
     angleOf: (object) => {
       if (object.hatchAngle != null) return object.hatchAngle;
-      return object.fillMode === "pattern" ? 0 : object.gradientAngle == null ? 45 : object.gradientAngle;
+      return object.fillMode === "pattern" || object.fillMode === "batt" ? 0 : object.gradientAngle == null ? 45 : object.gradientAngle;
     },
-    // the pattern rows (repeating pattern + edit, hatch pattern + edit, spacing, angle, scale, start)
+    // an input's value as text (a check box: '1' or '') and back
+    take: (input) => input.type === "checkbox" ? input.checked ? "1" : "" : input.value,
+    put(input, value) {
+      if (input.type === "checkbox") input.checked = !!value;
+      else input.value = value;
+    },
+    // the rows of an insulation batt (model/batt-fill.js)
+    battHTML(object, prefix) {
+      const value = FillView.battValues(object), select = (key, options) => `<select data-control="${prefix}${key}">${Field.options(options, value[key])}</select>`, check = (key) => `<input type="checkbox" value="1" data-control="${prefix}${key}"${value[key] ? " checked" : ""}>`, number = (key, unit2, least) => `<span class="fp-unit"><input type="number" data-control="${prefix}${key}" step="any" min="${least}" value="${value[key]}"><i>${unit2}</i></span>`;
+      return `<div class="fp-head" data-fill="batt">Insulation batt</div>
+ <label class="fp-row" data-fill="batt"><span>Repeat</span>${select("BattBy", [
+        ["length", "Fixed length"],
+        ["thickness", "Share of thickness"]
+      ])}</label>
+ <label class="fp-row" data-fill="batt" data-batt="length"><span>Length</span>${number("BattRepeat", esc(unit()), 1e-3)}</label>
+ <label class="fp-row" data-fill="batt" data-batt="thickness"><span>Share</span>${number("BattShare", "%", 1)}</label>
+ <label class="fp-row" data-fill="batt" title="Stretch the loops a little so that a whole number fits"><span>Fit ends</span>${check("BattFit")}</label>
+ <label class="fp-row" data-fill="batt"><span>Direction</span>${select("BattDirection", [
+        ["follow", "Follow the shape"],
+        ["angle", "Straight, at an angle"]
+      ])}</label>
+ <label class="fp-row" data-fill="batt" title="Fill the shape with the second colour behind the loops"><span>Backing</span>${check("BattBackground")}</label>`;
+    },
+    // show the rows that the type of the fill uses (those of a batt, or those of hatches, patterns and pictures)
+    showRows(prefix) {
+      const box = byControl(prefix + "BattBy") && byControl(prefix + "BattBy").closest(".fillpat");
+      if (!box) return;
+      const isBatt = FillView.val(prefix, "Mode") === "batt", by = FillView.val(prefix, "BattBy"), straight = FillView.val(prefix, "BattDirection") === "angle";
+      for (const row of box.children)
+        row.hidden = row.dataset.fill === "any" ? isBatt && !straight : row.dataset.fill === "batt" !== isBatt || isBatt && !!row.dataset.batt && row.dataset.batt !== by;
+    },
+    // the pattern rows (insulation batt, repeating pattern + edit, hatch pattern + edit, spacing, angle, scale, start)
     patHTML(object, prefix) {
       const lib = Object.keys(PanelData.hatchLib()), origin = (value) => value == null ? "" : +(value / unitScale()).toFixed(4), patternOptions = `<option value="lines">Lines</option><option value="cross"${object.hatchPattern === "cross" ? " selected" : ""}>Cross-hatch</option><option value="custom"${object.hatchPattern === "custom" ? " selected" : ""}>Custom</option>${lib.length ? `<optgroup label="Saved patterns">${lib.map((name) => `<option value="lib:${esc(name)}">${esc(name)}</option>`).join("")}</optgroup>` : ""}`, repeatOptions = Field.options(
         FillView.repeatNames(object).map((name) => [name, name]),
         object.fillTile ? object.fillTile.name : FillView.repeatNames(object)[0]
       ), editRepeat = prefix === "lookFill" ? `<button type="button" data-control="${prefix}EditRepeat" title="Edit this repeating pattern on the canvas" aria-label="Edit this repeating pattern">${ActionIcon.edit(14)}</button>` : "";
       return `<div class="fillpat">
+ ${FillView.battHTML(object, prefix)}
  <div class="fp-head">Repeating pattern</div>
  <label class="fp-row"><span>Pattern</span><span class="fp-pair"><select data-control="${prefix}Repeat">${repeatOptions}</select>${editRepeat}</span></label>
  <div class="fp-head">Hatch</div>
  <label class="fp-row"><span>Pattern</span><span class="fp-pair"><select data-control="${prefix}Pattern">${patternOptions}</select><button type="button" data-control="${prefix}EditPattern" title="Edit the hatch pattern" aria-label="Edit the hatch pattern">${ActionIcon.edit(14)}</button></span></label>
  <label class="fp-row"><span>Spacing</span><input type="number" data-control="${prefix}Spacing" step="any" min="0.001" value="${+((object.hatchSpacing || 250) / unitScale()).toFixed(4)}"></label>
  <div class="fp-head">Placement</div>
- <label class="fp-row"><span>Angle</span><span class="fp-unit"><input type="number" data-control="${prefix}Angle" step="5" value="${FillView.angleOf(object)}"><i>\xB0</i></span></label>
+ <label class="fp-row" data-fill="any"><span>Angle</span><span class="fp-unit"><input type="number" data-control="${prefix}Angle" step="5" value="${FillView.angleOf(object)}"><i>\xB0</i></span></label>
  <label class="fp-row"><span>Scale</span><input type="number" data-control="${prefix}Scale" step="any" min="0.01" value="${object.hatchScale || 1}"></label>
  <div class="fp-row"><span>Start X \xB7 Y</span><span class="fp-pair"><input type="number" aria-label="Start X" data-control="${prefix}StartX" step="any" placeholder="auto" value="${origin(object.hatchOriginX)}"><input type="number" aria-label="Start Y" data-control="${prefix}StartY" step="any" placeholder="auto" value="${origin(object.hatchOriginY)}"></span></div>
  <div class="fp-head">Picture</div>
@@ -42945,7 +43451,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     // the value of input i: the input when it is on screen (full widget / open pop-up), else the kept value
     val(prefix, i) {
       const element = byControl(prefix + i);
-      return element ? element.value : (FillView.of(prefix).kept || FillView.exOf(prefix))[i];
+      return element ? FillView.take(element) : (FillView.of(prefix).kept || FillView.exOf(prefix))[i];
     },
     // the kept pattern values of a compact widget (taken from its object the first time)
     exOf(prefix) {
@@ -42964,6 +43470,17 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         ...FillView.patternValues(object)
       };
     },
+    battValues(object) {
+      const batt = BattFill.record(object.fillBatt);
+      return {
+        BattBy: batt.by,
+        BattRepeat: String(+(batt.repeat / unitScale()).toFixed(4)),
+        BattShare: String(+(batt.share * 100).toFixed(2)),
+        BattFit: batt.fitEnds ? "1" : "",
+        BattDirection: batt.direction,
+        BattBackground: batt.background ? "1" : ""
+      };
+    },
     // the pattern inputs' values (strings, as the inputs would hold them) for an object; the same defaults patHTML shows
     patternValues(object) {
       const scale = unitScale(), origin = (value) => value == null ? "" : String(+(value / scale).toFixed(4));
@@ -42975,7 +43492,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         Scale: String(object.hatchScale || 1),
         StartX: origin(object.hatchOriginX),
         StartY: origin(object.hatchOriginY),
-        Tile: object.fillImageTile ? "1" : ""
+        Tile: object.fillImageTile ? "1" : "",
+        ...FillView.battValues(object)
       };
     },
     // a repeating pattern by name: the drawing's, or the one the object carries
@@ -42983,11 +43501,14 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const tile = PanelData.tileLib()[name], own = (FillView.of(prefix).source || {}).fillTile;
       return tile ? { ...tile, name } : own && own.name === name ? own : null;
     },
-    // a fill that becomes a repeating pattern starts upright and opaque; one that becomes a hatch again starts diagonal
+    // a fill that becomes a repeating pattern or a batt starts upright and opaque; one that becomes a hatch again starts diagonal. A batt on a shape without a fill
+    // has colours of its own
     startValues(before, mode) {
       if (mode === before) return {};
       if (mode === "pattern") return { Angle: "0", Scale: "1", Opacity: "1" };
-      return before === "pattern" && mode === "hatch" ? { Angle: "45", Scale: "1" } : {};
+      if (mode === "batt")
+        return { Angle: "0", Opacity: "1", ...before === "none" ? { Colour1: BattFill.COLOURS.fill, Colour2: BattFill.COLOURS.fill2 } : {} };
+      return (before === "pattern" || before === "batt") && mode === "hatch" ? { Angle: "45", Scale: "1" } : {};
     },
     read(prefix) {
       const value = (i) => FillView.val(prefix, i);
@@ -43012,13 +43533,21 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         scale: +value("Scale") || 1,
         originX: numberOrBlank("StartX"),
         originY: numberOrBlank("StartY"),
-        hatchLines
+        hatchLines,
+        batt: {
+          by: value("BattBy"),
+          repeat: +value("BattRepeat"),
+          share: +value("BattShare") / 100,
+          fitEnds: value("BattFit") ? 1 : 0,
+          direction: value("BattDirection"),
+          background: value("BattBackground") ? 1 : 0
+        }
       };
     },
     // remember the pop-up's values (it is about to close or has just changed)
     keep(prefix) {
       const saved = FillView.exOf(prefix);
-      for (const i of FillView.pattern) if (byControl(prefix + i)) saved[i] = byControl(prefix + i).value;
+      for (const i of FillView.pattern) if (byControl(prefix + i)) saved[i] = FillView.take(byControl(prefix + i));
     },
     // change values of a widget whose inputs are not on screen (the compact one): {Mode, Colour1, ...} as the inputs would hold them; then its callback hears the edit.
     // Choosing the Image type with no picture yet asks for one first.
@@ -43027,7 +43556,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (values.Mode === "image" && !state.image && !(state.source && state.source.fillImage)) return FillView.choosePicture(prefix);
       values = { ...values.Mode ? FillView.startValues(FillView.exOf(prefix).Mode, values.Mode) : {}, ...values };
       Object.assign(FillView.exOf(prefix), values);
-      for (const i in values) if (byControl(prefix + i)) byControl(prefix + i).value = values[i];
+      for (const i in values) if (byControl(prefix + i)) FillView.put(byControl(prefix + i), values[i]);
       state.callback(FillView.read(prefix));
     },
     // choose a picture for an image fill (the file is read, then applied); cancel = no change
@@ -43053,8 +43582,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const callback = FillView.of(prefix).callback;
       FillView.ids.forEach((i) => {
         const input = byControl(prefix + i);
-        if (input) input.onchange = () => (FillView.keep(prefix), callback(FillView.read(prefix)));
+        if (input) input.onchange = () => (FillView.keep(prefix), FillView.showRows(prefix), callback(FillView.read(prefix)));
       });
+      FillView.showRows(prefix);
       const choosePicture = () => FillView.choosePicture(prefix);
       if (byControl(prefix + "Picture")) byControl(prefix + "Picture").onclick = choosePicture;
       const repeat = byControl(prefix + "Repeat");
@@ -43107,7 +43637,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         body: (element) => {
           element.insertAdjacentHTML("beforeend", FillView.patHTML(FillView.of(prefix).source || {}, prefix));
           const saved = FillView.exOf(prefix);
-          for (const i of FillView.pattern) element.querySelector('[data-control="' + prefix + i + '"]').value = saved[i];
+          for (const i of FillView.pattern) FillView.put(element.querySelector('[data-control="' + prefix + i + '"]'), saved[i]);
           FillView.wire(prefix);
         }
       });
@@ -44514,13 +45044,13 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
         const kind = fill.Mode, locked = fill.locked;
         let line = row("lc-sec");
         line.append(this.sourcePair(fill.source, "Fill", act.fillSource).pair);
-        if (kind === "grad")
+        if (kind === "grad" || kind === "batt" && fill.BattBackground)
           line.append(
             button(
               "lc-stack",
               `<i style="background:${esc(fill.Colour1)}"></i><i style="background:${esc(fill.Colour2)}"></i>`,
-              "Gradient colours",
-              (anchor) => this.gradientMenu(anchor, fill.Colour1, fill.Colour2, act),
+              kind === "batt" ? "Batt colours" : "Gradient colours",
+              (anchor) => this.coloursMenu(anchor, fill, act),
               locked
             )
           );
@@ -44562,12 +45092,14 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
           )
         );
       },
-      gradientMenu(anchor, value1, value2, act) {
-        openList(anchor, "Gradient colours", (host) => {
-          host.insertAdjacentHTML("beforeend", head("Gradient colours"));
+      // the two colours of a gradient, or of a batt and its background
+      coloursMenu(anchor, fill, act) {
+        const isBatt = fill.Mode === "batt", title = isBatt ? "Batt colours" : "Gradient colours";
+        openList(anchor, title, (host) => {
+          host.insertAdjacentHTML("beforeend", head(title));
           const rows = [
-            ["Start", "Colour1", value1],
-            ["End", "Colour2", value2]
+            [isBatt ? "Loops" : "Start", "Colour1", fill.Colour1],
+            [isBatt ? "Background" : "End", "Colour2", fill.Colour2]
           ].map(([label, key, value]) => {
             const line = make(
               "label",
@@ -46558,6 +47090,17 @@ ${xref}
       write(code + 10, point[1]);
       write(code + 20, 0);
     };
+    const polyline = (object, points, closed) => {
+      header("POLYLINE", object);
+      write(66, 1);
+      write(70, closed ? 1 : 0);
+      points.forEach((point) => {
+        header("VERTEX", object);
+        writePoint(point);
+      });
+      write(0, "SEQEND");
+      write(8, name(object.layer));
+    };
     const txt = (object, position, height, content, ang) => {
       header("TEXT", object);
       writePoint(position);
@@ -46585,19 +47128,11 @@ ${xref}
           writePoint(context.centre);
           write(40, context.radius);
         } else if (context.kind === "stroke" || context.kind === "poly" && !context.colour) {
-          header("POLYLINE", object);
-          write(66, 1);
-          write(70, context.closed || context.fill ? 1 : 0);
-          context.points.forEach((point) => {
-            header("VERTEX", object);
-            writePoint(point);
-          });
-          write(0, "SEQEND");
-          write(8, name(object.layer));
+          polyline(object, context.points, context.closed || context.fill);
         }
       }
     };
-    return { output, write, layerName: name, header, writePoint, txt, ann };
+    return { output, write, layerName: name, header, writePoint, polyline, txt, ann };
   }
   function dxfHeader(writer) {
     const { write, layerName: name } = writer;
@@ -46636,8 +47171,13 @@ ${xref}
     write(0, "SECTION");
     write(2, "ENTITIES");
   }
+  function battLines(writer, object) {
+    const look = effectiveObject(object);
+    if (BattFill.is(look))
+      for (const { points, closed } of BattFill.lines(look)) writer.polyline({ layer: object.layer, colour: look.fill }, points, closed);
+  }
   function dxfEntity(writer, object) {
-    const { write, layerName: name, header, writePoint, txt, ann } = writer;
+    const { write, header, writePoint, polyline, txt, ann } = writer;
     if (object.kind === "line") {
       header("LINE", object);
       writePoint(object.start);
@@ -46650,19 +47190,13 @@ ${xref}
       header("CIRCLE", object);
       writePoint(object.centre);
       write(40, object.radius);
+      battLines(writer, object);
     } else if (object.kind === "rect" || object.kind === "poly" || object.kind === "mvp" && object.frame !== 0) {
       const boxed = object.kind === "rect" || object.kind === "mvp", points = object.kind === "mvp" ? ModelVp.corners(object) : boxed ? rectCorners(object) : strokePoints(object);
       if (!(object.callout && object.callout.noLeader)) {
-        header("POLYLINE", object);
-        write(66, 1);
-        write(70, object.closed || boxed ? 1 : 0);
-        points.forEach((item) => {
-          header("VERTEX", object);
-          writePoint(item);
-        });
-        write(0, "SEQEND");
-        write(8, name(object.layer));
+        polyline(object, points, object.closed || boxed);
       }
+      battLines(writer, object);
       if (object.kind === "poly" || OpeningShape.is(object)) ann(object);
     } else if (object.kind === "text") ann(object);
     else if (isExtraDim(object.kind)) {
@@ -47545,7 +48079,7 @@ ${xref}
     }
     function emit(original, layer, fonts, opts) {
       const object = effectiveObject(original), out = [], circ = object.kind === "circle", col = object.colour || layer.colour || "#000000", none = LineStyle.isNone(object.lineStyle), wmm = (object.weight || 1.5) * WUNIT, dash = !none && LineStyle.dash(object.lineStyle).length ? LineStyle.dash(object.lineStyle).map((item) => item * 0.5) : null;
-      const solid = object.fill && (!object.fillMode || object.fillMode === "solid") ? blend(object.fill, object.fillOpacity == null ? 0.3 : object.fillOpacity) : null;
+      const batt = BattFill.is(object), behind = batt && BattFill.behind(object), opacity = object.fillOpacity == null ? Fill.defaultOpacity(object.fillMode || "solid") : object.fillOpacity, solid = batt ? behind && blend(behind, opacity) : object.fill && (!object.fillMode || object.fillMode === "solid") ? blend(object.fill, opacity) : null;
       const context = { fill: solid, stroke: none ? null : col, wmm, w: wmm, dash }, add = (piece) => piece && out.push(piece);
       if (object.kind === "img") {
         add(imgObj(object, opts));
@@ -47579,6 +48113,9 @@ ${xref}
           );
         dimTexts(object, fonts, col, add);
       }
+      if (batt)
+        for (const { points, closed } of BattFill.lines(object))
+          add(pathObj([{ pts: points, cl: closed }], { fill: null, stroke: blend(object.fill, opacity), wmm: 0, w: 0, dash: null }));
       return out;
     }
     function placeOnPage(doc, opts) {
@@ -57312,6 +57849,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       "fillImageTile",
       "fillImageBox",
       "fillTile",
+      "fillBatt",
       "fillMesh"
     ];
     const mainLayer = (kind) => kind.layers.reduce((best, item) => +item.thickness > +best.thickness ? item : best);
@@ -66346,6 +66884,45 @@ line 0,D/2, W,D/2`;
     return { fill, drawEditing };
   })();
 
+  // view/render-batt.js
+  var BattRender = /* @__PURE__ */ (() => {
+    const LEAST_PX = 1.5, TINT = 0.35;
+    const paths = /* @__PURE__ */ new WeakMap();
+    function pathOf(lines) {
+      if (!paths.has(lines)) {
+        const path = new Path2D();
+        for (const { points, closed } of lines) {
+          points.forEach((point, i) => i ? path.lineTo(point[0], point[1]) : path.moveTo(point[0], point[1]));
+          if (closed) path.closePath();
+        }
+        paths.set(lines, path);
+      }
+      return paths.get(lines);
+    }
+    function fill(object) {
+      const behind = BattFill.behind(object), { origin, lines, length } = BattFill.of(object), scale = activeView().z;
+      if (behind) {
+        canvasContext.fillStyle = behind;
+        canvasContext.fill();
+      }
+      if (length * scale < LEAST_PX) {
+        canvasContext.globalAlpha *= TINT;
+        canvasContext.fillStyle = object.fill;
+        canvasContext.fill();
+        return;
+      }
+      const [x, y] = w2v(origin), path = new Path2D();
+      path.addPath(pathOf(lines), new DOMMatrix([scale, 0, 0, -scale, x, y]));
+      canvasContext.clip();
+      canvasContext.strokeStyle = object.fill;
+      canvasContext.lineWidth = 1;
+      canvasContext.lineJoin = "round";
+      canvasContext.setLineDash([]);
+      canvasContext.stroke(path);
+    }
+    return { fill };
+  })();
+
   // view/render-object.js
   function worthDrawing(object, viewBounds, minHeight) {
     const box = quickBox(object);
@@ -66957,6 +67534,7 @@ line 0,D/2, W,D/2`;
         }
       } else if (mode === "image") imageFill(object, { corner1, corner2, middleX, middleY, radius });
       else if (mode === "pattern") TileRender.fill(object, { corner1, corner2, widthOf: viewportLineWidth, dashOf: dashPx });
+      else if (mode === "batt") BattRender.fill(object);
       else hatchFill(object, { corner1, corner2, middleX, middleY, radius });
     }
     canvasContext.restore();
