@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b646"><meta name="drafter-build" content="b646"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b647"><meta name="drafter-build" content="b647"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-JE8uRkEpqfiVDh3PIBvOC7SUqrjZUBav2d0pWVVdhO4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-5RhE03GKJt9iWJsZZGm14QsXFq9+hKbagE6+yucCMbs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2528,6 +2528,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         plan: '<path d="M4 4h16v16H4zM4 12h7M15 12h5M11 4v8"/>',
         floor: '<path d="m3 12 9-5 9 5-9 5zM3 12v3l9 5 9-5v-3"/>',
         hole: '<path d="m3 12 9-5 9 5-9 5zM3 12v3l9 5 9-5v-3M9 12l3-1.700 3 1.700-3 1.700z"/>',
+        floors: '<path d="M3 9h9V6h9M3 13h9v-3h9M3 18h18M6 18l3-5M12 18l4-8M17 18l3-6"/>',
         ceilings: '<path d="M4 20V6h16v14M4 9h16M9 9v2M15 9v2"/>',
         roof: '<path d="m3 13 9-7 9 7M6 12v7h12v-7"/>',
         surface: '<path d="M4 5h16v14H4z"/><path d="M8 15.500 15 8.500l1.500 1.500-7 7H8z"/>',
@@ -3388,6 +3389,15 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       ceilingDraw: "room",
       ceilingKind: "",
       ceilingHeight: "2400",
+      floorRole: "storey",
+      floorDraw: "room",
+      floorPartDraw: "rect",
+      floorKind: "",
+      floorFinish: "",
+      floorLevel: "0",
+      floorStep: "150",
+      floorSteps: "1",
+      floorDepth: "300",
       cloudBillow: "300",
       cloudStyle: "convex",
       gapAutoClose: true,
@@ -4407,7 +4417,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     // the layers the 3D model is made from: walls and blocks from the plan, drawings on faces (model/building.js)
     eachModelLayer(doc, field) {
       if (!doc.model3d || !Array.isArray(doc.model3d.list)) return;
-      for (const item of doc.model3d.list) if (item && ["plan", "surface", "blocks", "ceilings"].includes(item.op)) field(item, "layer");
+      for (const item of doc.model3d.list)
+        if (item && ["plan", "surface", "blocks", "ceilings", "floors"].includes(item.op)) field(item, "layer");
     },
     // opts.objects === false skips objects and annotations (the file stores those as layerId / typeId); opts.blocks === false skips block definitions.
     // A visit may call replace(null): the entry is then removed from its list (an unresolvable id).
@@ -6521,7 +6532,14 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       LayerFolders.giveOwn(doc);
       LayerFolders.arrange(doc);
       if (doc.layers.some((layer) => layer.laidOn))
-        doc.layers = doc.layers.filter((layer) => !layer.laidOn).flatMap((layer) => [layer, ...laid(doc, layer.name)]);
+        doc.layers = doc.layers.filter((layer) => !layer.laidOn).flatMap((layer) => {
+          const own = laid(doc, layer.name);
+          return [
+            ...["finish", "storey"].flatMap((role) => own.filter((each) => each.floors === role)),
+            layer,
+            ...own.filter((each) => !each.floors)
+          ];
+        });
     }
     function moved(doc, name, to) {
       const layer = find(doc, name), target = layer && (layer.laidOn ? find(doc, to) : root(doc, to));
@@ -6636,7 +6654,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // model/detail-callouts.js
   var DetailCallouts = /* @__PURE__ */ (() => {
-    const of = ({ detail }) => detail ? [detail, ...detail.others || []] : [], has = (layer, id) => of(layer).some((each) => each.boundary === id), layerOf2 = (doc, id) => doc.layers.find((layer) => has(layer, id)) || null, viewports = (doc, id) => (doc.sheets || []).flatMap((sheet) => sheet.viewports).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.ceilings || layer.detail && (id === null || !has(layer, id))).map((layer) => layer.name);
+    const of = ({ detail }) => detail ? [detail, ...detail.others || []] : [], has = (layer, id) => of(layer).some((each) => each.boundary === id), layerOf2 = (doc, id) => doc.layers.find((layer) => has(layer, id)) || null, viewports = (doc, id) => (doc.sheets || []).flatMap((sheet) => sheet.viewports).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.ceilings || layer.floors || layer.detail && (id === null || !has(layer, id))).map((layer) => layer.name);
     let parts = { epoch: -1, doc: null, of: /* @__PURE__ */ new Map() };
     function markersOf(id) {
       const doc = State.doc;
@@ -8481,14 +8499,24 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return points.filter((p, i) => toSegment(p, points.at(i - 1), points[(i + 1) % points.length]) > 0.02);
     }
     let kept = { text: "", rooms: [] }, asked = { epoch: -1, doc: null, answers: /* @__PURE__ */ new Map() };
+    const wallRings = (doc, layer) => layersOf(doc, layer).flatMap((name) => {
+      const { walls, fills } = SolidPlan.resolve(doc, { layer: name });
+      return [
+        ...walls.flatMap((wall) => [{ ring: wall.ring }, ...(wall.holes || []).map((ring) => ({ ring, hole: true }))]),
+        ...fills.map((ring) => ({ ring }))
+      ];
+    });
+    const roundOf = (rings, point) => rings.filter((ring) => area(ring) > LEAST && inRings([ring], point)).sort((a, b) => area(b) - area(a))[0] || null;
+    function outer(doc, layer, point) {
+      const found = roundOf(ViewportBounds.region(wallRings(doc, layer)), point);
+      return found && tidy(found);
+    }
+    function joined(rings, point) {
+      const found = roundOf(ViewportBounds.region(rings.map((ring) => ({ ring }))), point);
+      return found && tidy(found);
+    }
     function find(doc, layer, dividers) {
-      const rings = layersOf(doc, layer).flatMap((name) => {
-        const { walls, fills } = SolidPlan.resolve(doc, { layer: name });
-        return [
-          ...walls.flatMap((wall) => [{ ring: wall.ring }, ...(wall.holes || []).map((ring) => ({ ring, hole: true }))]),
-          ...fills.map((ring) => ({ ring }))
-        ];
-      }), lines = dividers ? doc.objects.filter((object) => object.layer === dividers && isDivider(object)).flatMap(strips) : [], shapes = [...rings, ...lines.map((ring) => ({ ring }))], text = JSON.stringify(shapes);
+      const rings = wallRings(doc, layer), lines = dividers ? doc.objects.filter((object) => object.layer === dividers && isDivider(object)).flatMap(strips) : [], shapes = [...rings, ...lines.map((ring) => ({ ring }))], text = JSON.stringify(shapes);
       if (!rings.length) return [];
       if (kept.text !== text)
         kept = {
@@ -8519,14 +8547,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       const [one, other] = [a, b].map((ring) => area(ring) < 0 ? ring.slice().reverse() : ring), from = other.findIndex((p) => vecDistance(p, one[0]) < 0.5);
       return from >= 0 && one.every((p, i) => vecDistance(p, other[(from + i) % other.length]) < 0.5);
     }
-    function stale(doc, { points }, fingerprint, layer, dividers) {
-      const untouched = fingerprint === ptsPrint(points), room = at(doc, layer, SolidMath.innerPoint(points), dividers) || rooms(doc, layer, dividers).filter((ring) => inRings([points], SolidMath.innerPoint(ring))).sort((a, b) => area(b) - area(a))[0];
+    function compare(points, fingerprint, room) {
+      const untouched = fingerprint === ptsPrint(points);
       if (room && alike(room, points)) return untouched ? null : { points, fingerprint: ptsPrint(points) };
       if (!untouched) return { why: "hand" };
       return room ? { points: room.map((p) => p.slice()), fingerprint: ptsPrint(room) } : null;
     }
-    const isSurface = (object) => !!object.ceiling;
-    return { rooms, at, gap, stale, isSurface };
+    const within = (doc, points, layer, dividers) => at(doc, layer, SolidMath.innerPoint(points), dividers) || rooms(doc, layer, dividers).filter((ring) => inRings([points], SolidMath.innerPoint(ring))).sort((a, b) => area(b) - area(a))[0] || null;
+    const stale = (doc, { points }, fingerprint, layer, dividers) => compare(points, fingerprint, within(doc, points, layer, dividers));
+    const isSurface = (object) => !!object.ceiling || !!object.floor;
+    return { rooms, at, gap, outer, joined, within, compare, stale, isSurface };
   })();
 
   // model/solid-source.js
@@ -12940,7 +12970,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const NEAR = 1e-6;
     const isClosed = (object) => object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && !!object.closed && Array.isArray(object.points);
     const is = (object) => !!(object && object.opening && isClosed(object));
-    const fits = (object) => isClosed(object) && !object.opening && !object.ceiling && !object.callout && !object.cloud && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
+    const fits = (object) => isClosed(object) && !object.opening && !object.ceiling && !object.floor && !object.callout && !object.cloud && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
     function inside(points, a, b) {
       const dir = vecSub(b, a), cross2 = (u, v) => u[0] * v[1] - u[1] * v[0], places = [0, 1];
       points.forEach((from, i) => {
@@ -13218,6 +13248,472 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { OLD_ROOF, isRoof, shaped, of, how };
   })();
 
+  // model/floor-kinds.js
+  var FloorKinds = (() => {
+    const REACHES = [
+      ["room", "At the walls of a room"],
+      ["inner", "Under inner walls"],
+      ["bearing", "Into outer walls"],
+      ["outer", "At the outer face"]
+    ], BEARING = 100;
+    const layer = (name, thickness, reach, look) => ({
+      ...Walls.layerRec(name, thickness, { weight: 1, ...look }),
+      reach
+    });
+    const hatch = (fill, hatchSpacing, more) => ({ fill, fillMode: "hatch", hatchSpacing, ...more }), concrete = (thickness, reach) => layer("Concrete", thickness, reach, { fill: "#c4c4c4", weight: 1.944 }), screed = (thickness) => layer("Screed", thickness, "room", { fill: "#e3ded4" }), insulation = (thickness, reach) => layer("Insulation", thickness, reach, hatch("#e6c84f", 40, { hatchPattern: "cross" })), deck = (thickness, reach) => layer("Deck", thickness, reach, { fill: "#d9b98a" }), joists = (thickness, reach) => layer("Joists", thickness, reach, hatch("#b98d57", 60)), gap = (thickness, reach) => ({ ...layer("Void", thickness, reach, { fill: "" }), isVoid: 1 });
+    const BUILTIN = [
+      {
+        id: "ft-ground",
+        name: "Ground floor, insulated",
+        role: "storey",
+        layers: [screed(65), insulation(100, "room"), concrete(150, "outer"), layer("Hardcore", 150, "inner", hatch("#8f8a80", 80))]
+      },
+      { id: "ft-timber", name: "Timber upper floor", role: "storey", layers: [deck(22, "inner"), joists(220, "bearing")] },
+      {
+        id: "ft-suspended",
+        name: "Suspended timber floor",
+        role: "storey",
+        layers: [deck(22, "inner"), joists(195, "bearing"), gap(150, "inner")]
+      },
+      {
+        id: "ft-concrete-screed",
+        name: "Concrete floor with screed",
+        role: "storey",
+        layers: [screed(65), layer("Resilient layer", 10, "room", { fill: "#7fa3a8" }), concrete(200, "outer")]
+      },
+      { id: "ft-concrete", name: "Concrete slab 200", role: "storey", layers: [concrete(200, "outer")] },
+      {
+        id: "ft-raised",
+        name: "Raised access floor",
+        role: "storey",
+        layers: [layer("Panels", 30, "room", { fill: "#b9c0c6" }), gap(150, "room"), concrete(250, "outer")]
+      },
+      {
+        id: "ft-terrace",
+        name: "Terrace on joists",
+        role: "storey",
+        layers: [
+          layer("Paving", 40, "outer", { fill: "#cfc8bb" }),
+          gap(50, "outer"),
+          insulation(120, "outer"),
+          deck(18, "outer"),
+          joists(195, "outer")
+        ]
+      },
+      {
+        id: "ff-boards",
+        name: "Timber boards 20",
+        role: "finish",
+        layers: [layer("Timber boards", 20, "room", hatch("#c99a5b", 120, { hatchAngle: 0 }))]
+      },
+      {
+        id: "ff-tiles",
+        name: "Tiles 15",
+        role: "finish",
+        layers: [layer("Tiles", 15, "room", hatch("#8fb3c4", 300, { hatchAngle: 0, hatchPattern: "cross" }))]
+      },
+      { id: "ff-carpet", name: "Carpet 15", role: "finish", layers: [layer("Carpet and underlay", 15, "room", { fill: "#d8cfe0" })] },
+      { id: "ff-sheet", name: "Sheet 3", role: "finish", layers: [layer("Sheet", 3, "room", { fill: "#cfe0d3" })] }
+    ];
+    const table = KindTable.make({ key: "floorKinds", builtin: BUILTIN, prefix: "ft", name: "Floor type" }), USUAL = { storey: "ft-ground", finish: "ff-boards" }, roleOf = (object) => object.floor.role === "finish" ? "finish" : "storey", list = (role, doc) => table.list(doc).filter((kind) => kind.role === role);
+    function named(id, role, doc) {
+      const all = list(role, doc);
+      return all.find((kind) => kind.id === id) || all.find((kind) => kind.id === USUAL[role]) || all[0] || BUILTIN.find((kind) => kind.role === role);
+    }
+    const of = (object, doc) => named(object.floor.kind, roleOf(object), doc);
+    function remove(doc, id) {
+      const kind = table.byId(id, doc);
+      if (!kind || list(kind.role, doc).length < 2) return null;
+      table.remove(doc, id);
+      return list(kind.role, doc)[0];
+    }
+    function plain(doc, thickness) {
+      const all = table.ensure(doc), same = all.find((kind) => kind.role === "storey" && kind.layers.length === 1 && Math.abs(kind.layers[0].thickness - thickness) < 1e-6);
+      if (same) return same;
+      const made = { id: "ft-plain-" + thickness, name: `Concrete slab ${thickness}`, role: "storey", layers: [concrete(thickness, "outer")] };
+      all.push(made);
+      return made;
+    }
+    return { REACHES, BEARING, list, of, named, ensure: table.ensure, save: table.save, copy: table.copy, remove, plain };
+  })();
+
+  // model/floor-shape.js
+  var FloorShape = (() => {
+    const ROLES = [
+      ["storey", "Storey floor"],
+      ["finish", "Room finish"],
+      ["part", "Raised, lowered or stepped part"],
+      ["strip", "Beam or thicker strip"]
+    ], NAMES = new Set(ROLES.map(([role]) => role)), MOST_STEPS = 60;
+    const isClosed = (object) => object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2;
+    const is = (object, role) => !!(object && object.floor && isClosed(object)) && (!role || object.floor.role === role);
+    const fits = (object) => OpeningShape.fits(object);
+    const isFinish = (role) => role === "finish";
+    const byHand = (role) => role === "part" || role === "strip";
+    const OPTIONS = {
+      floorKind: "storey",
+      floorFinish: "finish",
+      floorLevel: "storey",
+      floorStep: "part",
+      floorSteps: "part",
+      floorDepth: "strip"
+    };
+    function shows(id) {
+      if (id === "floorDraw" || id === "floorPartDraw") return byHand(Opts.floorRole) === (id === "floorPartDraw");
+      return !Object.hasOwn(OPTIONS, id) || OPTIONS[id] === Opts.floorRole;
+    }
+    function longWay(points) {
+      const [x0, y0, x1, y1] = boxOfPoints(points);
+      return x1 - x0 >= y1 - y0 ? 0 : 90;
+    }
+    const countOf = (value) => Math.max(1, Math.min(MOST_STEPS, Math.round(+value || 1)));
+    function fresh(role, { kind, level = 0, depth, count, points }) {
+      if (role === "strip") return { role, depth };
+      if (role === "part") return { role, level, ...countOf(count) > 1 ? { steps: { count: countOf(count), angle: longWay(points) } } : {} };
+      return { role, kind, ...level ? { level } : {} };
+    }
+    const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+    function cleanOne(object) {
+      const { floor } = object;
+      if (!floor || typeof floor !== "object" || !NAMES.has(floor.role) || !isClosed(object)) return void delete object.floor;
+      for (const key of ["level", "zone", "depth"]) if (floor[key] !== void 0 && !isNumber(floor[key])) delete floor[key];
+      const { steps, doors } = floor;
+      if (steps !== void 0) {
+        if (steps && isNumber(steps.count) && steps.count >= 1 && isNumber(steps.angle)) steps.count = countOf(steps.count);
+        else delete floor.steps;
+      }
+      if (doors !== void 0 && (!doors || typeof doors !== "object")) delete floor.doors;
+    }
+    const clean = (doc) => (doc.objects || []).forEach((object) => object && object.floor !== void 0 && cleanOne(object));
+    return { ROLES, MOST_STEPS, is, fits, isFinish, byHand, shows, longWay, countOf, fresh, clean };
+  })();
+
+  // model/floor-plan.js
+  var FloorPlan = (() => {
+    const { area, inRings, innerPoint, toSegment } = SolidMath, NEAR = 5;
+    const turned = (ring) => area(ring) < 0 ? ring.slice().reverse() : ring, rootName = (doc, name) => (LayerPlace.root(doc, name) || { name }).name, flagOf = (role) => FloorShape.isFinish(role) ? "finish" : "storey", layerOf2 = (doc, name, role) => LayerPlace.laid(doc, name).find((layer) => layer.floors === flagOf(role)) || null, isDrawn = (doc, name) => LayerPlace.laid(doc, name).some((layer) => layer.floors);
+    function read(doc, object) {
+      const ring = turned(object.points), layer = rootName(doc, object.layer), base = LayerPlace.level(doc, layer), { role } = object.floor;
+      return {
+        object,
+        floor: object.floor,
+        ring,
+        middle: innerPoint(ring),
+        size: area(ring),
+        layer,
+        base,
+        kind: role === "storey" || role === "finish" ? FloorKinds.of(object, doc) : null,
+        parent: null,
+        storey: null,
+        level: base + (object.floor.level || 0)
+      };
+    }
+    const holding = (entries, entry) => entries.filter((other) => other !== entry && other.layer === entry.layer && other.size >= entry.size && inRings([other.ring], entry.middle)).sort((a, b) => a.size - b.size)[0] || null;
+    function work(doc) {
+      const entries = doc.objects.filter((object) => FloorShape.is(object)).map((object) => read(doc, object)).sort((a, b) => b.size - a.size), having = (role) => entries.filter(({ floor }) => floor.role === role), [storeys, parts, strips, finishes] = ["storey", "part", "strip", "finish"].map(having);
+      for (const storey of storeys) Object.assign(storey, { storey, parts: [], strips: [], finishes: [] });
+      for (const [list, key] of [
+        [strips, "strips"],
+        [finishes, "finishes"],
+        [parts, "parts"]
+      ])
+        for (const entry of list) {
+          entry.storey = holding(storeys, { ...entry, size: 0 });
+          entry.parent = key === "parts" && holding(
+            parts.filter((part) => part !== entry),
+            entry
+          ) || entry.storey;
+          if (entry.storey) entry.storey[key].push(entry);
+          if (key === "parts" && entry.parent) entry.level = entry.parent.level + (entry.floor.level || 0);
+        }
+      for (const storey of storeys) {
+        const thickest = Math.max(0, ...storey.finishes.map(({ kind }) => KindTable.thickness(kind)));
+        storey.zone = Math.max(0, storey.floor.zone ?? thickest);
+        storey.top = storey.level - storey.zone;
+        storey.bottom = storey.top - KindTable.thickness(storey.kind);
+      }
+      for (const finish of finishes)
+        if (finish.storey) {
+          const bearer = holding(finish.storey.parts, finish) || finish.storey;
+          finish.level = bearer.level + (finish.floor.level || 0);
+        }
+      return new Map(entries.map((entry) => [entry.object.id, entry]));
+    }
+    let kept = { epoch: -1, doc: null, model: null, entries: /* @__PURE__ */ new Map() };
+    function of(doc) {
+      const epoch = geometryEpoch(), model = doc.model3d || null;
+      if (kept.epoch !== epoch || kept.doc !== doc || kept.model !== model) kept = { epoch, doc, model, entries: work(doc) };
+      return kept.entries;
+    }
+    const along = ({ floor: { steps: steps2 } }) => {
+      const angle = toRadians(steps2.angle);
+      return [Math.cos(angle), Math.sin(angle)];
+    };
+    function steps(entry) {
+      const count = entry.floor.steps ? entry.floor.steps.count : 1;
+      if (count < 2) return [];
+      const way = along(entry), places = entry.ring.map((p) => vecDot(p, way)), low = Math.min(...places), going = (Math.max(...places) - low) / count, from = entry.level - (entry.floor.level || 0);
+      return Array.from({ length: count }, (_, i) => ({
+        level: from + (entry.floor.level || 0) * (i + 1) / count,
+        from: low + going * i,
+        to: low + going * (i + 1)
+      }));
+    }
+    function surfaceUnder(storey, point) {
+      if (!inRings([storey.ring], point)) return null;
+      const part = storey.parts.filter(({ ring }) => inRings([ring], point)).at(-1);
+      if (!part) return storey.level;
+      const at = vecDot(point, part.floor.steps ? along(part) : [0, 0]), step = steps(part).find(({ to }) => at <= to);
+      return step ? step.level : part.level;
+    }
+    function levelAt(doc, layer, point) {
+      const entries = [...of(doc).values()].filter((entry) => entry.layer === layer && inRings([entry.ring], point)), finish = entries.filter(({ floor }) => floor.role === "finish").at(-1), storey = entries.find(({ floor }) => floor.role === "storey"), surface = storey ? surfaceUnder(storey, point) : null;
+      if (finish) return (surface ?? finish.base) + (finish.floor.level || 0);
+      return surface === null ? null : surface - storey.zone;
+    }
+    const doorways = (doc, layer) => SolidPlan.resolve(doc, { layer }).cuts.filter((cut) => !(cut.sill > 0)).map(({ id, at, dir, width, depth }) => {
+      const a = at, b = vecAdd(a, vecScale(dir, width)), over = vecScale([-dir[1], dir[0]], depth);
+      return {
+        id: +id.slice(1),
+        faces: [
+          [a, b],
+          [vecAdd(a, over), vecAdd(b, over)]
+        ],
+        over
+      };
+    });
+    const middleOf = ([a, b]) => vecScale(vecAdd(a, b), 0.5);
+    const doorsOf = (doc, layer, ring) => doorways(doc, layer).flatMap((door) => {
+      const at = door.faces.findIndex((face) => ring.some((a, i) => toSegment(middleOf(face), a, ring[(i + 1) % ring.length]) < NEAR));
+      return at < 0 ? [] : [{ id: door.id, face: door.faces[at], out: at ? vecScale(door.over, -1) : door.over }];
+    });
+    function outline(doc, layer, role, point, { doors: doors2 = {}, taken = /* @__PURE__ */ new Set() } = {}) {
+      if (!FloorShape.isFinish(role)) return RoomOutline.outer(doc, layer, point);
+      const own = layerOf2(doc, layer, role), room = RoomOutline.at(doc, layer, point, own ? own.name : null);
+      if (!room) return null;
+      const shares = doorsOf(doc, layer, room).flatMap(({ id, face: [a, b], out }) => {
+        const share = taken.has(id) || doors2[id] === "none" ? 0 : doors2[id] === "through" ? 1 : 0.5, reach = vecScale(out, share);
+        return share ? [[a, b, vecAdd(b, reach), vecAdd(a, reach)]] : [];
+      });
+      return RoomOutline.joined([room, ...shares], point);
+    }
+    function wanted(doc, object) {
+      const { role, doors: doors2 } = object.floor, taken = new Set(
+        FloorShape.isFinish(role) ? doc.objects.filter((other) => other !== object && other.layer === object.layer && FloorShape.is(other, "finish") && other.floor.doors).flatMap(
+          (other) => Object.keys(other.floor.doors).filter((id) => other.floor.doors[id] === "through").map(Number)
+        ) : []
+      );
+      const layer = rootName(doc, object.layer), room = FloorShape.isFinish(role) ? RoomOutline.within(doc, object.points, layer, object.layer) : object.points;
+      return room && outline(doc, layer, role, innerPoint(turned(room)), { doors: doors2, taken });
+    }
+    const stale = (doc, object) => RoomOutline.compare(object.points, object.floor.follows, wanted(doc, object));
+    const BEHIND = 20;
+    function doors(doc, { object, layer, middle }) {
+      const room = RoomOutline.at(doc, layer, middle, object.layer);
+      if (!room) return [];
+      const names = new Map(SolidPlan.openings(doc, { layer }).map((opening) => [opening.id, opening]));
+      return doorsOf(doc, layer, room).map(({ id, face, out }) => {
+        const far = Math.hypot(...out), beside = (distance) => levelAt(doc, layer, vecAdd(middleOf(face), vecScale(out, distance / far))), [here, behind] = [beside(-BEHIND), beside(far + BEHIND)], { name, width } = names.get(id) || { name: "Opening", width: Math.round(vecDistance(...face)) };
+        return { id, name, width, state: (object.floor.doors || {})[id] || "", step: behind === null || here === null ? null : behind - here };
+      });
+    }
+    const DASHED = 1;
+    function look(object, doc) {
+      const { role } = object.floor;
+      if (role !== "finish") return { fill: "", lineStyle: role === "part" ? 0 : DASHED };
+      const { lineStyle, lineStyleFrom, ...fill } = Walls.Geo.layerFill(FloorKinds.of(object, doc).layers[0]) || { fill: "" };
+      return { ...fill, lineStyle: 0 };
+    }
+    function marks(object) {
+      const entry = of(State.doc).get(object.id);
+      if (!entry || entry.floor !== object.floor || entry.floor.role === "finish") return [];
+      const unit2 = paperMM(object), height = 2.5 * unit2, text = (words, [x, y]) => ({ kind: "text", text: words, x, y: y - height * 0.35, height, align: "c", font: "sans" }), { role, level = 0 } = entry.floor;
+      if (role === "strip") return [];
+      if (role === "storey") return level ? [text(LayerPlace.signed(level), entry.middle)] : [];
+      const treads = steps(entry), way = treads.length ? along(entry) : null, side = way && [-way[1], way[0]], nosings = treads.slice(1).flatMap(
+        ({ from }) => SolidMath.spans([entry.ring], vecScale(way, from), side).map((span) => ({
+          kind: "line",
+          start: vecAdd(vecScale(way, from), vecScale(side, span[0])),
+          end: vecAdd(vecScale(way, from), vecScale(side, span[1]))
+        }))
+      );
+      return [...nosings, text((treads.length ? treads.length + " steps " : "") + LayerPlace.signed(level), entry.middle)];
+    }
+    return { of, steps, along, levelAt, wanted, outline, doors, stale, look, marks, layerOf: layerOf2, isDrawn, flagOf };
+  })();
+
+  // model/floor-solid.js
+  var FloorSolid = (() => {
+    const { area, inRings, toSegment, spans } = SolidMath, LEAST = 0.05, ON_EDGE = 5, RISER = 100, WIDE = 1e7;
+    const both = ([one, other]) => one && other, without = ([one, ...others]) => one && !others.some(Boolean), any = (flags) => flags.some(Boolean), region = (shapes, test) => shapes[0].length ? Walls.Merge.region(shapes, test) : [];
+    function groundsOf(doc, { ring, layer }) {
+      const { walls, fills, cuts } = SolidPlan.resolve(doc, { layer }), bodies = walls.map((wall) => ({ rings: [wall.ring, ...wall.holes || []], sides: wall.sides })), isOuter = ({ sides }) => sides.some(({ a, b }) => {
+        const middle = vecScale(vecAdd(a, b), 0.5);
+        return vecDistance(a, b) > 1 && ring.some((p, i) => toSegment(middle, p, ring[(i + 1) % ring.length]) < ON_EDGE);
+      }), outer = bodies.filter(isOuter).map(({ rings }) => rings), doorways = cuts.filter((cut) => !(cut.sill > 0)).map(({ at, dir, width, depth }) => {
+        const over = vecScale([-dir[1], dir[0]], depth), b = vecAdd(at, vecScale(dir, width));
+        return [at, b, vecAdd(b, over), vecAdd(at, over)];
+      }).filter((quad) => !outer.some((rings) => inRings(rings, vecScale(vecAdd(quad[0], quad[2]), 0.5)))), held = /* @__PURE__ */ new Map(), once = (key, find) => {
+        if (!held.has(key)) held.set(key, find());
+        return held.get(key);
+      }, grounds = {
+        outer: () => [ring],
+        // under the walls, but not in the doorways between rooms
+        walls: () => bodies.length ? region(
+          [[ring], ...bodies.map(({ rings }) => rings), ...fills.map((fill) => [fill]), ...doorways.map((quad) => [quad])],
+          ([on, ...flags]) => on && any(flags.slice(0, bodies.length + fills.length)) && !any(flags.slice(bodies.length + fills.length))
+        ) : [],
+        room: () => bodies.length ? region([[ring], ground("walls")], without) : [ring],
+        inner: () => outer.length ? region([[ring], ...outer], without) : [ring],
+        bearing() {
+          if (!outer.length) return [ring];
+          const grown = ground("inner").map((each) => offPts(each, -FloorKinds.BEARING, true)), isSolid = grown.map((each) => area(each) > 0);
+          return region(
+            [[ring], ...grown.map((each) => [each])],
+            ([on, ...flags]) => on && flags.some((flag, i) => flag && isSolid[i]) && !flags.some((flag, i) => flag && !isSolid[i])
+          );
+        }
+      };
+      const ground = (reach) => once(reach, grounds[reach] || grounds.outer);
+      return ground;
+    }
+    function cellsOf(storey) {
+      const cells = [];
+      function visit(entry, shiftOf) {
+        const inside = storey.parts.filter((part) => part.parent === entry), rings = region([[entry.ring], ...entry === storey ? [] : [[storey.ring]], ...inside.map((part) => [part.ring])], (flags) => {
+          const own = entry === storey ? 1 : 2;
+          return flags.slice(0, own).every(Boolean) && !any(flags.slice(own));
+        }), treads = entry === storey ? [] : FloorPlan.steps(entry);
+        if (!treads.length) cells.push({ rings, level: entry.level, shift: shiftOf(entry.level), owner: entry });
+        for (const { level, from, to } of treads) {
+          const way = FloorPlan.along(entry), side = [-way[1], way[0]], corner2 = (s, t) => vecAdd(vecScale(way, s), vecScale(side, t)), strip = [corner2(from, -WIDE), corner2(to, -WIDE), corner2(to, WIDE), corner2(from, WIDE)];
+          cells.push({ rings: region([rings, [strip]], both), level, shift: shiftOf(level), owner: entry });
+        }
+        for (const part of inside) {
+          const start = shiftOf(entry.level);
+          visit(part, part.floor.whole ? (level) => start + level - entry.level : () => start);
+        }
+      }
+      visit(storey, () => 0);
+      return cells.filter(({ rings }) => rings.length);
+    }
+    function sheets(kind, top) {
+      let high = top;
+      return kind.layers.map((layer) => {
+        const low = high - Math.max(0, +layer.thickness || 0), sheet = { layer, low, high, look: Walls.Geo.layerFill(layer), isVoid: !!layer.isVoid };
+        high = low;
+        return sheet;
+      });
+    }
+    const mainOf = (kind) => kind.layers.reduce((best, layer) => !layer.isVoid && (best.isVoid || +layer.thickness > +best.thickness) ? layer : best);
+    function storeyPieces(doc, storey) {
+      const out = [], ground = groundsOf(doc, storey), cells = cellsOf(storey), add = (id, rings, low, high, look) => rings.length && high - low > LEAST && out.push({ id, rings, low, high, look }), own = storey.object.id, main = mainOf(storey.kind);
+      const mainAt = (shift) => sheets(storey.kind, storey.top + shift).find(({ layer }) => layer === main);
+      for (const { rings, level, shift, owner } of cells) {
+        const top = level - storey.zone, held = /* @__PURE__ */ new Map(), over = (reach, isLeftOut) => {
+          const key = reach + isLeftOut;
+          if (!held.has(key)) held.set(key, region([rings, ground(reach)], isLeftOut ? without : both));
+          return held.get(key);
+        };
+        for (const { layer, low, high, look, isVoid } of sheets(storey.kind, storey.top + shift)) {
+          const upper = Math.min(high, top);
+          if (!isVoid) add(own, over(layer.reach, false), low, upper, look);
+          if (layer.reach && layer.reach !== "outer") add(own, over(layer.reach, true), low, high, void 0);
+        }
+        add(own, over("walls", false), storey.top + shift, storey.base, void 0);
+        if (top > storey.top + shift)
+          add(owner.object.id, over("room", false), storey.top + shift, top, Walls.Geo.layerFill(storey.kind.layers[0]));
+      }
+      for (const part of storey.parts) {
+        const by = part.level - part.parent.level;
+        if (!part.floor.whole || !by || part.floor.steps) continue;
+        const { shift } = cells.find(({ owner }) => owner === part.parent) || { shift: 0 }, [low, high] = [mainAt(shift + Math.min(0, by)), mainAt(shift + Math.max(0, by))], other = offPts(part.ring, by < 0 ? -RISER : RISER, true), band = by < 0 ? region([[other], [part.ring], [storey.ring]], ([on, off, inside]) => on && !off && inside) : region([[part.ring], [other]], without);
+        add(part.object.id, band, low.low, high.high, low.look);
+      }
+      for (const strip of storey.strips)
+        for (const { rings, shift } of cells) {
+          const { low, look } = mainAt(shift);
+          add(strip.object.id, region([[strip.ring], rings], both), low - (strip.floor.depth || 0), low, look);
+        }
+      return { out, cells, ground };
+    }
+    function finishPieces(finish, made) {
+      const { storey, object, floor, kind } = finish, thickness = KindTable.thickness(kind), out = [], lay = (rings, bearer, wanted) => {
+        const top = Math.max(wanted, bearer === null ? wanted : bearer + thickness);
+        if (!rings.length) return;
+        if (bearer !== null && top - thickness - bearer > LEAST)
+          out.push({ id: object.id, rings, low: bearer, high: top - thickness, look: Walls.Geo.layerFill(storey.kind.layers[0]) });
+        for (const { low, high, look, isVoid } of sheets(kind, top))
+          if (!isVoid && high - low > LEAST) out.push({ id: object.id, rings, low, high, look });
+      };
+      if (!storey) lay([finish.ring], null, finish.level);
+      else
+        for (const { rings, level } of made.cells) {
+          const covered = region([[finish.ring], rings], both), shown = floor.follows || !covered.length ? covered : region([covered, made.ground("walls")], without);
+          lay(shown, level - storey.zone, level + (floor.level || 0));
+        }
+      return out;
+    }
+    function work(doc, layer) {
+      const entries = [...FloorPlan.of(doc).values()].filter((entry) => entry.layer === layer), having = (role) => entries.filter(({ floor }) => floor.role === role), made = new Map(having("storey").map((storey) => [storey, storeyPieces(doc, storey)]));
+      return [
+        ...[...made.values()].flatMap(({ out }) => out),
+        ...having("finish").flatMap((finish) => finishPieces(finish, made.get(finish.storey)))
+      ];
+    }
+    let kept = { epoch: -1, doc: null, model: null, layers: /* @__PURE__ */ new Map() };
+    function pieces(doc, layer) {
+      const epoch = geometryEpoch(), model = doc.model3d || null;
+      if (kept.epoch !== epoch || kept.doc !== doc || kept.model !== model) kept = { epoch, doc, model, layers: /* @__PURE__ */ new Map() };
+      if (!kept.layers.has(layer)) kept.layers.set(layer, work(doc, layer));
+      return kept.layers.get(layer);
+    }
+    const resolve = (doc, item, [x, y]) => ({
+      ...item,
+      pieces: pieces(doc, item.layer).map(({ id, rings, low, high }) => ({
+        id,
+        low,
+        high,
+        rings: rings.map((ring) => ring.map((p) => [p[0] - x, p[1] - y]))
+      }))
+    });
+    function make(instruction, { Manifold, CrossSection, dress }) {
+      const byFloor = /* @__PURE__ */ new Map();
+      for (const { id, rings, low, high } of instruction.pieces) {
+        const ground = new CrossSection(rings, "Positive");
+        if (ground.isEmpty()) continue;
+        const solid = Manifold.extrude(ground, high - low).translate([0, 0, low]);
+        byFloor.set(id, byFloor.has(id) ? byFloor.get(id).add(solid) : solid);
+      }
+      if (!byFloor.size) throw Error("there are no floors on its layer");
+      return [...byFloor].map(([id, solid]) => dress(instruction.id, solid, SolidMath.GROUND, null, `f${id}.`));
+    }
+    const bands = (doc, item, at, along) => pieces(doc, item.layer).filter(({ look }) => look).flatMap(
+      ({ look, rings, low, high }) => spans(rings, at, along).map(([from, to]) => ({
+        look,
+        points: [
+          [from, low],
+          [to, low],
+          [to, high],
+          [from, high]
+        ]
+      }))
+    );
+    function foot(doc, layer) {
+      const lows = pieces(doc, layer).flatMap(({ look, low }) => look === void 0 ? [low] : []);
+      return lows.length ? Math.min(...lows) : null;
+    }
+    function under(doc, layer, point) {
+      const [lowest] = pieces(doc, layer).filter(({ rings, look }) => look !== void 0 && inRings(rings, point)).sort((a, b) => a.low - b.low);
+      return lowest ? { z: lowest.low, id: lowest.id } : null;
+    }
+    function range(doc, layer) {
+      const storeys = [...FloorPlan.of(doc).values()].filter(({ floor, layer: own }) => floor.role === "storey" && own === layer);
+      return storeys.length ? { bottom: Math.min(...storeys.map((storey) => storey.bottom)), top: Math.max(...storeys.map((storey) => storey.level)) } : null;
+    }
+    return { pieces, resolve, make, bands, foot, under, range };
+  })();
+
   // model/floor-openings.js
   var FloorOpenings = (() => {
     const { area } = SolidMath, THICKEST = 1e3, SAME = 0.01, HEADROOM = 2e3, USUAL = 300;
@@ -13235,6 +13731,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!under) return null;
         const top = under.op === "plan" ? under.base || 0 : levelOf(under) + (under.lift || 0);
         return made(top - item.thickness, top, { layer: under.op === "plan" ? under.layer : null });
+      }
+      if (item.op === "floors") {
+        const range = FloorSolid.range(doc, item.layer);
+        return range && made(range.bottom, range.top, { layer: item.layer, isPlan: true });
       }
       if (item.op === "object" && item.kind === "slab" && !item.cut) {
         const slab = slabPlace(doc, list, item);
@@ -13254,7 +13754,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const rings = item.op === "floor" ? ViewportBounds.region(SolidPlan.resolve(doc, pick(list, item.on)).walls).filter((ring) => area(ring) > 0) : SolidSource.read(doc.objects.filter((object) => (item.from || []).includes(object.id))).outlines.map(({ ring }) => ring);
       return rings.some((ring) => SolidMath.inRings([ring], point));
     }
-    const over = (doc, list, point, above) => floors(doc, list).filter((floor) => floor.plain && floor.bottom >= above && covers(doc, list, floor, point)).sort((a, b) => a.bottom - b.bottom).map(({ bottom, name, id }) => ({ z: bottom, name, id }))[0] || null;
+    const over = (doc, list, point, above) => floors(doc, list).flatMap(({ id, name, layer, plain, isPlan, bottom, own }) => {
+      const under = isPlan ? FloorSolid.under(doc, layer, point) : plain && covers(doc, list, { id, own }, point) ? { z: bottom } : null;
+      return under && under.z >= above ? [{ z: under.z, name, id }] : [];
+    }).sort((a, b) => a.z - b.z)[0] || null;
     const canFollow = (item) => !!item && item.op === "object" && (item.kind === "stair" || item.kind === "ramp") && !item.via && !item.cut && isLevel(item);
     const stairs = (doc, list, ids) => list.filter((item) => canFollow(item) && (item.from || []).some((id) => ids.has(id)));
     const climbs = (item) => {
@@ -13265,22 +13768,23 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const { foot, head } = climbs(item);
       return floor.plain && !floor.own && floor.top > foot + 10 && floor.bottom < head;
     }
-    function cutIn(all, list, object) {
+    function cutIn(doc, all, list, object) {
       const { cuts, stair } = object.opening, open = all.filter((floor) => !floor.own || floor.layer === object.layer);
       if (cuts === "all") return open.filter((floor) => floor.plain);
       const named = Array.isArray(cuts) ? open.filter((floor) => cuts.includes(floor.id)) : [];
       if (named.length) return named;
       const item = stair && pick(list, stair.id);
       if (canFollow(item)) return open.filter((floor) => reaches(floor, item));
-      return open.filter((floor) => floor.plain && floor.layer === object.layer);
+      const { name } = LayerPlace.root(doc, object.layer) || { name: object.layer };
+      return open.filter((floor) => floor.plain && floor.layer === (floor.isPlan ? name : object.layer));
     }
-    const cutBy = (doc, list, object) => cutIn(floors(doc, list), list, object);
+    const cutBy = (doc, list, object) => cutIn(doc, floors(doc, list), list, object);
     function holes(doc, { list, origin }) {
       const out = /* @__PURE__ */ new Map(), drawn = doc.objects.filter(OpeningShape.is), all = drawn.length ? floors(doc, list) : [];
       for (const object of drawn) {
         const [outline] = SolidSource.read([object]).outlines;
         if (!outline) continue;
-        for (const floor of cutIn(all, list, object)) {
+        for (const floor of cutIn(doc, all, list, object)) {
           const { holeShift } = pick(list, floor.id), by = [0, 1].map((k) => (holeShift && holeShift.id === object.id ? holeShift.by[k] : 0) - (floor.own ? 0 : origin[k]));
           if (!out.has(floor.id)) out.set(floor.id, []);
           out.get(floor.id).push({ ...outline, ring: outline.ring.map((p) => [p[0] + by[0], p[1] + by[1]]) });
@@ -13875,6 +14379,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // what is drawn in a shape that stands for something
     inside: (object) => [
       ...OpeningShape.is(object) ? OpeningShape.cross(object) : [],
+      ...FloorShape.is(object) ? FloorPlan.marks(object) : [],
       ...CeilingShape.is(object) ? CeilingPlan.marks(object) : [],
       ...BasilTemDetail.is(object) ? BasilTemDetail.title(object) : []
     ],
@@ -16912,7 +17417,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       "object",
       "block",
       "blocks",
-      "ceilings"
+      "ceilings",
+      "floors"
     ]);
     const isPoint = (p) => Array.isArray(p) && p.length >= 2 && p.every((v) => Number.isFinite(v));
     const isTriple = (p) => isPoint(p) && p.length === 3;
@@ -16992,6 +17498,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const cut = holes.get(item.id);
         if (cut) item = { ...item, holes: cut };
         if (item.op === "plan") return { ...item, plan: SolidPlan.resolve(doc, item, model.origin) };
+        if (item.op === "floors") return FloorSolid.resolve(doc, item, model.origin);
         if (item.op === "ceilings") return CeilingSolid.resolve(doc, item, model.origin);
         if (item.op === "surface") return SolidSource.surface(doc, item, model.origin);
         if (item.op === "object") return SolidSource.object(doc, item, model.list, model.origin);
@@ -17015,9 +17522,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       object: "Object",
       block: "Block",
       blocks: "Blocks from plan",
-      ceilings: "Ceilings from plan"
+      ceilings: "Ceilings from plan",
+      floors: "Floors from plan"
     };
     const ceilingsOf = (layer, id) => ({ id, op: "ceilings", name: "Ceilings: " + layer, layer });
+    const floorsOf = (layer, id) => ({ id, op: "floors", name: "Floors: " + layer, layer });
     const labelOf = (item) => item.op === "object" ? SolidObjects.KINDS[item.kind].label : LABEL[item.op];
     const owner = (id) => id ? id.split("~")[0] : id;
     const size = (value) => Math.round(value).toLocaleString("en-GB");
@@ -17029,7 +17538,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (item.op === "push") return item.through ? "through" : size(Math.abs(item.depth));
       if (item.op === "walls") return `${size(item.thickness)} \xD7 ${size(item.height)}`;
       if (item.op === "plan") return size(item.height) + " high";
-      if (item.op === "ceilings") return item.layer;
+      if (item.op === "ceilings" || item.op === "floors") return item.layer;
       if (item.op === "floor") return size(item.thickness);
       if (item.op === "roof") return item.pitch + "\xB0";
       if (item.op === "surface") return item.lift && !item.on && !item.upright ? `${item.layer}, at ${size(item.lift)}` : item.layer;
@@ -17202,6 +17711,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!item) return { error: "Point at a part of the model." };
       if (item.op === "blocks") return { error: "These blocks come from the plan: move them in the drawing." };
       if (item.op === "ceilings") return { error: "These ceilings come from the plan: move them in the drawing." };
+      if (item.op === "floors") return { error: "These floors come from the plan: move them in the drawing." };
       if (item.op === "plan") return { error: "These walls come from the plan: move them in the drawing." };
       const lines = item.op === "push" && item.inside.map((shape) => pick(list, owner(shape))).find((maker) => maker && maker.op === "wire");
       if (lines) return { id: lines.id };
@@ -17350,6 +17860,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       LABEL,
       labelOf,
       ceilingsOf,
+      floorsOf,
       owner,
       choices,
       wallsOf,
@@ -17548,6 +18059,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               relinked++;
             }
           }
+        }
+        if (isObj(value.floor) && isObj(value.floor.doors)) {
+          const moved = Object.fromEntries(
+            Object.entries(value.floor.doors).map(([id, choice]) => [map.has(+id) ? map.get(+id) : id, choice])
+          );
+          if (!same(moved, value.floor.doors)) relinked++;
+          value.floor.doors = moved;
         }
         for (const key in value) if (key !== "repaired") fix(value[key]);
       };
@@ -17926,6 +18444,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // make sure a layer called n exists (a block brings its layers along); c is the colour for a new one
     ensure(name, colour) {
       if (!State.doc.layers.some((layer) => layer.name === name)) State.doc.layers.push(newLayer(name));
+    },
+    // inside an edit: a new layer laid on a plan layer, with its flags; hidden in the viewports there are, which stay as they were
+    addLaid(doc, plan, name, flags) {
+      const made = { ...newLayer(Layers.freeName(doc, name)), laidOn: plan, ...flags };
+      doc.layers = [...doc.layers, made];
+      LayerPlace.tidy(doc);
+      for (const sheet of doc.sheets || [])
+        for (const viewport of sheet.viewports || []) viewport.hiddenLayers = [...viewport.hiddenLayers || [], made.name];
+      return made;
     },
     // a name no other layer of the drawing has; own: the layer that is to get it
     freeName: (doc, wanted, own = null) => Layers.uniqName(
@@ -18580,12 +19107,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const a = toRadians(view.azimuth), along = [-Math.sin(a), Math.cos(a)];
       return { along, middle: view.at[0] * along[0] + view.at[1] * along[1], parts: Views3d.parts(view) };
     }
+    const drawnBy = { ceilings: () => CeilingSolid, floors: () => FloorSolid };
+    const floorsOf = (doc, layer) => Building.of(doc).list.some((item) => item.op === "floors" && !item.off && item.layer === layer);
     function bands(doc, view, origin, lens) {
       if (!Views3d.cuts(view) || doc !== State.doc) return [];
       const { along, middle, parts } = lineOf(view), out = [];
       for (const item of Building.of(doc).list) {
         if (item.op !== "plan" || !(item.height > 0)) continue;
-        const base = item.base || 0, top = base + item.height;
+        const level = item.base || 0, base = Math.min(level, floorsOf(doc, item.layer) ? FloorSolid.foot(doc, item.layer) ?? level : level), top = level + item.height;
         for (const wall of doc.objects) {
           if (!Walls.any(wall) || wall.layer !== item.layer) continue;
           for (const piece of Walls.Geo.prims(wall)) {
@@ -18610,9 +19139,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!Views3d.cuts(view) || doc !== State.doc) return [];
       const { along, middle, parts } = lineOf(view), out = [];
       for (const item of Building.of(doc).list) {
-        if (item.op !== "ceilings" || item.off) continue;
+        if (!Object.hasOwn(drawnBy, item.op) || item.off) continue;
         for (const { from, to, at } of parts)
-          for (const { look, points } of CeilingSolid.bands(doc, item, at, along)) {
+          for (const { look, points } of drawnBy[item.op]().bands(doc, item, at, along)) {
             if (!look || points[1][0] <= from - middle || points[0][0] >= to - middle) continue;
             const shown = points.map(
               ([s, z]) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]).slice(0, 2)
@@ -19565,6 +20094,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         };
       },
       ceilings: (step, instruction) => ({ tools: CeilingSolid.make(instruction, { Manifold, CrossSection, dress }) }),
+      floors: (step, instruction) => ({ tools: FloorSolid.make(instruction, { Manifold, CrossSection, dress }) }),
       floor(step, instruction) {
         const print = step.prints.get(instruction.on);
         if (!print) throw Error("the walls it lies under are gone");
@@ -19777,14 +20307,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         })
       }));
       if (!rings2.length) return tools;
-      return tools.map((tool) => {
+      const left = tools.flatMap((tool) => {
         const { min, max } = tool.solid.boundingBox(), [low, high] = [min[2] - frame.origin[2], max[2] - frame.origin[2]], hole = prism(instruction.id, rings2, frame, low - 1, high + 1, { base: low, end: "open.top", start: "open.foot" }), solid = tool.solid.subtract(hole.solid), frames = new Map(tool.frames);
         hole.solid.delete();
         tool.solid.delete();
-        if (solid.isEmpty()) throw Error("its openings leave nothing of it");
+        if (solid.isEmpty()) return [];
         for (const [key, fr] of hole.frames) if (!key.includes("/open.")) frames.set(key, { ...flipped(fr), curved: fr.curved });
-        return { ...tool, solid, frames };
+        return [{ ...tool, solid, frames }];
       });
+      if (!left.length) throw Error("its openings leave nothing of it");
+      return left;
     }
     const blank = () => ({
       body: null,
@@ -21425,6 +21957,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!drawing.pdfs.length) delete drawing.pdfs;
       }
     ],
+    ["floors", (drawing) => FloorShape.clean(drawing)],
     [
       "3D model",
       (drawing) => {
@@ -21801,6 +22334,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     "wallAlign",
     "ceilingKind",
     "ceilingHeight",
+    "floorKind",
+    "floorFinish",
+    "floorLevel",
+    "floorStep",
+    "floorSteps",
+    "floorDepth",
     "nodeKind",
     "cornerRadius",
     "filletRadius",
@@ -22516,6 +23055,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     "split",
     "opening",
     "ceiling",
+    "floor",
     "section",
     "elevation"
   ]);
@@ -24104,7 +24644,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ...Bool.pictureLook([object]),
       ...object.hole ? { hole: 1 } : {},
       ...object.opening ? { opening: deepClone(object.opening) } : {},
-      ...object.ceiling ? { ceiling: deepClone(object.ceiling) } : {}
+      ...object.ceiling ? { ceiling: deepClone(object.ceiling) } : {},
+      ...object.floor ? { floor: deepClone(object.floor) } : {}
     }));
   }
   function cutAlong(from, to) {
@@ -24916,6 +25457,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     { id: "spiral", title: "Spiral", key: "Alt+Shift+S" },
     { id: "fill", title: "Filled polygon", key: "" },
     { id: "opening", title: "Floor opening", key: "" },
+    { id: "floor", title: "Floor", key: "" },
     { id: "ceiling", title: "Ceiling", key: "" },
     { id: "roofLines", title: "Roof lines", key: "" },
     { id: "cloud", title: "Revision cloud", key: "" },
@@ -25219,12 +25761,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/hit-test.js
   var GRIP_PX = 3;
-  var objectAtPoint = (point, any, skip, withLocked) => {
+  var isPickable = (object, any, skip, withLocked) => {
+    const layer = layerOf(object.layer);
+    return layer && layerShown(layer) && !layer.locked && !typeHid(object) && !typeLock(object) && ObjLock.is(object) === !!withLocked && (any || LayerMode.editable(object)) && (skip ? !skip(object) : LayerMode.shown(object));
+  };
+  var objectAtPoint = (point, any, skip, withLocked) => nearestAt(point, (object) => !FloorShape.is(object) && isPickable(object, any, skip, withLocked)) || floorAt(point, (object) => FloorShape.is(object) && isPickable(object, any, skip, withLocked));
+  function nearestAt(point, pickable) {
     let best = (UiState.touchUI ? 16 : 8) / DocView.camera.z, nearest = null, wallIn = null;
-    const pickable = (object) => {
-      const layer = layerOf(object.layer);
-      return layer && layerShown(layer) && !layer.locked && !typeHid(object) && !typeLock(object) && ObjLock.is(object) === !!withLocked && (any || LayerMode.editable(object)) && (skip ? !skip(object) : LayerMode.shown(object));
-    };
     const index = SpatialIndex.get(), list = State.doc.objects, near = Array.from(
       index.query(point[0] - best - NEAR_ZERO, point[1] - best - NEAR_ZERO, point[0] + best + NEAR_ZERO, point[1] + best + NEAR_ZERO),
       (at) => list[at]
@@ -25259,7 +25802,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (ModelVp.is(near3[i]) && pickable(near3[i]) && ModelVp.inside(near3[i], point)) return near3[i];
     }
     return nearest;
-  };
+  }
+  function floorAt(point, pickable) {
+    const list = State.doc.objects, size = (object) => Math.abs(SolidMath.area(object.points));
+    return Array.from(SpatialIndex.get().query(point[0], point[1], point[0], point[1]), (at) => list[at]).filter((object) => pickable(object) && SolidMath.inRings([object.points], point)).sort((a, b) => size(a) - size(b))[0] || null;
+  }
   function objectsUnder(point, { hides, everyLayer } = {}) {
     const reach = (UiState.touchUI ? 16 : 8) / DocView.camera.z, rank = new Map(State.doc.layers.map((layer, at) => [layer.name, at])), index = SpatialIndex.get(), list = State.doc.objects, touches = (object, at) => hitDistance(object, at) < reach || ModelVp.is(object) && ModelVp.inside(object, at) || (Walls.isShape(object) || !!effectiveObject(object).fill) && inFill(object, at);
     const look = (at, shows, chain, through) => Array.from(index.query(at[0] - reach, at[1] - reach, at[0] + reach, at[1] + reach), (slot) => list[slot]).filter((object) => rank.has(object.layer) && !typeHid(object) && shows(object) && touches(object, at)).map((object, order) => ({ object, order })).sort((a, b) => rank.get(b.object.layer) - rank.get(a.object.layer) || b.order - a.order).flatMap(({ object }) => {
@@ -28179,6 +28726,7 @@ paper_v|Vinyl wallpaper
       "blocks",
       "wallKinds",
       "ceilingKinds",
+      "floorKinds",
       "hatchPatterns",
       "tilePatterns",
       "dashPatterns",
@@ -28191,6 +28739,7 @@ paper_v|Vinyl wallpaper
       types: "type",
       wallKinds: "type",
       ceilingKinds: "type",
+      floorKinds: "type",
       blocks: "block",
       matrices: "matrix",
       keynotes: "keynote"
@@ -28717,6 +29266,7 @@ paper_v|Vinyl wallpaper
       types: "name",
       wallKinds: "id",
       ceilingKinds: "id",
+      floorKinds: "id",
       appearanceSets: "name",
       dashPatterns: "id",
       keynotes: "id",
@@ -29352,8 +29902,8 @@ paper_v|Vinyl wallpaper
         const named = part.match(/^b(\d+)\./);
         return named ? [+named[1]] : [];
       }
-      if (item.op === "ceilings") {
-        const named = part.match(/^c(\d+)\./);
+      if (item.op === "ceilings" || item.op === "floors") {
+        const named = part.match(/^[cf](\d+)\./);
         return named ? [+named[1]] : [];
       }
       if (item.op === "object") return idsOf(item);
@@ -29425,7 +29975,7 @@ paper_v|Vinyl wallpaper
 
   // controller/building-box.js
   var BuildingBox = /* @__PURE__ */ (() => {
-    const FROM_PLAN = /* @__PURE__ */ new Set(["plan", "blocks", "ceilings"]);
+    const FROM_PLAN = /* @__PURE__ */ new Set(["plan", "blocks", "ceilings", "floors"]);
     const nameOf = ({ id, drawn }) => drawn === null ? id : id + "/" + drawn;
     function ofSolid(items, { view }, offer) {
       const known = /* @__PURE__ */ new Map(), corner2 = (v) => Array.from(view.position.slice(v * view.stride, v * view.stride + 3));
@@ -30313,6 +30863,7 @@ paper_v|Vinyl wallpaper
             head: 2100,
             openings: {}
           });
+          if (FloorPlan.isDrawn(State.doc, layer)) insert(items2, Building.floorsOf(layer, id()));
           if (CeilingPlan.layerOf(State.doc, layer)) insert(items2, Building.ceilingsOf(layer, id()));
         }, "The walls of the plan stand in the model. They follow every change of the plan.");
       },
@@ -30391,6 +30942,9 @@ paper_v|Vinyl wallpaper
       addExample() {
         change((items2) => items2.push(...Building.example()), "Example house added.");
       },
+      // a plain floor or slab of an earlier build becomes one that is drawn on the plan (controller/floor-run.js)
+      canLayer: (id) => !subject && Act.floorCanTake(id),
+      addLayers: (id) => Act.floorTake(id),
       addFloor: (on) => change((items2, { newId: id }) => insert(items2, { id: id(), op: "floor", name: Building.LABEL.floor, on, thickness: 200 })),
       roofOver,
       addRoof(on, point) {
@@ -30850,12 +31404,7 @@ paper_v|Vinyl wallpaper
       const held = CeilingPlan.layerOf(doc, plan.name);
       kinds.ensure(doc);
       if (held) return held;
-      const made = { ...newLayer(Layers.freeName(doc, plan.name + " ceilings")), laidOn: plan.name, ceilings: 1 };
-      doc.layers = [...doc.layers, made];
-      LayerPlace.tidy(doc);
-      for (const sheet of doc.sheets || [])
-        for (const viewport of sheet.viewports || []) viewport.hiddenLayers = [...viewport.hiddenLayers || [], made.name];
-      return made;
+      return Layers.addLaid(doc, plan.name, plan.name + " ceilings", { ceilings: 1 });
     }
     function ensure3d(doc, plan) {
       const list = doc.model3d ? doc.model3d.list : [], stands = (op) => list.some((item) => item.op === op && item.layer === plan.name);
@@ -31093,6 +31642,359 @@ paper_v|Vinyl wallpaper
     }
   });
 
+  // controller/floor-run.js
+  var FloorRun = (() => {
+    const { is, fits, isFinish, byHand, fresh } = FloorShape, chosen = (test) => State.doc.objects.filter((object) => DocView.selection.has(object.id) && test(object)), selected = () => chosen((object) => is(object)), idsOf = (objects) => objects.map((object) => object.id), planLayer = () => LayerPlace.root(State.doc, State.doc.currentLayer), canDraw = () => !State.draft && !activeSheet() && !!planLayer() && LayerPlace.drawing(State.doc, State.doc.currentLayer) === "", entryOf = (object) => FloorPlan.of(State.doc).get(object.id) || null, rounded = (points) => points.map((p) => p.map((value) => Math.round(value * 1e3) / 1e3)), square = (value) => (value / 1e6).toFixed(1) + " m\xB2";
+    const drawsBy = () => byHand(Opts.floorRole) ? Opts.floorPartDraw : Opts.floorDraw;
+    function currentKind(role) {
+      const own = isFinish(role) ? Opts.floorFinish : Opts.floorKind, isUp = role === "storey" && planLayer() && LayerPlace.level(State.doc, planLayer().name) > 0;
+      return FloorKinds.named(own || (isUp ? "ft-timber" : ""), role).id;
+    }
+    function recordOf(role, points) {
+      const number = (value) => parseFloat(value) || 0;
+      return fresh(role, {
+        kind: byHand(role) ? void 0 : currentKind(role),
+        level: role === "part" ? number(Opts.floorStep) : role === "storey" ? number(Opts.floorLevel) : 0,
+        count: Opts.floorSteps,
+        depth: number(Opts.floorDepth) || 300,
+        points
+      });
+    }
+    const FLAG_NAMES = { storey: " floors", finish: " finishes" };
+    function ensureLayer(doc, plan, role) {
+      FloorKinds.ensure(doc);
+      return FloorPlan.layerOf(doc, plan, role) || Layers.addLaid(doc, plan, plan + FLAG_NAMES[FloorPlan.flagOf(role)], { floors: FloorPlan.flagOf(role) });
+    }
+    const floorsIn = (list, plan) => list.find((item) => item.op === "floors" && item.layer === plan);
+    function replace3d(doc, id, plan) {
+      const model = Building.of(doc), held = floorsIn(model.list, plan);
+      model.list = held ? model.list.filter((item) => item.id !== id) : model.list.map((item) => item.id === id ? Building.floorsOf(plan, id) : item);
+      Building.put(doc, model);
+      if (!held) return;
+      const cutting = doc.objects.filter((object) => object.opening && Array.isArray(object.opening.cuts) && object.opening.cuts.includes(id));
+      for (const object of cutting)
+        object.opening = { ...object.opening, cuts: [...new Set(object.opening.cuts.map((cut) => cut === id ? held.id : cut))] };
+      Changes.touch(cutting);
+    }
+    function ensure3d(doc, plan, role) {
+      const { list } = Building.of(doc), walls = list.find((item) => item.op === "plan" && item.layer === plan), plain = walls && role === "storey" && list.find((item) => item.op === "floor" && item.on === walls.id);
+      if (plain) return replace3d(doc, plain.id, plan);
+      if (!walls || floorsIn(list, plan)) return;
+      const model = Building.of(doc);
+      model.list.push(Building.floorsOf(plan, BuildingRun.freeId(list)));
+      Building.put(doc, model);
+    }
+    function shape(doc, object, { plan, points, record, follows }) {
+      const layer = ensureLayer(doc, plan, record.role);
+      layer.visible = 1;
+      Object.assign(object, { kind: "poly", closed: 1, points: rounded(points), layer: layer.name, floor: record });
+      if (follows) object.floor.follows = ptsPrint(object.points);
+      delete object.type;
+      Object.assign(object, FloorPlan.look(object, doc));
+    }
+    function lockedLayer(role) {
+      const held = FloorPlan.layerOf(State.doc, planLayer().name, role);
+      if (held && held.locked) msg(`The layer \u201C${held.name}\u201D is locked, and this goes on it.`);
+      return !!(held && held.locked);
+    }
+    function make(outlines, role, follows) {
+      if (lockedLayer(role)) return [];
+      const plan = planLayer().name, made = [];
+      Model.edit((doc) => {
+        for (const points of outlines) {
+          const object = newObj({ kind: "poly", closed: 1, points, weight: 1 });
+          shape(doc, object, { plan, points, record: recordOf(role, points), follows });
+          doc.objects.push(object);
+          made.push(object);
+        }
+        ensure3d(doc, plan, role);
+      });
+      Model.select(idsOf(made));
+      return made;
+    }
+    const NOT_HERE = "Floors are drawn on the plan.";
+    function add(points) {
+      if (!canDraw()) return msg(NOT_HERE);
+      const role = Opts.floorRole;
+      if (role === "part" && !(parseFloat(Opts.floorStep) || 0))
+        return msg("Give the part a level above or below the floor round it (Tool options).");
+      const [object] = make([points], role, false), entry = object && entryOf(object);
+      if (!entry) return;
+      if (byHand(role) && !entry.storey) return msg("This lies in no storey floor yet. Draw that first: Tool options, Make, Storey floor.");
+      msg(
+        role === "part" ? "Part of the floor made." : role === "strip" ? "Strip made under the floor." : `Floor drawn: ${square(entry.size)}.`
+      );
+    }
+    const roomAt = (point) => canDraw() ? FloorPlan.outline(State.doc, planLayer().name, Opts.floorRole, point) : null;
+    const there = (role, point) => [...FloorPlan.of(State.doc).values()].find(
+      ({ floor, layer, ring }) => floor.role === role && layer === planLayer().name && SolidMath.inRings([ring], point)
+    );
+    function room(point) {
+      if (!canDraw()) return msg(NOT_HERE);
+      const role = Opts.floorRole, ring = roomAt(point);
+      if (!ring) {
+        const gap = isFinish(role) && RoomOutline.gap(State.doc, planLayer().name, point);
+        return msg(
+          gap ? `No closed room here: there is a gap of ${Math.round(gap.width)} mm between the walls. Close it, or draw the floor as a polygon (Tool options).` : "There are no walls all round this point. Draw the floor as a rectangle or polygon instead (Tool options)."
+        );
+      }
+      const held = there(role, SolidMath.innerPoint(ring));
+      if (held)
+        return Model.select([held.object.id]), msg(isFinish(role) ? "This room has a finish already: it is selected." : "This storey has a floor already: it is selected.");
+      const [object] = make([ring], role, true);
+      if (object)
+        msg(
+          isFinish(role) ? `Finish laid: ${square(SolidMath.area(ring))}. It follows the walls of the room.` : `Storey floor made: ${square(SolidMath.area(ring))}. It follows the outside of the walls.`
+        );
+    }
+    function allRooms() {
+      const plan = planLayer().name, own = FloorPlan.layerOf(State.doc, plan, "finish"), points = RoomOutline.rooms(State.doc, plan, own ? own.name : null).map(SolidMath.innerPoint).filter((point) => !there("finish", point)), rings = points.map((point) => FloorPlan.outline(State.doc, plan, "finish", point)).filter(Boolean);
+      if (!rings.length) return msg("There is no closed room without a finish on this layer.");
+      const made = make(rings, "finish", true);
+      if (made.length) msg(made.length === 1 ? "One finish laid." : made.length + " finishes laid, each following its room.");
+    }
+    const canConvert = () => canDraw() && DocView.selection.size > 0 && chosen(fits).length > 0;
+    const ROUND = ["start", "end", "centre", "radius", "parametric", "nodes", "compound", "roundShape"];
+    function convert(doc, object, plan, record) {
+      const points = CeilingShape.outline(object);
+      for (const key of ROUND) delete object[key];
+      shape(doc, object, { plan, points, record: record(points) });
+    }
+    function fromShapes() {
+      const found = chosen(fits), role = Opts.floorRole;
+      if (!found.length) return msg("Select closed shapes first: rectangles, circles or polygons.");
+      if (lockedLayer(role)) return;
+      const plan = planLayer().name;
+      Model.edit((doc) => {
+        for (const object of found) convert(doc, object, plan, (points) => recordOf(role, points));
+        ensure3d(doc, plan, role);
+        Changes.touch(found);
+      });
+      msg(found.length === 1 ? "The shape is now a floor." : found.length + " shapes are now floors.");
+    }
+    function plainOf(id) {
+      const { list } = Building.of(State.doc), item = id && Building.pick(list, id);
+      if (!item) return null;
+      if (item.op === "floor") {
+        const walls = Building.pick(list, item.on);
+        return walls && walls.op === "plan" ? { item, plan: walls.layer, level: walls.base || 0, thickness: item.thickness, objects: [] } : null;
+      }
+      if (item.op !== "object" || item.kind !== "slab" || item.via || item.on || item.cut) return null;
+      const objects = State.doc.objects.filter((object) => (item.from || []).includes(object.id));
+      if (!objects.length || !objects.every(fits)) return null;
+      const plan = LayerPlace.root(State.doc, objects[0].layer).name;
+      return { item, plan, level: (item.base || 0) + item.thickness, thickness: item.thickness, objects };
+    }
+    const canTake = (id) => !!plainOf(id);
+    function take(id) {
+      const { plan, level, thickness, objects } = plainOf(id), above = level - LayerPlace.level(State.doc, plan), rings = objects.length ? [] : ViewportBounds.region(SolidPlan.resolve(State.doc, { layer: plan }).walls).filter((ring) => SolidMath.area(ring) > 0).map((ring) => RoomOutline.outer(State.doc, plan, SolidMath.innerPoint(ring))).filter(Boolean);
+      if (!objects.length && !rings.length)
+        return msg("The walls over this floor close no outline. Draw the floor with the Floor tool instead.");
+      const made = [];
+      Model.edit((doc) => {
+        const kind = FloorKinds.plain(doc, thickness).id, record = () => fresh("storey", { kind, level: above });
+        for (const object of objects) convert(doc, object, plan, record);
+        for (const points of rings) {
+          const object = newObj({ kind: "poly", closed: 1, points, weight: 1 });
+          shape(doc, object, { plan, points, record: record(), follows: true });
+          doc.objects.push(object);
+          made.push(object);
+        }
+        Changes.touch(objects);
+        replace3d(doc, id, plan);
+      });
+      Model.select(idsOf([...objects, ...made]));
+      msg("This floor has layers now: choose its type in Properties. Its openings and its level stay.");
+    }
+    function change(ids, fn) {
+      const wanted = new Set(ids);
+      Model.edit((doc) => {
+        const changed = doc.objects.filter((object) => wanted.has(object.id) && is(object));
+        changed.forEach(fn);
+        Changes.touch(changed);
+      });
+    }
+    function toShapes(ids = idsOf(selected())) {
+      change(ids, (object) => delete object.floor);
+      msg("A plain shape again.");
+    }
+    function patched(record, patch) {
+      const next = { ...record, ...patch };
+      for (const key of Object.keys(next)) if (next[key] === void 0) delete next[key];
+      return next;
+    }
+    const set = (ids, patch) => change(ids, (object) => object.floor = patched(object.floor, patch));
+    function setRole(ids, role) {
+      const plan = planOf(ids);
+      change(ids, (object) => {
+        const { level = 0, kind } = object.floor;
+        shape(State.doc, object, {
+          plan,
+          points: object.points,
+          record: fresh(role, {
+            kind: byHand(role) ? void 0 : FloorKinds.named(kind, isFinish(role) ? "finish" : "storey").id,
+            level: role === "part" ? level || 150 : isFinish(role) ? 0 : level,
+            depth: 300,
+            points: object.points
+          })
+        });
+      });
+    }
+    const planOf = (ids) => LayerPlace.root(State.doc, State.doc.objects.find((object) => object.id === ids[0]).layer).name;
+    const restyle = (object) => Object.assign(object, FloorPlan.look(object, State.doc));
+    function useKind(object, kind) {
+      object.floor = { ...object.floor, kind };
+      restyle(object);
+    }
+    function setKind(ids, kind) {
+      const finish = FloorKinds.list("finish").some((each) => each.id === kind);
+      change(ids, (object) => useKind(object, kind));
+      Opts.set(finish ? "floorFinish" : "floorKind", kind);
+    }
+    const setDoor = (id, door, state) => change([id], (object) => {
+      const doors = patched(object.floor.doors || {}, { [door]: state || void 0 });
+      object.floor = patched(object.floor, { doors: Object.keys(doors).length ? doors : void 0 });
+    });
+    const canFollow = () => chosen((object) => is(object, "storey") || is(object, "finish")).length > 0;
+    function follow(ids = idsOf(selected())) {
+      let left = 0;
+      change(ids, (object) => {
+        if (byHand(object.floor.role)) return;
+        const ring = FloorPlan.wanted(State.doc, object);
+        if (!ring) return void left++;
+        object.points = ring.map((p) => p.slice());
+        object.floor = { ...object.floor, follows: ptsPrint(object.points) };
+      });
+      msg(left ? "There are no walls all round it, so it stays as drawn." : "It follows the walls.");
+    }
+    const release = (ids) => set(ids, { follows: void 0 });
+    function keepUp() {
+      const stale = State.doc.objects.flatMap((object) => {
+        const found = is(object) && object.floor.follows && FloorPlan.stale(State.doc, object);
+        return found ? [{ object, ...found }] : [];
+      });
+      for (const { object, points, fingerprint, why } of stale) {
+        if (points) object.points = points;
+        object.floor = patched(object.floor, { follows: fingerprint });
+        if (why === "hand") msg("The outline was changed by hand, so this floor no longer follows the walls.");
+      }
+      Changes.touch(stale.map(({ object }) => object));
+      return stale.length > 0;
+    }
+    Derive.register("floors", 13, () => State.draft || State.doc.annotationViewport ? void 0 : keepUp() ? "drawing" : void 0, {
+      afterUndo: false
+    });
+    function saveKind(kind) {
+      Model.edit((doc) => {
+        FloorKinds.save(doc, kind);
+        const shown = doc.objects.filter((object) => is(object, "finish") && object.floor.kind === kind.id);
+        shown.forEach(restyle);
+        Changes.touch(shown);
+      });
+    }
+    function copyKind(id, ids) {
+      let made = null;
+      Model.edit((doc) => {
+        made = FloorKinds.copy(doc, id);
+        const changed = doc.objects.filter((object) => ids.includes(object.id) && is(object));
+        for (const object of changed) useKind(object, made.id);
+        Changes.touch(changed);
+      });
+      return made;
+    }
+    function deleteKind(id) {
+      let heir = null;
+      Model.edit((doc) => {
+        heir = FloorKinds.remove(doc, id);
+        const changed = heir ? doc.objects.filter((object) => is(object) && object.floor.kind === id) : [];
+        for (const object of changed) useKind(object, heir.id);
+        Changes.touch(changed);
+      });
+      msg(heir ? "Floor type deleted." : "A drawing keeps at least one type for floors and one for finishes.");
+    }
+    const layersIn = (viewport) => State.doc.layers.filter((layer) => layer.floors === "finish" && LayerPlace.inViewport(viewport, layer.name)).map((layer) => layer.name), canShowIn = (viewport) => layersIn(viewport).length > 0;
+    function shownIn(viewport) {
+      return !!viewport && layersIn(viewport).some((name) => !(viewport.hiddenLayers || []).includes(name));
+    }
+    function toggleIn(viewport) {
+      const names = layersIn(viewport), isShown = shownIn(viewport), kept = (viewport.hiddenLayers || []).filter((name) => !names.includes(name)), wanted = names.filter((name) => !kept.includes(LayerPlace.root(State.doc, name).name));
+      Model.edit(() => viewport.hiddenLayers = [...kept, ...names.filter((name) => isShown || !wanted.includes(name))]);
+      msg(isShown ? "Floor finishes hidden in this viewport." : "This viewport shows the floor finishes.");
+    }
+    const in3d = () => planLayer() && floorsIn(Building.of(State.doc).list, planLayer().name), shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && FloorPlan.isDrawn(State.doc, planLayer().name);
+    function toggle3d() {
+      const item = in3d(), plan = planLayer().name;
+      Model.edit((doc) => {
+        const model = Building.of(doc);
+        if (!item) model.list.push(Building.floorsOf(plan, BuildingRun.freeId(model.list)));
+        else {
+          const own = Building.pick(model.list, item.id);
+          if (own.off) delete own.off;
+          else own.off = true;
+        }
+        Building.put(doc, model);
+      });
+      msg(shown3d() ? "The floors stand in the 3D model." : "The floors are out of the 3D model.");
+    }
+    return {
+      drawsBy,
+      currentKind,
+      canDraw,
+      selected,
+      entryOf,
+      add,
+      room,
+      roomAt,
+      allRooms,
+      canConvert,
+      fromShapes,
+      canTake,
+      take,
+      toShapes,
+      set,
+      setRole,
+      setKind,
+      setDoor,
+      canFollow,
+      follow,
+      release,
+      saveKind,
+      copyKind,
+      deleteKind,
+      canShowIn,
+      shownIn,
+      toggleIn,
+      canShow3d,
+      shown3d,
+      toggle3d
+    };
+  })();
+  Object.assign(Act, {
+    floorEntry: (object) => FloorRun.entryOf(object),
+    floorKind: (role) => FloorRun.currentKind(role),
+    floorSet: (ids, patch) => FloorRun.set(ids, patch),
+    floorRole: (ids, role) => FloorRun.setRole(ids, role),
+    floorUse: (ids, kind) => FloorRun.setKind(ids, kind),
+    floorDoor: (id, door, state) => FloorRun.setDoor(id, door, state),
+    floorFollow: (ids) => FloorRun.follow(ids),
+    floorRelease: (ids) => FloorRun.release(ids),
+    floorToShapes: (ids) => FloorRun.toShapes(ids),
+    floorSaveKind: (kind) => FloorRun.saveKind(kind),
+    floorCopyKind: (id, ids) => FloorRun.copyKind(id, ids),
+    floorDeleteKind: (id) => FloorRun.deleteKind(id),
+    // for the 3D model (controller/building-run.js)
+    floorCanTake: (id) => FloorRun.canTake(id),
+    floorTake: (id) => FloorRun.take(id)
+  });
+  addToolHints({
+    get floor() {
+      const by = FloorRun.drawsBy();
+      if (by === "room")
+        return Opts.floorRole === "finish" ? "Click in a room: its finish follows the walls. Tool options has other ways to draw." : "Click inside the building: the floor goes to the outside of the walls. Tool options has other ways to draw.";
+      return by === "rect" ? ["First corner", "Opposite corner"] : ["First point", "Next point (click first point to close; Enter to finish)"];
+    }
+  });
+
   // controller/tools-shapes.js
   var POINTS_NEEDED = {
     rrect: 2,
@@ -31110,7 +32012,7 @@ paper_v|Vinyl wallpaper
     block: 1
   };
   var POLYS = ["poly", "polygon", "dline", "doublePolygon", "fill", "cloud", "cdim", "detail", "basiltem"];
-  var drawsCorners = () => POLYS.includes(UiState.tool) || UiState.tool === "opening" && Opts.openingShape === "poly" || UiState.tool === "ceiling" && CeilingRun.drawsBy() === "poly" || UiState.tool === "section" && Opts.sectionCut === "stepped";
+  var drawsCorners = () => POLYS.includes(UiState.tool) || UiState.tool === "opening" && Opts.openingShape === "poly" || UiState.tool === "floor" && FloorRun.drawsBy() === "poly" || UiState.tool === "ceiling" && CeilingRun.drawsBy() === "poly" || UiState.tool === "section" && Opts.sectionCut === "stepped";
   addToolHints({
     pan: "Drag to pan the view.",
     zoom: "Click to zoom in (Shift/Alt-click zooms out). Drag a box to zoom to it.",
@@ -31557,7 +32459,7 @@ paper_v|Vinyl wallpaper
   }
 
   // controller/dynamic-input.js
-  var BOX_TOOLS = ["rect", "rrect", "oval", "opening", "ceiling"];
+  var BOX_TOOLS = ["rect", "rrect", "oval", "opening", "ceiling", "floor"];
   var wrapAngle = (angle) => {
     angle %= 2 * Math.PI;
     if (angle > Math.PI) angle -= 2 * Math.PI;
@@ -36376,33 +37278,41 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       typed: typedBox
       // as a rectangle; its corners as those of a polygon
     });
-    ToolHandlers.def("ceiling", {
+    const roomTool = (run) => ({
       click(point) {
-        const by = CeilingRun.drawsBy();
-        if (by === "room") return CeilingRun.room(point);
+        const by = run().drawsBy();
+        if (by === "room") return run().room(point);
         if (by === "poly") return corners.click(point);
         ToolInput.addPoint(point);
         if (Input.points.length === 2) {
           const [start, end] = Input.points;
           ToolInput.resetPoints();
-          if (start[0] !== end[0] && start[1] !== end[1]) CeilingRun.add(rectCorners({ kind: "rect", start, end }));
+          if (start[0] !== end[0] && start[1] !== end[1]) run().add(rectCorners({ kind: "rect", start, end }));
         }
         showToolHint();
       },
       preview() {
-        const by = CeilingRun.drawsBy();
+        const by = run().drawsBy();
         if (by === "poly") return corners.preview();
         if (by === "room") {
-          const ring = Input.snapped && CeilingRun.roomAt(Input.snapped);
+          const ring = Input.snapped && run().roomAt(Input.snapped);
           return ring ? { kind: "poly", closed: 1, points: ring } : null;
         }
         if (!Input.points.length) return null;
         const spec = dynInputSpec();
         return spec && spec.kind === "box" ? boxGeom(liveDynamicValues())[0] : { kind: "rect", start: Input.points[0], end: Input.snapped };
       },
-      commit: (points) => CeilingRun.add(points),
+      commit: (points) => run().add(points),
       typed: typedBox
     });
+    ToolHandlers.def(
+      "ceiling",
+      roomTool(() => CeilingRun)
+    );
+    ToolHandlers.def(
+      "floor",
+      roomTool(() => FloorRun)
+    );
     ToolHandlers.def("line", {
       click(point) {
         const last = Input.points[Input.points.length - 1];
@@ -37418,6 +38328,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     fill: '<path class="icon-fill" d="M5 8.500L14 4l6 5.500-3 9.500H7.500z"/><path class="icon-stroke" d="M8 15l6-8M10.500 17.500l7-9" stroke-width="1"/>',
     // floor opening: a hole with its cross, in a piece of floor
     opening: '<path class="icon-fill" d="M2.500 4h19v16h-19z"/><path class="icon-white" d="M7 8h10v8H7z"/><path class="icon-stroke" d="M7 8l10 8M17 8L7 16"/>',
+    // floor: its layers, cut through, with a step in them
+    floor: '<path class="icon-fill" d="M2.500 11h10V8h9v12h-19z"/><path class="icon-stroke" d="M2.500 11h10V8h9M2.500 14h10v-3h9" fill="none"/><path class="icon-stroke" d="M5 20l3-6M9.500 20l3-6M14 20l4-9M18.500 20l2.500-6" stroke-width="1"/>',
     // ceiling: a room seen from below, its tiles and a light
     ceiling: '<path class="icon-fill" d="M2.500 4h19v16h-19z"/><path class="icon-white" d="M5 6.500h14v11H5z"/><path class="icon-stroke" d="M9.700 6.500v11M14.300 6.500v11M5 12h14" stroke-width="1"/><circle class="icon-dot" cx="12" cy="9.300" r="1.300"/>',
     // roof lines: a hipped roof from above, a handle at each end of its ridge
@@ -37735,7 +38647,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ["Visibility", ["vis"]]
     ],
     [
-      ["Walls, openings, ceilings and roofs", ["wall", "opening", "ceiling", "roofLines"]],
+      ["Walls, floors, ceilings and roofs", ["wall", "floor", "opening", "ceiling", "roofLines"]],
       ["Lines", ["line", "dline", "poly", "free"]],
       ["Arcs", ["arc", "quarterArc", "spiral"]],
       ["Rectangles", ["rect", "rrect", "rotrect"]],
@@ -40303,7 +41215,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const names = /* @__PURE__ */ new Set();
       NameRefs.each({ ...doc, currentLayer: void 0, currentType: void 0, objectDefaults: void 0 }, kind, (value) => names.add(value));
       if (kind === "type")
-        for (const layered of [...doc.wallKinds || [], ...doc.ceilingKinds || []])
+        for (const layered of [...doc.wallKinds || [], ...doc.ceilingKinds || [], ...doc.floorKinds || []])
           for (const layer of layered.layers || []) names.add(layer.type);
       return names;
     }
@@ -40363,6 +41275,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         delete doc.blocks;
         delete doc.wallKinds;
         delete doc.ceilingKinds;
+        delete doc.floorKinds;
         return;
       }
       const names = texts(doc.objects.map((object) => object.blockName)), kinds = new Set(doc.objects.map((object) => object.wall && object.wall.kind));
@@ -40371,6 +41284,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         const used = new Set(doc.objects.map((object) => object.ceiling && object.ceiling.kind));
         doc.ceilingKinds = doc.ceilingKinds.filter((kind, i) => i === 0 || used.has(kind.id));
       }
+      if (doc.floorKinds) {
+        const used = new Set(doc.objects.map((object) => object.floor && object.floor.kind)), first = (role) => doc.floorKinds.find((kind) => kind.role === role);
+        doc.floorKinds = doc.floorKinds.filter((kind) => kind === first(kind.role) || used.has(kind.id));
+      }
       if (doc.wallKinds) doc.wallKinds = doc.wallKinds.filter((kind, i) => i === 0 || kinds.has(kind.id));
     }
     function dropTypes(doc) {
@@ -40378,8 +41295,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       delete doc.typeSet;
       const used = usedNames(doc, "type");
       doc.types = (doc.types || []).filter((type) => used.has(type.name));
-      const named2 = texts([doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.blocks, doc.sheets]), dashes = /* @__PURE__ */ new Set();
-      eachDash([doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.blocks, doc.sheets], (holder, key) => dashes.add(+holder[key]));
+      const named2 = texts([doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.floorKinds, doc.blocks, doc.sheets]), dashes = /* @__PURE__ */ new Set();
+      eachDash(
+        [doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.floorKinds, doc.blocks, doc.sheets],
+        (holder, key) => dashes.add(+holder[key])
+      );
       for (const table of PATTERNS) for (const name of Object.keys(doc[table] || {})) if (!named2.has(name)) delete doc[table][name];
       if (doc.dashPatterns) doc.dashPatterns = doc.dashPatterns.filter((pattern) => dashes.has(pattern.id));
     }
@@ -40499,9 +41419,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return out;
     }
     function usage(doc) {
-      const layers = usedNames(doc, "layer"), types = usedNames(doc, "type"), kinds = new Set((doc.objects || []).map((object) => object.wall && object.wall.kind)), words = texts([doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.blocks, (doc.model3d || {}).list]), viewports = (doc.sheets || []).flatMap((sheet) => sheet.viewports || []), dashes = /* @__PURE__ */ new Set();
+      const layers = usedNames(doc, "layer"), types = usedNames(doc, "type"), kinds = new Set((doc.objects || []).map((object) => object.wall && object.wall.kind)), words = texts([doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.floorKinds, doc.blocks, (doc.model3d || {}).list]), viewports = (doc.sheets || []).flatMap((sheet) => sheet.viewports || []), dashes = /* @__PURE__ */ new Set();
       eachDash(
-        [doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.blocks, doc.appearanceSets],
+        [doc.objects, doc.types, doc.wallKinds, doc.ceilingKinds, doc.floorKinds, doc.blocks, doc.appearanceSets],
         (holder, key) => dashes.add(+holder[key])
       );
       return (item) => {
@@ -42166,6 +43086,47 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         ]
       },
       {
+        id: "floorRole",
+        kind: "list",
+        label: "Make",
+        title: "The floor of a whole storey, what lies on it in one room, a part of it at another level, or a thicker strip under it",
+        choices: FloorShape.ROLES
+      },
+      {
+        id: "floorDraw",
+        kind: "list",
+        label: "Draw as",
+        title: "Click between the walls for a floor that follows them, or draw the outline by hand",
+        choices: [
+          ["room", "Click between walls"],
+          ["rect", "Rectangle"],
+          ["poly", "Polygon"]
+        ]
+      },
+      {
+        id: "floorPartDraw",
+        kind: "list",
+        label: "Draw as",
+        title: "How its outline is drawn",
+        choices: [
+          ["rect", "Rectangle"],
+          ["poly", "Polygon"]
+        ]
+      },
+      { id: "floorKind", kind: "list", label: "Floor type", title: "The layers of the floor (edit them in Properties, with a floor selected)" },
+      { id: "floorFinish", kind: "list", label: "Finish", title: "What lies on the floor (edit it in Properties, with a finish selected)" },
+      { id: "floorLevel", kind: "number", label: "Level (mm)", title: "Its top above (+) or below (-) the level of the storey", step: "10" },
+      { id: "floorStep", kind: "number", label: "Up or down (mm)", title: "Above (+) or below (-) the floor round it", step: "10" },
+      {
+        id: "floorSteps",
+        kind: "number",
+        label: "In steps",
+        title: "It reaches that level in this many equal steps; 1 is one level part",
+        step: "1",
+        min: "1"
+      },
+      { id: "floorDepth", kind: "number", label: "Depth (mm)", title: "How far it goes down under the floor", step: "50", min: "1" },
+      {
         id: "ceilingRole",
         kind: "list",
         label: "Make",
@@ -42484,6 +43445,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     regularPolygon: ["polygonSides"],
     spiral: ["spiralTurns"],
     opening: ["openingShape"],
+    floor: ["floorRole", "floorDraw", "floorPartDraw", "floorKind", "floorFinish", "floorLevel", "floorStep", "floorSteps", "floorDepth"],
     ceiling: ["ceilingRole", "ceilingDraw", "ceilingKind", "ceilingHeight"],
     cloud: ["cloudBillow", "cloudStyle"],
     region: ["gapAutoClose", "gapSize"],
@@ -42661,8 +43623,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     showToolOptions();
     layoutPals();
   });
+  var SHOWS = { roof: (id) => RoofOptions.shows(id), ceiling: (id) => CeilingShape.shows(id), floor: (id) => FloorShape.shows(id) };
   function showToolOptions() {
-    const from = ToolSlot.height(), tool = ToolGroups.ownTool || UiState.tool, ids = (TOOLOPT[tool] || []).filter((id) => (tool !== "roof" || RoofOptions.shows(id)) && (tool !== "ceiling" || CeilingShape.shows(id)));
+    const from = ToolSlot.height(), tool = ToolGroups.ownTool || UiState.tool, ids = (TOOLOPT[tool] || []).filter((id) => !SHOWS[tool] || SHOWS[tool](id));
     [...queryOne("#toolOptionsFields").children].filter((element) => element.tagName === "LABEL").forEach((element) => element.hidden = !ids.includes(element.querySelector("input,select").id));
     for (const controlId of ids) {
       const element = queryOne("#" + controlId), value = Opts.byId(controlId);
@@ -42705,7 +43668,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   Bus.subscribe("opts:changed", ({ key }) => {
     showRangeValue(key);
     if (key === "roofDraw" && UiState.tool === "roofLines") showToolOptions();
-    if (key === "ceilingRole" && UiState.tool === "ceiling") showToolOptions();
+    if (key === "ceilingRole" && UiState.tool === "ceiling" || key === "floorRole" && UiState.tool === "floor") showToolOptions();
     if (key === "traceOutput" && UiState.tool === "trace") showToolOptions();
     if ((key === "roofForm" || key === "roofDraw") && ToolGroups.ownTool === "roof") showToolOptions();
   });
@@ -57261,7 +58224,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         { id: "buildingValue" + i }
       )
     ).join("");
-    const hasFloor = (item, run) => run.list.some((other) => other.op === "floor" && other.on === item.id);
+    const hasFloor = (item, run) => run.list.some((other) => other.op === "floor" && other.on === item.id || other.op === "floors" && other.layer === item.layer);
     function buttonsOf(item, run) {
       const button = (label, act, kind) => Button.element(label, { kind, run: act });
       if (item.op === "plan" || item.op === "walls")
@@ -57275,9 +58238,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           button("Cut all through", () => run.addAll(item.id, true))
         ];
       const lines = RoofLayout.isRoof(item) ? [button("Draw its lines", () => run.roofLines.draw()), button("Edit on the plan", () => run.roofLines.editPlan())] : [];
-      if (item.op !== "object") return lines;
+      const layers = run.canLayer(item.id) ? [button("Give it layers", () => run.addLayers(item.id))] : [];
+      if (item.op !== "object") return [...lines, ...layers];
       return [
         ...lines,
+        ...layers,
         button("Show in drawing", () => run.showSource(item.id)),
         run.canOpenFor(item) && button("Opening for this stair", () => run.openingFor(item.id))
       ].filter(Boolean);
@@ -69977,13 +70942,13 @@ line 0,D/2, W,D/2`;
         chosen
       );
     }
-    function rowHtml(layer, i, count, types, owner) {
+    function rowHtml(layer, i, count, types, owner, choice) {
       const lineByType = layer.lineFrom === "type", fillByType = layer.fillFrom === "type", off = (on) => on ? " disabled" : "";
-      return `<tr data-layer="${i}"><td><input type="text" data-field="name" value="${esc(layer.name || "")}" aria-label="Layer name" autocomplete="off"></td><td><input type="number" data-field="thickness" step="any" min="0" value="${+layer.thickness || 0}" aria-label="Thickness (mm)"></td><td class="wt-material"><select data-field="basiltem" aria-label="BasilTEM material">${materialOptions(layer)}</select></td><td><select data-field="type" aria-label="Type">${WallsUI.option("", `(${owner}\u2019s type)`, layer.type || "")}${types.map((name) => WallsUI.option(name, name, layer.type || "")).join("")}</select></td><td class="wt-look"><label class="check-label"><input type="checkbox" data-field="lineFrom"${lineByType ? " checked" : ""}>By type</label><input type="color" data-field="colour" value="${colourOf(layer.colour, DEFAULT_INK)}" aria-label="Line colour"${off(lineByType)}><select data-field="weight" aria-label="Line weight"${off(lineByType)}>${weightOptions(layer.weight)}</select><select data-field="lineStyle" aria-label="Line style"${off(lineByType)}>${styleOptions(layer.lineStyle)}</select></td><td class="wt-look"><label class="check-label"><input type="checkbox" data-field="fillFrom"${fillByType ? " checked" : ""}>By type</label><select data-field="pattern" aria-label="Fill"${off(fillByType)}>${Object.entries(WallsUI.FILLS).map(([key, name]) => WallsUI.option(key, name, patternOf(layer))).join("")}</select><input type="color" data-field="fill" value="${colourOf(layer.fill, "#d9d9d9")}" aria-label="Fill colour"${off(fillByType || !layer.fill)}></td><td class="wt-row-buttons"><button type="button" data-row="up" aria-label="Move up"${i ? "" : " disabled"}>\u2191</button><button type="button" data-row="down" aria-label="Move down"${i < count - 1 ? "" : " disabled"}>\u2193</button><button type="button" data-row="del" title="Delete layer" aria-label="Delete layer"${count > 1 ? "" : " disabled"}>${ActionIcon.remove(14)}</button></td></tr>`;
+      return `<tr data-layer="${i}"><td><input type="text" data-field="name" value="${esc(layer.name || "")}" aria-label="Layer name" autocomplete="off"></td><td><input type="number" data-field="thickness" step="any" min="0" value="${+layer.thickness || 0}" aria-label="Thickness (mm)"></td>` + (choice ? `<td><select data-field="${choice.key}" aria-label="${choice.heading}">${Field.options(choice.options, layer[choice.key] || choice.value)}</select></td>` : "") + `<td class="wt-material"><select data-field="basiltem" aria-label="BasilTEM material">${materialOptions(layer)}</select></td><td><select data-field="type" aria-label="Type">${WallsUI.option("", `(${owner}\u2019s type)`, layer.type || "")}${types.map((name) => WallsUI.option(name, name, layer.type || "")).join("")}</select></td><td class="wt-look"><label class="check-label"><input type="checkbox" data-field="lineFrom"${lineByType ? " checked" : ""}>By type</label><input type="color" data-field="colour" value="${colourOf(layer.colour, DEFAULT_INK)}" aria-label="Line colour"${off(lineByType)}><select data-field="weight" aria-label="Line weight"${off(lineByType)}>${weightOptions(layer.weight)}</select><select data-field="lineStyle" aria-label="Line style"${off(lineByType)}>${styleOptions(layer.lineStyle)}</select></td><td class="wt-look"><label class="check-label"><input type="checkbox" data-field="fillFrom"${fillByType ? " checked" : ""}>By type</label><select data-field="pattern" aria-label="Fill"${off(fillByType)}>${Object.entries(WallsUI.FILLS).map(([key, name]) => WallsUI.option(key, name, patternOf(layer))).join("")}</select><input type="color" data-field="fill" value="${colourOf(layer.fill, "#d9d9d9")}" aria-label="Fill colour"${off(fillByType || !layer.fill)}></td><td class="wt-row-buttons"><button type="button" data-row="up" aria-label="Move up"${i ? "" : " disabled"}>\u2191</button><button type="button" data-row="down" aria-label="Move down"${i < count - 1 ? "" : " disabled"}>\u2193</button><button type="button" data-row="del" title="Delete layer" aria-label="Delete layer"${count > 1 ? "" : " disabled"}>${ActionIcon.remove(14)}</button></td></tr>`;
     }
     return { rowHtml };
   })();
-  function openLayersDialog(found, { title, heading, owner, save }) {
+  function openLayersDialog(found, { title, heading, owner, save, choice = null }) {
     const draft = deepClone(found), element = document.createElement("div"), types = (State.doc.types || []).map((item) => item.name);
     let mount = null;
     const close = () => mount && mount.close();
@@ -69997,8 +70962,8 @@ line 0,D/2, W,D/2`;
           `<input id="wallTypeName" type="text" data-control="wallTypeName" value="${esc(draft.name)}" autocomplete="off">`,
           { id: "wallTypeName" }
         ) + `<div class="wt-preview">${WallsUI.swatch(draft, 240, 40)}<span data-control="wallTypeTotal">Total ${WallsUI.fmtMM(Walls.thickness(draft))}</span></div>` + Field.table(
-          [heading, "Thickness mm", "BasilTEM material", "Type", "Line", "Fill", ""],
-          draft.layers.map((layer, i) => WallKindRows.rowHtml(layer, i, draft.layers.length, types, owner)).join("")
+          [heading, "Thickness mm", ...choice ? [choice.heading] : [], "BasilTEM material", "Type", "Line", "Fill", ""],
+          draft.layers.map((layer, i) => WallKindRows.rowHtml(layer, i, draft.layers.length, types, owner, choice)).join("")
         ) + `<div class="block-row"><button type="button" data-action="add">\uFF0B Layer</button><button type="button" data-action="byclass" data-tip="All by type|Every layer that has a type takes its line and fill from it">All by type</button></div>`,
         footer: Dialog.answers("Save")
       });
@@ -70574,6 +71539,137 @@ line 0,D/2, W,D/2`;
     Bus.subscribe("ui:render", fillKinds);
     Bus.subscribe("tool:changed", fillKinds);
     Bus.subscribe("opts:changed", ({ key }) => key === "ceilingKind" && fillKinds());
+  }
+
+  // view/floor-card.js
+  {
+    let facts = function(entry) {
+      const { floor, storey, level, base, kind, size } = entry, thickness = kind ? KindTable.thickness(kind) : 0, isAway = floor.role !== "storey" && !storey && "It lies on no storey floor yet.";
+      if (floor.role === "storey")
+        return [
+          square(size),
+          `Top of finish ${signed(level)}, structure ${signed(entry.top)}, underside ${signed(entry.bottom)}`,
+          entry.zone > 0 && `${Math.round(entry.zone)} mm kept for finishes, ${Math.round(thickness)} mm of layers`
+        ];
+      if (floor.role === "finish")
+        return [
+          `${square(size)}, top at ${signed(level)}`,
+          isAway,
+          storey && thickness > storey.zone + THIN && `It is ${Math.round(thickness)} mm thick and the storey keeps ${Math.round(storey.zone)} mm, so it stands higher.`,
+          storey && thickness < storey.zone - THIN && `Packed up by ${Math.round(storey.zone - thickness)} mm to lie level with the thickest finish.`
+        ];
+      if (floor.role === "strip") return [square(size), isAway];
+      const treads = FloorPlan.steps(entry), deep = storey && entry.level < storey.level && storey.level - entry.level;
+      return [
+        `${square(size)}, top at ${signed(level)}`,
+        isAway,
+        treads.length > 0 && `Each step ${Math.round(Math.abs(floor.level) / treads.length)} mm high and ${Math.round(treads[0].to - treads[0].from)} mm deep`,
+        deep && !floor.whole && deep >= KindTable.thickness(storey.kind) && "It goes right through the floor. Let the structure step with it.",
+        floor.level === 0 && base === level && "It lies level with the floor round it."
+      ];
+    }, partRows = function({ floor: { level, steps, whole } }) {
+      return row("Up or down (mm)", number("level", level || 0), "Up or down|Its top above (+) or below (-) the floor round it") + row(
+        "In steps",
+        number("steps.count", steps ? steps.count : 1, { min: 1 }),
+        "In steps|It reaches that level in this many equal steps; 1 is one level part"
+      ) + (steps ? row(
+        "Goes towards (degrees)",
+        number("steps.angle", steps.angle),
+        "Goes towards|The direction of the steps: 0 is to the right, 90 up the plan"
+      ) : "") + check(
+        "whole",
+        "The structure steps with it",
+        !!whole,
+        "The structure steps with it|On: all layers go up or down. Off: a recess in the floor, or a platform on it"
+      );
+    }, doorRows = function(entry) {
+      const doors = FloorPlan.doors(State.doc, entry);
+      if (!doors.length) return "";
+      const step = (value) => value === null ? "" : Math.abs(value) < THIN ? "level" : `${Math.round(Math.abs(value))} mm ${value > 0 ? "up" : "down"}`;
+      return Field.table(
+        ["Doorway", "This finish", "Beyond"],
+        doors.map(
+          ({ id, name, width, state, step: by }) => `<tr><td>${esc(name)} ${width}</td><td><select data-door="${id}" aria-label="${esc(name)}">${Field.options(DOORS, state)}</select></td><td>${step(by)}</td></tr>`
+        ).join("")
+      );
+    }, card = function(floors) {
+      const box = document.createElement("div"), ids = floors.map((object) => object.id), [first] = floors, { floor } = first, { role } = floor, entry = Act.floorEntry(first), isOne = floors.length === 1, hasKind = role === "storey" || role === "finish", follows = !!floor.follows;
+      box.className = "block-popup-card wall-card floor-card";
+      box.innerHTML = `<b>Floor${isOne ? "" : "s (" + floors.length + ")"}</b>` + (isOne && entry ? facts(entry).filter(Boolean).map(info).join("") : "") + row("Is", select("role", FloorShape.ROLES, role), "Is|The floor of a storey, a finish on it, or a part of it") + (hasKind ? row("Type", select("kind", kindsFor(role), FloorKinds.of(first).id), "Type|Its layers, from the top down") : "") + (role === "storey" ? row("Level (mm)", number("level", floor.level || 0), "Level|Its top above (+) or below (-) the level of the storey") : "") + (role === "finish" ? row("Raised by (mm)", number("level", floor.level || 0), "Raised by|How much higher it lies than the storey asks for") : "") + (role === "storey" ? row(
+        "Room for finishes (mm)",
+        number("zone", floor.zone, { min: 0, placeholder: entry ? Math.round(entry.zone) : 0 }),
+        "Room for finishes|Between the layers and the top. Empty: as much as the thickest finish"
+      ) : "") + (role === "part" ? partRows(first) : "") + (role === "strip" ? row("Depth (mm)", number("depth", floor.depth, { min: 0 }), "Depth|How far it goes down under the main layer") : "") + (role === "finish" && isOne && entry ? doorRows(entry) : "") + (follows ? info(`Follows the walls${role === "finish" ? " of its room" : ""}. Changing the outline by hand lets go of them.`) : "") + `<div class="block-buttons">${hasKind ? '<button type="button" data-floor-command="kinds">Floor type\u2026</button>' : ""}` + (hasKind ? `<button type="button" data-floor-command="${follows ? "release" : "follow"}">${follows ? "Stop following" : "Follow the walls"}</button>` : "") + `<button type="button" data-floor-command="shape">Back to a shape</button></div>`;
+      box.onchange = ({ target }) => changed(ids, first, target);
+      box.onclick = (event) => {
+        const button = event.target.closest("[data-floor-command]");
+        if (!button) return;
+        const command = button.dataset.floorCommand;
+        if (command === "kinds") kindMenu(button, FloorKinds.of(first), ids);
+        else ({ follow: Act.floorFollow, release: Act.floorRelease, shape: Act.floorToShapes })[command](ids);
+      };
+      return box;
+    }, changed = function(ids, { floor, points }, target) {
+      if (target.dataset.door) return Act.floorDoor(ids[0], +target.dataset.door, target.value);
+      const key = target.dataset.control, value = target.type === "checkbox" ? target.checked : target.type === "number" ? parseFloat(target.value) : target.value;
+      if (key === "zone" && target.value === "") return Act.floorSet(ids, { zone: void 0 });
+      if (!key || Number.isNaN(value)) return;
+      if (key === "role") return Act.floorRole(ids, value);
+      if (key === "kind") return Act.floorUse(ids, value);
+      if (key === "whole") return Act.floorSet(ids, { whole: value ? 1 : void 0 });
+      if (key === "steps.count") {
+        const count = FloorShape.countOf(value), angle = floor.steps ? floor.steps.angle : FloorShape.longWay(points);
+        return Act.floorSet(ids, { steps: count > 1 ? { count, angle } : void 0 });
+      }
+      if (key === "steps.angle") return Act.floorSet(ids, { steps: { ...floor.steps, angle: value } });
+      if (key === "level" && floor.role !== "part") return Act.floorSet(ids, { level: value || void 0 });
+      Act.floorSet(ids, { [key]: value });
+    }, kindMenu = function(button, kind, ids) {
+      const edit = (found) => openLayersDialog(found, {
+        title: found.role === "finish" ? "Floor finish" : "Floor type",
+        heading: "Layer (top first)",
+        owner: "floor",
+        choice: found.role === "finish" ? null : { key: "reach", heading: "Stops", options: FloorKinds.REACHES, value: "outer" },
+        save: (made) => Act.floorSaveKind(made)
+      });
+      PopMenu.open(button, {
+        title: kind.name,
+        items: [
+          { title: "Edit layers\u2026", run: () => edit(kind) },
+          { title: "New type from this one\u2026", run: () => edit(Act.floorCopyKind(kind.id, ids)) },
+          { sep: 1 },
+          {
+            title: "Delete",
+            danger: true,
+            run: () => Prompts.yes(`Delete the floor type \u201C${kind.name}\u201D?`, { danger: true, confirmLabel: "Delete" }).then(
+              (yes) => yes && Act.floorDeleteKind(kind.id)
+            )
+          }
+        ]
+      });
+    }, fillKinds = function() {
+      for (const [id, role] of Object.entries(LISTS)) {
+        const element = queryOne("#" + id), html = Field.options(kindsFor(role), Act.floorKind(role));
+        if (element.innerHTML !== html) element.innerHTML = html;
+        element.value = Act.floorKind(role);
+      }
+    };
+    const row = (label, control, tip) => `<div class="row"><label data-tip="${esc(tip)}">${esc(label)} ${control}</label></div>`, number = (key, value, { min, placeholder } = {}) => `<input type="number" step="any"${min === void 0 ? "" : ` min="${min}"`}${placeholder === void 0 ? "" : ` placeholder="${placeholder}"`} data-control="${key}" value="${value === void 0 ? "" : +(+value).toFixed(2)}">`, select = (key, choices, value) => `<select data-control="${key}">${Field.options(choices, value)}</select>`, check = (key, label, isOn, tip) => `<div class="row"><label class="check-label" data-tip="${esc(tip)}"><input type="checkbox" data-control="${key}"${isOn ? " checked" : ""}> ${esc(label)}</label></div>`, info = (text) => `<div class="block-info">${esc(text)}</div>`, square = (value) => (value / 1e6).toFixed(1) + " m\xB2", { signed } = LayerPlace, THIN = 0.5;
+    const kindsFor = (role) => FloorKinds.list(role === "finish" ? "finish" : "storey").map((kind) => [kind.id, kind.name]);
+    const DOORS = [
+      ["", "To the middle"],
+      ["through", "Runs through"],
+      ["none", "Stops at the room"]
+    ];
+    Bus.subscribe("ui:props", (detail) => {
+      if (detail.sheet || !detail.panel) return;
+      const floors = (detail.objects || []).filter((object) => FloorShape.is(object));
+      if (floors.length) detail.panel.insertBefore(card(floors), detail.panel.firstChild);
+    });
+    const LISTS = { floorKind: "storey", floorFinish: "finish" };
+    Bus.subscribe("ui:render", fillKinds);
+    Bus.subscribe("tool:changed", fillKinds);
+    Bus.subscribe("opts:changed", ({ key }) => Object.hasOwn(LISTS, key) && fillKinds());
   }
 
   // view/roof-line-card.js
@@ -73513,6 +74609,14 @@ line 0,D/2, W,D/2`;
         "opening.toShapes": "Back to shapes",
         "opening.forStair": "For this stair"
       },
+      Floors: {
+        "floor.allRooms": "Finish in every room",
+        "floor.fromShapes": "From shapes",
+        "floor.toShapes": "Back to shapes",
+        "floor.follow": "Follow the walls",
+        "floor.inViewport": "Show finishes in this viewport",
+        "floor.in3d": "Show in 3D"
+      },
       Ceilings: {
         "ceiling.allRooms": "In every room",
         "ceiling.fromShapes": "From shapes",
@@ -73565,6 +74669,7 @@ line 0,D/2, W,D/2`;
         "modify.toPlain": "To plain polyline",
         "wall.fromShapes": "Polygons to walls",
         "opening.fromShapes": "To floor openings",
+        "floor.fromShapes": "To floors",
         "ceiling.fromShapes": "To ceilings",
         "nodes.plain": "Nodes to plain",
         "nodes.bezier": "Nodes to Bezier"
@@ -73846,7 +74951,8 @@ line 0,D/2, W,D/2`;
           if (Cmd.can("wall.fromShapes")) items.push(item("wall.fromShapes"));
           if (Cmd.can("wall.toShapes")) items.push(item("wall.toShapes"));
           for (const id of ["opening.fromShapes", "opening.toShapes", "opening.forStair"]) if (Cmd.can(id)) items.push(item(id));
-          for (const id of ["ceiling.fromShapes", "ceiling.toShapes", "ceiling.follow"]) if (Cmd.can(id)) items.push(item(id));
+          for (const id of ["ceiling.fromShapes", "ceiling.toShapes", "ceiling.follow", "floor.fromShapes", "floor.toShapes", "floor.follow"])
+            if (Cmd.can(id)) items.push(item(id));
           items.push(item("solid.make"));
           if (Cmd.can("roofLine.set")) items.push(item("roofLine.set"));
           for (const id of ["views3d.open", "views3d.marker", "views3d.detailAccept"]) if (Cmd.can(id)) items.push(item(id));
@@ -75918,7 +77024,7 @@ line 0,D/2, W,D/2`;
         marks: [...ends, ...middles]
       };
     }
-    function floorAt(at) {
+    function floorAt2(at) {
       const id = at.key && at.key.split("/")[0], floor = id && BuildingRun.floorNow(id);
       if (BuildingRun.subject) return say("Openings are for the floors of a building. In a block, push a shape right through.");
       if (!floor || at.frame.normal[2] < 0.999)
@@ -75934,7 +77040,7 @@ line 0,D/2, W,D/2`;
       if (tool === "walls" && at.frame.normal[2] < 0.99) return say("Walls stand on the ground or on a level face.");
       if (making() && at.frame.normal[2] < 0.999)
         return say("Objects stand on the ground or a level face. To build on this one, use \u201CDraw on a face\u201D first, then Edit drawing.");
-      const floor = tool === "hole" && floorAt(at);
+      const floor = tool === "hole" && floorAt2(at);
       if (tool === "hole" && !floor) return;
       act = { tool: tool === "hole" ? "rect" : making() ? SolidObjects.KINDS[making()].draw : tool, floor, cover, points: [], ...onFace(at) };
       act.points = [snap(at.p, null, ray)];
@@ -78222,6 +79328,22 @@ line 0,D/2, W,D/2`;
     def("opening.forStair", "Opening for this stair", () => OpeningRun.forStair(), {
       isDisabled: () => inSheet() || !OpeningRun.stairs().length
     });
+    def("floor.allRooms", "Finish in every room", () => FloorRun.allRooms(), { isDisabled: () => inSheet() || !FloorRun.canDraw() });
+    def("floor.fromShapes", "Convert to floors", () => FloorRun.fromShapes(), { isDisabled: () => inSheet() || !FloorRun.canConvert() });
+    def("floor.toShapes", "Turn floors back into shapes", () => FloorRun.toShapes(), {
+      isDisabled: () => inSheet() || !FloorRun.selected().length
+    });
+    def("floor.follow", "Floor follows the walls again", () => FloorRun.follow(), {
+      isDisabled: () => inSheet() || !FloorRun.canFollow()
+    });
+    def("floor.inViewport", "Show floor finishes in this viewport", () => FloorRun.toggleIn(theViewport()), {
+      isOn: () => FloorRun.shownIn(theViewport()),
+      isDisabled: () => !inSheet() || !theViewport() || !FloorRun.canShowIn(theViewport())
+    });
+    def("floor.in3d", "Show floors in the 3D model", () => FloorRun.toggle3d(), {
+      isOn: () => FloorRun.shown3d(),
+      isDisabled: () => inSheet() || !FloorRun.canShow3d()
+    });
     def("ceiling.allRooms", "Ceiling in every room", () => CeilingRun.allRooms(), { isDisabled: () => inSheet() || !CeilingRun.canDraw() });
     def("ceiling.fromShapes", "Convert to ceilings", () => CeilingRun.fromShapes(), {
       isDisabled: () => inSheet() || !CeilingRun.canConvert()
@@ -78929,6 +80051,17 @@ line 0,D/2, W,D/2`;
         submenu("Lines", toolId("line"), toolId("dline"), toolId("poly"), toolId("free"), toolId("bezier")),
         submenu("Walls", toolId("wall"), "wall.types", "wall.flip", "wall.check", "-", "wall.fromShapes", "wall.toShapes"),
         submenu(
+          "Floors",
+          toolId("floor"),
+          "floor.allRooms",
+          "floor.fromShapes",
+          "floor.toShapes",
+          "-",
+          "floor.follow",
+          "floor.inViewport",
+          "floor.in3d"
+        ),
+        submenu(
           "Ceilings",
           toolId("ceiling"),
           "ceiling.allRooms",
@@ -79015,6 +80148,7 @@ line 0,D/2, W,D/2`;
           "modify.toPlain",
           "wall.fromShapes",
           "opening.fromShapes",
+          "floor.fromShapes",
           "ceiling.fromShapes",
           "-",
           "nodes.plain",
@@ -81183,9 +82317,11 @@ line 0,D/2, W,D/2`;
     }
   };
   var BoxGesture = {
-    start(event) {
+    // floor: what a press that does not move picks
+    start(event, floor = null) {
+      const pick = floor && !DocView.selection.has(floor.id) ? floor.id : null;
       if (!event.shiftKey) Select.clear();
-      Gesture.start("box", { start: Input.raw, end: Input.raw });
+      Gesture.start("box", { start: Input.raw, end: Input.raw, pick });
       selectionChanged();
     },
     move() {
@@ -81218,7 +82354,7 @@ line 0,D/2, W,D/2`;
           if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
             Select.add(object.id);
         }
-      }
+      } else if (Input.box.pick !== null) Select.add(Input.box.pick);
       Gesture.end("box");
       BlockSelect.expand();
       selectionChanged();
@@ -81263,10 +82399,12 @@ line 0,D/2, W,D/2`;
     redraw();
   }
   function pressWithSelect(event) {
-    let hit = objectAtPoint(Input.raw);
-    if (!hit) {
+    let hit = objectAtPoint(Input.raw), floor = FloorShape.is(hit) ? hit : null;
+    if (!hit || floor) {
       const belowHit = objectAtPoint(Input.raw, 1);
-      if (belowHit && belowHit.layer !== State.doc.currentLayer) {
+      if (FloorShape.is(belowHit)) floor = belowHit;
+      else if (belowHit && belowHit.layer !== State.doc.currentLayer) {
+        floor = null;
         const layer = layerOf(belowHit.layer);
         if (layer && !layer.locked) {
           Model.setCur(belowHit.layer);
@@ -81277,6 +82415,7 @@ line 0,D/2, W,D/2`;
         }
       }
     }
+    if (floor && !(floor === hit && DocView.selection.has(floor.id))) return BoxGesture.start(event, floor);
     if (!hit && objectAtPoint(Input.raw, 1, null, true)) msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
     const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.selection.has(hit.id) && hitDistance(hit, Input.raw) * DocView.camera.z >= 16);
     if (hit) DragGesture.start(hit, tapClears, event);
