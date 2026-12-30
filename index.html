@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b627"><meta name="drafter-build" content="b627"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b628"><meta name="drafter-build" content="b628"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-CWi05xOLU5eEHHxOvpi3AvnAxpfg1q5OHDPG4BZByoc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-lnbcMUrdTV5tBP2FhjVfp57uq/ElF6YWSkw1Ff2+/s8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -874,7 +874,7 @@ body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #pat
 .template-save{display:grid;grid-template-columns:minmax(0,1fr) calc(220*var(--u));gap:calc(16*var(--u))}.template-side{display:flex;flex-direction:column;gap:calc(6*var(--u));color:var(--mute);font-size:calc(11*var(--u))}
 .template-list{border:1px solid var(--line);border-radius:calc(8*var(--u));padding:calc(3*var(--u))}.template-list .row-meta{white-space:nowrap}
 @media(max-width:600px){.template-save{grid-template-columns:minmax(0,1fr)}.template-side{display:none}.template-grid{grid-template-columns:1fr 1fr}}
-.detail-stale{color:var(--warn);font-weight:600}
+.back-places{display:contents}.detail-stale{color:var(--warn);font-weight:600}
 #blockEditBar #surfaceBar{position:static;transform:none;flex-basis:100%;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}body.surface-editing #blockEditBar [data-action=base]{display:none}#blockEditBar #surfaceBar{order:1}#blockEditBar #blockParameterPanel{order:2}@media(max-width:560px){body.surface-editing #blockEditBar>:is([data-action=save],[data-action=saveas],[data-action=cancel]){display:none}}
 .edit-bar,#blockEditBar{width:max-content}@media(max-width:560px){#sheetsBar .sheets-bar-words{display:none}#blockEditBar{gap:calc(5*var(--u));padding:calc(5*var(--u))}#blockEditBar .block-edit-words{display:none}#blockEditBar>button{padding-inline:calc(7*var(--u))}}
 .edit-bar label{display:flex;align-items:center;gap:calc(4*var(--u));white-space:nowrap}.edit-bar label input{width:calc(64*var(--u));min-height:calc(26*var(--u))}
@@ -54954,7 +54954,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function showOn() {
       LayerMode.only(open.layer);
       SurfaceGuide.show(open.layer, open.rings);
-      UiServices.editBar("surface", { title: open.name, actions: { make: () => Cmd.run("solid.make"), done: () => done() } });
+      UiServices.editBar("surface", { title: open.name, actions: { make: () => Cmd.run("solid.make") } });
     }
     function follow() {
       if (!open || open.block !== !!State.doc.blockEdit) return;
@@ -59128,7 +59128,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (view && !activeSheet() && !BuildingRun.front) {
         UiServices.editBar("section", {
           title: State.doc.currentLayer === (SectionLayers.layerOf(State.doc, view.id) || {}).name ? view.name : `${view.name}, ${State.doc.currentLayer}`,
-          actions: { sheet: () => void Act.view3dToSheet("view:" + view.id, view.name), plan: toPlan }
+          actions: { sheet: () => void Act.view3dToSheet("view:" + view.id, view.name) }
         });
         UiServices.editBar("section", { stale: DetailDrawings.staleOn(State.doc, view).map((item) => item.name) });
         shown = true;
@@ -59201,6 +59201,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       refreshPanels();
     }
     function toPlan() {
+      if (SurfaceRun.leave() && !SectionLayers.viewNow()) return;
       const plan = State.doc.layers.filter((layer2) => !LayerPlace.drawing(State.doc, layer2.name)), layer = plan.find((each) => each.name === planLayer) || plan[plan.length - 1];
       if (layer) return Act.layerSelect(layer);
       Layers.add(Layers.freeName(State.doc, "Layer 1"));
@@ -65052,21 +65053,37 @@ line 0,D/2, W,D/2`;
     });
   }
 
+  // view/back-places.js
+  var BackPlaces = {
+    html: () => '<span class="back-places"></span>',
+    show(bar, places) {
+      const host = bar.querySelector(".back-places"), shown = places.map(({ label }) => label).join("\n");
+      if (host.dataset.shown === shown) return;
+      host.dataset.shown = shown;
+      host.replaceChildren(...places.map(({ label, ...options }, at) => Button.element(label, { ...options, kind: at ? "" : "on" })));
+    }
+  };
+
   // view/surface-bar.js
   EditBar.define("surface", {
     id: "surfaceBar",
     shows: ["surface-editing"],
     home: () => document.body.classList.contains("block-editing") ? "#blockEditBar" : "#canvasStage",
-    html: () => '<span><span class="block-edit-words">Drawing on </span><b></b></span>' + Button.html("Make 3D object\u2026", { action: "make" }) + Button.html("Back to 3D", { action: "done", kind: "on" })
+    html: () => '<span><span class="block-edit-words">Drawing on </span><b></b></span>' + Button.html("Make 3D object\u2026", { action: "make" }) + BackPlaces.html(),
+    update(bar, { places }) {
+      if (places) BackPlaces.show(bar, places);
+    }
   });
 
   // view/section-bar.js
   EditBar.define("section", {
     id: "sectionBar",
     shows: ["section-editing"],
-    html: () => '<span><span class="block-edit-words">Drawing on </span><b></b></span><span class="detail-stale" hidden></span>' + Button.html("Put on a sheet\u2026", { action: "sheet" }) + Button.html("Back to the plan", { action: "plan", kind: "on" }),
-    // stale: the names of the details whose cut changed since they were drawn
-    update(bar, { stale = [] }) {
+    html: () => '<span><span class="block-edit-words">Drawing on </span><b></b></span><span class="detail-stale" hidden></span>' + Button.html("Put on a sheet\u2026", { action: "sheet" }) + BackPlaces.html(),
+    // stale: the names of the details whose cut changed since they were drawn; places: where the buttons lead
+    update(bar, { stale, places }) {
+      if (places) BackPlaces.show(bar, places);
+      if (!stale) return;
       const note = bar.querySelector(".detail-stale");
       note.hidden = !stale.length;
       note.textContent = stale.length ? `Model changed under ${stale.join(", ")}` : "";
@@ -68913,16 +68930,23 @@ line 0,D/2, W,D/2`;
         part: Math.min(free.width, free.height) / Math.max(1, height)
       };
     }
+    const frameNow = () => [!!run.docked, canvas.clientWidth, canvas.clientHeight].join();
     function remember() {
+      const left = { camera: BuildingScene.camera(), place, frame: frameNow() };
       BuildingScene.pan(-place.shift[0], -place.shift[1]);
       const camera = BuildingScene.camera();
-      cameras.set(look, { ...camera, distance: camera.distance * place.part });
+      cameras.set(look, { ...camera, distance: camera.distance * place.part, left });
     }
     function recall() {
-      const camera = cameras.get(look);
-      placed();
-      BuildingScene.look({ ...camera, distance: camera.distance / place.part });
-      BuildingScene.pan(...place.shift);
+      const { left, ...camera } = cameras.get(look);
+      if (left.frame === frameNow()) {
+        ({ place } = left);
+        BuildingScene.look(left.camera);
+      } else {
+        placed();
+        BuildingScene.look({ ...camera, distance: camera.distance / place.part });
+        BuildingScene.pan(...place.shift);
+      }
       looked();
     }
     const looks = {
@@ -69612,6 +69636,7 @@ line 0,D/2, W,D/2`;
       },
       View: {
         "view.commandLine": "Command line\u2026",
+        "view.back": "Back to previous view",
         "surface.done": "Back to 3D",
         "views3d.open": "Draw on this view",
         "views3d.marker": "Put view on a sheet\u2026",
@@ -73234,6 +73259,82 @@ line 0,D/2, W,D/2`;
     );
   }
 
+  // controller/way-back.js
+  var WayBack = (() => {
+    let trail = [];
+    const layerNow = () => LayerPlace.find(State.doc, State.doc.currentLayer), isWhole = () => BuildingRun.shown && !BuildingRun.docked;
+    function here() {
+      if (State.draft || EditStage.active || State.doc.annotationViewport) return null;
+      if (isWhole()) return BuildingRun.result ? { kind: "solid" } : null;
+      if (activeSheet()) return { kind: "sheet", id: DocView.sheetId };
+      if (SurfaceRun.active) return { kind: "face", id: SurfaceRun.active };
+      const view = SectionLayers.viewNow(), { detail } = layerNow() || {};
+      return view ? { kind: "view", id: view.id, detail: detail && detail.boundary } : { kind: "plan" };
+    }
+    const faceOf = (id) => State.doc.model3d && Building.pick(State.doc.model3d.list, id), sheetOf = (id) => State.doc.sheets.find((sheet) => sheet.id === id);
+    function nameOf({ kind, id, detail, layer }) {
+      if (kind === "plan") return "the plan";
+      if (kind === "solid") return "3D";
+      const { name = "" } = (kind === "sheet" ? sheetOf(id) : kind === "face" ? faceOf(id) : Views3d.find(State.doc, id)) || {};
+      return name && detail && LayerPlace.find(State.doc, layer) ? `${name}, ${layer}` : name;
+    }
+    const before = () => State.doc.blockEdit ? { kind: "solid" } : trail.slice(0, -1).findLast(nameOf) || { kind: SurfaceRun.active && !BuildingRun.docked ? "solid" : "plan" };
+    const isAway = () => !isWhole() && !activeSheet() && !!(SurfaceRun.active || SectionLayers.viewNow());
+    function places() {
+      const last = before(), out = [{ action: "back", label: "Back to " + nameOf(last), run: back }];
+      if (State.doc.blockEdit) return out;
+      if (last.kind !== "plan") out.push({ action: "plan", label: "Plan", run: () => Cmd.run("layer.plan") });
+      if (last.kind !== "solid" && !BuildingRun.docked && State.doc.model3d)
+        out.push({ action: "solid", label: "3D", run: () => Cmd.run("building.open") });
+      return out;
+    }
+    function note() {
+      const now = here();
+      if (now) {
+        const key = [now.kind, now.id, now.detail].join();
+        trail = trail.filter((view) => view.key !== key);
+        trail.push({ ...now, key, layer: State.doc.currentLayer, camera: { ...DocView.camera } });
+      }
+      if (isAway()) UiServices.editBar(SurfaceRun.active ? "surface" : "section", { places: places() });
+    }
+    function takeLayer({ kind, id, layer }) {
+      const root = LayerPlace.root(State.doc, layer), isOfPlan = !!root && !LayerPlace.drawing(State.doc, layer), belongs = kind === "view" ? !!root && root.view3d === id : isOfPlan || kind !== "plan" && !!root && root.view3d != null;
+      if (belongs) Act.layerSelect({ name: layer });
+      else if (kind === "view") SectionRun.open("view:" + id);
+      else SectionRun.toPlan();
+      return belongs;
+    }
+    function back() {
+      if (!isAway()) return;
+      const last = before();
+      trail = trail.slice(0, trail.indexOf(last) + 1);
+      if (SurfaceRun.active) {
+        const isDone = State.doc.blockEdit || last.kind === "solid";
+        if (isDone || BuildingRun.docked) SurfaceRun.done();
+        else SurfaceRun.leave();
+        if (isDone) return;
+      }
+      if (last.kind === "face") return void SurfaceRun.openLayer(faceOf(last.id).layer);
+      const isAsLeft = takeLayer(last);
+      if (last.kind === "solid") ViewMode.set("solid");
+      else if (last.kind === "sheet") goSheet(last.id);
+      else if (isAsLeft && last.camera) {
+        Camera.putBack(DocView.camera, last.camera);
+        Bus.emit("view:turned", { angle: +last.camera.r || 0 });
+        redraw();
+      }
+    }
+    Bus.subscribe("view:paint", note);
+    Bus.subscribe("building:ready", () => setTimeout(note, 0));
+    Bus.subscribe("drawing:opened", () => void (trail = []));
+    return {
+      back,
+      get isAway() {
+        return isAway();
+      }
+    };
+  })();
+
   // view/view-switch.js
   var ViewSwitch = (() => {
     const bar = queryOne("#viewSwitch"), direction = queryOne("#viewDirection"), MODES = { plan: "view.plan", solid: "building.open", both: "view.split" }, POINTS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"], STEEP = 70, LEVEL = 0.5, SIDES = [
@@ -73868,6 +73969,7 @@ line 0,D/2, W,D/2`;
       isDisabled: () => !SplitRun.shown && noModel(),
       isOn: () => SplitRun.shown
     });
+    def("view.back", "Back to the previous view", () => WayBack.back(), { isDisabled: () => !WayBack.isAway });
     def("surface.done", "Back to 3D from the drawing on a face", () => SurfaceRun.done(), {
       isDisabled: () => !SurfaceRun.active
     });
@@ -74174,7 +74276,9 @@ line 0,D/2, W,D/2`;
       isDisabled: (given) => noPlaces() || !SectionRun.canShowModel(LayerPlace.root(State.doc, meant(given)[0].name)),
       isOn: () => !!theLayer() && SectionLayers.showsModel(State.doc, LayerPlace.root(State.doc, theLayer().name))
     });
-    def("layer.plan", "Back to the plan", () => SectionRun.toPlan(), { isDisabled: () => !SectionLayers.viewNow() });
+    def("layer.plan", "Back to the plan", () => SectionRun.toPlan(), {
+      isDisabled: () => !SurfaceRun.active && !SectionLayers.viewNow()
+    });
     def(
       "layer.level",
       "Level of the layer\u2026",
@@ -74600,6 +74704,7 @@ line 0,D/2, W,D/2`;
         icons("Zoom", "view.zoomOut", "view.zoomIn", "view.zoomFit", "view.zoomSel", "view.zoom11"),
         "-",
         icons("Show", "view.plan", "building.open", "view.split"),
+        "view.back",
         "surface.done",
         submenu("3D tools", ...TOOLS_3D.filter((tool) => !tool.twin).map((tool) => command3d(tool.id))),
         submenu("Make 3D", "solid.make", "-", ...Object.keys(SolidObjects.KINDS).map((kind) => "solid.make." + kind)),
