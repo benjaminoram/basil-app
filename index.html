@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b617"><meta name="drafter-build" content="b617"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b618"><meta name="drafter-build" content="b618"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-/UBOK2zyMLCEVwVhOdEeuFONE0Z6OoRwTGX1osTdWBA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-VU/9CZvMvuRmzleR3z/yg2gOzj1m1p4eUiLQ0Pi+eDQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2169,6 +2169,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     sceneStale: true
     // the painted drawing (view/render.js) must be made again
   };
+  var layerShown = (layer, doc = State.doc) => !!layer.visible || layer.name === doc.currentLayer;
   var layerOf = (name) => name === ANN_LAYER_NAME ? ANN_LAYER : State.doc.layers.find((layer) => layer.name === name) || State.doc.layers[0];
   var w2s = (point) => {
     const view = DocView.camera, x = (point[0] - view.x) * view.z, y = (view.y - point[1]) * view.z, t = view.r ? Camera.turn(view) : null;
@@ -11320,7 +11321,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     gripAt(point) {
       const z = DocView.camera.z, gripWidth = Legends.GRIP_WIDTH / z;
       for (const object of Legends.all()) {
-        if (!State.doc.objects.includes(object) || !layerOf(object.layer).visible) continue;
+        if (!State.doc.objects.includes(object) || !layerShown(layerOf(object.layer))) continue;
         if (point[0] < object.frame[0] - gripWidth || point[0] > object.frame[0]) continue;
         const found = Legends.grips(object).find((item) => point[1] <= item.y0 && point[1] >= item.y1);
         if (found) return { legend: object, i: found.i };
@@ -18345,8 +18346,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const fits = (view) => !!view && ["section", "elevation", "parallel"].includes(view.kind) && !view.axes && Math.abs(view.height) < 1e-6;
     const layerOf2 = (doc, id) => doc.layers.find((layer) => layer.view3d === id) || null;
     function ensure(doc, view) {
-      const held = layerOf2(doc, view.id);
-      if (held || !fits(view)) return held;
+      const held2 = layerOf2(doc, view.id);
+      if (held2 || !fits(view)) return held2;
       const made = { ...newLayer(Layers.freeName(doc, view.name, layerOf2(doc, view.id))), view3d: view.id };
       doc.layers = [...doc.layers, made];
       return made;
@@ -18420,7 +18421,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (State.draft || doc.annotationViewport || !doc.model3d) return [];
       const own = viewNow();
       if (own) return layerOf2(doc, own.id).hide3d ? [] : [own.id];
-      return doc.layers.filter((layer) => layer.under && layer.visible && !LayerPlace.standing(doc).has(layer.name)).map((layer) => layer.under.view3d);
+      return doc.layers.filter((layer) => layer.under && layerShown(layer) && !LayerPlace.standing(doc).has(layer.name)).map((layer) => layer.under.view3d);
     }
     const under = () => views().map((view3d) => SolidShots.of({ view3d }).shot).filter(Boolean);
     let lines = { shots: [], list: [] };
@@ -18436,9 +18437,38 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return lines.list;
     }
+    const BEFORE = 500;
+    const back = (view) => {
+      const [ax, ay] = along(view);
+      return [ay, -ax];
+    };
+    function standing(view, bounds, origin) {
+      if (view.at) return view;
+      if (!bounds.length) return null;
+      const [bx, by] = back(view), out = bounds.reduce((most, [x, y]) => Math.max(most, (x + origin[0]) * bx + (y + origin[1]) * by), -Infinity) + BEFORE;
+      return { ...view, at: [bx * out, by * out] };
+    }
+    const reach = (points) => points.reduce(
+      ([x0, y0, x1, y1], [x, y]) => [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)],
+      [Infinity, Infinity, -Infinity, -Infinity]
+    );
+    function objects3d(doc, name) {
+      return [LayerPlace.find(doc, name), ...LayerPlace.laid(doc, name)].filter((layer) => layerShown(layer, doc)).flatMap((layer) => doc.objects.filter((object) => object.layer === layer.name));
+    }
+    const markerOf = (doc, view) => view.marker == null ? [] : doc.objects.filter((object) => object.blockInstance === view.marker);
+    function held(doc, view) {
+      if (!view.at)
+        return "This elevation stands before the whole building. Place an elevation marker on the plan for one that can be moved.";
+      return markerOf(doc, view).some((object) => object.locked || (LayerPlace.find(doc, object.layer) || {}).locked) ? `The marker of \u201C${view.name}\u201D is locked on the plan.` : "";
+    }
+    function slide(doc, view, by) {
+      const move = (p) => p.map((v, k) => +(v + back(view)[k] * by).toFixed(6));
+      if (markerOf(doc, view).length) BlockDoc.xformGroup(view.marker, move, 1, 1);
+      view.at = move(view.at);
+    }
     function onPart(view, { at }, [x, y], origin) {
-      const [ax, ay] = along(view), back = [ay, -ax], off = at[0] * back[0] + at[1] * back[1];
-      return [ax * x + back[0] * off - origin[0], ay * x + back[1] * off - origin[1], y];
+      const [ax, ay] = along(view), to = back(view), off = at[0] * to[0] + at[1] * to[1];
+      return [ax * x + to[0] * off - origin[0], ay * x + to[1] * off - origin[1], y];
     }
     const toModel = (view, p, origin) => onPart(
       view,
@@ -18452,7 +18482,40 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ({ part, x, y }) => onPart(view, part, [x, y], origin)
       );
     }
-    return { fits, layerOf: layerOf2, ensure, viewNow, drawn, follow, mirror, showsModel, setShowsModel, under, objects, toModel, outline, along };
+    const sheets = (view, [x0, y0, x1, y1], origin) => Views3d.parts(view).filter((part) => part.from < x1 && part.to > x0).map((part) => [Math.max(part.from, x0), y0, Math.min(part.to, x1), y1]).map((box) => ({ box, ring: outline(view, box.slice(0, 2), box.slice(2), origin) }));
+    function lines3d(view, lines2, origin) {
+      const parts = Views3d.parts(view);
+      return lines2.flatMap(([a, b]) => {
+        const along2 = b[0] - a[0];
+        if (parts.length === 1 || !along2) return [[a, b].map((p) => toModel(view, p, origin))];
+        const at = (x) => Math.max(0, Math.min(1, (x - a[0]) / along2)), point = (share) => [a[0] + along2 * share, a[1] + (b[1] - a[1]) * share];
+        return parts.map((part) => ({ part, ends: [at(part.from), at(part.to)] })).filter(({ ends }) => ends[0] !== ends[1]).map(({ part, ends }) => ends.map((share) => onPart(view, part, point(share), origin)));
+      });
+    }
+    return {
+      fits,
+      layerOf: layerOf2,
+      ensure,
+      viewNow,
+      drawn,
+      follow,
+      mirror,
+      showsModel,
+      setShowsModel,
+      under,
+      objects,
+      toModel,
+      outline,
+      along,
+      back,
+      standing,
+      reach,
+      sheets,
+      lines3d,
+      objects3d,
+      held,
+      slide
+    };
   })();
 
   // model/detail-drawings.js
@@ -19297,7 +19360,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (Opts.snapObjects) {
       let best = tol;
       for (const object of State.doc.objects) {
-        if (!layerOf(object.layer).visible || typeHid(object) || !LayerMode.snappable(object) || inHand(object)) continue;
+        if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object) || inHand(object)) continue;
         for (const item of snapPts(object)) {
           if (!item || !isFinite(item[0]) || !isFinite(item[1])) continue;
           const distance = vecDistance(item, worldPoint);
@@ -19493,7 +19556,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     SnapGeometrySt.equationDoc = State.doc;
     const set = /* @__PURE__ */ new Set();
     for (const object of State.doc.objects) {
-      if (!layerOf(object.layer).visible || typeHid(object) || !LayerPlace.seen(object)) continue;
+      if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerPlace.seen(object)) continue;
       if (object.kind === "circle") {
         set.add(+object.radius.toFixed(3));
         continue;
@@ -19922,7 +19985,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const { world, z, tol, objOn, allow, items, addPoint, addAlign } = context;
     if (objOn || SnapEngineSt.snapModes.auto && allow)
       for (const object of objOn && !(SnapEngineSt.snapModes.auto && allow) ? snapNear(world, tol * 2.4) : PaperSnap.all()) {
-        if (!layerOf(object.layer).visible || typeHid(object) || inHand(object)) continue;
+        if (!layerShown(layerOf(object.layer)) || typeHid(object) || inHand(object)) continue;
         if (object.kind === "circle") {
           const centre = object.centre, radius = object.radius;
           if (objOn) {
@@ -20613,7 +20676,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const templateValues = templates.map((template) => Object.fromEntries(crit.map((key) => [key, Similar.val(template, key)])));
       return State.doc.objects.filter((object) => {
         const layer = layerOf(object.layer);
-        if (!layer.visible || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) return false;
+        if (!layerShown(layer) || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) return false;
         return templateValues.some((item) => crit.every((key) => Similar.val(object, key) === item[key]));
       }).map((object) => object.id);
     }
@@ -21338,7 +21401,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   var isCuttable = (object) => {
     const layer = layerOf(object.layer);
-    return !!layer && !!layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object) && ["line", "rect", "poly", "circle"].includes(object.kind) && object.blockInstance == null && // a block stays whole
+    return !!layer && layerShown(layer) && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object) && ["line", "rect", "poly", "circle"].includes(object.kind) && object.blockInstance == null && // a block stays whole
     !object.callout && !object.revCloud && !object.matrix && object.markerHost == null;
   };
   function cutOpen(points, from, to) {
@@ -21458,7 +21521,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return crossingsWith(segmentsOf(object), start, end);
   }
   var crossingsWith = (segments, start, end) => segments.map(([otherStart, otherEnd]) => segmentIntersection(start, end, otherStart, otherEnd)).filter((hit) => hit && hit.u >= -NEAR_ZERO && hit.u <= 1 + NEAR_ZERO).map((hit) => hit.t);
-  var isCuttingEdge = (object) => layerOf(object.layer).visible && LayerMode.editable(object);
+  var isCuttingEdge = (object) => layerShown(layerOf(object.layer)) && LayerMode.editable(object);
   function trimWall(wall, point) {
     const own = new Set(State.doc.objects.filter((object) => object.anchor && object.wall === wall.id).map((object) => object.blockInstance)), edges = State.doc.objects.filter((object) => object !== wall && !own.has(object.blockInstance) && isCuttingEdge(object)), stopsOf = (start, end) => edges.flatMap(
       (object) => Walls.any(object) ? Walls.Cut.stops(object, start, end, Walls.isShape(wall)) : crossingsOf(object, start, end).map((t) => ({ t, before: t, after: t }))
@@ -21602,7 +21665,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   var regionGap = () => Opts.gapAutoClose ? Math.max(0, parseFloat(Opts.gapSize) || 0) : 0;
   function fillRegion(point, merge) {
-    const visible = State.doc.objects.filter((object) => layerOf(object.layer).visible && !typeHid(object) && LayerMode.editable(object)), boxes = visible.map((item) => [item, bbox(item)]).filter((x) => x[1]);
+    const visible = State.doc.objects.filter((object) => layerShown(layerOf(object.layer)) && !typeHid(object) && LayerMode.editable(object)), boxes = visible.map((item) => [item, bbox(item)]).filter((x) => x[1]);
     if (!boxes.length) return;
     const gap = regionGap(), allBoxes = boxes.map((x) => x[1]), Rmax = Math.max(
       largestOf(allBoxes, (box) => box[2]) - point[0],
@@ -21738,7 +21801,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   function selectAll() {
     const canEdit2 = (object) => {
       const layer = layerOf(object.layer);
-      return layer.visible && !layer.locked && !object.locked && LayerMode.editable(object);
+      return layerShown(layer) && !layer.locked && !object.locked && LayerMode.editable(object);
     };
     Model.select(State.doc.objects.filter(canEdit2).map((object) => object.id));
   }
@@ -21780,7 +21843,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     for (const object of PaperSnap.all()) {
       if (ids.has(object.id) || ids.has(object.of)) continue;
       const layer = layerOf(object.layer);
-      if (!layer.visible || typeHid(object) || !LayerMode.snappable(object)) continue;
+      if (!layerShown(layer) || typeHid(object) || !LayerMode.snappable(object)) continue;
       const box = SpatialIndex.boxOf(object);
       if (box && (box[2] < viewBox[0] || box[0] > viewBox[2] || box[3] < viewBox[1] || box[1] > viewBox[3])) continue;
       const features = snapFeatures(object, z);
@@ -22250,7 +22313,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     {
       id: "move",
       twin: "move",
-      help: "Drag a part or a drawing, or click it and click where it goes. Near a red, green or blue line it follows that axis. What stands on it comes along."
+      help: "Drag a part or a drawing, or click it and click where it goes. Near a red, green or blue line it follows that axis. What stands on it comes along. A section or an elevation goes by its border or its name."
     },
     { id: "push", title: "Push or pull", key: "p", help: "Drag a face or a drawn shape in or out." },
     {
@@ -22486,7 +22549,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     let best = (UiState.touchUI ? 16 : 8) / DocView.camera.z, nearest = null, wallIn = null;
     const pickable = (object) => {
       const layer = layerOf(object.layer);
-      return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && ObjLock.is(object) === !!withLocked && (any || LayerMode.editable(object)) && (skip ? !skip(object) : LayerMode.shown(object));
+      return layer && layerShown(layer) && !layer.locked && !typeHid(object) && !typeLock(object) && ObjLock.is(object) === !!withLocked && (any || LayerMode.editable(object)) && (skip ? !skip(object) : LayerMode.shown(object));
     };
     const index = SpatialIndex.get(), list = State.doc.objects, near = Array.from(
       index.query(point[0] - best - NEAR_ZERO, point[1] - best - NEAR_ZERO, point[0] + best + NEAR_ZERO, point[1] + best + NEAR_ZERO),
@@ -22533,7 +22596,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     });
     return look(
       point,
-      (object) => layerOf(object.layer).visible && (everyLayer || LayerMode.shown(object)) && !(hides && hides(object)),
+      (object) => layerShown(layerOf(object.layer)) && (everyLayer || LayerMode.shown(object)) && !(hides && hides(object)),
       /* @__PURE__ */ new Set()
     );
   }
@@ -26449,7 +26512,7 @@ paper_v|Vinyl wallpaper
     function drawn(doc) {
       const shown = new Map(doc.layers.map((layer) => [layer.name, layer])), out = /* @__PURE__ */ new Map();
       for (const object of doc.objects) {
-        const layer = shown.get(object.layer), root = layer && LayerPlace.root(doc, layer.name).name, box = layer && (layer.visible || layer.name === root) && bbox(object);
+        const layer = shown.get(object.layer), root = layer && LayerPlace.root(doc, layer.name).name, box = layer && (layerShown(layer, doc) || layer.name === root) && bbox(object);
         if (!box || !box.every(Number.isFinite)) continue;
         if (!out.has(root)) out.set(root, []);
         out.get(root).push([box[0], box[1]], [box[2], box[3]]);
@@ -26461,7 +26524,7 @@ paper_v|Vinyl wallpaper
       return [(x + origin[0]) * ax + (y + origin[1]) * ay, z];
     };
     function of(doc, boxes, origin, sheetAt, bounds = []) {
-      const out = [], placed = /* @__PURE__ */ new Set();
+      const out = [], placed = /* @__PURE__ */ new Set(), open = LayerPlace.root(doc, doc.currentLayer);
       for (const item of doc.model3d ? doc.model3d.list : []) {
         if (item.op !== "surface" || item.quiet) continue;
         const sheet = sheetAt(item.id), points = boxes.get(item.layer) || (sheet ? sheet.rings.flat() : []);
@@ -26471,13 +26534,19 @@ paper_v|Vinyl wallpaper
       }
       for (const layer of doc.layers) {
         const points = boxes.get(layer.name);
-        if (!layer.visible || layer.laidOn || placed.has(layer.name)) continue;
-        const view = layer.view3d != null && Views3d.find(doc, layer.view3d);
-        if (view) {
-          const all = [...points || [], ...bounds.map((p) => across(view, p, origin))];
-          if (view.at && all.length) {
+        if (!(layerShown(layer, doc) || layer === open) || layer.laidOn || placed.has(layer.name)) continue;
+        const found = layer.view3d != null && Views3d.find(doc, layer.view3d);
+        if (found) {
+          const view = SectionLayers.standing(found, bounds, origin), all = [...points || [], ...bounds.map((p) => across(view, p, origin))];
+          if (view && all.length) {
             const [low, , high] = round(all);
-            out.push({ layer: layer.name, ring: SectionLayers.outline(view, low, high, origin) });
+            out.push({
+              layer: layer.name,
+              view,
+              extent: [...low, ...high],
+              box: points ? SectionLayers.reach(points) : null,
+              ring: SectionLayers.outline(view, low, high, origin)
+            });
           }
           continue;
         }
@@ -26560,7 +26629,7 @@ paper_v|Vinyl wallpaper
     }
     const open = (object) => {
       const layer = layerOf(object.layer);
-      return layer && layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object);
+      return layer && layerShown(layer) && !layer.locked && !typeHid(object) && !typeLock(object) && !ObjLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object);
     };
     function whole(ids) {
       const wanted = new Set(ids), blocks = new Set(
@@ -26819,13 +26888,14 @@ paper_v|Vinyl wallpaper
   var BuildingRun = (() => {
     const QUIET = 120, LONGEST = 1500;
     const BARE = { lines: [], marks: [] };
-    let shown = false, docked = false, inFront = false, held = null, looks = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, ground = BARE, guides = [], edges = null, linework = /* @__PURE__ */ new Map(), items = [], parts = [], linked = [], tools = null, surfaces = null, views = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, upto = null, text = "", next = 0;
+    let shown = false, docked = false, inFront = false, held = null, looks = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, ground = BARE, guides = [], edges = null, linework = /* @__PURE__ */ new Map(), items = [], parts = [], linked = [], tools = null, surfaces = null, views = null, sections = null, planes = null, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, upto = null, text = "", next = 0;
     const only = (id) => parts = id ? [{ id, drawn: null }] : [], picks = () => [...new Set(parts.map(({ id }) => id))], chosenNow = () => picks().length === 1 ? parts[0].id : null;
     const list = () => draft ? draft.list : model.list, limit = () => {
       const to = draft ? draft.upto : upto;
       return to === null ? list().length : Math.min(to, list().length);
     }, changed = () => Bus.emit("building:changed");
     const rebuild = () => {
+      planes = null;
       items = resolved(model, list());
       result = SolidEngine.rebuild(items, limit());
       freed = SolidEngine.freed;
@@ -26843,6 +26913,46 @@ paper_v|Vinyl wallpaper
       const { min, max } = body.boundingBox();
       return [min, max].flatMap(([x]) => [min, max].flatMap(([, y]) => [min, max].map(([, , z]) => [x, y, z])));
     }
+    function colouredLines(objects, place) {
+      const out = /* @__PURE__ */ new Map();
+      for (const object of objects) {
+        const { colour, lineStyle } = effectiveObject(object);
+        if (LineStyle.isNone(lineStyle) || LineStyle.dash(lineStyle || 0).length) continue;
+        const ink = colour || layerOf(object.layer).colour;
+        if (!out.has(ink)) out.set(ink, []);
+        out.get(ink).push(...place(SolidLines.of([object]).lines));
+      }
+      return [...out].map(([colour, lines]) => ({ colour, lines }));
+    }
+    function bordersNow() {
+      if (!edges) edges = LayerBorders.drawn(State.doc);
+      return result ? LayerBorders.of(State.doc, edges, model.origin, (id) => SolidEngine.surfaceAt(result, id), cornersOf(result.body)) : [];
+    }
+    const planesNow = () => subject ? [] : bordersNow().filter(({ view }) => view).map(({ layer, view, extent, box, ring }) => {
+      const objects = box ? SectionLayers.objects3d(State.doc, layer) : [];
+      return {
+        id: view.id,
+        name: view.name,
+        normal: [...SectionLayers.back(view), 0],
+        ring,
+        faces: SectionLayers.sheets(view, extent, model.origin).map((sheet) => sheet.ring),
+        box,
+        sheets: box ? SectionLayers.sheets(view, box, model.origin) : [],
+        objects,
+        lines: colouredLines(objects, (lines) => SectionLayers.lines3d(view, lines, model.origin))
+      };
+    });
+    function openPlane(id) {
+      if (docked) Bus.emit("building:front", false);
+      sections.open("view:" + id);
+    }
+    function slidePlane(id, by) {
+      const view = Views3d.find(State.doc, id), held2 = DrawingLock.held ? "This drawing cannot be changed here." : SectionLayers.held(State.doc, view);
+      if (held2) return say(held2);
+      Model.edit((doc) => SectionLayers.slide(doc, Views3d.find(doc, id), by));
+      say(`\u201C${view.name}\u201D moved. Its marker on the plan went along.`);
+      sync();
+    }
     const resolved = (from, items2) => BlockSolid.resolve(State.doc, { ...from, list: items2 }, Building.resolve(State.doc, { ...from, list: items2 }));
     function sync() {
       if (!shown || !kit || draft) return;
@@ -26852,7 +26962,7 @@ paper_v|Vinyl wallpaper
       model = Building.of(State.doc);
       ground = subject ? BlockDraft.ground(State.doc) : BARE;
       linework.clear();
-      edges = null;
+      edges = planes = null;
       parts = parts.filter(
         ({ id, drawn }) => Building.pick(model.list, id) && (drawn === null || State.doc.objects.some((object) => object.id === drawn))
       );
@@ -27265,9 +27375,14 @@ paper_v|Vinyl wallpaper
       },
       // the border of each layer, where it lies
       get borders() {
-        if (!edges) edges = LayerBorders.drawn(State.doc);
-        return result ? LayerBorders.of(State.doc, edges, model.origin, (id) => SolidEngine.surfaceAt(result, id), cornersOf(result.body)) : [];
+        return bordersNow();
       },
+      get planes() {
+        if (!planes) planes = planesNow();
+        return planes;
+      },
+      openPlane,
+      slidePlane,
       get three() {
         return kit && kit.three;
       },
@@ -27314,6 +27429,9 @@ paper_v|Vinyl wallpaper
       },
       useViews(given) {
         views = given;
+      },
+      useSections(given) {
+        sections = given;
       },
       useSurfaces(given) {
         surfaces = given;
@@ -27524,7 +27642,7 @@ paper_v|Vinyl wallpaper
       const byId = new Map(State.doc.objects.map((object) => [object.id, object]));
       for (const id of Grouping.expand([...DocView.selection])) {
         const layer = layerOf(byId.get(id).layer);
-        if (layer.visible && !layer.locked && !byId.get(id).locked) Select.add(id);
+        if (layerShown(layer) && !layer.locked && !byId.get(id).locked) Select.add(id);
       }
       const bgs = /* @__PURE__ */ new Set();
       for (const object of State.doc.objects)
@@ -27533,7 +27651,7 @@ paper_v|Vinyl wallpaper
       for (const object of State.doc.objects)
         if (object.blockInstance != null && bgs.has(object.blockInstance)) {
           const layer = layerOf(object.layer);
-          if (layer.visible && !layer.locked && !object.locked) Select.add(object.id);
+          if (layerShown(layer) && !layer.locked && !object.locked) Select.add(object.id);
         }
     }
   };
@@ -28091,7 +28209,7 @@ paper_v|Vinyl wallpaper
       for (const object of State.doc.objects) {
         const layer = layerOf(object.layer);
         if (only && !only.has(object.id)) continue;
-        if (!layer.visible || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
+        if (!layerShown(layer) || layer.locked || object.locked || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
         vertexPoints(object).forEach((point, i) => {
           if (rsMovable(object, i) && point[0] >= minX && point[0] <= maxX && point[1] >= minY && point[1] <= maxY) {
             picked.push(pickedPoint(object, i));
@@ -33498,7 +33616,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           msg(found ? 'Type "' + found.name + '" hidden. Click empty space to show all types.' : "That object has no type.");
         } else if (object) {
           layerOf(object.layer).visible = 0;
-          msg('Layer "' + object.layer + '" hidden. Click empty space to show all layers.');
+          msg(
+            `Layer "${object.layer}" hidden. ` + (object.layer === State.doc.currentLayer ? "It stays in sight while you are in it." : "Click empty space to show all layers.")
+          );
         } else {
           (byType ? types : State.doc.layers).forEach((item) => item.visible = 1);
           msg(byType ? "All types shown." : "All layers shown.");
@@ -41914,6 +42034,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         );
       }
       wireVis(visibleButton, "layer", layer, "visible");
+      if (!layer.visible && layerShown(layer)) visibleButton.title = "Off, but in sight while you are in it. " + visibleButton.title;
       wireVis(lockButton, "layer", layer, "locked");
       row.onpointerdown = (event) => layerDrag(event, row);
       row.onclick = (event) => {
@@ -44905,7 +45026,7 @@ ${isCallout ? `<div class="row"><label>Text width <input type="number" step="any
     let text = "";
     all.forEach((object, i) => {
       const layer = layerOf(object.layer);
-      if (!layer.visible || typeHid(object) || away(boxes[i]) || !LayerPlace.seen(object)) return;
+      if (!layerShown(layer) || typeHid(object) || away(boxes[i]) || !LayerPlace.seen(object)) return;
       text += SvgObj.emit(object, layer, context);
     });
     const format = (value) => value.toFixed(2);
@@ -47470,7 +47591,7 @@ ${xref}
       let paper = null, land = false;
       let extent = null;
       for (const layer of doc.layers)
-        if (layer.visible)
+        if (layerShown(layer, doc))
           for (const object of doc.objects) {
             if (object.layer !== layer.name || typeHid(object)) continue;
             let best = null;
@@ -47537,7 +47658,7 @@ ${xref}
       doc = placed.doc;
       const fonts = /* @__PURE__ */ new Map(), groups = [], all = [];
       for (const layer of doc.layers) {
-        if (!layer.visible) continue;
+        if (!layerShown(layer, doc)) continue;
         const objs = [];
         for (const object of doc.objects) {
           if (object.layer !== layer.name || typeHid(object)) continue;
@@ -54516,7 +54637,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     // tracing-paper rules: objects that can no longer be edited (other layer, mode != modify) leave the selection
     pruneSelection() {
       if (!DocView.selection.size) return;
-      const keep = State.doc.objects.filter((object) => DocView.selection.has(object.id) && LayerMode.editable(object)).map((object) => object.id);
+      const keep = State.doc.objects.filter((object) => DocView.selection.has(object.id) && LayerMode.editable(object) && layerShown(layerOf(object.layer))).map((object) => object.id);
       if (keep.length !== DocView.selection.size) Model.select(keep);
     },
     layerMode(key, value) {
@@ -58112,10 +58233,15 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     ];
     const round = (v) => +v.toFixed(6);
     const point = (from, axis, distance) => add(from, WAYS[axis], distance);
-    function along(ray, from, axis) {
-      const way = WAYS[axis], w = add(from, ray.origin, -1), b = dot(way, ray.direction), den = 1 - b * b;
+    const along = (ray, from, axis) => alongWay(ray, from, WAYS[axis]);
+    const axisOf = (way) => {
+      const axis = WAYS.findIndex((each) => Math.abs(dot(each, way)) > 1 - 1e-9);
+      return axis < 0 ? null : axis;
+    };
+    function alongWay(ray, from, way) {
+      const w = add(from, ray.origin, -1), b = dot(way, ray.direction), den = 1 - b * b;
       if (den < 3e-3) return null;
-      const distance = (b * dot(ray.direction, w) - dot(way, w)) / den, at = point(from, axis, distance), off = dot(add(at, ray.origin, -1), ray.direction);
+      const distance = (b * dot(ray.direction, w) - dot(way, w)) / den, at = add(from, way, distance), off = dot(add(at, ray.origin, -1), ray.direction);
       if (off <= 0) return null;
       return { distance, pixels: Math.hypot(...add(at, add(ray.origin, ray.direction, off), -1)) / (off * ray.pixel) };
     }
@@ -58131,6 +58257,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       NAMES: ["red", "green", "blue"],
       allowed: (frame, out) => [0, 1, 2].filter((axis) => out || Math.abs(frame.normal[axis]) < 1e-6),
       along,
+      alongWay,
+      axisOf,
       nearest,
       point,
       inFrame: (frame, axis, distance) => [frame.x, frame.y, frame.normal].map((v) => round(dot(v, WAYS[axis]) * distance))
@@ -58269,7 +58397,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     );
     const canShowModel = (layer) => !!layer && !!State.doc.model3d && !LayerPlace.standing(State.doc).has(layer.name);
     const showModel = (layer) => Model.edit((doc) => SectionLayers.setShowsModel(doc, layer, !SectionLayers.showsModel(doc, layer)));
-    return { open, openLayer, toPlan, made, canShowModel, showModel };
+    const api = { open, openLayer, toPlan, made, canShowModel, showModel };
+    BuildingRun.useSections(api);
+    return api;
   })();
 
   // controller/markers-run.js
@@ -59091,7 +59221,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         [c, a]
       ];
     };
-    const shownObject = (object) => layerOf(object.layer).visible && !typeHid(object);
+    const shownObject = (object) => layerShown(layerOf(object.layer)) && !typeHid(object);
     const ringLength = (ring) => ring.reduce((total, point, i) => total + vecDistance(point, ring[(i + 1) % ring.length]), 0);
     function roomOf(ring, box, objects) {
       const inside = (object) => {
@@ -59554,7 +59684,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (args.bbox !== void 0) box = ClaudeArgs.box(args.bbox);
       else if (args.ids !== void 0) box = padded(around(byIds(args.ids)) || fail("These objects have no size to show."), 0.1);
       else if (show === "all") {
-        const visible = State.doc.objects.filter((object) => layerOf(object.layer).visible && !typeHid(object) && LayerPlace.seen(object));
+        const visible = State.doc.objects.filter((object) => layerShown(layerOf(object.layer)) && !typeHid(object) && LayerPlace.seen(object));
         box = padded(around(visible) || fail("There is nothing visible to show."), 0.03);
       } else if (open) fail('A sheet is open, so the model has no view on screen. Use show: "all", a bbox or the name of a sheet.');
       else box = viewBox();
@@ -65995,10 +66125,1025 @@ line 0,D/2, W,D/2`;
     };
   }
 
+  // view/render-view.js
+  var activeView = () => Paint.VW || DocView.camera;
+  var w2v = (point) => {
+    const view = activeView();
+    if (view.r && !Paint.turned && !Paint.VW) return w2s(point);
+    return [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z];
+  };
+  var viewTurned = () => !!(DocView.camera.r && !Paint.turned && !Paint.VW && !activeSheet());
+  function turnedPaint(callback, context = canvasContext) {
+    const t = viewTurned() && Camera.turn(DocView.camera);
+    if (!t) return callback();
+    const m = context.getTransform();
+    context.save();
+    context.setTransform(m.a * t[0] + m.c * t[1], m.b * t[0] + m.d * t[1], m.c * t[0] - m.a * t[1], m.d * t[0] - m.b * t[1], m.e, m.f);
+    try {
+      return Paint.scope({ turned: 1 }, callback);
+    } finally {
+      context.restore();
+    }
+  }
+  function unturnedWindow(width, height) {
+    const view = activeView(), t = !Paint.VW && view.r && Camera.turn(view);
+    if (!t) return [0, 0, width, height];
+    const corners = [
+      [0, 0],
+      [width, 0],
+      [0, height],
+      [width, height]
+    ].map((point) => Camera.unturn(view, point));
+    return [
+      Math.min(...corners.map((p) => p[0])),
+      Math.min(...corners.map((p) => p[1])),
+      Math.max(...corners.map((p) => p[0])),
+      Math.max(...corners.map((p) => p[1]))
+    ];
+  }
+  function fitCanvas() {
+    const dpr = devicePixelRatio || 1, clientWidth = canvasElement.clientWidth, clientHeight = canvasElement.clientHeight;
+    if (canvasElement.width !== clientWidth * dpr || canvasElement.height !== clientHeight * dpr) {
+      canvasElement.width = clientWidth * dpr;
+      canvasElement.height = clientHeight * dpr;
+    }
+    return [devicePixelRatio || 1, canvasElement.clientWidth, canvasElement.clientHeight];
+  }
+
+  // view/render-tile.js
+  var TileRender = /* @__PURE__ */ (() => {
+    const MOST_LINES = 4e3, MOST_CELL_PX = 2048;
+    const paths = /* @__PURE__ */ new WeakMap(), cells = /* @__PURE__ */ new WeakMap();
+    const pathOf = (item) => {
+      let path = paths.get(item);
+      if (!path) {
+        path = new Path2D();
+        item.points.forEach((point, i) => i ? path.lineTo(point[0], point[1]) : path.moveTo(point[0], point[1]));
+        if (item.closed) path.closePath();
+        paths.set(item, path);
+      }
+      return path;
+    };
+    function paint(context, entries, matrix, { colour, widthOf, dashOf, alpha }) {
+      for (const { item, moves } of entries) {
+        if (!moves.length) continue;
+        const own = pathOf(item), path = new Path2D();
+        for (const move of moves) path.addPath(own, matrix.translate(move[0], move[1]));
+        if (item.fill) {
+          context.globalAlpha = alpha * item.fillOpacity;
+          context.fillStyle = item.fill;
+          context.fill(path);
+        }
+        if (LineStyle.isNone(item.lineStyle)) continue;
+        context.globalAlpha = alpha;
+        context.strokeStyle = item.colour || colour;
+        context.lineWidth = widthOf(item.weight);
+        context.setLineDash(dashOf(item.lineStyle));
+        context.stroke(path);
+      }
+      context.setLineDash([]);
+    }
+    const matrixOf = (origin, scale, angle) => new DOMMatrix([1, 0, 0, 1, origin[0], origin[1]]).rotate(-angle).scale(scale, -scale);
+    const boxBack = (matrix, box) => {
+      const back = matrix.inverse();
+      return boxOfPoints(
+        [
+          [box[0], box[1]],
+          [box[2], box[1]],
+          [box[2], box[3]],
+          [box[0], box[3]]
+        ].map(([x, y]) => {
+          const point = back.transformPoint(new DOMPoint(x, y));
+          return [point.x, point.y];
+        })
+      );
+    };
+    function shownPart(box) {
+      const back = canvasContext.getTransform().inverse(), { width, height } = canvasContext.canvas, shown = boxOfPoints(
+        [
+          [0, 0],
+          [width, 0],
+          [width, height],
+          [0, height]
+        ].map(([x, y]) => {
+          const point = back.transformPoint(new DOMPoint(x, y));
+          return [point.x, point.y];
+        })
+      );
+      return [Math.max(box[0], shown[0] - 4), Math.max(box[1], shown[1] - 4), Math.min(box[2], shown[2] + 4), Math.min(box[3], shown[3] + 4)];
+    }
+    function cellPicture(tile, cell, pixels, colour, look) {
+      const width = Math.max(1, Math.min(MOST_CELL_PX, Math.ceil(cell.width * pixels))), height = Math.max(1, Math.min(MOST_CELL_PX, Math.ceil(cell.height * pixels))), key = [width, height, colour, look.device, look.widthOf(1), Paint.paperZ].join("|");
+      let kept = cells.get(tile);
+      if (kept && kept.key === key) return kept.canvas;
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      context.lineJoin = "round";
+      paint(context, cell.items, new DOMMatrix([width / cell.width, 0, 0, -height / cell.height, 0, height]), {
+        colour,
+        alpha: 1,
+        widthOf: (weight) => look.widthOf(weight) * look.device,
+        dashOf: (style) => look.dashOf(style).map((value) => value * look.device)
+      });
+      kept = { key, canvas };
+      cells.set(tile, kept);
+      return canvas;
+    }
+    function fill(object, { corner1, corner2, widthOf, dashOf }) {
+      const tile = object.fillTile;
+      if (!TilePattern.valid(tile)) return;
+      const typeScale = Paint.paperZ ? 1 : patternScaleOf(object), scale = (object.hatchScale > 0 ? +object.hatchScale : 1) * activeView().z * typeScale, spec = TilePattern.size(tile), matrix = matrixOf(w2v(TilePattern.originOf(object)), scale, +object.hatchAngle || 0), box = shownPart([corner1[0], corner1[1], corner2[0], corner2[1]]), device = Math.hypot(canvasContext.getTransform().a, canvasContext.getTransform().b), look = {
+        colour: object.fill,
+        device,
+        alpha: canvasContext.globalAlpha,
+        widthOf,
+        dashOf: (style) => dashOf(style, typeScale)
+      };
+      if (!(box[2] > box[0] && box[3] > box[1]) || !(scale > 0)) return;
+      const cell = TilePattern.cell(tile), grown = boxBack(matrix, [box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4]), repeats = ((grown[2] - grown[0]) / spec.width + 1) * ((grown[3] - grown[1]) / spec.height + 1);
+      if (repeats * cell.items.length <= MOST_LINES) {
+        canvasContext.clip();
+        canvasContext.lineJoin = "round";
+        const entries = cell.items.map(({ item }) => ({ item, moves: TilePattern.copies(item, spec, grown, MOST_LINES) }));
+        paint(canvasContext, entries, matrix, look);
+        return;
+      }
+      const picture = cellPicture(tile, cell, scale * device, object.fill, look), pattern = canvasContext.createPattern(picture, "repeat");
+      pattern.setTransform(matrix.multiply(new DOMMatrix([cell.width / picture.width, 0, 0, -cell.height / picture.height, 0, cell.height])));
+      canvasContext.fillStyle = pattern;
+      canvasContext.fill();
+    }
+    const REPEAT_ALPHA = 0.45, FRAME = "#2f6fed";
+    function drawnNow(change, drawing) {
+      const layer = (object) => layerOf(object.layer), objects = Walls.Geo.flat(Matrix.flat(State.doc.objects)).map((object) => {
+        const moved = change && DocView.selection.has(object.id) ? transformObject(object, change.transform, change.scale, change.keep) : object, look = effectiveObject(moved);
+        return { ...look, colour: look.colour || layer(object).colour };
+      });
+      if (drawing) objects.push({ ...drawing, colour: FRAME, lineStyle: 0, weight: 1 });
+      return TilePattern.outlines(objects.filter((object) => !object.anchor));
+    }
+    function drawEditing({ change, drawing, handles, widthOf, dashOf }) {
+      const tile = TilePattern.editing();
+      if (!tile || activeSheet()) return;
+      turnedPaint(() => {
+        const view = activeView(), matrix = matrixOf(w2v([0, 0]), view.z, 0), shown = boxBack(matrix, shownPart([-1e9, -1e9, 1e9, 1e9])), items = drawnNow(change(), drawing()), repeats = ((shown[2] - shown[0]) / tile.width + 1) * ((shown[3] - shown[1]) / tile.height + 1), reach = 6, box = repeats * items.length > MOST_LINES * 2 ? [-reach * tile.width, -reach * tile.height, (reach + 1) * tile.width, (reach + 1) * tile.height] : shown;
+        canvasContext.save();
+        canvasContext.lineJoin = "round";
+        paint(
+          canvasContext,
+          items.map((item) => ({ item, moves: TilePattern.copies(item, tile, box, MOST_LINES * 2).filter((move) => move[0] || move[1]) })),
+          matrix,
+          { colour: FRAME, alpha: REPEAT_ALPHA, widthOf, dashOf: (style) => dashOf(style, 1) }
+        );
+        canvasContext.restore();
+      });
+      drawFrame(tile, handles());
+    }
+    function drawFrame(tile, handles) {
+      const corners = TilePattern.frame(tile).map(w2v);
+      canvasContext.save();
+      canvasContext.strokeStyle = FRAME;
+      canvasContext.lineWidth = 1.5;
+      canvasContext.setLineDash([7, 4]);
+      canvasContext.beginPath();
+      corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+      canvasContext.closePath();
+      canvasContext.stroke();
+      canvasContext.setLineDash([]);
+      canvasContext.fillStyle = "#fff";
+      for (const { kind, at, foot } of handles) {
+        canvasContext.beginPath();
+        if (foot) {
+          canvasContext.moveTo(foot[0], foot[1]);
+          canvasContext.lineTo(at[0], at[1]);
+          canvasContext.stroke();
+          canvasContext.beginPath();
+        }
+        if (kind === "shift") {
+          canvasContext.moveTo(at[0], at[1] - 7);
+          canvasContext.lineTo(at[0] + 7, at[1]);
+          canvasContext.lineTo(at[0], at[1] + 7);
+          canvasContext.lineTo(at[0] - 7, at[1]);
+          canvasContext.closePath();
+        } else canvasContext.rect(at[0] - 5, at[1] - 5, 10, 10);
+        canvasContext.fill();
+        canvasContext.stroke();
+      }
+      canvasContext.restore();
+    }
+    return { fill, drawEditing };
+  })();
+
+  // view/render-object.js
+  function worthDrawing(object, viewBounds, minHeight) {
+    const box = quickBox(object);
+    if (!box) return true;
+    let [minX, minY, maxX, maxY] = box;
+    if (object.kind === "poly") {
+      if (object.callout) {
+        const text = TextLayout.box(object);
+        if (text) {
+          minX = Math.min(minX, text[0]);
+          minY = Math.min(minY, text[1]);
+          maxX = Math.max(maxX, text[2]);
+          maxY = Math.max(maxY, text[3]);
+        }
+        return !(maxX < viewBounds[0] || minX > viewBounds[2] || maxY < viewBounds[1] || minY > viewBounds[3]);
+      }
+      if (object.startCap || object.endCap) {
+        const margin = (object.capSize ? object.capSize * paperMM(object) : textHeightModel(object)) * 1.2;
+        minX -= margin;
+        minY -= margin;
+        maxX += margin;
+        maxY += margin;
+      }
+    }
+    if (maxX < viewBounds[0] || minX > viewBounds[2] || maxY < viewBounds[1] || minY > viewBounds[3]) return false;
+    return object.kind === "loc" || maxX - minX >= minHeight || maxY - minY >= minHeight;
+  }
+  var RenderObjectSt = {
+    alphaBatch: null
+  };
+  var MAX_SUBPATHS = 100;
+  function flushStroke() {
+    if (!RenderObjectSt.alphaBatch) return;
+    const globalAlpha = canvasContext.globalAlpha;
+    canvasContext.globalAlpha = RenderObjectSt.alphaBatch.alpha;
+    canvasContext.stroke();
+    canvasContext.globalAlpha = globalAlpha;
+    canvasContext.setLineDash([]);
+    RenderObjectSt.alphaBatch = null;
+  }
+  var strokeCache = /* @__PURE__ */ new WeakMap();
+  function paintCacheOf(original) {
+    let cached = strokeCache.get(original);
+    if (!cached || cached.stateEpoch !== StateSt.geometryEpoch || cached.appearanceSet !== Paint.apSet) {
+      cached = {
+        stateEpoch: StateSt.geometryEpoch,
+        appearanceSet: Paint.apSet,
+        effectiveObject: effectiveObject(original),
+        extras: null,
+        effectiveKey: ""
+      };
+      strokeCache.set(original, cached);
+    }
+    return cached;
+  }
+  function extrasOf(effective, original) {
+    const key = Paint.annScaleDen + "|" + Paint.capScaleDen + "|" + Opts.textHeightPaper + "|" + Opts.textHeight + "|" + Opts.unit + "|" + layerScale(original.layer);
+    if (!effective.extras || effective.effectiveKey !== key) {
+      effective.extras = Ann.extras(effective.effectiveObject);
+      effective.effectiveKey = key;
+    }
+    return effective.extras;
+  }
+  function strokeBatched(object, layer, highlight) {
+    let points;
+    if (object.kind === "rect") points = rectCorners(object);
+    else if (object.kind === "poly") {
+      points = object.points;
+      if (!points) return;
+    }
+    const lineStyle = object.lineStyle || 0, col = highlight || (LineStyle.isNone(lineStyle) ? "rgba(0,0,0,0)" : object.colour || layer.colour), weight = object.weight || 1.5, globalAlpha = canvasContext.globalAlpha, lineWidth = viewportLineWidth(weight) + (highlight ? 0.6 : 0);
+    if (!(RenderObjectSt.alphaBatch && RenderObjectSt.alphaBatch.count < MAX_SUBPATHS && RenderObjectSt.alphaBatch.col === col && RenderObjectSt.alphaBatch.lineWidth === lineWidth && RenderObjectSt.alphaBatch.lineStyle === lineStyle && RenderObjectSt.alphaBatch.layerScale === (layer.renderScale || 1) && RenderObjectSt.alphaBatch.alpha === globalAlpha)) {
+      flushStroke();
+      canvasContext.strokeStyle = canvasContext.fillStyle = col;
+      canvasContext.lineWidth = lineWidth;
+      canvasContext.setLineDash(dashPx(lineStyle, patternScaleOf(object)));
+      canvasContext.beginPath();
+      RenderObjectSt.alphaBatch = {
+        col,
+        lineWidth,
+        lineStyle,
+        layerScale: patternScaleOf(object),
+        alpha: globalAlpha,
+        count: 0
+      };
+    }
+    RenderObjectSt.alphaBatch.count++;
+    const view = activeView(), z = view.z;
+    if (points) {
+      const count = points.length, thin = count > 12 ? 0.7 : 0;
+      let lastX = 0, lastY = 0;
+      for (let i = 0; i < count; i++) {
+        const point = points[i], x = (point[0] - view.x) * z, y = (view.y - point[1]) * z;
+        if (i) {
+          if (thin && i < count - 1 && Math.abs(x - lastX) < thin && Math.abs(y - lastY) < thin) continue;
+          canvasContext.lineTo(x, y);
+        } else canvasContext.moveTo(x, y);
+        lastX = x;
+        lastY = y;
+      }
+      if (object.kind === "rect" || object.closed) canvasContext.closePath();
+    } else {
+      canvasContext.moveTo((object.start[0] - view.x) * z, (view.y - object.start[1]) * z);
+      canvasContext.lineTo((object.end[0] - view.x) * z, (view.y - object.end[1]) * z);
+    }
+  }
+  function drawGhost(object) {
+    const box = bbox(object);
+    if (!box) return;
+    const corner2 = w2v([box[0], box[3]]), opposite = w2v([box[2], box[1]]), size = 14, x = corner2[0] + 4, y = corner2[1] + 4;
+    canvasContext.save();
+    canvasContext.globalAlpha = 0.6 * Paint.fadeAlpha;
+    canvasContext.strokeStyle = canvasContext.fillStyle = "#d4262c";
+    canvasContext.lineWidth = 1;
+    canvasContext.setLineDash([4, 4]);
+    canvasContext.strokeRect(corner2[0], corner2[1], opposite[0] - corner2[0], opposite[1] - corner2[1]);
+    canvasContext.setLineDash([]);
+    canvasContext.beginPath();
+    canvasContext.moveTo(x, y + size);
+    canvasContext.lineTo(x, y + size * 0.45);
+    canvasContext.arc(x + size / 2, y + size * 0.45, size / 2, Math.PI, 0);
+    canvasContext.lineTo(x + size, y + size);
+    canvasContext.lineTo(x + size * 0.75, y + size * 0.8);
+    canvasContext.lineTo(x + size * 0.5, y + size);
+    canvasContext.lineTo(x + size * 0.25, y + size * 0.8);
+    canvasContext.closePath();
+    canvasContext.fillStyle = "#ffffff";
+    canvasContext.fill();
+    canvasContext.stroke();
+    canvasContext.fillStyle = "#d4262c";
+    canvasContext.fillRect(x + size * 0.28, y + size * 0.3, 2, 2.5);
+    canvasContext.fillRect(x + size * 0.62, y + size * 0.3, 2, 2.5);
+    canvasContext.restore();
+  }
+  function drawObject(original, highlight, tiny) {
+    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawObject(original, highlight, tiny));
+    if (typeHid(original) || original.anchor && !highlight) return;
+    if (original.wall && original.kind === "line") return drawWall(original, highlight);
+    if (original.wall && Walls.isShape(original)) return drawWallShape(original, highlight, tiny);
+    if (original.revCloud && original.revCloud.hidden && !highlight) return drawGhost(original);
+    const effective = paintCacheOf(original);
+    let object = effective.effectiveObject;
+    const layer = layerOf(object.layer);
+    if (Paint.batchOn && (object.kind === "line" || object.kind === "rect" || object.kind === "poly") && !object.startCap && !object.endCap && !object.callout && (tiny || !(object.opening || object.basiltemDetail)) && (tiny || !(object.fill && (object.kind === "rect" || object.closed)))) {
+      strokeBatched(object, layer, highlight);
+      return;
+    }
+    flushStroke();
+    canvasContext.strokeStyle = canvasContext.fillStyle = highlight || object.colour || layer.colour;
+    if (!highlight && LineStyle.isNone(object.lineStyle)) canvasContext.strokeStyle = "rgba(0,0,0,0)";
+    canvasContext.lineWidth = viewportLineWidth(object.weight || 1.5) + (highlight ? 0.6 : 0);
+    canvasContext.setLineDash(dashPx(object.lineStyle || 0, patternScaleOf(object)));
+    const draw = ObjDraw[object.kind];
+    if (draw) {
+      if (draw(object, original, effective, highlight) === "done") return;
+    } else drawPath(object, highlight);
+    canvasContext.setLineDash([]);
+    if (object.kind === "line" || object.kind === "poly" || object.opening) {
+      const extras = extrasOf(effective, original);
+      if (extras.length) drawPrims(extras);
+    }
+  }
+  function drawWall(wall, highlight) {
+    for (const piece of Walls.Geo.prims(wall)) drawObject(piece, piece.closed ? null : highlight);
+    if (!highlight) return;
+    flushStroke();
+    const start = w2v(wall.start), end = w2v(wall.end);
+    canvasContext.save();
+    canvasContext.strokeStyle = highlight;
+    canvasContext.lineWidth = 1;
+    canvasContext.setLineDash([6, 4]);
+    canvasContext.beginPath();
+    canvasContext.moveTo(start[0], start[1]);
+    canvasContext.lineTo(end[0], end[1]);
+    canvasContext.stroke();
+    canvasContext.restore();
+  }
+  function drawWallShape(wall, highlight, tiny) {
+    const pieces = Walls.Geo.prims(wall);
+    for (const piece of pieces)
+      drawObject(piece, pieces.length > 1 && LineStyle.isNone(piece.lineStyle) && piece.fill !== "" ? null : highlight, tiny);
+  }
+  var ObjDraw = {
+    circle: (object) => drawCircle(object),
+    text(object, original, effective, highlight) {
+      drawPrims(extrasOf(effective, original), highlight);
+      if (highlight || DocView.selection.has(object.id) && (object.frame || object.rotation)) frameBox(object);
+    },
+    loc: (object) => drawLoc(object),
+    img: (object, original, effective, highlight) => drawImg(object, highlight),
+    mvp: (object, original, effective, highlight) => drawMvpFrame(object, highlight),
+    dim: (object) => (drawDim(object), "done"),
+    cdim: (object) => (drawDimX(object), "done"),
+    adim: (object) => (drawDimX(object), "done"),
+    rdim: (object) => (drawDimX(object), "done")
+  };
+  var ImgCache = /* @__PURE__ */ new Map();
+  function imgFor(src) {
+    let entry = ImgCache.get(src);
+    if (!entry) {
+      const image = new Image();
+      entry = { element: image, loaded: false };
+      image.onload = () => {
+        entry.loaded = true;
+        redraw();
+      };
+      if (ImgCache.size > 60) ImgCache.delete(ImgCache.keys().next().value);
+      ImgCache.set(src, entry);
+      if (ImageObject.okSrc(src)) image.src = src;
+    }
+    return entry;
+  }
+  function sharpPage(object, z, stored) {
+    const m = canvasContext.getTransform(), back = m.inverse(), { width, height } = object.pdf, [across, down] = [object.width * z / width, object.height * z / height], corners = [
+      [0, 0],
+      [canvasContext.canvas.width, 0],
+      [0, canvasContext.canvas.height],
+      [canvasContext.canvas.width, canvasContext.canvas.height]
+    ].map(([x, y]) => [(back.a * x + back.c * y + back.e) / across, (back.b * x + back.d * y + back.f) / down + height]), xs = corners.map((corner2) => corner2[0]), ys = corners.map((corner2) => corner2[1]);
+    return PdfPages.sharp(
+      object,
+      Math.hypot(m.a, m.b) * Math.max(across, down),
+      [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys)), Math.min(width, Math.max(...xs)), Math.min(height, Math.max(...ys))],
+      stored
+    );
+  }
+  function drawImg(object, highlight) {
+    const point = w2v(object.position), z = activeView().z, image = imgFor(object.source);
+    canvasContext.save();
+    canvasContext.translate(point[0], point[1]);
+    canvasContext.rotate(toRadians(-(+object.rotation || 0)));
+    if (image.loaded) {
+      canvasContext.globalAlpha *= object.opacity == null ? 1 : Math.max(0, Math.min(1, +object.opacity));
+      const sharp = object.pdf && sharpPage(object, z, image.element.naturalWidth);
+      if (!sharp || object.pdf.paper) canvasContext.drawImage(image.element, 0, -object.height * z, object.width * z, object.height * z);
+      if (sharp) {
+        const [across, down] = [object.width * z / object.pdf.width, object.height * z / object.pdf.height];
+        canvasContext.drawImage(
+          sharp.canvas,
+          sharp.x * across,
+          sharp.y * down - object.height * z,
+          sharp.width * across,
+          sharp.height * down
+        );
+      }
+    } else {
+      canvasContext.fillStyle = "rgba(120,120,120,.15)";
+      canvasContext.fillRect(0, -object.height * z, object.width * z, object.height * z);
+    }
+    if (highlight || !image.loaded) canvasContext.strokeRect(0, -object.height * z, object.width * z, object.height * z);
+    canvasContext.restore();
+  }
+  function drawMvpFrame(object, highlight) {
+    if (object.frame === 0) {
+      if (!highlight && !DocView.selection.has(object.id)) return;
+      canvasContext.setLineDash([4, 3]);
+      canvasContext.lineWidth = 1;
+    }
+    canvasContext.beginPath();
+    ModelVp.corners(object).forEach((point, i) => {
+      const screen = w2v(point);
+      i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
+    });
+    canvasContext.closePath();
+    canvasContext.stroke();
+  }
+  function drawCircle(object) {
+    const centre = w2v(object.centre);
+    canvasContext.beginPath();
+    canvasContext.arc(centre[0], centre[1], object.radius * activeView().z, 0, 7);
+    if (object.fill) fillObj(object);
+    canvasContext.stroke();
+  }
+  function drawLoc(object) {
+    const point = w2v(object.position);
+    canvasContext.beginPath();
+    canvasContext.moveTo(point[0] - 8, point[1]);
+    canvasContext.lineTo(point[0] + 8, point[1]);
+    canvasContext.moveTo(point[0], point[1] - 8);
+    canvasContext.lineTo(point[0], point[1] + 8);
+    canvasContext.stroke();
+    canvasContext.beginPath();
+    canvasContext.arc(point[0], point[1], 3.5, 0, 7);
+    canvasContext.stroke();
+  }
+  var viewportLineWidth = (weight) => Paint.paperZ && !UiPrefs.viewportFixedWeights ? Math.max(0.5, weight * 0.18 * Paint.paperZ) : weight;
+  function drawDim(object) {
+    canvasContext.beginPath();
+    const geometry = dimGeometry(object);
+    dimExt(object, textHeightModel(object) * 0.4).forEach(([point, target]) => {
+      const from = w2v(point), end2 = w2v(target);
+      canvasContext.moveTo(from[0], from[1]);
+      canvasContext.lineTo(end2[0], end2[1]);
+    });
+    const start = w2v(geometry.offsetStart), end = w2v(geometry.offsetEnd), ends = dimLineEnds(object).map(w2v);
+    canvasContext.moveTo(ends[0][0], ends[0][1]);
+    canvasContext.lineTo(ends[1][0], ends[1][1]);
+    const tick = textHeightModel(object) * 0.3 * activeView().z;
+    [start, end].forEach((point) => {
+      canvasContext.moveTo(point[0] - tick, point[1] + tick);
+      canvasContext.lineTo(point[0] + tick, point[1] - tick);
+    });
+    canvasContext.stroke();
+    let ang = Math.atan2(geometry.direction[1], geometry.direction[0]);
+    if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
+    const centre = w2v(dimTextAt(object));
+    canvasContext.save();
+    canvasContext.setLineDash([]);
+    canvasContext.translate(centre[0], centre[1]);
+    canvasContext.rotate(-ang);
+    const pixelHeight = Math.max(1, (object.textHeight || textHeightModel(object)) * activeView().z);
+    canvasContext.font = dimFont(object, pixelHeight);
+    canvasContext.textAlign = "center";
+    canvasContext.textBaseline = "bottom";
+    dimLines(object).forEach((item) => canvasContext.fillText(item.text, 0, -3 + item.row * pixelHeight * 1.25));
+    canvasContext.restore();
+    canvasContext.setLineDash([]);
+  }
+  function drawDimX(object) {
+    const geom = ExtraDims.geom(object);
+    canvasContext.beginPath();
+    for (const [point, target] of geom.lines) {
+      const pointA = w2v(point), pointB = w2v(target);
+      canvasContext.moveTo(pointA[0], pointA[1]);
+      canvasContext.lineTo(pointB[0], pointB[1]);
+    }
+    canvasContext.stroke();
+    const pixelHeight = Math.max(1, (object.textHeight || textHeightModel(object)) * activeView().z);
+    for (const text of geom.texts) {
+      const centre = w2v(text.centre);
+      canvasContext.save();
+      canvasContext.setLineDash([]);
+      canvasContext.translate(centre[0], centre[1]);
+      canvasContext.rotate(-text.angle);
+      canvasContext.font = dimFont(object, pixelHeight);
+      canvasContext.textAlign = "center";
+      canvasContext.textBaseline = "bottom";
+      canvasContext.fillText(text.content, 0, -3);
+      canvasContext.restore();
+    }
+    canvasContext.setLineDash([]);
+  }
+  function drawPath(object, highlight) {
+    canvasContext.beginPath();
+    const points = object.kind === "rect" ? rectCorners(object) : object.kind === "poly" ? strokePoints(object) : null;
+    if (points) {
+      points.forEach((point, i) => {
+        const screen = w2v(point);
+        i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
+      });
+      if (object.kind === "rect" || object.closed) canvasContext.closePath();
+    } else if (object.kind === "line") {
+      const pointA = w2v(object.start), pointB = w2v(object.end);
+      canvasContext.moveTo(pointA[0], pointA[1]);
+      canvasContext.lineTo(pointB[0], pointB[1]);
+    }
+    if (object.fill && (object.kind === "rect" || object.closed)) fillObj(object);
+    if (!(object.callout && object.callout.noLeader)) canvasContext.stroke();
+  }
+  function frameBox(object) {
+    const corners = TextLayout.corners(object).map(w2v);
+    canvasContext.save();
+    canvasContext.setLineDash([4, 3]);
+    canvasContext.lineWidth = 1;
+    canvasContext.strokeStyle = "#2f6fed";
+    canvasContext.beginPath();
+    corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+    canvasContext.closePath();
+    canvasContext.stroke();
+    canvasContext.restore();
+  }
+  var READABLE_PX = 2.4;
+  var TEXT_BAR = "rgba(128,128,128,.45)";
+  function drawTextBar(line, highlight) {
+    const z = activeView().z, width = line.width, thick = Math.max(line.height * 0.6, 0.6 / (z * Paint.copyScale)), start = line.align === "c" ? -width / 2 : line.align === "r" ? -width : 0, point = w2v([line.x, line.y]);
+    canvasContext.fillStyle = highlight || TEXT_BAR;
+    if (line.angle) {
+      canvasContext.save();
+      canvasContext.translate(point[0], point[1]);
+      canvasContext.rotate(toRadians(-line.angle));
+      canvasContext.fillRect(start * z, -thick * z, width * z, thick * z);
+      canvasContext.restore();
+    } else canvasContext.fillRect(point[0] + start * z, point[1] - thick * z, width * z, thick * z);
+  }
+  var tooSmallToRead = (item) => item.kind === "text" && item.height * activeView().z * Paint.copyScale < READABLE_PX;
+  function drawPrims(prims, highlight) {
+    if (prims.every(tooSmallToRead)) return prims.forEach((item) => drawTextBar(item, highlight));
+    const z = activeView().z;
+    canvasContext.save();
+    canvasContext.setLineDash([]);
+    canvasContext.lineJoin = "round";
+    for (const context of prims) {
+      if (context.kind === "text") {
+        if (tooSmallToRead(context)) {
+          const ink = canvasContext.fillStyle;
+          drawTextBar(context, highlight);
+          canvasContext.fillStyle = ink;
+          continue;
+        }
+        const point = w2v([context.x, context.y]), own = context.colour && !highlight && Rich.COL.test(context.colour), turn = !!context.angle;
+        if (own || turn) {
+          canvasContext.save();
+          if (own) canvasContext.fillStyle = canvasContext.strokeStyle = context.colour;
+          if (turn) {
+            canvasContext.translate(point[0], point[1]);
+            canvasContext.rotate(toRadians(-context.angle));
+            point[0] = point[1] = 0;
+          }
+        }
+        canvasContext.font = (context.italic ? "italic " : "") + (context.bold ? "600 " : "") + Math.max(1, context.height * z) + "px " + (FONTS[context.font] || FONTS.sans);
+        canvasContext.textBaseline = "alphabetic";
+        canvasContext.textAlign = context.align === "c" ? "center" : context.align === "r" ? "right" : "left";
+        canvasContext.fillText(context.text, point[0], point[1]);
+        if (context.underline) {
+          const width = canvasContext.measureText(context.text).width, x = context.align === "c" ? point[0] - width / 2 : context.align === "r" ? point[0] - width : point[0];
+          canvasContext.beginPath();
+          canvasContext.moveTo(x, point[1] + context.height * z * 0.12);
+          canvasContext.lineTo(x + width, point[1] + context.height * z * 0.12);
+          canvasContext.lineWidth = Math.max(1, context.height * z * 0.06);
+          canvasContext.stroke();
+        }
+        canvasContext.textAlign = "left";
+        if (own || turn) canvasContext.restore();
+      } else if (context.kind === "line") {
+        const pointA = w2v(context.start), pointB = w2v(context.end);
+        canvasContext.beginPath();
+        canvasContext.moveTo(pointA[0], pointA[1]);
+        canvasContext.lineTo(pointB[0], pointB[1]);
+        canvasContext.stroke();
+      } else if (context.kind === "stroke") {
+        canvasContext.save();
+        canvasContext.strokeStyle = context.colour;
+        canvasContext.lineWidth = Math.max(0.3, context.width * z);
+        canvasContext.lineJoin = "round";
+        canvasContext.setLineDash(context.dash ? [context.dash * z] : []);
+        canvasContext.beginPath();
+        context.points.forEach((point, i) => i ? canvasContext.lineTo(...w2v(point)) : canvasContext.moveTo(...w2v(point)));
+        canvasContext.stroke();
+        canvasContext.restore();
+      } else if (context.kind === "poly") {
+        canvasContext.beginPath();
+        context.points.forEach((point, i) => {
+          const screen = w2v(point);
+          i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
+        });
+        if (context.closed) canvasContext.closePath();
+        if (context.colour) {
+          const ink = canvasContext.fillStyle;
+          canvasContext.fillStyle = context.colour;
+          canvasContext.fill();
+          canvasContext.fillStyle = ink;
+          continue;
+        }
+        context.fill ? canvasContext.fill() : canvasContext.stroke();
+        if (context.fill && !context.closed) canvasContext.stroke();
+      } else if (context.kind === "circle") {
+        const centre = w2v(context.centre);
+        canvasContext.beginPath();
+        canvasContext.arc(centre[0], centre[1], Math.max(0.5, context.radius * z), 0, 7);
+        canvasContext.fill();
+      }
+    }
+    canvasContext.restore();
+  }
+  {
+    const context = document.createElement("canvas").getContext("2d"), cache = /* @__PURE__ */ new Map(), CACHE_MAX = 2e5;
+    ["fonts:changed", "fonts:loaded"].forEach((name) => Bus.subscribe(name, () => cache.clear()));
+    TextWidth.measure = (text, style) => {
+      const key = (style.font || "") + (style.bold ? "b" : "") + (style.italic ? "i" : "") + "|" + text;
+      let width = cache.get(key);
+      if (width == null) {
+        context.font = (style.italic ? "italic " : "") + (style.bold ? "600 " : "") + "100px " + (FONTS[style.font] || FONTS.sans);
+        width = context.measureText(text).width / 100;
+        if (cache.size > CACHE_MAX) cache.clear();
+        cache.set(key, width);
+      }
+      return width * style.height;
+    };
+  }
+  function dashPx(styleId, layerScale2) {
+    const dash = LineStyle.dash(styleId);
+    if (!dash.length) return dash;
+    const factor = Paint.paperZ ? 0.2 * Paint.paperZ : 4 * activeView().z * (layerScale2 || 1), scaled = dash.map((value) => value * factor);
+    return scaled.reduce((sum, value) => sum + value, 0) < 2 ? [] : scaled;
+  }
+  var MeshRaster = /* @__PURE__ */ (() => {
+    const cache = /* @__PURE__ */ new Map();
+    return {
+      // pixels: the larger side of the mesh on screen
+      of(mesh, pixels) {
+        if (!MeshFill.valid(mesh)) return null;
+        const limit = 1024, size = Math.max(32, Math.min(limit, 2 ** Math.ceil(Math.log2(Math.max(32, pixels || 64)))));
+        const key = size + ":" + mesh.rows + "x" + mesh.cols + mesh.colours.join("") + (mesh.alphas ? mesh.alphas.join(",") : "") + (mesh.points ? JSON.stringify(mesh.points) : "");
+        if (!cache.has(key)) {
+          if (cache.size > 10) cache.delete(cache.keys().next().value);
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = size;
+          canvas.getContext("2d").putImageData(new ImageData(MeshFill.pixels(mesh, size, size), size, size), 0, 0);
+          cache.set(key, canvas);
+        }
+        return cache.get(key);
+      }
+    };
+  })();
+  function imageFill(object, { corner1, corner2, middleX, middleY, radius }) {
+    const picture = object.fillImage ? imgFor(object.fillImage) : null;
+    if (picture && picture.loaded) {
+      canvasContext.clip();
+      const turn = toRadians(-(object.hatchAngle || 0)), imageWidth = picture.element.naturalWidth || 1, imageHeight = picture.element.naturalHeight || 1;
+      if (!object.fillImageTile && object.fillImageBox) {
+        const corners = ImageObject.corners(object.fillImageBox).map((corner3) => w2v(corner3));
+        canvasContext.transform(
+          corners[2][0] - corners[3][0],
+          corners[2][1] - corners[3][1],
+          corners[0][0] - corners[3][0],
+          corners[0][1] - corners[3][1],
+          corners[3][0],
+          corners[3][1]
+        );
+        canvasContext.drawImage(picture.element, 0, 0, 1, 1);
+      } else if (!object.fillImageTile) {
+        canvasContext.translate(middleX, middleY);
+        canvasContext.rotate(turn);
+        canvasContext.drawImage(
+          picture.element,
+          -Math.abs(corner2[0] - corner1[0]) / 2,
+          -Math.abs(corner2[1] - corner1[1]) / 2,
+          Math.abs(corner2[0] - corner1[0]),
+          Math.abs(corner2[1] - corner1[1])
+        );
+      } else {
+        const org = object.hatchOriginX == null ? null : w2v([object.hatchOriginX, object.hatchOriginY]), tileWidth = Math.max(
+          1,
+          (object.hatchSpacing || 250) * (object.hatchScale || 1) * activeView().z * (Paint.paperZ ? 1 : patternScaleOf(object))
+        ), tileHeight = tileWidth * imageHeight / imageWidth, reach = radius + (org ? Math.hypot(org[0] - middleX, org[1] - middleY) : 0), across = Math.min(60, Math.ceil(reach / tileWidth)), down = Math.min(60, Math.ceil(reach / tileHeight));
+        canvasContext.translate(org ? org[0] : middleX, org ? org[1] : middleY);
+        canvasContext.rotate(turn);
+        for (let column = -across; column <= across; column++)
+          for (let row = -down; row <= down; row++)
+            canvasContext.drawImage(picture.element, column * tileWidth, row * tileHeight, tileWidth, tileHeight);
+      }
+    }
+  }
+  function hatchFill(object, { corner1, corner2, middleX, middleY, radius }) {
+    canvasContext.clip();
+    const org = object.hatchOriginX == null ? null : w2v([object.hatchOriginX, object.hatchOriginY]), originX = org ? org[0] : middleX, originY = org ? org[1] : middleY, reach = org ? Math.max(
+      Math.hypot(corner1[0] - originX, corner1[1] - originY),
+      Math.hypot(corner2[0] - originX, corner2[1] - originY),
+      Math.hypot(corner1[0] - originX, corner2[1] - originY),
+      Math.hypot(corner2[0] - originX, corner1[1] - originY)
+    ) : radius, scale = (object.hatchScale || 1) * activeView().z * (Paint.paperZ ? 1 : patternScaleOf(object)), angleDegrees = object.hatchAngle == null ? 45 : object.hatchAngle;
+    canvasContext.translate(originX, originY);
+    canvasContext.strokeStyle = object.fill;
+    canvasContext.lineWidth = 1;
+    const rows = (rot, spacing, offset, dashLength) => {
+      canvasContext.save();
+      canvasContext.rotate(toRadians(-rot));
+      const step = Math.max(spacing * scale, 2 * reach / 2e3, 0.5), path = new Path2D();
+      for (let x = org || offset ? -Math.ceil(reach / step) * step + offset * scale % step : -reach; x <= reach; x += step) {
+        path.moveTo(x, -reach);
+        path.lineTo(x, reach);
+      }
+      if (dashLength > 0) canvasContext.setLineDash([Math.max(0.25, dashLength * scale), Math.max(0.25, dashLength * scale)]);
+      canvasContext.stroke(path);
+      canvasContext.restore();
+    };
+    if (object.hatchPattern === "custom" && object.hatchLines && object.hatchLines.length)
+      object.hatchLines.forEach(
+        (hatchLine) => rows(angleDegrees + (hatchLine.angle || 0), hatchLine.spacing || 250, hatchLine.offset || 0, hatchLine.dash || 0)
+      );
+    else {
+      rows(angleDegrees, object.hatchSpacing || 250, 0, 0);
+      if (object.hatchPattern === "cross") rows(angleDegrees - 90, object.hatchSpacing || 250, 0, 0);
+    }
+  }
+  function fillObj(object) {
+    const mode = object.fillMode || "solid";
+    canvasContext.save();
+    canvasContext.globalAlpha = Paint.fadeAlpha * (object.fillOpacity == null ? Fill.defaultOpacity(mode) : object.fillOpacity);
+    if (mode === "solid") {
+      canvasContext.fillStyle = object.fill;
+      canvasContext.fill();
+    } else {
+      const box = bbox(object), corner1 = w2v([box[0], box[3]]), corner2 = w2v([box[2], box[1]]), middleX = (corner1[0] + corner2[0]) / 2, middleY = (corner1[1] + corner2[1]) / 2, radius = vecDistance(corner2, corner1) / 2 || 1;
+      if (mode === "grad") {
+        const angle = toRadians(object.gradientAngle || 0), gradient = canvasContext.createLinearGradient(
+          middleX - radius * Math.cos(angle),
+          middleY + radius * Math.sin(angle),
+          middleX + radius * Math.cos(angle),
+          middleY - radius * Math.sin(angle)
+        );
+        gradient.addColorStop(0, object.fill);
+        gradient.addColorStop(1, object.fill2 || "#fff");
+        canvasContext.fillStyle = gradient;
+        canvasContext.fill();
+      } else if (mode === "mesh") {
+        const picture = MeshRaster.of(
+          object.fillMesh,
+          Math.max(Math.abs(corner2[0] - corner1[0]), Math.abs(corner2[1] - corner1[1])) * (window.devicePixelRatio || 1)
+        );
+        if (picture) {
+          canvasContext.clip();
+          canvasContext.imageSmoothingEnabled = true;
+          canvasContext.imageSmoothingQuality = "high";
+          canvasContext.drawImage(picture, corner1[0], corner1[1], corner2[0] - corner1[0], corner2[1] - corner1[1]);
+        } else {
+          canvasContext.fillStyle = object.fill;
+          canvasContext.fill();
+        }
+      } else if (mode === "image") imageFill(object, { corner1, corner2, middleX, middleY, radius });
+      else if (mode === "pattern") TileRender.fill(object, { corner1, corner2, widthOf: viewportLineWidth, dashOf: dashPx });
+      else hatchFill(object, { corner1, corner2, middleX, middleY, radius });
+    }
+    canvasContext.restore();
+  }
+
+  // view/render-stamp.js
+  var SPRITE_MAX_PX = 4e6;
+  var SPRITE_FROM = 40;
+  var stampSprites = /* @__PURE__ */ new WeakMap();
+  var LAYER_STATE = [
+    "lineJoin",
+    "lineCap",
+    "miterLimit",
+    "font",
+    "textAlign",
+    "textBaseline",
+    "imageSmoothingEnabled",
+    "imageSmoothingQuality"
+  ];
+  function stampTransform(m) {
+    const view = activeView(), z = view.z;
+    return [
+      m[0],
+      -m[1],
+      -m[2],
+      m[3],
+      z * (m[0] * view.x + m[2] * view.y + m[4] - view.x),
+      z * (view.y - m[1] * view.x - m[3] * view.y - m[5])
+    ];
+  }
+  var stampBoxBack = (back, box) => {
+    const corners = [
+      [box[0], box[1]],
+      [box[2], box[1]],
+      [box[0], box[3]],
+      [box[2], box[3]]
+    ].map((point) => Matrix.mapPoint(back, point));
+    return [
+      Math.min(...corners.map((point) => point[0])),
+      Math.min(...corners.map((point) => point[1])),
+      Math.max(...corners.map((point) => point[0])),
+      Math.max(...corners.map((point) => point[1]))
+    ];
+  };
+  function stampSprite(proxy, held, members, highlight, eps) {
+    const view = activeView(), z = view.z, dpr = devicePixelRatio || 1, pad = 2 / z, origin = [held.box[0] - pad, held.box[3] + pad], width = (held.box[2] - held.box[0] + 2 * pad) * z, height = (held.box[3] - held.box[1] + 2 * pad) * z;
+    if (!(width * height * dpr * dpr <= SPRITE_MAX_PX) || width < 1 || height < 1) return null;
+    const key = [z, dpr, highlight, eps, members.length, Paint.apSet ? 1 : 0, Paint.paperZ, Paint.capScaleDen, Paint.fadeAlpha].join("|");
+    let sprite = stampSprites.get(proxy);
+    if (sprite && sprite.held === held && sprite.key === key) return sprite;
+    const canvas = sprite && sprite.canvas || document.createElement("canvas");
+    canvas.width = Math.ceil(width * dpr);
+    canvas.height = Math.ceil(height * dpr);
+    const context = canvas.getContext("2d");
+    for (const name of LAYER_STATE) context[name] = canvasContext[name];
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.clearRect(0, 0, width, height);
+    paintInto(
+      context,
+      () => Paint.scope({ VW: { x: origin[0], y: origin[1], z }, batchOn: 1 }, () => {
+        try {
+          for (const object of members) if (worthDrawing(object, held.box, eps)) drawObject(object, highlight);
+        } finally {
+          flushStroke();
+        }
+      })
+    );
+    sprite = { canvas, held, key, origin, width, height };
+    stampSprites.set(proxy, sprite);
+    return sprite;
+  }
+  function drawStamp(proxy, highlight, visibleBox, eps, show) {
+    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawStamp(proxy, highlight, visibleBox, eps, show));
+    const held = Matrix.kit(proxy);
+    if (!held || !held.box) return;
+    flushStroke();
+    const members = held.members.filter(show), seen = held.copies.filter(
+      (copy) => copy.box && copy.box[0] <= visibleBox[2] && visibleBox[0] <= copy.box[2] && copy.box[1] <= visibleBox[3] && visibleBox[1] <= copy.box[3]
+    );
+    if (!members.length || !seen.length) return;
+    const sprite = seen.length > 1 && members.length >= SPRITE_FROM ? stampSprite(proxy, held, members, highlight, eps) : null;
+    for (const copy of seen) {
+      canvasContext.save();
+      canvasContext.transform(...stampTransform(copy.map));
+      try {
+        if (sprite) {
+          const at = w2v(sprite.origin);
+          canvasContext.drawImage(sprite.canvas, at[0], at[1], sprite.width, sprite.height);
+        } else {
+          const local = stampBoxBack(copy.back, visibleBox), small = eps / (copy.scale || 1);
+          Paint.scope({ copyScale: copy.scale || 1 }, () => {
+            for (const object of members) if (worthDrawing(object, local, small)) drawObject(object, highlight);
+            flushStroke();
+          });
+        }
+      } finally {
+        canvasContext.restore();
+      }
+    }
+  }
+
+  // view/render-mvp.js
+  function drawModelViewport(object, highlight, tiny, chain) {
+    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawModelViewport(object, highlight, tiny, chain));
+    flushStroke();
+    const outer = chain || /* @__PURE__ */ new Set();
+    if (!tiny && outer.size < ModelVp.MAX_DEPTH) drawModelViewportContent(object, /* @__PURE__ */ new Set([...outer, object.layer]));
+    drawObject(object, highlight, tiny);
+  }
+  function mvpCanvasTransform(object, plainHost) {
+    const centre = ModelVp.centreOf(object), points = [centre, [centre[0] + 1e3, centre[1]], [centre[0], centre[1] + 1e3]], from = points.map((point) => w2v(plainHost(point))), to = points.map((point) => w2v(ModelVp.toHost(object, point))), ux = [from[1][0] - from[0][0], from[1][1] - from[0][1]], uy = [from[2][0] - from[0][0], from[2][1] - from[0][1]], vx = [to[1][0] - to[0][0], to[1][1] - to[0][1]], vy = [to[2][0] - to[0][0], to[2][1] - to[0][1]], det = ux[0] * uy[1] - uy[0] * ux[1];
+    if (!det) return null;
+    const inverse = [uy[1] / det, -uy[0] / det, -ux[1] / det, ux[0] / det], a = vx[0] * inverse[0] + vy[0] * inverse[2], b = vx[1] * inverse[0] + vy[1] * inverse[2], c = vx[0] * inverse[1] + vy[0] * inverse[3], d = vx[1] * inverse[1] + vy[1] * inverse[3];
+    return [a, b, c, d, to[0][0] - (a * from[0][0] + c * from[0][1]), to[0][1] - (b * from[0][0] + d * from[0][1])];
+  }
+  function drawModelViewportContent(object, chain) {
+    const names = ModelVp.drawable(State.doc, object, chain);
+    if (!names.length) return;
+    const view = activeView(), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), corners = ModelVp.corners(object).map(w2v), xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
+    if (Math.max(...xs) - Math.min(...xs) < 1 || Math.max(...ys) - Math.min(...ys) < 1) return;
+    const turned = !!(+object.rotation || object.flip), plainHost = (point) => [mid[0] + point[0] - centre[0], mid[1] + point[1] - centre[1]], matrix = turned ? mvpCanvasTransform(object, plainHost) : null;
+    if (turned && !matrix) return;
+    const inner = { x: centre[0] - (mid[0] - view.x), y: centre[1] + (view.y - mid[1]), z: view.z }, sources = ModelVp.corners(object).map((point) => ModelVp.toSource(object, point)), sourceBox = [
+      Math.min(...sources.map((point) => point[0])),
+      Math.min(...sources.map((point) => point[1])),
+      Math.max(...sources.map((point) => point[0])),
+      Math.max(...sources.map((point) => point[1]))
+    ], eps = 0.8 / inner.z, shown = new Set(names), faint = new Set((object.greyLayers || []).filter((name) => shown.has(name))), list = State.doc.objects, found = [...SpatialIndex.get().query(sourceBox[0], sourceBox[1], sourceBox[2], sourceBox[3])].sort((a, b) => a - b), baseAlpha = Paint.fadeAlpha, alphaOf = (item) => faint.has(item.layer) ? baseAlpha * 0.3 : baseAlpha;
+    canvasContext.save();
+    canvasContext.beginPath();
+    corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
+    canvasContext.closePath();
+    canvasContext.clip();
+    if (matrix) canvasContext.transform(...matrix);
+    Paint.scope({ VW: inner, batchOn: 1 }, () => {
+      try {
+        for (const at of found) {
+          const item = list[at];
+          if (!item || !shown.has(item.layer)) continue;
+          const alpha = alphaOf(item);
+          if (alpha !== Paint.fadeAlpha) {
+            flushStroke();
+            Paint.fadeAlpha = alpha;
+            canvasContext.globalAlpha = alpha;
+          }
+          if (Matrix.isStamp(item)) {
+            drawStamp(item, null, sourceBox, eps, (member) => shown.has(member.layer));
+            continue;
+          }
+          if (!worthDrawing(item, sourceBox, eps)) continue;
+          if (ModelVp.is(item)) drawModelViewport(item, null, false, chain);
+          else drawObject(item, null);
+        }
+      } finally {
+        flushStroke();
+        Paint.fadeAlpha = baseAlpha;
+        canvasContext.globalAlpha = baseAlpha;
+      }
+    });
+    canvasContext.restore();
+    canvasContext.setLineDash([]);
+  }
+
+  // view/plane-picture.js
+  var PlanePicture = /* @__PURE__ */ (() => {
+    const MOST = 4096, LEAST = 1024, FINE = 0.25, CLOSEST = 2;
+    const kept = /* @__PURE__ */ new Map();
+    function paint({ box: [x0, y0, x1, y1], objects }) {
+      const side = Math.max(x1 - x0, y1 - y0, 1), z = Math.min(CLOSEST, MOST / side, Math.max(FINE, LEAST / side)), canvas = document.createElement("canvas"), context = canvas.getContext("2d");
+      canvas.width = Math.max(1, Math.ceil((x1 - x0) * z));
+      canvas.height = Math.max(1, Math.ceil((y1 - y0) * z));
+      for (const name of LAYER_STATE) context[name] = canvasContext[name];
+      Paint.scope(
+        { VW: { x: x0, y: y1, z }, fadeAlpha: 1, annScaleDen: 0, capScaleDen: 0, batchOn: 0 },
+        () => paintInto(context, () => {
+          for (const object of Matrix.flat(objects)) {
+            if (ModelVp.is(object)) drawModelViewport(object, null);
+            else drawObject(object, null);
+          }
+          flushStroke();
+        })
+      );
+      return canvas;
+    }
+    function of(plane) {
+      const names = new Set(plane.objects.map((object) => object.layer)), key = JSON.stringify([plane.box, plane.objects, State.doc.layers.filter((layer) => names.has(layer.name)), State.doc.types]);
+      let entry = kept.get(plane.id);
+      if (!entry || entry.key !== key) kept.set(plane.id, entry = { canvas: paint(plane), key });
+      return entry;
+    }
+    return { of, forget: () => kept.clear() };
+  })();
+
   // view/building-scene.js
   var BuildingScene = (() => {
     const { shapeRing, toWorld } = SolidMath, FIELD = 38, HOME = { azimuth: -0.95, height: 0.36, distance: 16e3 }, NEAR = 100, FAR = 4e5, STEEPEST = 1.5607, AXES = ["#d9342b", "#1f9d3a", "#2f6fe4"], HOME_SMALL = { azimuth: -0.95, height: 0.5, distance: 4500 };
-    let T = null, canvas, renderer, scene, camera, caster, things, view, planBox = null, bounds = null, queued = 0;
+    let T = null, canvas, renderer, scene, camera, caster, things, view, planBox = null, bounds = null, hung = [], onPlanes = [], written = /* @__PURE__ */ new Map(), prepare = null, queued = 0;
     const segments = (color, options) => new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color, ...options }));
     const flat = (color, opacity) => new T.MeshBasicMaterial({
       color,
@@ -66014,6 +67159,123 @@ line 0,D/2, W,D/2`;
       object.geometry.dispose();
       object.geometry = new T.BufferGeometry();
       object.geometry.setAttribute("position", new T.BufferAttribute(Float32Array.from(points.flat()), 3));
+    }
+    const FAINT = 0.16;
+    const VERTEX = "varying vec2 spot; void main() { spot = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", FRAGMENT = `uniform sampler2D picture; uniform float share; uniform bool rimmed; uniform vec3 paper; varying vec2 spot;
+      void main() {
+        vec4 ink = texture2D(picture, spot);
+        vec2 off = 1.5 * fwidth(spot);
+        float rim = 0.0;
+        if (rimmed)
+          for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) rim = max(rim, texture2D(picture, spot + off * vec2(float(i), float(j))).a);
+        ink += vec4(paper, 1.0) * max(0.0, rim * 0.8 - ink.a);
+        if (ink.a < 0.004) discard;
+        gl_FragColor = vec4(ink.rgb / ink.a, ink.a * share);
+      }`;
+    function takeDown() {
+      for (const { texture, meshes } of hung) {
+        texture.dispose();
+        for (const mesh of meshes) {
+          scene.remove(mesh);
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        }
+      }
+      hung = [];
+    }
+    function hang({ box: [x0, y0, x1, y1], sheets }, canvas2, rim) {
+      const texture = new T.CanvasTexture(canvas2), position = [], uv = [];
+      texture.premultiplyAlpha = true;
+      texture.anisotropy = 4;
+      for (const { box, ring } of sheets) {
+        const corners2 = [
+          [box[0], box[1]],
+          [box[2], box[1]],
+          [box[2], box[3]],
+          [box[0], box[3]]
+        ].map(([x, y]) => [(x - x0) / (x1 - x0), (y - y0) / (y1 - y0)]);
+        for (const i of [0, 1, 2, 0, 2, 3]) {
+          position.push(...ring[i]);
+          uv.push(...corners2[i]);
+        }
+      }
+      const meshes = [FAINT, 1].map((share2) => {
+        const geometry = new T.BufferGeometry(), mesh = new T.Mesh(
+          geometry,
+          new T.ShaderMaterial({
+            vertexShader: VERTEX,
+            fragmentShader: FRAGMENT,
+            uniforms: { picture: { value: texture }, share: { value: share2 }, rimmed: { value: !!rim }, paper: { value: rim || new T.Color() } },
+            transparent: true,
+            side: T.DoubleSide,
+            depthWrite: false,
+            depthTest: share2 === 1
+          })
+        );
+        geometry.setAttribute("position", new T.BufferAttribute(Float32Array.from(position), 3));
+        geometry.setAttribute("uv", new T.BufferAttribute(Float32Array.from(uv), 2));
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        return mesh;
+      });
+      hung.push({ texture, meshes });
+    }
+    function planes(given) {
+      if (!T) return;
+      onPlanes = given;
+      takeDown();
+      const { background } = scene, rim = background.r + background.g + background.b < 0.6 && new T.Color("#fff"), points = [], inks = [];
+      for (const plane of given) {
+        if (plane.box && plane.objects.length) hang(plane, PlanePicture.of(plane).canvas, rim);
+        for (const { colour, lines } of plane.lines) {
+          const ink = new T.Color(colour).toArray();
+          for (const line of lines) {
+            points.push(...line);
+            inks.push(...ink, ...ink);
+          }
+        }
+      }
+      for (const thing of [things.planeLines, things.planeLinesBehind]) {
+        fill(thing, points);
+        thing.geometry.setAttribute("color", new T.BufferAttribute(Float32Array.from(inks), 3));
+      }
+      paint();
+    }
+    function unwrite(id) {
+      const { mesh } = written.get(id);
+      scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.map.dispose();
+      mesh.material.dispose();
+      written.delete(id);
+    }
+    function writing(canvas2) {
+      const map = new T.CanvasTexture(canvas2), geometry = new T.BufferGeometry(), mesh = new T.Mesh(
+        geometry,
+        new T.MeshBasicMaterial({ map, transparent: true, side: T.DoubleSide, depthTest: false, depthWrite: false })
+      );
+      map.colorSpace = "srgb";
+      map.anisotropy = 8;
+      geometry.setAttribute("uv", new T.BufferAttribute(Float32Array.from([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), 2));
+      geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(18), 3));
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 1;
+      scene.add(mesh);
+      return mesh;
+    }
+    function signs(given) {
+      if (!T) return;
+      const ids = new Set(given.map(({ id }) => id));
+      for (const [id, { canvas: canvas2 }] of written)
+        if (!ids.has(id) || given.find((sign) => sign.id === id).canvas !== canvas2) unwrite(id);
+      for (const { id, canvas: canvas2, corners: corners2, faint } of given) {
+        if (!written.has(id)) written.set(id, { canvas: canvas2, mesh: writing(canvas2) });
+        const { geometry, material } = written.get(id).mesh, { position } = geometry.attributes;
+        [0, 1, 2, 0, 2, 3].forEach((corner2, i) => position.setXYZ(i, ...corners2[corner2]));
+        position.needsUpdate = true;
+        material.opacity = faint ? 0.4 : 1;
+      }
     }
     function lights() {
       const sun = new T.DirectionalLight("#fff", 2.3);
@@ -66057,6 +67319,8 @@ line 0,D/2, W,D/2`;
         grid: segments("#888"),
         ground: segments("#444"),
         borders: segments("#888", { transparent: true, opacity: 0.55 }),
+        planeLines: segments("#fff", { vertexColors: true }),
+        planeLinesBehind: segments("#fff", { vertexColors: true, transparent: true, opacity: FAINT, depthTest: false }),
         draft: segments("#000", { depthTest: false }),
         mark: segments("#000", { depthTest: false }),
         patch: new T.Mesh(new T.BufferGeometry(), flat("#2f9e62", 0.45)),
@@ -66085,6 +67349,10 @@ line 0,D/2, W,D/2`;
       if (!T) return;
       if (queued) cancelAnimationFrame(queued);
       queued = 0;
+      takeDown();
+      onPlanes = [];
+      signs([]);
+      prepare = null;
       for (const thing of Object.values(things)) {
         if (thing.geometry) thing.geometry.dispose();
         if (thing.material) thing.material.dispose();
@@ -66106,7 +67374,7 @@ line 0,D/2, W,D/2`;
       things.grid.material.color = mix("--bg", "--mute", 0.3);
       things.borders.material.color = token("--mute");
       things.ground.material.color = mix("--ink", "--bg", 0.1);
-      paint();
+      planes(onPlanes);
     }
     function paint() {
       if (!queued && T)
@@ -66138,6 +67406,7 @@ line 0,D/2, W,D/2`;
         renderer.setSize(width, height, false);
       }
       aim();
+      if (prepare) prepare();
       renderer.render(scene, camera);
     }
     function paintSolid(data, chosen, isRoof) {
@@ -66262,6 +67531,32 @@ line 0,D/2, W,D/2`;
       fill(things.borders, points);
       paint();
     }
+    function seen(point) {
+      const at = new T.Vector3(...point).applyMatrix4(camera.matrixWorldInverse);
+      if (at.z > -camera.near) return null;
+      at.applyMatrix4(camera.projectionMatrix);
+      return [(at.x + 1) / 2 * canvas.clientWidth, (1 - at.y) / 2 * canvas.clientHeight];
+    }
+    function pixelAt(point) {
+      const deep = -new T.Vector3(...point).applyMatrix4(camera.matrixWorldInverse).z;
+      return deep > camera.near ? deep * perPixel() : null;
+    }
+    function hides(point) {
+      const way = new T.Vector3(...point).sub(camera.position), far = way.length();
+      caster.set(camera.position, way.normalize());
+      const hit = solidAt();
+      return !!hit && hit.distance < far - Math.max(20, far * 2e-3);
+    }
+    function onFace({ origin, direction }, ring) {
+      const [corner2, right, up] = [ring[0], ring[1], ring[3]].map((p) => new T.Vector3(...p)), across = right.sub(corner2), upward = up.sub(corner2), normal = across.clone().cross(upward).normalize(), far = corner2.clone().sub(origin).dot(normal) / direction.dot(normal);
+      if (!(far > 0) || !Number.isFinite(far)) return null;
+      const point = origin.clone().addScaledVector(direction, far), from = point.clone().sub(corner2), within = (side) => from.dot(side) >= 0 && from.dot(side) <= side.lengthSq();
+      return within(across) && within(upward) ? { far, point: point.toArray() } : null;
+    }
+    function onPlane(x, y, faces) {
+      const sight = sightAt(x, y), [first] = faces.map((ring) => onFace(sight, ring)).filter(Boolean).sort((a, b) => a.far - b.far);
+      return first ? first.point : null;
+    }
     function linked(points) {
       if (!T) return;
       fill(things.linked, points);
@@ -66348,6 +67643,14 @@ line 0,D/2, W,D/2`;
       overlay: overlay2,
       ground,
       borders,
+      planes,
+      seen,
+      hides,
+      onPlane,
+      beforePaint: (fn) => void (prepare = fn),
+      signs,
+      eye: () => camera.position.toArray(),
+      pixelAt,
       linked,
       fit,
       share,
@@ -66516,6 +67819,171 @@ line 0,D/2, W,D/2`;
   UiServices.splitPane = (on) => on ? SplitView.show() : SplitView.hide();
   UiServices.splitNote = SplitView.note;
 
+  // view/plane-names.js
+  var PlaneNames = (() => {
+    const { add, dot, cross } = SolidMath, PLACES = [24, 8], GRID = [9, 6], SAMPLES = [3, 0, 6, 1, 5, 2, 4].flatMap((i) => [0.5, 0.15, 0.85].map((up) => [i / 6, up])), TALL = 2.2, MOST = 0.35, INSET = 0.35, GAP = 6, SLACK = 6, GLIDE = 180, LOOK = 120, REST = 350, FONT = 96, DOWN = 1.5;
+    let names = /* @__PURE__ */ new Map(), look = null, host = null, timer = 0, isAtRest = false;
+    const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function faceOf(ring) {
+      const [corner2, right, , top] = ring, x = add(right, corner2, -1), y = add(top, corner2, -1), [width, height] = [SolidMath.size(x), SolidMath.size(y)], alongX = x.map((v) => v / width), alongY = y.map((v) => v / height);
+      return { ring, corner: corner2, alongX, alongY, width, height, normal: cross(alongX, alongY) };
+    }
+    function colours() {
+      const styles = getComputedStyle(host), token = (name) => styles.getPropertyValue(name).trim();
+      look = { font: styles.fontFamily, size: parseFloat(styles.fontSize), ink: token("--acc"), paper: token("--bg") };
+      for (const name of names.values()) name.canvas = null;
+    }
+    function write(text) {
+      const canvas = document.createElement("canvas"), context = canvas.getContext("2d"), font = `600 ${FONT}px ${look.font}`, margin = FONT * 0.2;
+      context.font = font;
+      canvas.width = Math.ceil(context.measureText(text).width + margin * 2);
+      canvas.height = Math.ceil(FONT * 1.25);
+      Object.assign(context, { font, textBaseline: "middle", lineJoin: "round", lineWidth: FONT * 0.16, strokeStyle: look.paper, fillStyle: look.ink });
+      context.strokeText(text, margin, canvas.height / 2);
+      context.fillText(text, margin, canvas.height / 2);
+      return canvas;
+    }
+    function show(element, planes) {
+      const before = names;
+      host = element;
+      names = /* @__PURE__ */ new Map();
+      for (const plane of planes) {
+        const held = before.get(plane.id), name = held || { spot: null, from: null, looked: 0, quad: null, canvas: null };
+        if (!held || held.plane.name !== plane.name) name.canvas = null;
+        if (!held || JSON.stringify(held.plane.faces) !== JSON.stringify(plane.faces)) {
+          name.spot = name.from = null;
+          name.faces = plane.faces.map((ring) => faceOf(ring));
+        }
+        name.plane = plane;
+        names.set(plane.id, name);
+      }
+      if (planes.length) colours();
+      else clearTimeout(timer);
+    }
+    const isBehind = (face, scene) => dot(face.normal, add(scene.eye(), face.corner, -1)) < 0;
+    const pointOn = (face, behind, left, under2) => add(add(face.corner, face.alongX, behind ? face.width - left : left), face.alongY, face.height - under2);
+    function sizeAt(name, face, scene, point) {
+      const pixel = scene.pixelAt(point), ratio = name.canvas.width / name.canvas.height;
+      if (!pixel) return null;
+      const high = Math.min(look.size * TALL * pixel, face.height * MOST, face.width / (ratio + 2 * INSET)), wide = high * ratio, inset = high * INSET;
+      return { high, wide, inset, across: face.width - wide - 2 * inset, down: face.height - high - 2 * inset };
+    }
+    function lay(name, { face, across, down }, scene) {
+      const behind = isBehind(face, scene), size = sizeAt(name, face, scene, pointOn(face, behind, across * face.width, down * face.height));
+      if (!size) return null;
+      const left = size.inset + size.across * across, top = size.inset + size.down * down, corners = [
+        [left, top + size.high],
+        [left + size.wide, top + size.high],
+        [left + size.wide, top],
+        [left, top]
+      ].map((at2) => pointOn(face, behind, ...at2)), quad = corners.map(scene.seen);
+      if (!quad.every(Boolean)) return null;
+      const xs = quad.map((p) => p[0]), ys = quad.map((p) => p[1]);
+      return { corners, quad, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], far: left + top * DOWN };
+    }
+    const middle = ([a, , c]) => a.map((v, k) => (v + c[k]) / 2);
+    const apart = (a, b) => a[2] + GAP < b[0] || b[2] + GAP < a[0] || a[3] + GAP < b[1] || b[3] + GAP < a[1];
+    const fits = ([x0, y0, x1, y1], room, taken) => x0 >= room.x + GAP && y0 >= room.y + GAP && x1 <= room.x + room.width - GAP && y1 <= room.y + room.height - GAP && taken.every((other) => apart([x0, y0, x1, y1], other));
+    const isClear = ([corner2, right, , top], scene) => {
+      const x = add(right, corner2, -1), y = add(top, corner2, -1);
+      return SAMPLES.every(([along, up]) => !scene.hides(add(add(corner2, x, along), y, up)));
+    };
+    function* places(name, scene, room) {
+      for (const face of name.faces)
+        for (let i = 0; i <= PLACES[0]; i++)
+          for (let j = 0; j <= PLACES[1]; j++) yield { face, across: i / PLACES[0], down: j / PLACES[1] };
+      for (let i = 0; i < GRID[0]; i++)
+        for (let j = 0; j < GRID[1]; j++) {
+          const at2 = [room.x + (i + 0.5) / GRID[0] * room.width, room.y + (j + 0.5) / GRID[1] * room.height];
+          for (const face of name.faces) {
+            const point = scene.onPlane(...at2, [face.ring]), size = point && sizeAt(name, face, scene, point);
+            if (!size) continue;
+            const from = add(point, face.corner, -1), x = dot(from, face.alongX), left = isBehind(face, scene) ? face.width - x : x, share = (value, own, reach) => reach > 0 ? Math.max(0, Math.min(1, (value - size.inset - own / 2) / reach)) : 0;
+            yield {
+              face,
+              across: share(left, size.wide, size.across),
+              down: share(face.height - dot(from, face.alongY), size.high, size.down)
+            };
+          }
+        }
+    }
+    function choose(name, scene, room, taken) {
+      const now = !isAtRest && name.spot && lay(name, name.spot, scene), open = [], starts = /* @__PURE__ */ new Map();
+      let start = 0;
+      for (const face of isBehind(name.faces[0], scene) ? [...name.faces].reverse() : name.faces) {
+        starts.set(face, start);
+        start += face.width;
+      }
+      for (const spot of places(name, scene, room)) {
+        const laid = lay(name, spot, scene);
+        if (!laid || !fits(laid.box, room, taken)) continue;
+        const cost = now ? SolidMath.size(add(middle(laid.corners), middle(now.corners), -1)) : starts.get(spot.face) + laid.far;
+        open.push({ spot, corners: laid.corners, cost });
+      }
+      open.sort((a, b) => a.cost - b.cost);
+      const free = open.find(({ corners }) => isClear(corners, scene)), best = free || open[0];
+      return best ? { ...best.spot, faint: !free } : null;
+    }
+    function stays(name, scene, room, taken, now) {
+      if (isAtRest) return false;
+      const { spot } = name, isNew = !name.looked, isDue = now - name.looked >= LOOK;
+      if (!spot || spot.faint) return !isNew && !isDue;
+      const laid = lay(name, spot, scene);
+      if (!laid || !fits(laid.box, room, taken)) return false;
+      if (!isDue) return true;
+      name.looked = now;
+      return isClear(laid.corners, scene);
+    }
+    function go(name, next, now) {
+      const { spot } = name;
+      name.looked = now;
+      name.spot = next;
+      if (!next || !spot || next.face === spot.face && next.across === spot.across && next.down === spot.down) return;
+      name.from = next.face === spot.face && !still() ? { across: spot.across, down: spot.down, since: now } : null;
+    }
+    function under(name, now) {
+      const { spot, from } = name, left = from ? Math.max(0, 1 - (now - from.since) / GLIDE) ** 2 : 0;
+      if (!left) {
+        name.from = null;
+        return spot;
+      }
+      return { ...spot, across: spot.across + (from.across - spot.across) * left, down: spot.down + (from.down - spot.down) * left };
+    }
+    function place(scene, room) {
+      const now = performance.now(), taken = [], signs = [];
+      for (const [id, name] of names) {
+        name.canvas || (name.canvas = write(name.plane.name));
+        if (!stays(name, scene, room, taken, now)) go(name, choose(name, scene, room, taken), now);
+        const laid = name.spot && lay(name, under(name, now), scene);
+        name.quad = laid ? laid.quad : null;
+        if (!laid) continue;
+        taken.push(laid.box);
+        signs.push({ id, canvas: name.canvas, corners: laid.corners, faint: name.spot.faint });
+      }
+      scene.signs(signs);
+      clearTimeout(timer);
+      if (names.size && !isAtRest)
+        timer = setTimeout(() => {
+          isAtRest = true;
+          scene.paint();
+        }, REST);
+      isAtRest = false;
+      if ([...names.values()].some((name) => name.from)) scene.paint();
+    }
+    function outside([x, y], quad) {
+      const sides = quad.map((a, i) => {
+        const b = quad[(i + 1) % quad.length];
+        return ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+      });
+      return Math.min(Math.max(...sides), Math.max(...sides.map((v) => -v)));
+    }
+    function at(x, y) {
+      for (const [id, { quad }] of names) if (quad && outside([x, y], quad) <= SLACK) return id;
+      return null;
+    }
+    return { show, place, colours, at };
+  })();
+
   // view/building-view.js
   var BuildingView = (() => {
     let run = null, panel = null, canvas = null, offs = [], fitted = false, begun = false, look = "", front = null, nav = null, tap = null, rolled = null;
@@ -66672,17 +68140,21 @@ line 0,D/2, W,D/2`;
       }
       part("wait").hidden = true;
       listen();
-      const sizes = new ResizeObserver(BuildingScene.paint), theme = new MutationObserver(BuildingScene.colours), dark = matchMedia("(prefers-color-scheme:dark)");
+      const sizes = new ResizeObserver(BuildingScene.paint), theme = new MutationObserver(recolour), dark = matchMedia("(prefers-color-scheme:dark)");
       sizes.observe(canvas);
       theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
-      dark.addEventListener("change", BuildingScene.colours);
+      dark.addEventListener("change", recolour);
       offs.push(
         () => sizes.disconnect(),
         () => theme.disconnect(),
-        () => dark.removeEventListener("change", BuildingScene.colours)
+        () => dark.removeEventListener("change", recolour)
       );
       started = true;
       run.useView(looks);
+      BuildingScene.beforePaint(() => {
+        const { clientWidth: width, clientHeight: height } = canvas;
+        PlaneNames.place(BuildingScene, room() || { x: 0, y: 0, width, height });
+      });
       fitted = begun = false;
       render2();
       tools();
@@ -66698,6 +68170,8 @@ line 0,D/2, W,D/2`;
       clearTimeout(resting);
       nav = tap = rolled = null;
       BuildingScene.stop();
+      PlaneNames.show(panel, []);
+      PlanePicture.forget();
       if (document.body.classList.contains("solid-only")) {
         document.body.classList.remove("solid-only");
         SplitView.slim(false);
@@ -66707,7 +68181,17 @@ line 0,D/2, W,D/2`;
       ToolPalette.solid(null);
       Bus.emit("tool:hint");
     }
-    const borders = () => BuildingScene.borders(panel && run.result && UiPrefs.layerBorders && !run.subject ? run.borders.map(({ ring }) => ring) : []);
+    function recolour() {
+      PlaneNames.colours();
+      BuildingScene.colours();
+    }
+    function borders() {
+      if (!panel || !run.result) return;
+      const shown = UiPrefs.layerBorders && !run.subject;
+      BuildingScene.borders(shown ? run.borders.map(({ ring }) => ring) : []);
+      BuildingScene.planes(run.planes);
+      PlaneNames.show(panel, shown ? run.planes : []);
+    }
     function render2() {
       if (!panel || !run.result) return;
       const ops = new Map(run.list.map((item) => [item.id, item.kind === "roof" ? "roof" : item.op]));
@@ -66855,6 +68339,7 @@ line 0,D/2, W,D/2`;
       return {
         ...BuildingScene.ray(...at),
         at,
+        plane: PlaneNames.at(...at),
         page: [event.clientX, event.clientY],
         touch: event.pointerType !== "mouse",
         shift: event.shiftKey,
@@ -66908,13 +68393,14 @@ line 0,D/2, W,D/2`;
       return second;
     }
     function tapped(event, button) {
-      const { tool } = run.tools, second = twice(event, button);
+      const { tool } = run.tools, second = twice(event, button), ray = button === 0 && tool === "select" ? sight(event) : null, plane = second && ray ? run.tools.planeAt(ray, !ray.touch) : null;
+      if (plane) return run.openPlane(plane.id);
       if (button === 0 && tool === "zoom") {
         BuildingScene.zoom(event.shiftKey ? 1.5 : 1 / 1.5, grab(event.clientX, event.clientY));
         looked();
       } else if (second && (button === 1 || button === 0 && (CENTRES.has(tool) || tool === "select" && event.pointerType === "touch")))
         centre(event.clientX, event.clientY);
-      else if (button === 0 && tool === "select") run.tools.choose(sight(event));
+      else if (ray) run.tools.choose(ray);
     }
     function down(event) {
       event.preventDefault();
@@ -67508,7 +68994,7 @@ line 0,D/2, W,D/2`;
       if (kind === "layer" || travels) Act.layerSelect({ name: object.layer });
       if (kind === "layer" || travels) {
         const layer = layerOf(object.layer);
-        Model.select(layer.visible && !layer.locked && !typeHid(object) && !typeLock(object) ? BlockSelect.whole(object) : []);
+        Model.select(layerShown(layer) && !layer.locked && !typeHid(object) && !typeLock(object) ? BlockSelect.whole(object) : []);
         if (travels) GoToObject.show(object);
       }
       msg(`The current ${kind} is now \u201C${name}\u201D.`);
@@ -69170,6 +70656,109 @@ line 0,D/2, W,D/2`;
     };
   })();
 
+  // controller/plane-tool.js
+  var PlaneTool = (() => {
+    const { dot, add } = SolidMath, { AXIS_KEYS, typeInto, typedNumber } = TypedDistance, SKETCH = 2e3, size = (value) => Math.round(value).toLocaleString("en-GB");
+    let host = null;
+    const named = (ray) => BuildingRun.planes.find(({ id }) => id === ray.plane) || null;
+    const sidesOf = (ring) => ring.map((a, i) => [a, ring[(i + 1) % ring.length]]);
+    function meets(ray, ring) {
+      const [origin, along, , up] = ring, x = add(along, origin, -1), y = add(up, origin, -1), normal = SolidMath.cross(x, y), den = dot(ray.direction, normal);
+      if (Math.abs(den) < 1e-6 * SolidMath.size(normal)) return null;
+      const t = dot(add(origin, ray.origin, -1), normal) / den, p = add(add(ray.origin, ray.direction, t), origin, -1), within = (way) => {
+        const share = dot(p, way) / dot(way, way);
+        return share >= 0 && share <= 1;
+      };
+      return t > 0 && within(x) && within(y) ? t : null;
+    }
+    const through = (ray, { faces }) => faces.map((ring) => meets(ray, ring)).filter((t) => t !== null).reduce((least, t) => least === null ? t : Math.min(least, t), null);
+    function under(ray, all = false) {
+      const plane = named(ray);
+      if (plane) return plane;
+      const hit = host.hitSolid(ray), limit = hit ? hit.t + 20 : Infinity;
+      let best = null, least = ray.touch ? 18 : 10;
+      const offer = (each, lines) => {
+        for (const [a, b] of lines) {
+          const near = SpaceSnap.nearEdge(ray, a, b);
+          if (near && near.t < limit && near.pixels < least) [least, best] = [near.pixels, each];
+        }
+      };
+      for (const each of BuildingRun.planes) {
+        if (UiPrefs.layerBorders) offer(each, sidesOf(each.ring));
+        if (all) for (const { lines } of each.lines) offer(each, lines);
+      }
+      if (best || !all) return best;
+      let nearest = limit;
+      for (const each of BuildingRun.planes) {
+        const t = through(ray, each);
+        if (t !== null && t < nearest) [nearest, best] = [t, each];
+      }
+      return best;
+    }
+    const tell = (ray) => BuildingRun.say(`\u201C${named(ray).name}\u201D: double-click it to open its drawing. Move takes it to another place in the building.`);
+    function begin(ray, plane) {
+      const held = SectionLayers.held(State.doc, Views3d.find(State.doc, plane.id));
+      if (held) return void BuildingRun.say(held);
+      const { normal } = plane, den = dot(normal, ray.direction), t = Math.abs(den) < 0.02 ? 0 : through(ray, plane) ?? dot(add(plane.ring[0], ray.origin, -1), normal) / den, act = {
+        tool: "plane",
+        plane,
+        from: t > 0 ? add(ray.origin, ray.direction, t) : plane.ring[0],
+        axis: SolidAxes.axisOf(normal),
+        distance: 0,
+        typed: "",
+        ray
+      };
+      draw(act, ray);
+      BuildingRun.say(
+        ray.touch ? `Drag \u201C${plane.name}\u201D to where it is to stand.` : `\u201C${plane.name}\u201D goes at right angles to itself. Click where it is to stand, or type a distance and press Enter.`
+      );
+      return act;
+    }
+    function draw(act, ray) {
+      const { plane, from, axis, distance } = act, by = (p) => add(p, plane.normal, distance), pixel = ray.pixel * SolidMath.size(add(from, ray.origin, -1)), ends = [Math.min(0, distance) - 55 * pixel, Math.max(0, distance) + 55 * pixel].map((far) => add(from, plane.normal, far)), lines = [...sidesOf(plane.ring), ...plane.lines.flatMap((each) => each.lines).slice(0, SKETCH)].map((line) => line.map(by));
+      host.show({
+        lines: axis === null ? [...lines, ends] : lines,
+        axes: axis === null ? [] : [[axis, ...ends, 1.6 * pixel]],
+        label: `${size(Math.abs(distance))}${axis === null ? "" : " " + SolidAxes.NAMES[axis]}`
+      });
+    }
+    function move(act, ray) {
+      act.ray = ray;
+      const found = SolidAxes.alongWay(ray, act.from, act.plane.normal), typed = typedNumber(act);
+      if (!found && typed === null) return BuildingRun.say("Turn the model a little: the plane is seen straight on.");
+      const way = (found ? found.distance : act.distance) < 0 ? -1 : 1;
+      act.distance = typed === null ? Math.round(found.distance / host.step) * host.step : typed * way;
+      draw(act, ray);
+    }
+    function key(act, name) {
+      if (Object.hasOwn(AXIS_KEYS, name)) {
+        const axis = AXIS_KEYS[name];
+        if (axis !== null && axis !== act.axis) BuildingRun.say("A section or an elevation goes at right angles to itself only.");
+        return true;
+      }
+      if (name === "Enter") {
+        end(act);
+        return true;
+      }
+      if (!typeInto(act, name)) return false;
+      move(act, act.ray);
+      return true;
+    }
+    function end({ plane, distance }) {
+      host.cancel();
+      if (distance) BuildingRun.slidePlane(plane.id, distance);
+    }
+    return {
+      useHost: (given) => void (host = given),
+      under,
+      tell,
+      begin,
+      move,
+      key,
+      end
+    };
+  })();
+
   // controller/building-tools.js
   var BuildingTools = (() => {
     const { GROUND, toWorld, toFace, shapeRing, toSegment, nearestOn, inRings, dot, add } = SolidMath, { nearEdge } = SpaceSnap, { reference, sidesOf } = LinePlace, { AXIS_KEYS, typeInto, typedNumber } = TypedDistance, STEP = 50, HINTS = {
@@ -70009,13 +71598,19 @@ line 0,D/2, W,D/2`;
       BuildingRun.chooseBox(ray.wedge(from), cross, BuildingBox.how(ray));
     }
     const still = (ray) => !!act && !act.drawn && Math.hypot(ray.at[0] - act.start[0], ray.at[1] - act.start[1]) < 6;
+    const pressed = (ray) => void (act && Object.assign(act, { start: ray.at, fresh: true }));
+    const planeToMove = (ray) => tool === "move" && !copying ? PlaneTool.under(ray) : null;
     function down(ray) {
       if (act) return move(ray);
       if (tool === "select") return void (act = { tool: "box", start: ray.at });
       if (tool === "attach" || tool === "turn") {
         (tool === "attach" ? moveAttach : beginTurn)(ray);
-        if (act) Object.assign(act, { start: ray.at, fresh: true });
-        return;
+        return pressed(ray);
+      }
+      const plane = planeToMove(ray);
+      if (plane) {
+        act = PlaneTool.begin(ray, plane);
+        return pressed(ray);
       }
       const at = tool === "push" || tool === "move" ? pick(ray) : tool === "line" ? null : pickEdge(ray);
       if (tool === "line") act = LineTool.begin(ray);
@@ -70028,7 +71623,7 @@ line 0,D/2, W,D/2`;
         return say("This face is curved. Put a drawing on it with Draw on a face; while that is selected in the list, the tools work on it.");
       else (tool === "push" ? beginPush : tool === "block" ? beginPlace : beginDraw)(ray, at);
       if (!act) return;
-      Object.assign(act, { start: ray.at, fresh: true });
+      pressed(ray);
       if (tool === "erase") show({ mark: act.found ? act.found.segments : [] });
     }
     const MOVE = {
@@ -70038,6 +71633,7 @@ line 0,D/2, W,D/2`;
       rect: moveDraw,
       circle: moveDraw,
       line: (ray) => LineTool.move(act, ray),
+      plane: (ray) => PlaneTool.move(act, ray),
       walls: moveDraw,
       run: moveDraw,
       spot: moveDraw,
@@ -70066,6 +71662,7 @@ line 0,D/2, W,D/2`;
       hover = now;
       show({ patch: region ? patchOf(region) : [], mark: found ? found.segments : [] });
     }
+    PlaneTool.useHost({ show, cancel, hitSolid, step: STEP });
     LineTool.useHost({ show, cancel, takeUp: set, pick, hitSolid, onPlane, snap, onFace, workPlane, step: STEP });
     function finishDrawing() {
       if (!act || !act.points) return;
@@ -70073,9 +71670,10 @@ line 0,D/2, W,D/2`;
       else endPoints(false);
     }
     function keyPressed(key) {
+      if (act && act.tool === "plane") return PlaneTool.key(act, key);
       return act && act.tool === "line" ? LineTool.key(act, key) : keyMove(key);
     }
-    const ENDS = { attach: endAttach, turn: endTurn, block: endPlace }, ADDS = { line: () => LineTool.addPoint(act), walls: addPoint, run: addPoint };
+    const SLIDES = { move: endMove, plane: () => PlaneTool.end(act) }, ENDS = { attach: endAttach, turn: endTurn, block: endPlace }, ADDS = { line: () => LineTool.addPoint(act), walls: addPoint, run: addPoint };
     function up(ray) {
       if (!act) return;
       if (act.tool === "box") {
@@ -70094,7 +71692,7 @@ line 0,D/2, W,D/2`;
         return still2 ? onSurface(ray) : void 0;
       }
       if (act.tool === "push") return endPush();
-      if (act.tool === "move") return fresh && still2 && !ray.touch && !act.round ? void 0 : endMove();
+      if (Object.hasOwn(SLIDES, act.tool)) return fresh && still2 && !ray.touch && !act.round ? void 0 : SLIDES[act.tool]();
       if (Object.hasOwn(ENDS, act.tool)) return ENDS[act.tool]();
       if (act.tool === "stand") return fresh && still2 ? void 0 : endStand();
       if (act.tool === "spot") {
@@ -70120,7 +71718,7 @@ line 0,D/2, W,D/2`;
       key: keyPressed,
       // Undo and Redo while something is drawn: the last point goes (the first takes the whole of it along) and comes back. What is being moved goes back
       back() {
-        if (act && act.tool === "move") {
+        if (act && (act.tool === "move" || act.tool === "plane")) {
           cancel();
           hint();
           return true;
@@ -70144,6 +71742,7 @@ line 0,D/2, W,D/2`;
       still,
       // a tap with the Select tool
       choose(ray) {
+        if (ray.plane !== null) return PlaneTool.tell(ray);
         const how = BuildingBox.how(ray), near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index], plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
         if (near && near.kind !== "part") {
           BuildingRun.choose(Building.owner(near.id), null, null, how);
@@ -70153,6 +71752,7 @@ line 0,D/2, W,D/2`;
         } else if (plane) BuildingRun.choose(plane.id, null, null, how);
         else BuildingRun.choose(face ? face.split("/")[0] : null, face, hit && add(ray.origin, ray.direction, hit.t).slice(0, 2), how);
       },
+      planeAt: PlaneTool.under,
       unpick: () => void (picked = null),
       // Delete, after a side or a line was tapped; false: none is
       erasePicked() {
@@ -72434,833 +74034,6 @@ line 0,D/2, W,D/2`;
     if (RevClouds.sync(State.doc)) return "paint";
   });
 
-  // view/render-view.js
-  var activeView = () => Paint.VW || DocView.camera;
-  var w2v = (point) => {
-    const view = activeView();
-    if (view.r && !Paint.turned && !Paint.VW) return w2s(point);
-    return [(point[0] - view.x) * view.z, (view.y - point[1]) * view.z];
-  };
-  var viewTurned = () => !!(DocView.camera.r && !Paint.turned && !Paint.VW && !activeSheet());
-  function turnedPaint(callback, context = canvasContext) {
-    const t = viewTurned() && Camera.turn(DocView.camera);
-    if (!t) return callback();
-    const m = context.getTransform();
-    context.save();
-    context.setTransform(m.a * t[0] + m.c * t[1], m.b * t[0] + m.d * t[1], m.c * t[0] - m.a * t[1], m.d * t[0] - m.b * t[1], m.e, m.f);
-    try {
-      return Paint.scope({ turned: 1 }, callback);
-    } finally {
-      context.restore();
-    }
-  }
-  function unturnedWindow(width, height) {
-    const view = activeView(), t = !Paint.VW && view.r && Camera.turn(view);
-    if (!t) return [0, 0, width, height];
-    const corners = [
-      [0, 0],
-      [width, 0],
-      [0, height],
-      [width, height]
-    ].map((point) => Camera.unturn(view, point));
-    return [
-      Math.min(...corners.map((p) => p[0])),
-      Math.min(...corners.map((p) => p[1])),
-      Math.max(...corners.map((p) => p[0])),
-      Math.max(...corners.map((p) => p[1]))
-    ];
-  }
-  function fitCanvas() {
-    const dpr = devicePixelRatio || 1, clientWidth = canvasElement.clientWidth, clientHeight = canvasElement.clientHeight;
-    if (canvasElement.width !== clientWidth * dpr || canvasElement.height !== clientHeight * dpr) {
-      canvasElement.width = clientWidth * dpr;
-      canvasElement.height = clientHeight * dpr;
-    }
-    return [devicePixelRatio || 1, canvasElement.clientWidth, canvasElement.clientHeight];
-  }
-
-  // view/render-tile.js
-  var TileRender = /* @__PURE__ */ (() => {
-    const MOST_LINES = 4e3, MOST_CELL_PX = 2048;
-    const paths = /* @__PURE__ */ new WeakMap(), cells = /* @__PURE__ */ new WeakMap();
-    const pathOf = (item) => {
-      let path = paths.get(item);
-      if (!path) {
-        path = new Path2D();
-        item.points.forEach((point, i) => i ? path.lineTo(point[0], point[1]) : path.moveTo(point[0], point[1]));
-        if (item.closed) path.closePath();
-        paths.set(item, path);
-      }
-      return path;
-    };
-    function paint(context, entries, matrix, { colour, widthOf, dashOf, alpha }) {
-      for (const { item, moves } of entries) {
-        if (!moves.length) continue;
-        const own = pathOf(item), path = new Path2D();
-        for (const move of moves) path.addPath(own, matrix.translate(move[0], move[1]));
-        if (item.fill) {
-          context.globalAlpha = alpha * item.fillOpacity;
-          context.fillStyle = item.fill;
-          context.fill(path);
-        }
-        if (LineStyle.isNone(item.lineStyle)) continue;
-        context.globalAlpha = alpha;
-        context.strokeStyle = item.colour || colour;
-        context.lineWidth = widthOf(item.weight);
-        context.setLineDash(dashOf(item.lineStyle));
-        context.stroke(path);
-      }
-      context.setLineDash([]);
-    }
-    const matrixOf = (origin, scale, angle) => new DOMMatrix([1, 0, 0, 1, origin[0], origin[1]]).rotate(-angle).scale(scale, -scale);
-    const boxBack = (matrix, box) => {
-      const back = matrix.inverse();
-      return boxOfPoints(
-        [
-          [box[0], box[1]],
-          [box[2], box[1]],
-          [box[2], box[3]],
-          [box[0], box[3]]
-        ].map(([x, y]) => {
-          const point = back.transformPoint(new DOMPoint(x, y));
-          return [point.x, point.y];
-        })
-      );
-    };
-    function shownPart(box) {
-      const back = canvasContext.getTransform().inverse(), { width, height } = canvasContext.canvas, shown = boxOfPoints(
-        [
-          [0, 0],
-          [width, 0],
-          [width, height],
-          [0, height]
-        ].map(([x, y]) => {
-          const point = back.transformPoint(new DOMPoint(x, y));
-          return [point.x, point.y];
-        })
-      );
-      return [Math.max(box[0], shown[0] - 4), Math.max(box[1], shown[1] - 4), Math.min(box[2], shown[2] + 4), Math.min(box[3], shown[3] + 4)];
-    }
-    function cellPicture(tile, cell, pixels, colour, look) {
-      const width = Math.max(1, Math.min(MOST_CELL_PX, Math.ceil(cell.width * pixels))), height = Math.max(1, Math.min(MOST_CELL_PX, Math.ceil(cell.height * pixels))), key = [width, height, colour, look.device, look.widthOf(1), Paint.paperZ].join("|");
-      let kept = cells.get(tile);
-      if (kept && kept.key === key) return kept.canvas;
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext("2d");
-      context.lineJoin = "round";
-      paint(context, cell.items, new DOMMatrix([width / cell.width, 0, 0, -height / cell.height, 0, height]), {
-        colour,
-        alpha: 1,
-        widthOf: (weight) => look.widthOf(weight) * look.device,
-        dashOf: (style) => look.dashOf(style).map((value) => value * look.device)
-      });
-      kept = { key, canvas };
-      cells.set(tile, kept);
-      return canvas;
-    }
-    function fill(object, { corner1, corner2, widthOf, dashOf }) {
-      const tile = object.fillTile;
-      if (!TilePattern.valid(tile)) return;
-      const typeScale = Paint.paperZ ? 1 : patternScaleOf(object), scale = (object.hatchScale > 0 ? +object.hatchScale : 1) * activeView().z * typeScale, spec = TilePattern.size(tile), matrix = matrixOf(w2v(TilePattern.originOf(object)), scale, +object.hatchAngle || 0), box = shownPart([corner1[0], corner1[1], corner2[0], corner2[1]]), device = Math.hypot(canvasContext.getTransform().a, canvasContext.getTransform().b), look = {
-        colour: object.fill,
-        device,
-        alpha: canvasContext.globalAlpha,
-        widthOf,
-        dashOf: (style) => dashOf(style, typeScale)
-      };
-      if (!(box[2] > box[0] && box[3] > box[1]) || !(scale > 0)) return;
-      const cell = TilePattern.cell(tile), grown = boxBack(matrix, [box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4]), repeats = ((grown[2] - grown[0]) / spec.width + 1) * ((grown[3] - grown[1]) / spec.height + 1);
-      if (repeats * cell.items.length <= MOST_LINES) {
-        canvasContext.clip();
-        canvasContext.lineJoin = "round";
-        const entries = cell.items.map(({ item }) => ({ item, moves: TilePattern.copies(item, spec, grown, MOST_LINES) }));
-        paint(canvasContext, entries, matrix, look);
-        return;
-      }
-      const picture = cellPicture(tile, cell, scale * device, object.fill, look), pattern = canvasContext.createPattern(picture, "repeat");
-      pattern.setTransform(matrix.multiply(new DOMMatrix([cell.width / picture.width, 0, 0, -cell.height / picture.height, 0, cell.height])));
-      canvasContext.fillStyle = pattern;
-      canvasContext.fill();
-    }
-    const REPEAT_ALPHA = 0.45, FRAME = "#2f6fed";
-    function drawnNow(change, drawing) {
-      const layer = (object) => layerOf(object.layer), objects = Walls.Geo.flat(Matrix.flat(State.doc.objects)).map((object) => {
-        const moved = change && DocView.selection.has(object.id) ? transformObject(object, change.transform, change.scale, change.keep) : object, look = effectiveObject(moved);
-        return { ...look, colour: look.colour || layer(object).colour };
-      });
-      if (drawing) objects.push({ ...drawing, colour: FRAME, lineStyle: 0, weight: 1 });
-      return TilePattern.outlines(objects.filter((object) => !object.anchor));
-    }
-    function drawEditing({ change, drawing, handles, widthOf, dashOf }) {
-      const tile = TilePattern.editing();
-      if (!tile || activeSheet()) return;
-      turnedPaint(() => {
-        const view = activeView(), matrix = matrixOf(w2v([0, 0]), view.z, 0), shown = boxBack(matrix, shownPart([-1e9, -1e9, 1e9, 1e9])), items = drawnNow(change(), drawing()), repeats = ((shown[2] - shown[0]) / tile.width + 1) * ((shown[3] - shown[1]) / tile.height + 1), reach = 6, box = repeats * items.length > MOST_LINES * 2 ? [-reach * tile.width, -reach * tile.height, (reach + 1) * tile.width, (reach + 1) * tile.height] : shown;
-        canvasContext.save();
-        canvasContext.lineJoin = "round";
-        paint(
-          canvasContext,
-          items.map((item) => ({ item, moves: TilePattern.copies(item, tile, box, MOST_LINES * 2).filter((move) => move[0] || move[1]) })),
-          matrix,
-          { colour: FRAME, alpha: REPEAT_ALPHA, widthOf, dashOf: (style) => dashOf(style, 1) }
-        );
-        canvasContext.restore();
-      });
-      drawFrame(tile, handles());
-    }
-    function drawFrame(tile, handles) {
-      const corners = TilePattern.frame(tile).map(w2v);
-      canvasContext.save();
-      canvasContext.strokeStyle = FRAME;
-      canvasContext.lineWidth = 1.5;
-      canvasContext.setLineDash([7, 4]);
-      canvasContext.beginPath();
-      corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
-      canvasContext.closePath();
-      canvasContext.stroke();
-      canvasContext.setLineDash([]);
-      canvasContext.fillStyle = "#fff";
-      for (const { kind, at, foot } of handles) {
-        canvasContext.beginPath();
-        if (foot) {
-          canvasContext.moveTo(foot[0], foot[1]);
-          canvasContext.lineTo(at[0], at[1]);
-          canvasContext.stroke();
-          canvasContext.beginPath();
-        }
-        if (kind === "shift") {
-          canvasContext.moveTo(at[0], at[1] - 7);
-          canvasContext.lineTo(at[0] + 7, at[1]);
-          canvasContext.lineTo(at[0], at[1] + 7);
-          canvasContext.lineTo(at[0] - 7, at[1]);
-          canvasContext.closePath();
-        } else canvasContext.rect(at[0] - 5, at[1] - 5, 10, 10);
-        canvasContext.fill();
-        canvasContext.stroke();
-      }
-      canvasContext.restore();
-    }
-    return { fill, drawEditing };
-  })();
-
-  // view/render-object.js
-  function worthDrawing(object, viewBounds, minHeight) {
-    const box = quickBox(object);
-    if (!box) return true;
-    let [minX, minY, maxX, maxY] = box;
-    if (object.kind === "poly") {
-      if (object.callout) {
-        const text = TextLayout.box(object);
-        if (text) {
-          minX = Math.min(minX, text[0]);
-          minY = Math.min(minY, text[1]);
-          maxX = Math.max(maxX, text[2]);
-          maxY = Math.max(maxY, text[3]);
-        }
-        return !(maxX < viewBounds[0] || minX > viewBounds[2] || maxY < viewBounds[1] || minY > viewBounds[3]);
-      }
-      if (object.startCap || object.endCap) {
-        const margin = (object.capSize ? object.capSize * paperMM(object) : textHeightModel(object)) * 1.2;
-        minX -= margin;
-        minY -= margin;
-        maxX += margin;
-        maxY += margin;
-      }
-    }
-    if (maxX < viewBounds[0] || minX > viewBounds[2] || maxY < viewBounds[1] || minY > viewBounds[3]) return false;
-    return object.kind === "loc" || maxX - minX >= minHeight || maxY - minY >= minHeight;
-  }
-  var RenderObjectSt = {
-    alphaBatch: null
-  };
-  var MAX_SUBPATHS = 100;
-  function flushStroke() {
-    if (!RenderObjectSt.alphaBatch) return;
-    const globalAlpha = canvasContext.globalAlpha;
-    canvasContext.globalAlpha = RenderObjectSt.alphaBatch.alpha;
-    canvasContext.stroke();
-    canvasContext.globalAlpha = globalAlpha;
-    canvasContext.setLineDash([]);
-    RenderObjectSt.alphaBatch = null;
-  }
-  var strokeCache = /* @__PURE__ */ new WeakMap();
-  function paintCacheOf(original) {
-    let cached = strokeCache.get(original);
-    if (!cached || cached.stateEpoch !== StateSt.geometryEpoch || cached.appearanceSet !== Paint.apSet) {
-      cached = {
-        stateEpoch: StateSt.geometryEpoch,
-        appearanceSet: Paint.apSet,
-        effectiveObject: effectiveObject(original),
-        extras: null,
-        effectiveKey: ""
-      };
-      strokeCache.set(original, cached);
-    }
-    return cached;
-  }
-  function extrasOf(effective, original) {
-    const key = Paint.annScaleDen + "|" + Paint.capScaleDen + "|" + Opts.textHeightPaper + "|" + Opts.textHeight + "|" + Opts.unit + "|" + layerScale(original.layer);
-    if (!effective.extras || effective.effectiveKey !== key) {
-      effective.extras = Ann.extras(effective.effectiveObject);
-      effective.effectiveKey = key;
-    }
-    return effective.extras;
-  }
-  function strokeBatched(object, layer, highlight) {
-    let points;
-    if (object.kind === "rect") points = rectCorners(object);
-    else if (object.kind === "poly") {
-      points = object.points;
-      if (!points) return;
-    }
-    const lineStyle = object.lineStyle || 0, col = highlight || (LineStyle.isNone(lineStyle) ? "rgba(0,0,0,0)" : object.colour || layer.colour), weight = object.weight || 1.5, globalAlpha = canvasContext.globalAlpha, lineWidth = viewportLineWidth(weight) + (highlight ? 0.6 : 0);
-    if (!(RenderObjectSt.alphaBatch && RenderObjectSt.alphaBatch.count < MAX_SUBPATHS && RenderObjectSt.alphaBatch.col === col && RenderObjectSt.alphaBatch.lineWidth === lineWidth && RenderObjectSt.alphaBatch.lineStyle === lineStyle && RenderObjectSt.alphaBatch.layerScale === (layer.renderScale || 1) && RenderObjectSt.alphaBatch.alpha === globalAlpha)) {
-      flushStroke();
-      canvasContext.strokeStyle = canvasContext.fillStyle = col;
-      canvasContext.lineWidth = lineWidth;
-      canvasContext.setLineDash(dashPx(lineStyle, patternScaleOf(object)));
-      canvasContext.beginPath();
-      RenderObjectSt.alphaBatch = {
-        col,
-        lineWidth,
-        lineStyle,
-        layerScale: patternScaleOf(object),
-        alpha: globalAlpha,
-        count: 0
-      };
-    }
-    RenderObjectSt.alphaBatch.count++;
-    const view = activeView(), z = view.z;
-    if (points) {
-      const count = points.length, thin = count > 12 ? 0.7 : 0;
-      let lastX = 0, lastY = 0;
-      for (let i = 0; i < count; i++) {
-        const point = points[i], x = (point[0] - view.x) * z, y = (view.y - point[1]) * z;
-        if (i) {
-          if (thin && i < count - 1 && Math.abs(x - lastX) < thin && Math.abs(y - lastY) < thin) continue;
-          canvasContext.lineTo(x, y);
-        } else canvasContext.moveTo(x, y);
-        lastX = x;
-        lastY = y;
-      }
-      if (object.kind === "rect" || object.closed) canvasContext.closePath();
-    } else {
-      canvasContext.moveTo((object.start[0] - view.x) * z, (view.y - object.start[1]) * z);
-      canvasContext.lineTo((object.end[0] - view.x) * z, (view.y - object.end[1]) * z);
-    }
-  }
-  function drawGhost(object) {
-    const box = bbox(object);
-    if (!box) return;
-    const corner2 = w2v([box[0], box[3]]), opposite = w2v([box[2], box[1]]), size = 14, x = corner2[0] + 4, y = corner2[1] + 4;
-    canvasContext.save();
-    canvasContext.globalAlpha = 0.6 * Paint.fadeAlpha;
-    canvasContext.strokeStyle = canvasContext.fillStyle = "#d4262c";
-    canvasContext.lineWidth = 1;
-    canvasContext.setLineDash([4, 4]);
-    canvasContext.strokeRect(corner2[0], corner2[1], opposite[0] - corner2[0], opposite[1] - corner2[1]);
-    canvasContext.setLineDash([]);
-    canvasContext.beginPath();
-    canvasContext.moveTo(x, y + size);
-    canvasContext.lineTo(x, y + size * 0.45);
-    canvasContext.arc(x + size / 2, y + size * 0.45, size / 2, Math.PI, 0);
-    canvasContext.lineTo(x + size, y + size);
-    canvasContext.lineTo(x + size * 0.75, y + size * 0.8);
-    canvasContext.lineTo(x + size * 0.5, y + size);
-    canvasContext.lineTo(x + size * 0.25, y + size * 0.8);
-    canvasContext.closePath();
-    canvasContext.fillStyle = "#ffffff";
-    canvasContext.fill();
-    canvasContext.stroke();
-    canvasContext.fillStyle = "#d4262c";
-    canvasContext.fillRect(x + size * 0.28, y + size * 0.3, 2, 2.5);
-    canvasContext.fillRect(x + size * 0.62, y + size * 0.3, 2, 2.5);
-    canvasContext.restore();
-  }
-  function drawObject(original, highlight, tiny) {
-    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawObject(original, highlight, tiny));
-    if (typeHid(original) || original.anchor && !highlight) return;
-    if (original.wall && original.kind === "line") return drawWall(original, highlight);
-    if (original.wall && Walls.isShape(original)) return drawWallShape(original, highlight, tiny);
-    if (original.revCloud && original.revCloud.hidden && !highlight) return drawGhost(original);
-    const effective = paintCacheOf(original);
-    let object = effective.effectiveObject;
-    const layer = layerOf(object.layer);
-    if (Paint.batchOn && (object.kind === "line" || object.kind === "rect" || object.kind === "poly") && !object.startCap && !object.endCap && !object.callout && (tiny || !(object.opening || object.basiltemDetail)) && (tiny || !(object.fill && (object.kind === "rect" || object.closed)))) {
-      strokeBatched(object, layer, highlight);
-      return;
-    }
-    flushStroke();
-    canvasContext.strokeStyle = canvasContext.fillStyle = highlight || object.colour || layer.colour;
-    if (!highlight && LineStyle.isNone(object.lineStyle)) canvasContext.strokeStyle = "rgba(0,0,0,0)";
-    canvasContext.lineWidth = viewportLineWidth(object.weight || 1.5) + (highlight ? 0.6 : 0);
-    canvasContext.setLineDash(dashPx(object.lineStyle || 0, patternScaleOf(object)));
-    const draw = ObjDraw[object.kind];
-    if (draw) {
-      if (draw(object, original, effective, highlight) === "done") return;
-    } else drawPath(object, highlight);
-    canvasContext.setLineDash([]);
-    if (object.kind === "line" || object.kind === "poly" || object.opening) {
-      const extras = extrasOf(effective, original);
-      if (extras.length) drawPrims(extras);
-    }
-  }
-  function drawWall(wall, highlight) {
-    for (const piece of Walls.Geo.prims(wall)) drawObject(piece, piece.closed ? null : highlight);
-    if (!highlight) return;
-    flushStroke();
-    const start = w2v(wall.start), end = w2v(wall.end);
-    canvasContext.save();
-    canvasContext.strokeStyle = highlight;
-    canvasContext.lineWidth = 1;
-    canvasContext.setLineDash([6, 4]);
-    canvasContext.beginPath();
-    canvasContext.moveTo(start[0], start[1]);
-    canvasContext.lineTo(end[0], end[1]);
-    canvasContext.stroke();
-    canvasContext.restore();
-  }
-  function drawWallShape(wall, highlight, tiny) {
-    const pieces = Walls.Geo.prims(wall);
-    for (const piece of pieces)
-      drawObject(piece, pieces.length > 1 && LineStyle.isNone(piece.lineStyle) && piece.fill !== "" ? null : highlight, tiny);
-  }
-  var ObjDraw = {
-    circle: (object) => drawCircle(object),
-    text(object, original, effective, highlight) {
-      drawPrims(extrasOf(effective, original), highlight);
-      if (highlight || DocView.selection.has(object.id) && (object.frame || object.rotation)) frameBox(object);
-    },
-    loc: (object) => drawLoc(object),
-    img: (object, original, effective, highlight) => drawImg(object, highlight),
-    mvp: (object, original, effective, highlight) => drawMvpFrame(object, highlight),
-    dim: (object) => (drawDim(object), "done"),
-    cdim: (object) => (drawDimX(object), "done"),
-    adim: (object) => (drawDimX(object), "done"),
-    rdim: (object) => (drawDimX(object), "done")
-  };
-  var ImgCache = /* @__PURE__ */ new Map();
-  function imgFor(src) {
-    let entry = ImgCache.get(src);
-    if (!entry) {
-      const image = new Image();
-      entry = { element: image, loaded: false };
-      image.onload = () => {
-        entry.loaded = true;
-        redraw();
-      };
-      if (ImgCache.size > 60) ImgCache.delete(ImgCache.keys().next().value);
-      ImgCache.set(src, entry);
-      if (ImageObject.okSrc(src)) image.src = src;
-    }
-    return entry;
-  }
-  function sharpPage(object, z, stored) {
-    const m = canvasContext.getTransform(), back = m.inverse(), { width, height } = object.pdf, [across, down] = [object.width * z / width, object.height * z / height], corners = [
-      [0, 0],
-      [canvasContext.canvas.width, 0],
-      [0, canvasContext.canvas.height],
-      [canvasContext.canvas.width, canvasContext.canvas.height]
-    ].map(([x, y]) => [(back.a * x + back.c * y + back.e) / across, (back.b * x + back.d * y + back.f) / down + height]), xs = corners.map((corner2) => corner2[0]), ys = corners.map((corner2) => corner2[1]);
-    return PdfPages.sharp(
-      object,
-      Math.hypot(m.a, m.b) * Math.max(across, down),
-      [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys)), Math.min(width, Math.max(...xs)), Math.min(height, Math.max(...ys))],
-      stored
-    );
-  }
-  function drawImg(object, highlight) {
-    const point = w2v(object.position), z = activeView().z, image = imgFor(object.source);
-    canvasContext.save();
-    canvasContext.translate(point[0], point[1]);
-    canvasContext.rotate(toRadians(-(+object.rotation || 0)));
-    if (image.loaded) {
-      canvasContext.globalAlpha *= object.opacity == null ? 1 : Math.max(0, Math.min(1, +object.opacity));
-      const sharp = object.pdf && sharpPage(object, z, image.element.naturalWidth);
-      if (!sharp || object.pdf.paper) canvasContext.drawImage(image.element, 0, -object.height * z, object.width * z, object.height * z);
-      if (sharp) {
-        const [across, down] = [object.width * z / object.pdf.width, object.height * z / object.pdf.height];
-        canvasContext.drawImage(
-          sharp.canvas,
-          sharp.x * across,
-          sharp.y * down - object.height * z,
-          sharp.width * across,
-          sharp.height * down
-        );
-      }
-    } else {
-      canvasContext.fillStyle = "rgba(120,120,120,.15)";
-      canvasContext.fillRect(0, -object.height * z, object.width * z, object.height * z);
-    }
-    if (highlight || !image.loaded) canvasContext.strokeRect(0, -object.height * z, object.width * z, object.height * z);
-    canvasContext.restore();
-  }
-  function drawMvpFrame(object, highlight) {
-    if (object.frame === 0) {
-      if (!highlight && !DocView.selection.has(object.id)) return;
-      canvasContext.setLineDash([4, 3]);
-      canvasContext.lineWidth = 1;
-    }
-    canvasContext.beginPath();
-    ModelVp.corners(object).forEach((point, i) => {
-      const screen = w2v(point);
-      i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
-    });
-    canvasContext.closePath();
-    canvasContext.stroke();
-  }
-  function drawCircle(object) {
-    const centre = w2v(object.centre);
-    canvasContext.beginPath();
-    canvasContext.arc(centre[0], centre[1], object.radius * activeView().z, 0, 7);
-    if (object.fill) fillObj(object);
-    canvasContext.stroke();
-  }
-  function drawLoc(object) {
-    const point = w2v(object.position);
-    canvasContext.beginPath();
-    canvasContext.moveTo(point[0] - 8, point[1]);
-    canvasContext.lineTo(point[0] + 8, point[1]);
-    canvasContext.moveTo(point[0], point[1] - 8);
-    canvasContext.lineTo(point[0], point[1] + 8);
-    canvasContext.stroke();
-    canvasContext.beginPath();
-    canvasContext.arc(point[0], point[1], 3.5, 0, 7);
-    canvasContext.stroke();
-  }
-  var viewportLineWidth = (weight) => Paint.paperZ && !UiPrefs.viewportFixedWeights ? Math.max(0.5, weight * 0.18 * Paint.paperZ) : weight;
-  function drawDim(object) {
-    canvasContext.beginPath();
-    const geometry = dimGeometry(object);
-    dimExt(object, textHeightModel(object) * 0.4).forEach(([point, target]) => {
-      const from = w2v(point), end2 = w2v(target);
-      canvasContext.moveTo(from[0], from[1]);
-      canvasContext.lineTo(end2[0], end2[1]);
-    });
-    const start = w2v(geometry.offsetStart), end = w2v(geometry.offsetEnd), ends = dimLineEnds(object).map(w2v);
-    canvasContext.moveTo(ends[0][0], ends[0][1]);
-    canvasContext.lineTo(ends[1][0], ends[1][1]);
-    const tick = textHeightModel(object) * 0.3 * activeView().z;
-    [start, end].forEach((point) => {
-      canvasContext.moveTo(point[0] - tick, point[1] + tick);
-      canvasContext.lineTo(point[0] + tick, point[1] - tick);
-    });
-    canvasContext.stroke();
-    let ang = Math.atan2(geometry.direction[1], geometry.direction[0]);
-    if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
-    const centre = w2v(dimTextAt(object));
-    canvasContext.save();
-    canvasContext.setLineDash([]);
-    canvasContext.translate(centre[0], centre[1]);
-    canvasContext.rotate(-ang);
-    const pixelHeight = Math.max(1, (object.textHeight || textHeightModel(object)) * activeView().z);
-    canvasContext.font = dimFont(object, pixelHeight);
-    canvasContext.textAlign = "center";
-    canvasContext.textBaseline = "bottom";
-    dimLines(object).forEach((item) => canvasContext.fillText(item.text, 0, -3 + item.row * pixelHeight * 1.25));
-    canvasContext.restore();
-    canvasContext.setLineDash([]);
-  }
-  function drawDimX(object) {
-    const geom = ExtraDims.geom(object);
-    canvasContext.beginPath();
-    for (const [point, target] of geom.lines) {
-      const pointA = w2v(point), pointB = w2v(target);
-      canvasContext.moveTo(pointA[0], pointA[1]);
-      canvasContext.lineTo(pointB[0], pointB[1]);
-    }
-    canvasContext.stroke();
-    const pixelHeight = Math.max(1, (object.textHeight || textHeightModel(object)) * activeView().z);
-    for (const text of geom.texts) {
-      const centre = w2v(text.centre);
-      canvasContext.save();
-      canvasContext.setLineDash([]);
-      canvasContext.translate(centre[0], centre[1]);
-      canvasContext.rotate(-text.angle);
-      canvasContext.font = dimFont(object, pixelHeight);
-      canvasContext.textAlign = "center";
-      canvasContext.textBaseline = "bottom";
-      canvasContext.fillText(text.content, 0, -3);
-      canvasContext.restore();
-    }
-    canvasContext.setLineDash([]);
-  }
-  function drawPath(object, highlight) {
-    canvasContext.beginPath();
-    const points = object.kind === "rect" ? rectCorners(object) : object.kind === "poly" ? strokePoints(object) : null;
-    if (points) {
-      points.forEach((point, i) => {
-        const screen = w2v(point);
-        i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
-      });
-      if (object.kind === "rect" || object.closed) canvasContext.closePath();
-    } else if (object.kind === "line") {
-      const pointA = w2v(object.start), pointB = w2v(object.end);
-      canvasContext.moveTo(pointA[0], pointA[1]);
-      canvasContext.lineTo(pointB[0], pointB[1]);
-    }
-    if (object.fill && (object.kind === "rect" || object.closed)) fillObj(object);
-    if (!(object.callout && object.callout.noLeader)) canvasContext.stroke();
-  }
-  function frameBox(object) {
-    const corners = TextLayout.corners(object).map(w2v);
-    canvasContext.save();
-    canvasContext.setLineDash([4, 3]);
-    canvasContext.lineWidth = 1;
-    canvasContext.strokeStyle = "#2f6fed";
-    canvasContext.beginPath();
-    corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
-    canvasContext.closePath();
-    canvasContext.stroke();
-    canvasContext.restore();
-  }
-  var READABLE_PX = 2.4;
-  var TEXT_BAR = "rgba(128,128,128,.45)";
-  function drawTextBar(line, highlight) {
-    const z = activeView().z, width = line.width, thick = Math.max(line.height * 0.6, 0.6 / (z * Paint.copyScale)), start = line.align === "c" ? -width / 2 : line.align === "r" ? -width : 0, point = w2v([line.x, line.y]);
-    canvasContext.fillStyle = highlight || TEXT_BAR;
-    if (line.angle) {
-      canvasContext.save();
-      canvasContext.translate(point[0], point[1]);
-      canvasContext.rotate(toRadians(-line.angle));
-      canvasContext.fillRect(start * z, -thick * z, width * z, thick * z);
-      canvasContext.restore();
-    } else canvasContext.fillRect(point[0] + start * z, point[1] - thick * z, width * z, thick * z);
-  }
-  var tooSmallToRead = (item) => item.kind === "text" && item.height * activeView().z * Paint.copyScale < READABLE_PX;
-  function drawPrims(prims, highlight) {
-    if (prims.every(tooSmallToRead)) return prims.forEach((item) => drawTextBar(item, highlight));
-    const z = activeView().z;
-    canvasContext.save();
-    canvasContext.setLineDash([]);
-    canvasContext.lineJoin = "round";
-    for (const context of prims) {
-      if (context.kind === "text") {
-        if (tooSmallToRead(context)) {
-          const ink = canvasContext.fillStyle;
-          drawTextBar(context, highlight);
-          canvasContext.fillStyle = ink;
-          continue;
-        }
-        const point = w2v([context.x, context.y]), own = context.colour && !highlight && Rich.COL.test(context.colour), turn = !!context.angle;
-        if (own || turn) {
-          canvasContext.save();
-          if (own) canvasContext.fillStyle = canvasContext.strokeStyle = context.colour;
-          if (turn) {
-            canvasContext.translate(point[0], point[1]);
-            canvasContext.rotate(toRadians(-context.angle));
-            point[0] = point[1] = 0;
-          }
-        }
-        canvasContext.font = (context.italic ? "italic " : "") + (context.bold ? "600 " : "") + Math.max(1, context.height * z) + "px " + (FONTS[context.font] || FONTS.sans);
-        canvasContext.textBaseline = "alphabetic";
-        canvasContext.textAlign = context.align === "c" ? "center" : context.align === "r" ? "right" : "left";
-        canvasContext.fillText(context.text, point[0], point[1]);
-        if (context.underline) {
-          const width = canvasContext.measureText(context.text).width, x = context.align === "c" ? point[0] - width / 2 : context.align === "r" ? point[0] - width : point[0];
-          canvasContext.beginPath();
-          canvasContext.moveTo(x, point[1] + context.height * z * 0.12);
-          canvasContext.lineTo(x + width, point[1] + context.height * z * 0.12);
-          canvasContext.lineWidth = Math.max(1, context.height * z * 0.06);
-          canvasContext.stroke();
-        }
-        canvasContext.textAlign = "left";
-        if (own || turn) canvasContext.restore();
-      } else if (context.kind === "line") {
-        const pointA = w2v(context.start), pointB = w2v(context.end);
-        canvasContext.beginPath();
-        canvasContext.moveTo(pointA[0], pointA[1]);
-        canvasContext.lineTo(pointB[0], pointB[1]);
-        canvasContext.stroke();
-      } else if (context.kind === "stroke") {
-        canvasContext.save();
-        canvasContext.strokeStyle = context.colour;
-        canvasContext.lineWidth = Math.max(0.3, context.width * z);
-        canvasContext.lineJoin = "round";
-        canvasContext.setLineDash(context.dash ? [context.dash * z] : []);
-        canvasContext.beginPath();
-        context.points.forEach((point, i) => i ? canvasContext.lineTo(...w2v(point)) : canvasContext.moveTo(...w2v(point)));
-        canvasContext.stroke();
-        canvasContext.restore();
-      } else if (context.kind === "poly") {
-        canvasContext.beginPath();
-        context.points.forEach((point, i) => {
-          const screen = w2v(point);
-          i ? canvasContext.lineTo(screen[0], screen[1]) : canvasContext.moveTo(screen[0], screen[1]);
-        });
-        if (context.closed) canvasContext.closePath();
-        if (context.colour) {
-          const ink = canvasContext.fillStyle;
-          canvasContext.fillStyle = context.colour;
-          canvasContext.fill();
-          canvasContext.fillStyle = ink;
-          continue;
-        }
-        context.fill ? canvasContext.fill() : canvasContext.stroke();
-        if (context.fill && !context.closed) canvasContext.stroke();
-      } else if (context.kind === "circle") {
-        const centre = w2v(context.centre);
-        canvasContext.beginPath();
-        canvasContext.arc(centre[0], centre[1], Math.max(0.5, context.radius * z), 0, 7);
-        canvasContext.fill();
-      }
-    }
-    canvasContext.restore();
-  }
-  {
-    const context = document.createElement("canvas").getContext("2d"), cache = /* @__PURE__ */ new Map(), CACHE_MAX = 2e5;
-    ["fonts:changed", "fonts:loaded"].forEach((name) => Bus.subscribe(name, () => cache.clear()));
-    TextWidth.measure = (text, style) => {
-      const key = (style.font || "") + (style.bold ? "b" : "") + (style.italic ? "i" : "") + "|" + text;
-      let width = cache.get(key);
-      if (width == null) {
-        context.font = (style.italic ? "italic " : "") + (style.bold ? "600 " : "") + "100px " + (FONTS[style.font] || FONTS.sans);
-        width = context.measureText(text).width / 100;
-        if (cache.size > CACHE_MAX) cache.clear();
-        cache.set(key, width);
-      }
-      return width * style.height;
-    };
-  }
-  function dashPx(styleId, layerScale2) {
-    const dash = LineStyle.dash(styleId);
-    if (!dash.length) return dash;
-    const factor = Paint.paperZ ? 0.2 * Paint.paperZ : 4 * activeView().z * (layerScale2 || 1), scaled = dash.map((value) => value * factor);
-    return scaled.reduce((sum, value) => sum + value, 0) < 2 ? [] : scaled;
-  }
-  var MeshRaster = /* @__PURE__ */ (() => {
-    const cache = /* @__PURE__ */ new Map();
-    return {
-      // pixels: the larger side of the mesh on screen
-      of(mesh, pixels) {
-        if (!MeshFill.valid(mesh)) return null;
-        const limit = 1024, size = Math.max(32, Math.min(limit, 2 ** Math.ceil(Math.log2(Math.max(32, pixels || 64)))));
-        const key = size + ":" + mesh.rows + "x" + mesh.cols + mesh.colours.join("") + (mesh.alphas ? mesh.alphas.join(",") : "") + (mesh.points ? JSON.stringify(mesh.points) : "");
-        if (!cache.has(key)) {
-          if (cache.size > 10) cache.delete(cache.keys().next().value);
-          const canvas = document.createElement("canvas");
-          canvas.width = canvas.height = size;
-          canvas.getContext("2d").putImageData(new ImageData(MeshFill.pixels(mesh, size, size), size, size), 0, 0);
-          cache.set(key, canvas);
-        }
-        return cache.get(key);
-      }
-    };
-  })();
-  function imageFill(object, { corner1, corner2, middleX, middleY, radius }) {
-    const picture = object.fillImage ? imgFor(object.fillImage) : null;
-    if (picture && picture.loaded) {
-      canvasContext.clip();
-      const turn = toRadians(-(object.hatchAngle || 0)), imageWidth = picture.element.naturalWidth || 1, imageHeight = picture.element.naturalHeight || 1;
-      if (!object.fillImageTile && object.fillImageBox) {
-        const corners = ImageObject.corners(object.fillImageBox).map((corner3) => w2v(corner3));
-        canvasContext.transform(
-          corners[2][0] - corners[3][0],
-          corners[2][1] - corners[3][1],
-          corners[0][0] - corners[3][0],
-          corners[0][1] - corners[3][1],
-          corners[3][0],
-          corners[3][1]
-        );
-        canvasContext.drawImage(picture.element, 0, 0, 1, 1);
-      } else if (!object.fillImageTile) {
-        canvasContext.translate(middleX, middleY);
-        canvasContext.rotate(turn);
-        canvasContext.drawImage(
-          picture.element,
-          -Math.abs(corner2[0] - corner1[0]) / 2,
-          -Math.abs(corner2[1] - corner1[1]) / 2,
-          Math.abs(corner2[0] - corner1[0]),
-          Math.abs(corner2[1] - corner1[1])
-        );
-      } else {
-        const org = object.hatchOriginX == null ? null : w2v([object.hatchOriginX, object.hatchOriginY]), tileWidth = Math.max(
-          1,
-          (object.hatchSpacing || 250) * (object.hatchScale || 1) * activeView().z * (Paint.paperZ ? 1 : patternScaleOf(object))
-        ), tileHeight = tileWidth * imageHeight / imageWidth, reach = radius + (org ? Math.hypot(org[0] - middleX, org[1] - middleY) : 0), across = Math.min(60, Math.ceil(reach / tileWidth)), down = Math.min(60, Math.ceil(reach / tileHeight));
-        canvasContext.translate(org ? org[0] : middleX, org ? org[1] : middleY);
-        canvasContext.rotate(turn);
-        for (let column = -across; column <= across; column++)
-          for (let row = -down; row <= down; row++)
-            canvasContext.drawImage(picture.element, column * tileWidth, row * tileHeight, tileWidth, tileHeight);
-      }
-    }
-  }
-  function hatchFill(object, { corner1, corner2, middleX, middleY, radius }) {
-    canvasContext.clip();
-    const org = object.hatchOriginX == null ? null : w2v([object.hatchOriginX, object.hatchOriginY]), originX = org ? org[0] : middleX, originY = org ? org[1] : middleY, reach = org ? Math.max(
-      Math.hypot(corner1[0] - originX, corner1[1] - originY),
-      Math.hypot(corner2[0] - originX, corner2[1] - originY),
-      Math.hypot(corner1[0] - originX, corner2[1] - originY),
-      Math.hypot(corner2[0] - originX, corner1[1] - originY)
-    ) : radius, scale = (object.hatchScale || 1) * activeView().z * (Paint.paperZ ? 1 : patternScaleOf(object)), angleDegrees = object.hatchAngle == null ? 45 : object.hatchAngle;
-    canvasContext.translate(originX, originY);
-    canvasContext.strokeStyle = object.fill;
-    canvasContext.lineWidth = 1;
-    const rows = (rot, spacing, offset, dashLength) => {
-      canvasContext.save();
-      canvasContext.rotate(toRadians(-rot));
-      const step = Math.max(spacing * scale, 2 * reach / 2e3, 0.5), path = new Path2D();
-      for (let x = org || offset ? -Math.ceil(reach / step) * step + offset * scale % step : -reach; x <= reach; x += step) {
-        path.moveTo(x, -reach);
-        path.lineTo(x, reach);
-      }
-      if (dashLength > 0) canvasContext.setLineDash([Math.max(0.25, dashLength * scale), Math.max(0.25, dashLength * scale)]);
-      canvasContext.stroke(path);
-      canvasContext.restore();
-    };
-    if (object.hatchPattern === "custom" && object.hatchLines && object.hatchLines.length)
-      object.hatchLines.forEach(
-        (hatchLine) => rows(angleDegrees + (hatchLine.angle || 0), hatchLine.spacing || 250, hatchLine.offset || 0, hatchLine.dash || 0)
-      );
-    else {
-      rows(angleDegrees, object.hatchSpacing || 250, 0, 0);
-      if (object.hatchPattern === "cross") rows(angleDegrees - 90, object.hatchSpacing || 250, 0, 0);
-    }
-  }
-  function fillObj(object) {
-    const mode = object.fillMode || "solid";
-    canvasContext.save();
-    canvasContext.globalAlpha = Paint.fadeAlpha * (object.fillOpacity == null ? Fill.defaultOpacity(mode) : object.fillOpacity);
-    if (mode === "solid") {
-      canvasContext.fillStyle = object.fill;
-      canvasContext.fill();
-    } else {
-      const box = bbox(object), corner1 = w2v([box[0], box[3]]), corner2 = w2v([box[2], box[1]]), middleX = (corner1[0] + corner2[0]) / 2, middleY = (corner1[1] + corner2[1]) / 2, radius = vecDistance(corner2, corner1) / 2 || 1;
-      if (mode === "grad") {
-        const angle = toRadians(object.gradientAngle || 0), gradient = canvasContext.createLinearGradient(
-          middleX - radius * Math.cos(angle),
-          middleY + radius * Math.sin(angle),
-          middleX + radius * Math.cos(angle),
-          middleY - radius * Math.sin(angle)
-        );
-        gradient.addColorStop(0, object.fill);
-        gradient.addColorStop(1, object.fill2 || "#fff");
-        canvasContext.fillStyle = gradient;
-        canvasContext.fill();
-      } else if (mode === "mesh") {
-        const picture = MeshRaster.of(
-          object.fillMesh,
-          Math.max(Math.abs(corner2[0] - corner1[0]), Math.abs(corner2[1] - corner1[1])) * (window.devicePixelRatio || 1)
-        );
-        if (picture) {
-          canvasContext.clip();
-          canvasContext.imageSmoothingEnabled = true;
-          canvasContext.imageSmoothingQuality = "high";
-          canvasContext.drawImage(picture, corner1[0], corner1[1], corner2[0] - corner1[0], corner2[1] - corner1[1]);
-        } else {
-          canvasContext.fillStyle = object.fill;
-          canvasContext.fill();
-        }
-      } else if (mode === "image") imageFill(object, { corner1, corner2, middleX, middleY, radius });
-      else if (mode === "pattern") TileRender.fill(object, { corner1, corner2, widthOf: viewportLineWidth, dashOf: dashPx });
-      else hatchFill(object, { corner1, corner2, middleX, middleY, radius });
-    }
-    canvasContext.restore();
-  }
-
   // view/render-overlay.js
   function overlay() {
     if (!Preview.touchPoints || !Preview.touchPoints.prec) return;
@@ -74027,164 +74800,6 @@ line 0,D/2, W,D/2`;
   }
   var drawSmoke = () => DeleteSmoke.draw();
 
-  // view/render-stamp.js
-  var SPRITE_MAX_PX = 4e6;
-  var SPRITE_FROM = 40;
-  var stampSprites = /* @__PURE__ */ new WeakMap();
-  var LAYER_STATE = [
-    "lineJoin",
-    "lineCap",
-    "miterLimit",
-    "font",
-    "textAlign",
-    "textBaseline",
-    "imageSmoothingEnabled",
-    "imageSmoothingQuality"
-  ];
-  function stampTransform(m) {
-    const view = activeView(), z = view.z;
-    return [
-      m[0],
-      -m[1],
-      -m[2],
-      m[3],
-      z * (m[0] * view.x + m[2] * view.y + m[4] - view.x),
-      z * (view.y - m[1] * view.x - m[3] * view.y - m[5])
-    ];
-  }
-  var stampBoxBack = (back, box) => {
-    const corners = [
-      [box[0], box[1]],
-      [box[2], box[1]],
-      [box[0], box[3]],
-      [box[2], box[3]]
-    ].map((point) => Matrix.mapPoint(back, point));
-    return [
-      Math.min(...corners.map((point) => point[0])),
-      Math.min(...corners.map((point) => point[1])),
-      Math.max(...corners.map((point) => point[0])),
-      Math.max(...corners.map((point) => point[1]))
-    ];
-  };
-  function stampSprite(proxy, held, members, highlight, eps) {
-    const view = activeView(), z = view.z, dpr = devicePixelRatio || 1, pad = 2 / z, origin = [held.box[0] - pad, held.box[3] + pad], width = (held.box[2] - held.box[0] + 2 * pad) * z, height = (held.box[3] - held.box[1] + 2 * pad) * z;
-    if (!(width * height * dpr * dpr <= SPRITE_MAX_PX) || width < 1 || height < 1) return null;
-    const key = [z, dpr, highlight, eps, members.length, Paint.apSet ? 1 : 0, Paint.paperZ, Paint.capScaleDen, Paint.fadeAlpha].join("|");
-    let sprite = stampSprites.get(proxy);
-    if (sprite && sprite.held === held && sprite.key === key) return sprite;
-    const canvas = sprite && sprite.canvas || document.createElement("canvas");
-    canvas.width = Math.ceil(width * dpr);
-    canvas.height = Math.ceil(height * dpr);
-    const context = canvas.getContext("2d");
-    for (const name of LAYER_STATE) context[name] = canvasContext[name];
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.clearRect(0, 0, width, height);
-    paintInto(
-      context,
-      () => Paint.scope({ VW: { x: origin[0], y: origin[1], z }, batchOn: 1 }, () => {
-        try {
-          for (const object of members) if (worthDrawing(object, held.box, eps)) drawObject(object, highlight);
-        } finally {
-          flushStroke();
-        }
-      })
-    );
-    sprite = { canvas, held, key, origin, width, height };
-    stampSprites.set(proxy, sprite);
-    return sprite;
-  }
-  function drawStamp(proxy, highlight, visibleBox, eps, show) {
-    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawStamp(proxy, highlight, visibleBox, eps, show));
-    const held = Matrix.kit(proxy);
-    if (!held || !held.box) return;
-    flushStroke();
-    const members = held.members.filter(show), seen = held.copies.filter(
-      (copy) => copy.box && copy.box[0] <= visibleBox[2] && visibleBox[0] <= copy.box[2] && copy.box[1] <= visibleBox[3] && visibleBox[1] <= copy.box[3]
-    );
-    if (!members.length || !seen.length) return;
-    const sprite = seen.length > 1 && members.length >= SPRITE_FROM ? stampSprite(proxy, held, members, highlight, eps) : null;
-    for (const copy of seen) {
-      canvasContext.save();
-      canvasContext.transform(...stampTransform(copy.map));
-      try {
-        if (sprite) {
-          const at = w2v(sprite.origin);
-          canvasContext.drawImage(sprite.canvas, at[0], at[1], sprite.width, sprite.height);
-        } else {
-          const local = stampBoxBack(copy.back, visibleBox), small = eps / (copy.scale || 1);
-          Paint.scope({ copyScale: copy.scale || 1 }, () => {
-            for (const object of members) if (worthDrawing(object, local, small)) drawObject(object, highlight);
-            flushStroke();
-          });
-        }
-      } finally {
-        canvasContext.restore();
-      }
-    }
-  }
-
-  // view/render-mvp.js
-  function drawModelViewport(object, highlight, tiny, chain) {
-    if (DocView.camera.r && viewTurned()) return turnedPaint(() => drawModelViewport(object, highlight, tiny, chain));
-    flushStroke();
-    const outer = chain || /* @__PURE__ */ new Set();
-    if (!tiny && outer.size < ModelVp.MAX_DEPTH) drawModelViewportContent(object, /* @__PURE__ */ new Set([...outer, object.layer]));
-    drawObject(object, highlight, tiny);
-  }
-  function mvpCanvasTransform(object, plainHost) {
-    const centre = ModelVp.centreOf(object), points = [centre, [centre[0] + 1e3, centre[1]], [centre[0], centre[1] + 1e3]], from = points.map((point) => w2v(plainHost(point))), to = points.map((point) => w2v(ModelVp.toHost(object, point))), ux = [from[1][0] - from[0][0], from[1][1] - from[0][1]], uy = [from[2][0] - from[0][0], from[2][1] - from[0][1]], vx = [to[1][0] - to[0][0], to[1][1] - to[0][1]], vy = [to[2][0] - to[0][0], to[2][1] - to[0][1]], det = ux[0] * uy[1] - uy[0] * ux[1];
-    if (!det) return null;
-    const inverse = [uy[1] / det, -uy[0] / det, -ux[1] / det, ux[0] / det], a = vx[0] * inverse[0] + vy[0] * inverse[2], b = vx[1] * inverse[0] + vy[1] * inverse[2], c = vx[0] * inverse[1] + vy[0] * inverse[3], d = vx[1] * inverse[1] + vy[1] * inverse[3];
-    return [a, b, c, d, to[0][0] - (a * from[0][0] + c * from[0][1]), to[0][1] - (b * from[0][0] + d * from[0][1])];
-  }
-  function drawModelViewportContent(object, chain) {
-    const names = ModelVp.drawable(State.doc, object, chain);
-    if (!names.length) return;
-    const view = activeView(), mid = ModelVp.mid(object), centre = ModelVp.centreOf(object), corners = ModelVp.corners(object).map(w2v), xs = corners.map((point) => point[0]), ys = corners.map((point) => point[1]);
-    if (Math.max(...xs) - Math.min(...xs) < 1 || Math.max(...ys) - Math.min(...ys) < 1) return;
-    const turned = !!(+object.rotation || object.flip), plainHost = (point) => [mid[0] + point[0] - centre[0], mid[1] + point[1] - centre[1]], matrix = turned ? mvpCanvasTransform(object, plainHost) : null;
-    if (turned && !matrix) return;
-    const inner = { x: centre[0] - (mid[0] - view.x), y: centre[1] + (view.y - mid[1]), z: view.z }, sources = ModelVp.corners(object).map((point) => ModelVp.toSource(object, point)), sourceBox = [
-      Math.min(...sources.map((point) => point[0])),
-      Math.min(...sources.map((point) => point[1])),
-      Math.max(...sources.map((point) => point[0])),
-      Math.max(...sources.map((point) => point[1]))
-    ], eps = 0.8 / inner.z, shown = new Set(names), faint = new Set((object.greyLayers || []).filter((name) => shown.has(name))), list = State.doc.objects, found = [...SpatialIndex.get().query(sourceBox[0], sourceBox[1], sourceBox[2], sourceBox[3])].sort((a, b) => a - b), baseAlpha = Paint.fadeAlpha, alphaOf = (item) => faint.has(item.layer) ? baseAlpha * 0.3 : baseAlpha;
-    canvasContext.save();
-    canvasContext.beginPath();
-    corners.forEach((point, i) => i ? canvasContext.lineTo(point[0], point[1]) : canvasContext.moveTo(point[0], point[1]));
-    canvasContext.closePath();
-    canvasContext.clip();
-    if (matrix) canvasContext.transform(...matrix);
-    Paint.scope({ VW: inner, batchOn: 1 }, () => {
-      try {
-        for (const at of found) {
-          const item = list[at];
-          if (!item || !shown.has(item.layer)) continue;
-          const alpha = alphaOf(item);
-          if (alpha !== Paint.fadeAlpha) {
-            flushStroke();
-            Paint.fadeAlpha = alpha;
-            canvasContext.globalAlpha = alpha;
-          }
-          if (Matrix.isStamp(item)) {
-            drawStamp(item, null, sourceBox, eps, (member) => shown.has(member.layer));
-            continue;
-          }
-          if (!worthDrawing(item, sourceBox, eps)) continue;
-          if (ModelVp.is(item)) drawModelViewport(item, null, false, chain);
-          else drawObject(item, null);
-        }
-      } finally {
-        flushStroke();
-        Paint.fadeAlpha = baseAlpha;
-        canvasContext.globalAlpha = baseAlpha;
-      }
-    });
-    canvasContext.restore();
-    canvasContext.setLineDash([]);
-  }
-
   // view/render-view3d.js
   var View3dRender = /* @__PURE__ */ (() => {
     const paths = /* @__PURE__ */ new WeakMap();
@@ -74828,7 +75443,7 @@ line 0,D/2, W,D/2`;
     Paint.batchOn = 1;
     try {
       for (const layer of State.doc.layers.concat(ANN_LAYER)) {
-        if (annotationViewport ? VpVis.get(annotationViewport, "layer", layer.name) === 0 : !layer.visible) continue;
+        if (annotationViewport ? VpVis.get(annotationViewport, "layer", layer.name) === 0 : !layerShown(layer)) continue;
         const bucket = byL.get(layer.name);
         if (bucket)
           for (const object of bucket) {
@@ -74840,7 +75455,7 @@ line 0,D/2, W,D/2`;
               canvasContext.globalAlpha = Paint.fadeAlpha;
               drawStamp(object, selected ? "#e0148c" : null, visibleBox, offset ? 0 : eps, (member) => {
                 const memberLayer = layerOf(member.layer);
-                return (annotationViewport ? VpVis.get(annotationViewport, "layer", member.layer) !== 0 && !VpVis.hides(annotationViewport, member) : memberLayer.visible) && LayerMode.shown(member);
+                return (annotationViewport ? VpVis.get(annotationViewport, "layer", member.layer) !== 0 && !VpVis.hides(annotationViewport, member) : layerShown(memberLayer)) && LayerMode.shown(member);
               });
               continue;
             }
@@ -75295,7 +75910,8 @@ line 0,D/2, W,D/2`;
         const list = State.doc.objects;
         for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
           const object = list[at], layer = layerOf(object.layer), box = bbox(object);
-          if (!layer.visible || layer.locked || object.locked || !box || !LayerMode.editable(object) || !LayerMode.shown(object)) continue;
+          if (!layerShown(layer) || layer.locked || object.locked || !box || !LayerMode.editable(object) || !LayerMode.shown(object))
+            continue;
           const inside = box[0] >= minX && box[2] <= maxX && box[1] >= minY && box[3] <= maxY, hit = box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY;
           if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
             Select.add(object.id);
