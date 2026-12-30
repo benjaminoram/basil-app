@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b632"><meta name="drafter-build" content="b632"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b633"><meta name="drafter-build" content="b633"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-y1qNTLLOjhmeHJk7L2ZlLoBInGRSqFV/hcj3KbcTCXQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-f3YjzwLXf0f9web1Abnn4s+JE3vP4Ox9OVHXRvfO59k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1183,7 +1183,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
  </div>
 </div>
 <div id="canvasStage"><canvas id="drawingCanvas"></canvas><textarea id="textEdit" hidden rows="1" autocomplete="off" spellcheck="false" aria-label="Edit drawing text"></textarea><div id="hud" hidden></div><div id="snapPalette" hidden></div>
-<div id="layerPal"><div id="layerModeBar"></div><div id="layerBar" class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addLayerButton" type="button" title="New layer" aria-label="New layer"></button><span class="list-actions-gap"></span><button id="layerUpButton" type="button" title="Raise the active layer in the stack" aria-label="Raise layer"></button><button id="layerDownButton" type="button" title="Lower the active layer in the stack" aria-label="Lower layer"></button></div><div id="layers" class="item-list" role="list"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Eye and lock buttons: Shift-click sets a range, Ctrl-click sets them all, Alt-click isolates one, and dragging over them paints the same setting." title="Eye and lock" aria-label="Eye and lock" aria-haspopup="dialog" aria-expanded="false"></button></div></div>
+<div id="layerPal"><div id="layerModeBar"></div><div id="layerBar" class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addLayerButton" type="button" title="New layer" aria-label="New layer"></button><button id="addLayerFolderButton" type="button" title="New folder" aria-label="New folder"></button><span class="list-actions-gap"></span><button id="layerUpButton" type="button" title="Raise the active layer in the stack" aria-label="Raise layer"></button><button id="layerDownButton" type="button" title="Lower the active layer in the stack" aria-label="Lower layer"></button></div><div id="layers" class="item-list" role="list"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Eye and lock buttons: Shift-click sets a range, Ctrl-click sets them all, Alt-click isolates one, and dragging over them paints the same setting." title="Eye and lock" aria-label="Eye and lock" aria-haspopup="dialog" aria-expanded="false"></button></div></div>
 <div id="sheetPal"><div id="sheetManagerBody" class="sheet-manager"></div></div><div id="typePal"><div id="typeBar" class="list-actions" role="toolbar" aria-label="Type actions" data-no-pick="1"><button id="addTypeButton" type="button" title="New type" aria-label="New type"></button><span class="list-actions-gap"></span></div><div id="typeSortHeader" class="sort-header" role="toolbar" aria-label="Sort types"><button type="button" data-sort="name" title="Sort by name (again: reverse, once more: document order)">Name <i></i></button><button type="button" data-sort="used" title="Sort by number of objects (again: reverse, once more: document order)">Used <i></i></button></div><div id="types" class="item-list" role="list"></div></div><div id="tools"></div><div id="tabs"></div><div id="actionBar"><div id="actionGrip" title="Drag to move. Drop near an edge to dock."><span class="fgrip-dots">⋮⋮</span></div><div id="actionButtons"><button id="actionUndo" title="Undo" aria-label="Undo" data-icon="actionUndo"></button><button id="actionRedo" title="Redo" aria-label="Redo" data-icon="actionRedo"></button><button id="actionDone" title="Done" aria-label="Done" class="fab-key" data-icon="actionDone"></button><button id="actionCancel" title="Cancel" aria-label="Cancel" class="fs" data-icon="actionCancel"></button><button id="actionDelete" title="Delete" aria-label="Delete" class="fx" data-icon="actionDelete"></button><button id="actionShift" class="fab-mod" type="button" aria-pressed="false" title="Shift: hold on for the next touches (add to the selection, constrain)">Shift</button><button id="actionCtrl" class="fab-mod" type="button" aria-pressed="false" title="Ctrl: hold on for the next touches (drag a copy)">Ctrl</button></div></div><div id="toolSlot" class="tool-slot" role="group" hidden><div class="tool-slot-clip"><div id="toolGroupZone" class="tool-group" role="group" hidden><div class="tool-group-row"></div><div class="tool-group-name" aria-live="polite"></div></div><div class="tool-slot-in"><div class="tool-slot-head"><span class="tool-slot-title"></span><button type="button" class="tool-slot-close" title="Close the options" aria-label="Close the options">⌃</button></div><div id="toolOptionsFields"></div></div></div><svg class="tool-slot-area" aria-hidden="true"><path class="opt-shape"/><path class="zone-fill"/></svg><svg class="tool-slot-shade" aria-hidden="true"><defs><clipPath id="optClip"><path class="opt-shape"/></clipPath><clipPath id="zoneClip"><path class="zone-shape"/></clipPath><filter id="optShade" filterUnits="userSpaceOnUse" x="-40" y="-40" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/><feOffset dy="2"/></filter></defs><g clip-path="url(#zoneClip)"><path class="zone-ring" fill-rule="evenodd" filter="url(#optShade)"/><path class="zone-triangle" filter="url(#optShade)"/></g><g clip-path="url(#optClip)"><path class="opt-ring" fill-rule="evenodd" filter="url(#optShade)"/><path class="opt-triangle" filter="url(#optShade)"/></g></svg></div><div id="paletteDropPreview" hidden></div><div id="toolSearch" hidden><input id="toolSearchField" type="text" placeholder="Tool name (e.g. line, trim, fillet)…" autocomplete="off" spellcheck="false"><div id="toolSearchResults"></div></div></div>
 <div id="propertiesPalette"><div id="props"></div></div>
 <div id="statusBar"><div id="viewSwitch" role="group" aria-label="What the canvas shows"></div><input id="coordinateEntry" type="text" data-expr="command" aria-label="Coordinates or distance" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><button id="viewAngleButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><span id="statusMessage"></span><button id="statusMessageMore" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="statusMessagePopup" role="note" hidden></div><button id="viewDirection" type="button" hidden title="From where the model is seen" aria-haspopup="menu" aria-expanded="false"></button><div id="zoomControls"><button id="viewFit" type="button" title="Zoom to fit" aria-label="Zoom to fit"></button><button id="zoomOut" title="Zoom out">−</button><input id="zoomSlider" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zoomIn" title="Zoom in">+</button><button id="zoomMenuButton" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
@@ -2588,7 +2588,13 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 
   // view/shell-icons.js
   document.querySelectorAll("[data-icon]").forEach((element) => element.insertAdjacentHTML("beforeend", ShellIcon[element.dataset.icon]));
-  for (const [id, kind] of [["addLayerButton"], ["addTypeButton"], ["folderNew", "folder"], ["drawingNew", "sheet"]]) {
+  for (const [id, kind] of [
+    ["addLayerButton"],
+    ["addLayerFolderButton", "folder"],
+    ["addTypeButton"],
+    ["folderNew", "folder"],
+    ["drawingNew", "sheet"]
+  ]) {
     const element = document.getElementById(id);
     if (element) element.innerHTML = ActionIcon.add(16, kind);
   }
@@ -4372,6 +4378,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (!layer) field(object, "blockType");
       };
       if (opts.objects !== false) (doc.objects || []).forEach(objectRefs);
+      if (!layer) {
+        for (const item of doc.layers || []) if (item && item.detail) (item.detail.callout || []).forEach(objectRefs);
+      }
       if (layer) for (const item of doc.layers || []) field(item, "laidOn");
       if (layer) {
         for (const object of doc.objects || [])
@@ -6157,6 +6166,94 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { find, objSegs, circlePoints, TOL };
   })();
 
+  // model/layer-folders.js
+  var LayerFolders = /* @__PURE__ */ (() => {
+    const clean = (path) => String(path || "").split("/").map((part2) => part2.trim()).filter(Boolean).join("/"), part = (name) => clean(String(name || "").replaceAll("/", "-")), leaf = (path) => path.split("/").pop(), parentOf = (path) => path.split("/").slice(0, -1).join("/"), within = (folder, path) => path === folder || path.startsWith(folder + "/"), around = (path) => path.split("/").map((_, i, all) => all.slice(0, i + 1).join("/"));
+    const rootOf = (doc, layer) => layer.laidOn && doc.layers.find((each) => each.name === layer.laidOn) || layer, of = (doc, layer) => rootOf(doc, layer).folder || "", inside = (doc, path) => doc.layers.filter((layer) => within(path, of(doc, layer)));
+    function list(doc) {
+      const paths = [...doc.layers.map((layer) => layer.folder), ...doc.layerFolders || []].filter(Boolean);
+      return [...new Set(paths.flatMap(around))].sort((one, two) => one.localeCompare(two, void 0, { numeric: true }));
+    }
+    function tree(doc, folder, layers, folders) {
+      const items = [];
+      const nested = (layer) => layer.folder && layer.folder !== folder && around(layer.folder)[folder ? folder.split("/").length : 0];
+      layers.forEach((layer, i) => {
+        const path = nested(layer);
+        if (!path) return void items.push({ layer });
+        const own = layers.filter((each) => each.folder && within(path, each.folder));
+        if (own[own.length - 1] === layers[i]) items.push({ path, items: tree(doc, path, own, folders) });
+      });
+      const shown = new Set(items.map((item) => item.path));
+      for (const path of folders) if (parentOf(path) === folder && !shown.has(path)) items.push({ path, items: tree(doc, path, [], folders) });
+      return items;
+    }
+    const rooted = (doc) => doc.layers.filter((layer) => !layer.laidOn);
+    function arrange(doc) {
+      if (!doc.layers.some((layer) => layer.folder)) return;
+      const flat = (items) => items.flatMap((item) => item.layer ? [item.layer] : flat(item.items));
+      doc.layers = [...flat(tree(doc, "", rooted(doc), [])), ...doc.layers.filter((layer) => layer.laidOn)];
+    }
+    function rows(doc, flat) {
+      const own = /* @__PURE__ */ new Map();
+      let waiting = [];
+      for (const row of flat) {
+        waiting.push(row);
+        if (row.depth) continue;
+        own.set(row.layer, waiting);
+        waiting = [];
+      }
+      const put2 = (items, depth) => items.flatMap(
+        (item) => item.layer ? own.get(item.layer).map((row) => ({ ...row, depth: row.depth + depth })) : [...put2(item.items, depth + 1), { path: item.path, depth }]
+      );
+      return put2(tree(doc, "", rooted(doc), list(doc)), 0);
+    }
+    function set(layer, path) {
+      if (path) layer.folder = path;
+      else delete layer.folder;
+    }
+    function keep(doc, paths) {
+      const kept = [...new Set(paths.filter(Boolean))];
+      if (kept.length) doc.layerFolders = kept;
+      else delete doc.layerFolders;
+    }
+    const add = (doc, path) => keep(doc, [...doc.layerFolders || [], clean(path)]);
+    function put(doc, layers, path) {
+      for (const layer of layers) set(rootOf(doc, layer), clean(path));
+    }
+    function map(doc, become) {
+      for (const layer of doc.layers) if (layer.folder) set(layer, become(layer.folder));
+      keep(doc, (doc.layerFolders || []).map(become));
+    }
+    const rename = (doc, from, to) => map(doc, (path) => within(from, path) ? clean(to) + path.slice(from.length) : path);
+    function remove(doc, folder) {
+      map(doc, (path) => within(folder, path) ? clean(parentOf(folder) + path.slice(folder.length)) : path);
+    }
+    const free = (doc, path) => {
+      const taken = list(doc);
+      let at = path, n = 2;
+      while (taken.includes(at)) at = `${path} ${n++}`;
+      return at;
+    };
+    function move(doc, folder, { layer, folder: into }) {
+      const target = layer && rootOf(doc, layer), parent = target ? of(doc, target) : into;
+      if (within(folder, parent) || !target && parent === parentOf(folder)) return false;
+      if (target) {
+        const block = rooted(doc).filter((each) => within(folder, of(doc, each))), rest = doc.layers.filter((each) => !block.includes(each)), isUp = block.length > 0 && doc.layers.indexOf(block[0]) < doc.layers.indexOf(target);
+        rest.splice(rest.indexOf(target) + (isUp ? 1 : 0), 0, ...block);
+        doc.layers = rest;
+      }
+      if (parent !== parentOf(folder)) rename(doc, folder, free(doc, clean(`${parent}/${leaf(folder)}`)));
+      return true;
+    }
+    function tend(doc) {
+      for (const layer of doc.layers)
+        if (layer.folder !== void 0) set(layer, layer.laidOn || typeof layer.folder !== "string" ? "" : clean(layer.folder));
+      if (doc.layerFolders !== void 0)
+        keep(doc, Array.isArray(doc.layerFolders) ? doc.layerFolders.filter((path) => typeof path === "string").map(clean) : []);
+    }
+    return { clean, part, leaf, parentOf, within, of, list, inside, arrange, rows, put, add, rename, remove, free, move, tend };
+  })();
+
   // model/viewport-content.js
   var VpContent = /* @__PURE__ */ (() => {
     const providers = [];
@@ -6278,6 +6375,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return height ? signed(height) : "";
     }
     function tidy(doc) {
+      LayerFolders.arrange(doc);
       if (doc.layers.some((layer) => layer.laidOn))
         doc.layers = doc.layers.filter((layer) => !layer.laidOn).flatMap((layer) => [layer, ...laid(doc, layer.name)]);
     }
@@ -6287,6 +6385,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       const peers = doc.layers.filter((each) => each.laidOn === layer.laidOn), at = peers.indexOf(target);
       peers.splice(peers.indexOf(layer), 1);
       peers.splice(at, 0, layer);
+      if (!layer.laidOn) LayerFolders.put(doc, [layer], LayerFolders.of(doc, target));
       doc.layers = [...doc.layers.filter((each) => !peers.includes(each)), ...peers];
       tidy(doc);
       return true;
@@ -6303,6 +6402,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       for (const layer of going) {
         if (!layer.laidOn && levels(doc, name)) setLevel(doc, layer.name, now);
         delete layer.level;
+        delete layer.folder;
         for (const each of [layer, ...laid(doc, layer.name)]) each.laidOn = name;
       }
       doc.layers = [...doc.layers.filter((layer) => !group.has(layer)), ...group];
@@ -6312,8 +6412,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     function lift(doc, layers) {
       for (const layer of layers) {
         if (!layer.laidOn) continue;
-        const own = drawing(doc, layer.name) ? 0 : level(doc, layer.name);
+        const own = drawing(doc, layer.name) ? 0 : level(doc, layer.name), folder = LayerFolders.of(doc, layer);
         delete layer.laidOn;
+        if (folder) layer.folder = folder;
         if (own) layer.level = own;
       }
       tidy(doc);
@@ -6324,7 +6425,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       delete heir.laidOn;
       const own = levels(doc, name) && level(doc, name);
       if (own) heir.level = own;
-      for (const key of ["view3d", "hide3d", "under"])
+      for (const key of ["view3d", "hide3d", "under", "folder"])
         if (layer[key] !== void 0) {
           heir[key] = layer[key];
           delete layer[key];
@@ -6355,7 +6456,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           delete layer.level;
         } else delete layer.laidOn;
       }
-      if (doc.layers) tidy(doc);
+      if (doc.layers) {
+        LayerFolders.tend(doc);
+        tidy(doc);
+      }
       return doc;
     }
     return {
@@ -9032,6 +9136,10 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     ...sheet.viewports || [],
     ...sheet.paperViewport && sheet.paperViewport.annotations && sheet.paperViewport.annotations.length ? [sheet.paperViewport] : []
   ];
+  var annLists = (doc) => [
+    ...(doc.sheets || []).flatMap((sheet) => [...sheet.viewports || [], sheet.paperViewport]).map((holder) => holder && holder.annotations),
+    ...(doc.layers || []).map((layer) => layer.detail && layer.detail.callout)
+  ].filter(Array.isArray);
   var annVpNow = () => {
     const found = annFind(State.doc);
     return found && found.viewport;
@@ -9987,16 +10095,16 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       delete blocks[old];
       def.name = newName;
       blocks[newName] = def;
-      State.doc.objects.forEach((object) => {
+      [State.doc.objects, ...annLists(State.doc)].flat().forEach((object) => {
         if (object.blockName === old) object.blockName = newName;
       });
     }
     const inModel = (name) => ((State.doc.model3d || {}).list || []).some((item) => item.op === "block" && item.block === table()[name].id);
     const purge = () => {
-      const blocks = table();
+      const blocks = table(), onSheets = new Set(annLists(State.doc).flatMap((list) => list.map((object) => object.blockName)));
       let removed = 0;
       for (const key of Object.keys(blocks))
-        if (!count(key) && !inModel(key)) {
+        if (!count(key) && !onSheets.has(key) && !inModel(key)) {
           delete blocks[key];
           removed++;
         }
@@ -10153,6 +10261,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         for (const viewport of sheet.viewports || []) if (viewport.annotations) callback(viewport.annotations, {});
         if (sheet.paperViewport && sheet.paperViewport.annotations) callback(sheet.paperViewport.annotations, { paper: 1 });
       }
+      for (const layer of doc.layers || []) if (layer.detail && layer.detail.callout) callback(layer.detail.callout, { home: 1 });
     }
     function index() {
       if (builtDoc !== State.doc) last.clear();
@@ -10361,7 +10470,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
     function nextId(kind, doc = State.doc) {
       const table = BlockDoc.table(), ids = [];
-      for (const object of doc.objects || [])
+      for (const object of [doc.objects || [], ...annLists(doc)].flat())
         if (object.anchor && object.marker && object.marker.id) {
           const def = table[object.blockName];
           if (def && is(def) && kindOf(def) === kind) ids.push(String(object.marker.id));
@@ -16177,6 +16286,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ["basiltem", "detailId"],
       ["detailOf"],
       ["detail", "boundary"],
+      ["detail", "view3d"],
       ["path", "from"],
       ["revCloud", "vp"],
       ["revCloud", "ids"],
@@ -16479,7 +16589,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     // drag-reorder: the layer called `name` takes the place of the one called `target`
     reorder(name, target) {
       const doc = State.doc;
-      if (LayerPlace.moved({ ...doc }, name, target)) Undo.edit(() => LayerPlace.moved(doc, name, target));
+      if (LayerPlace.moved({ ...doc, layers: doc.layers.map((layer) => ({ ...layer })) }, name, target))
+        Undo.edit(() => LayerPlace.moved(doc, name, target));
     },
     // a new layer, which becomes the active one; false when the name is taken
     // laidOn: the layer it is laid on (model/layer-place.js)
@@ -16571,6 +16682,53 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     },
     setLevel(layer, level) {
       if (level !== LayerPlace.level(State.doc, layer.name)) Undo.edit(() => LayerPlace.setLevel(State.doc, layer.name, level));
+    },
+    // folders (model/layer-folders.js). A new one, with these layers in it when there are any; false when there is one of that name there
+    addFolder(path, layers = []) {
+      const doc = State.doc;
+      if (!path || LayerFolders.list(doc).includes(path)) return false;
+      Undo.edit(() => {
+        if (layers.length) LayerFolders.put(doc, layers, path);
+        else LayerFolders.add(doc, path);
+        LayerPlace.tidy(doc);
+      });
+      return true;
+    },
+    // path '': out of every folder
+    toFolder(layers, path) {
+      if (layers.every((layer) => LayerFolders.of(State.doc, layer) === path)) return;
+      Undo.edit(() => {
+        LayerFolders.put(State.doc, layers, path);
+        LayerPlace.tidy(State.doc);
+      });
+    },
+    renameFolder(path, name) {
+      const parent = LayerFolders.parentOf(path), wanted = LayerFolders.clean(`${parent}/${LayerFolders.part(name)}`);
+      if (wanted === path || wanted === parent) return true;
+      if (LayerFolders.list(State.doc).includes(wanted)) return false;
+      Undo.edit(() => LayerFolders.rename(State.doc, path, wanted));
+      return true;
+    },
+    // the folder goes; what is in it moves up
+    removeFolder(path) {
+      Undo.edit(() => {
+        LayerFolders.remove(State.doc, path);
+        LayerPlace.tidy(State.doc);
+      });
+    },
+    // place: {layer} whose place it takes, or {folder} it goes into
+    moveFolder(path, place) {
+      const doc = State.doc;
+      if (LayerFolders.move({ ...doc, layers: doc.layers.map((layer) => ({ ...layer })) }, path, place))
+        Undo.edit(() => {
+          LayerFolders.move(doc, path, place);
+          LayerPlace.tidy(doc);
+        });
+    },
+    // prop 'visible' or 'locked' of every layer in the folder: on unless all of them have it
+    setInFolder(path, prop) {
+      const layers = LayerFolders.inside(State.doc, path), value = layers.every((layer) => layer[prop]) ? 0 : 1;
+      if (layers.length) Undo.edit(() => layers.forEach((layer) => layer[prop] = value));
     },
     // make sure a layer called n exists (a block brings its layers along); c is the colour for a new one
     ensure(name, colour) {
@@ -16669,82 +16827,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       refreshUI();
     }
   };
-
-  // model/details.js
-  var Details = /* @__PURE__ */ (() => {
-    const MOST_KEPT = 4e3, near = (value) => Math.round(value * 10) / 10;
-    function clipLine([x1, y1, x2, y2], [left, bottom, right, top]) {
-      const dx = x2 - x1, dy = y2 - y1;
-      let t0 = 0, t1 = 1;
-      for (const [p, q] of [
-        [-dx, x1 - left],
-        [dx, right - x1],
-        [-dy, y1 - bottom],
-        [dy, top - y1]
-      ]) {
-        if (p === 0) {
-          if (q < 0) return null;
-          continue;
-        }
-        const t = q / p;
-        if (p < 0) t0 = Math.max(t0, t);
-        else t1 = Math.min(t1, t);
-        if (t0 > t1) return null;
-      }
-      return [x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1];
-    }
-    function clipRing(points, [left, bottom, right, top]) {
-      const edges = [
-        [(p) => p[0] >= left, (a, b) => cross(a, b, 0, left)],
-        [(p) => p[0] <= right, (a, b) => cross(a, b, 0, right)],
-        [(p) => p[1] >= bottom, (a, b) => cross(a, b, 1, bottom)],
-        [(p) => p[1] <= top, (a, b) => cross(a, b, 1, top)]
-      ];
-      let out = points;
-      for (const [inside, meet] of edges) {
-        const list = out;
-        out = [];
-        list.forEach((point, i) => {
-          const prev = list[(i + list.length - 1) % list.length];
-          if (inside(point)) {
-            if (!inside(prev)) out.push(meet(prev, point));
-            out.push(point);
-          } else if (inside(prev)) out.push(meet(prev, point));
-        });
-        if (!out.length) break;
-      }
-      return out.length > 2 ? out : [];
-    }
-    function cross(a, b, k, value) {
-      const t = (value - a[k]) / (b[k] - a[k]);
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    }
-    const pairs = (flat) => {
-      const out = [];
-      for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
-      return out;
-    };
-    function crop(shot, box) {
-      const lines = {};
-      for (const [kind, list] of Object.entries(shot.lines)) lines[kind] = list.map((line) => clipLine(line, box)).filter(Boolean);
-      const cut = shot.cut.map((flat) => clipRing(pairs(flat), box).flat()).filter((flat) => flat.length), faces = shot.faces.map((face) => ({ ...face, points: clipRing(face.points, box) })).filter((face) => face.points.length), layers = (shot.layers || []).map((piece) => ({ ...piece, points: clipRing(piece.points, box) })).filter((piece) => piece.points.length);
-      return { ...shot, lines, cut, faces, layers, box: box.slice() };
-    }
-    const roundLine = (line, by) => {
-      const [x1, y1, x2, y2] = line.map(by);
-      return x1 < x2 || x1 === x2 && y1 <= y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
-    };
-    const cutLines = (shot) => [...shot.lines.cut, ...shot.lines.outline];
-    function print(shot) {
-      const text = cutLines(shot).map((line) => roundLine(line, Math.round).join(",")).filter((line) => {
-        const [x1, y1, x2, y2] = line.split(",").map(Number);
-        return x1 !== x2 || y1 !== y2;
-      }).sort().join(";");
-      return RecordText.hashText(text).slice(0, 16);
-    }
-    const kept = (shot) => cutLines(shot).slice(0, MOST_KEPT).map((line) => roundLine(line, near));
-    return { clipLine, clipRing, crop, print, kept };
-  })();
 
   // model/dim-geom.js
   function dimGeometry(object) {
@@ -17292,6 +17374,82 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
   };
   SvgObj.kinds.rect = SvgObj.kinds.poly;
+
+  // model/details.js
+  var Details = /* @__PURE__ */ (() => {
+    const MOST_KEPT = 4e3, near = (value) => Math.round(value * 10) / 10;
+    function clipLine([x1, y1, x2, y2], [left, bottom, right, top]) {
+      const dx = x2 - x1, dy = y2 - y1;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [
+        [-dx, x1 - left],
+        [dx, right - x1],
+        [-dy, y1 - bottom],
+        [dy, top - y1]
+      ]) {
+        if (p === 0) {
+          if (q < 0) return null;
+          continue;
+        }
+        const t = q / p;
+        if (p < 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+        if (t0 > t1) return null;
+      }
+      return [x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1];
+    }
+    function clipRing(points, [left, bottom, right, top]) {
+      const edges = [
+        [(p) => p[0] >= left, (a, b) => cross(a, b, 0, left)],
+        [(p) => p[0] <= right, (a, b) => cross(a, b, 0, right)],
+        [(p) => p[1] >= bottom, (a, b) => cross(a, b, 1, bottom)],
+        [(p) => p[1] <= top, (a, b) => cross(a, b, 1, top)]
+      ];
+      let out = points;
+      for (const [inside, meet] of edges) {
+        const list = out;
+        out = [];
+        list.forEach((point, i) => {
+          const prev = list[(i + list.length - 1) % list.length];
+          if (inside(point)) {
+            if (!inside(prev)) out.push(meet(prev, point));
+            out.push(point);
+          } else if (inside(prev)) out.push(meet(prev, point));
+        });
+        if (!out.length) break;
+      }
+      return out.length > 2 ? out : [];
+    }
+    function cross(a, b, k, value) {
+      const t = (value - a[k]) / (b[k] - a[k]);
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    const pairs = (flat) => {
+      const out = [];
+      for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
+      return out;
+    };
+    function crop(shot, box) {
+      const lines = {};
+      for (const [kind, list] of Object.entries(shot.lines)) lines[kind] = list.map((line) => clipLine(line, box)).filter(Boolean);
+      const cut = shot.cut.map((flat) => clipRing(pairs(flat), box).flat()).filter((flat) => flat.length), faces = shot.faces.map((face) => ({ ...face, points: clipRing(face.points, box) })).filter((face) => face.points.length), layers = (shot.layers || []).map((piece) => ({ ...piece, points: clipRing(piece.points, box) })).filter((piece) => piece.points.length);
+      return { ...shot, lines, cut, faces, layers, box: box.slice() };
+    }
+    const roundLine = (line, by) => {
+      const [x1, y1, x2, y2] = line.map(by);
+      return x1 < x2 || x1 === x2 && y1 <= y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+    };
+    const cutLines = (shot) => [...shot.lines.cut, ...shot.lines.outline];
+    function print(shot) {
+      const text = cutLines(shot).map((line) => roundLine(line, Math.round).join(",")).filter((line) => {
+        const [x1, y1, x2, y2] = line.split(",").map(Number);
+        return x1 !== x2 || y1 !== y2;
+      }).sort().join(";");
+      return RecordText.hashText(text).slice(0, 16);
+    }
+    const kept = (shot) => cutLines(shot).slice(0, MOST_KEPT).map((line) => roundLine(line, near));
+    return { clipLine, clipRing, crop, print, kept };
+  })();
 
   // model/cut-layers.js
   var CutLayers = /* @__PURE__ */ (() => {
@@ -19341,6 +19499,208 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { PENS, POCHE, of, measure, build, fail, prime, shotOf, bounds: () => hasModel() ? sizeOf(current()) : null };
   })();
 
+  // model/section-callouts.js
+  var SectionCallouts = /* @__PURE__ */ (() => {
+    const NEAR = 1e-3;
+    const sheetsOf = (doc) => doc.sheets || [], viewportsOf = (doc) => sheetsOf(doc).flatMap((sheet) => sheet.viewports || []), layerOf2 = (doc, id) => DetailCallouts.layerOf(doc, id), isOf = (object) => !!object && !!object.detail && object.detail.view3d != null;
+    function placeOf(doc, boundary) {
+      const viewport = boundary.layer === ANN_LAYER_NAME && viewportsOf(doc).find((each) => String(each.id) === String(boundary.attachedViewport));
+      return viewport ? { viewport, sheet: sheetsOf(doc).find((sheet) => sheet.viewports.includes(viewport)) } : { viewport: null, sheet: null };
+    }
+    const stores = (doc) => [
+      { list: doc.objects, put: (list) => doc.objects = list, layer: null },
+      ...doc.layers.filter((layer) => layer.detail && layer.detail.callout).map((layer) => ({ list: layer.detail.callout, put: (list) => layer.detail = { ...layer.detail, callout: list }, layer })),
+      ...sheetsOf(doc).filter((sheet) => sheet.paperViewport && sheet.paperViewport.annotations).map(({ paperViewport }) => ({ list: paperViewport.annotations, put: (list) => paperViewport.annotations = list, layer: null }))
+    ];
+    const homeIn = (doc, store, boundary) => ({
+      ...store,
+      boundary,
+      ...store.layer ? { viewport: null, sheet: null } : placeOf(doc, boundary)
+    });
+    function home(doc, id) {
+      for (const store of stores(doc)) {
+        const boundary = store.list.find((object) => object && object.id === id);
+        if (boundary) return homeIn(doc, store, boundary);
+      }
+      return null;
+    }
+    const all = (doc) => stores(doc).flatMap((store) => store.list.filter(isOf).map((boundary) => homeIn(doc, store, boundary)));
+    const markers = ({ list, boundary }) => boundary.markerHost == null ? [] : list.filter((object) => object.anchor && object.marker && object.marker.host === boundary.markerHost);
+    function box({ boundary, viewport }) {
+      const own = bbox(boundary);
+      if (!viewport) return own;
+      return [...Viewports.toModel(viewport, own.slice(0, 2)), ...Viewports.toModel(viewport, own.slice(2))];
+    }
+    function marker(doc, anchor, list, position, factor, boundary) {
+      const def = (doc.blocks || {})[anchor.blockName], own = list.filter((object) => object.blockInstance === anchor.blockInstance && !object.anchor), common = { layer: ANN_LAYER_NAME, attachedViewport: boundary.attachedViewport };
+      if (!def || !BlockParams.is(def)) {
+        const move = (point) => position.map((v, k) => v + (point[k] - anchor.position[k]) * factor);
+        return [...own, anchor].map((object) => tidy({ ...transformObject(object, move, factor, 1), id: object.id, ...common }));
+      }
+      const { a, b, c, d } = BlockGeom.fromAnchor(anchor).A, matrix = { a: a * factor, b: b * factor, c: c * factor, d: d * factor }, values = BlockParams.diff(def, { ...anchor.paramValues, ...BlockMarkers.aim(def, position, matrix, boundary) }), parts = BlockGeom.place(BlockParams.objs(def, values), matrix, position, [0, 0]).map((shape, i) => ({
+        ...anchor.type ? { blockType: anchor.type } : {},
+        ...shape,
+        id: own[i] ? own[i].id : doc.nextId++,
+        blockInstance: anchor.blockInstance,
+        blockName: anchor.blockName,
+        ...common
+      }));
+      return [...parts, { ...anchor, ...BlockGeom.anchor(position, matrix), paramValues: values, ...common }].map(tidy);
+    }
+    function tidy(object) {
+      if (object.attachedViewport === void 0) delete object.attachedViewport;
+      return object;
+    }
+    function redrawn(doc, { list, boundary }, { map, scale = 1, factor = () => 1, isMoved = true, viewport }) {
+      const outline = tidy({
+        ...transformObject(boundary, map, scale, 1),
+        id: boundary.id,
+        layer: ANN_LAYER_NAME,
+        attachedViewport: viewport ? viewport.id : void 0
+      }), anchors = markers({ list, boundary });
+      return [
+        outline,
+        ...anchors.flatMap(
+          (anchor) => marker(doc, anchor, list, isMoved ? map(anchor.position) : [...anchor.position], factor(anchor), outline).map((object) => {
+            if (object.anchor && viewport) delete object.paperScale;
+            return object;
+          })
+        )
+      ];
+    }
+    const without = ({ list, boundary }) => {
+      const gone = new Set(markers({ list, boundary }).map((anchor) => anchor.blockInstance));
+      return list.filter((object) => object !== boundary && !(object.blockInstance != null && gone.has(object.blockInstance)));
+    };
+    function replace(own, objects) {
+      const at2 = own.list.indexOf(own.boundary), rest = without(own);
+      rest.splice(Math.min(at2, rest.length), 0, ...objects);
+      own.put(rest);
+      if (own.list.some((object) => DocView.selection.has(object.id))) Changes.touch(objects);
+    }
+    const lies = (viewport) => [...Viewports.toPage(viewport, [0, 0]), viewport.scale], fromPage = ([x, y, scale]) => (point) => [(point[0] - x) * scale, (point[1] - y) * scale], same = (one, two, by) => one.every((value, k) => Math.abs(value - two[k]) < by);
+    const seen = (boundary, viewport) => ({ at: lies(viewport), box: box({ boundary, viewport }) });
+    function take(doc, boundary, view, layer) {
+      const own = homeIn(doc, stores(doc)[0], boundary);
+      boundary.detail = { ...boundary.detail, view3d: view.id };
+      layer.detail = {
+        ...layer.detail,
+        callout: [boundary, ...own.list.filter((object) => object !== boundary && !without(own).includes(object))].map((object) => ({
+          ...object,
+          layer: ANN_LAYER_NAME
+        }))
+      };
+      doc.objects = without(own);
+    }
+    function viewportFor(doc, view3d, part) {
+      const fitting = viewportsOf(doc).filter((viewport) => viewport.view3d === view3d && !viewport.detail), holds = (viewport) => {
+        const shown2 = Viewports.modelBox(viewport);
+        return part[0] >= shown2[0] && part[1] >= shown2[1] && part[2] <= shown2[2] && part[3] <= shown2[3];
+      };
+      return fitting.find(holds) || fitting[0] || null;
+    }
+    function toSheet(doc, layer) {
+      const [boundary] = layer.detail.callout.filter(isOf), own = boundary && homeIn(doc, { list: layer.detail.callout, layer }, boundary), viewport = own && viewportFor(doc, boundary.detail.view3d, box(own));
+      if (!viewport) return false;
+      const objects = redrawn(doc, own, {
+        map: (point) => Viewports.toPage(viewport, point),
+        scale: 1 / viewport.scale,
+        factor: (anchor) => 1 / (anchor.paperScale > 0 ? anchor.paperScale : viewport.scale),
+        viewport
+      }), paper = paperVp(sheetsOf(doc).find((sheet) => sheet.viewports.includes(viewport)));
+      objects[0].detail = { ...objects[0].detail, seen: seen(objects[0], viewport) };
+      paper.annotations = [...paper.annotations || [], ...objects];
+      const { callout, ...detail } = layer.detail;
+      layer.detail = detail;
+      return true;
+    }
+    const PAPER_SCALE = 100;
+    function toLayer(doc, own) {
+      const { boundary } = own, layer = layerOf2(doc, boundary.id), { view3d, seen: last, ...detail } = boundary.detail;
+      if (!layer || !last) {
+        boundary.detail = detail;
+        return;
+      }
+      const objects = redrawn(doc, own, { map: fromPage(last.at), scale: last.at[2], factor: () => PAPER_SCALE });
+      objects[0].detail = { ...detail, view3d };
+      for (const object of objects) if (object.anchor) object.paperScale = PAPER_SCALE;
+      own.put(without(own));
+      layer.detail = { ...layer.detail, callout: objects };
+    }
+    function keepUp(doc, own) {
+      const { boundary, viewport } = own, last = boundary.detail.seen, now = seen(boundary, viewport), slack = NEAR * viewport.scale;
+      if (last && same(now.at, last.at, 1e-4) && same(now.box, last.box, slack)) return false;
+      let current = boundary;
+      if (last && !same(now.at, last.at, 1e-4)) {
+        const isCarried = same(now.box, last.box, slack), back = fromPage(last.at), objects = redrawn(doc, own, {
+          map: isCarried ? (point) => [...point] : (point) => Viewports.toPage(viewport, back(point)),
+          scale: isCarried ? 1 : last.at[2] / viewport.scale,
+          factor: () => isCarried ? viewport.scale / last.at[2] : 1,
+          viewport
+        });
+        replace(own, objects);
+        [current] = objects;
+      }
+      current.detail = { ...current.detail, seen: seen(current, viewport) };
+      Changes.touch([current]);
+      return true;
+    }
+    function settle(doc) {
+      let did = false;
+      for (const { boundary } of all(doc)) {
+        const own = home(doc, boundary.id);
+        if (own.layer) continue;
+        if (own.viewport && own.viewport.view3d === boundary.detail.view3d) did = keepUp(doc, own) || did;
+        else if (!doc.annotationViewport) {
+          toLayer(doc, own);
+          did = true;
+        }
+      }
+      if (!doc.annotationViewport) {
+        for (const layer of doc.layers) if (layer.detail && layer.detail.callout) did = toSheet(doc, layer) || did;
+      }
+      return did;
+    }
+    function reshape(own, doc, map, isMoved) {
+      const { viewport } = own, objects = redrawn(doc, own, {
+        map: viewport ? (point) => Viewports.toPage(viewport, map(Viewports.toModel(viewport, point))) : map,
+        isMoved,
+        viewport
+      });
+      if (viewport) objects[0].detail = { ...objects[0].detail, seen: seen(objects[0], viewport) };
+      replace(own, objects);
+      return objects[0];
+    }
+    function transform(doc, view, map) {
+      for (const own of all(doc)) if (own.boundary.detail.view3d === view.id) reshape(home(doc, own.boundary.id), doc, map, true);
+    }
+    let shown = { epoch: -1, doc: null, view3d: null, list: [] };
+    function callouts(doc, view) {
+      const epoch = geometryEpoch();
+      if (shown.epoch === epoch && shown.doc === doc && shown.view3d === view.id) return shown.list;
+      const found = /* @__PURE__ */ new Map();
+      for (const own of all(doc)) {
+        const { boundary, viewport, list } = own, key = boundary.markerHost == null ? "id" + boundary.id : boundary.markerHost;
+        if (boundary.detail.view3d !== view.id || found.has(key)) continue;
+        const parts = [boundary, ...list.filter((object) => object !== boundary && !without(own).includes(object))].filter(
+          (each) => !each.anchor
+        ), toView = (point) => Viewports.toModel(viewport, point);
+        found.set(key, {
+          id: boundary.id,
+          objects: viewport ? parts.map((object) => transformObject(object, toView, viewport.scale, 1)) : parts
+        });
+      }
+      shown = { epoch, doc, view3d: view.id, list: [...found.values()] };
+      return shown.list;
+    }
+    const ghosts = (doc, view) => callouts(doc, view).flatMap((callout) => callout.objects);
+    function at(doc, view, point, reach) {
+      const hit = callouts(doc, view).findLast((callout) => callout.objects.some((object) => hitDistance(object, point) < reach));
+      return hit ? hit.id : null;
+    }
+    return { home, box, markers, take, settle, reshape, transform, ghosts, at };
+  })();
+
   // model/section-layers.js
   var SectionLayers = /* @__PURE__ */ (() => {
     const CUT = 1200;
@@ -19359,13 +19719,28 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         marker: (id) => {
           const anchor = doc.objects.find((object) => object.anchor && object.blockInstance === +id);
           return { ...Views3d.fromMarker(doc, anchor), marker: +id };
-        },
-        new: (key) => ({ ...Views3d.STANDARD[key], name: Views3d.STANDARD[key].label })
+        }
       };
-      return Views3d.choices(doc).map(({ value }) => {
+      return Views3d.choices(doc).filter(({ value }) => !value.startsWith("new:")).map(({ value }) => {
         const [kind, key] = value.split(":");
         return { choice: value, view: { height: 0, ...viewOf[kind](key) } };
-      }).filter(({ view }) => fits(view) && (view.id === void 0 || !layerOf2(doc, view.id)));
+      }).filter(({ view }) => fits(view) && !view.standard && (view.id === void 0 || !layerOf2(doc, view.id)));
+    }
+    function sideInUse(doc, layer, view) {
+      const isNamed = layer.name.replace(/ \d+$/, "") !== view.name.replace(/ \d+$/, "");
+      return isNamed || !!layer.folder || drawn(doc, layer) || LayerPlace.laid(doc, layer.name).length > 0 || Views3d.uses(doc, view.id) > 0 || (doc.savedViews || []).some((saved) => saved && saved.view3d === view.id);
+    }
+    function dropSides(doc) {
+      const gone = Views3d.all(doc).filter((view) => {
+        const layer = view.standard && fits(view) && layerOf2(doc, view.id);
+        return layer && !sideInUse(doc, layer, view);
+      });
+      const layers = doc.layers.filter((layer) => !gone.some((view) => view.id === layer.view3d));
+      if (!gone.length || !layers.length) return;
+      doc.layers = layers;
+      Views3d.remove(doc, new Set(gone.map((view) => view.id)));
+      if (!LayerPlace.find(doc, doc.currentLayer))
+        doc.currentLayer = (layers.findLast((layer) => layer.view3d == null && !layer.laidOn) || layers[layers.length - 1]).name;
     }
     function viewNow() {
       if (State.draft || State.doc.annotationViewport) return null;
@@ -19389,6 +19764,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return made[made.length - 1];
       });
       Changes.touch(made);
+      SectionCallouts.transform(doc, { id: layer.view3d }, map);
     }
     function mirror(doc, view) {
       const layer = layerOf2(doc, view.id);
@@ -19512,6 +19888,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       layerOf: layerOf2,
       ensure,
       unopened,
+      dropSides,
       viewNow,
       drawn,
       follow,
@@ -19536,8 +19913,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/detail-drawings.js
   var DetailDrawings = /* @__PURE__ */ (() => {
-    const SCALES = [5, 10, 20, 2, 1], NEAR = 1e-3, TEXT = 3, same = (a, b) => !!a && !!b && a.every((value, k) => Math.abs(value - b[k]) < NEAR);
-    const anchorOf = (doc, boundary) => boundary.markerHost == null ? null : doc.objects.find((object) => object.anchor && object.marker && object.marker.host === boundary.markerHost) || null;
+    const SCALES = [5, 10, 20, 2, 1], NEAR = 1e-3, TEXT = 3, same = (a, b, by = NEAR) => !!a && !!b && a.every((value, k) => Math.abs(value - b[k]) < by);
+    const anchorOf = (doc, boundary) => {
+      const home = boundary.markerHost == null ? null : SectionCallouts.home(doc, boundary.id);
+      return home && SectionCallouts.markers(home)[0] || null;
+    };
     const isDetailMarker = (doc, anchor) => {
       const def = (doc.blocks || {})[anchor.blockName];
       return !!def && BlockMarkers.is(def) && BlockMarkers.kindOf(def) === "detail";
@@ -19553,31 +19933,80 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const anchor = anchorOf(doc, object);
       return anchor && isDetailMarker(doc, anchor) ? object : null;
     }
-    const boundaryById = (doc, id) => doc.objects.find((object) => object.id === id) || null;
+    const boundaryById = (doc, id) => (SectionCallouts.home(doc, id) || { boundary: null }).boundary;
     function nameOf(doc, boundary) {
       const anchor = anchorOf(doc, boundary), id = anchor && anchor.marker.id;
       return id ? "Detail " + id : boundary.detail && boundary.detail.name || "Detail";
     }
-    const boxOf = (boundary) => bbox(boundary);
-    const viewOf = (doc, boundary) => Views3d.find(doc, (LayerPlace.root(doc, boundary.layer) || {}).view3d);
+    const boxOf = (doc, boundary) => SectionCallouts.box(SectionCallouts.home(doc, boundary.id));
+    const viewOf = (doc, boundary) => Views3d.find(
+      doc,
+      boundary.detail && boundary.detail.view3d != null ? boundary.detail.view3d : (LayerPlace.root(doc, boundary.layer) || {}).view3d
+    );
+    function labelOf(doc, boundary) {
+      const name = nameOf(doc, boundary), view = viewOf(doc, boundary), section = view && SectionLayers.layerOf(doc, view.id), anchor = anchorOf(doc, boundary), id = String(anchor && anchor.marker.id || "");
+      if (!view) return name;
+      return `${section && !section.detail ? section.name : view.name}-${id ? "Detail" + id.padStart(2, "0") : name.replaceAll(" ", "")}`;
+    }
     function ensureLayer(doc, boundary, scale) {
-      const held = DetailCallouts.layerOf(doc, boundary.id), base = LayerPlace.root(doc, boundary.layer);
+      const held = DetailCallouts.layerOf(doc, boundary.id), view = viewOf(doc, boundary), base = view ? SectionLayers.ensure(doc, view) : LayerPlace.root(doc, boundary.layer);
       if (held || !base) return held;
-      const name = nameOf(doc, boundary), made = {
-        ...newLayer(Layers.freeName(doc, name)),
+      const label = labelOf(doc, boundary), made = {
+        ...newLayer(Layers.freeName(doc, label)),
         laidOn: base.name,
         scale
       };
-      made.detail = { boundary: boundary.id, name, auto: made.name };
+      made.detail = { boundary: boundary.id, name: nameOf(doc, boundary), label, auto: made.name };
       doc.layers = [...doc.layers, made];
+      if (view) giveFolder(doc, base);
       LayerPlace.tidy(doc);
       for (const viewport of (doc.sheets || []).flatMap((sheet) => sheet.viewports))
         if (!viewport.detail || viewport.detail.boundary !== boundary.id)
           viewport.hiddenLayers = [.../* @__PURE__ */ new Set([...viewport.hiddenLayers || [], made.name])];
       return made;
     }
+    function giveFolder(doc, layer) {
+      if (layer.ownFolder) return;
+      const path = LayerFolders.free(doc, LayerFolders.clean(`${layer.folder || ""}/${LayerFolders.part(layer.name)}`));
+      LayerFolders.put(doc, [layer], path);
+      layer.ownFolder = { leaf: LayerFolders.leaf(path), of: layer.name };
+    }
+    function renameFolders(doc) {
+      let done = false;
+      for (const layer of doc.layers) {
+        const { ownFolder, folder, name } = layer;
+        if (!ownFolder || ownFolder.of === name) continue;
+        let { leaf } = ownFolder;
+        if (folder && LayerFolders.leaf(folder) === leaf) {
+          const path = LayerFolders.free(doc, LayerFolders.clean(`${LayerFolders.parentOf(folder)}/${LayerFolders.part(name)}`));
+          LayerFolders.rename(doc, folder, path);
+          leaf = LayerFolders.leaf(path);
+        }
+        layer.ownFolder = { leaf, of: name };
+        done = true;
+      }
+      return done;
+    }
+    const NOTES_SCALE = 10;
+    function adopt(doc, held = null) {
+      const made = [];
+      for (const boundary of doc.objects.filter((object) => object.detail && object.id !== held && object.layer !== ANN_LAYER_NAME)) {
+        const view = viewOf(doc, boundary);
+        if (!SectionLayers.fits(view)) continue;
+        const layer = ensureLayer(doc, boundary, NOTES_SCALE);
+        SectionCallouts.take(doc, boundary, view, layer);
+        made.push(layer);
+      }
+      return made;
+    }
+    function adoptOnSheet(doc, boundary) {
+      const { viewport } = SectionCallouts.home(doc, boundary.id), view = viewport && !viewport.detail && Views3d.of(doc, viewport);
+      if (!SectionLayers.fits(view)) return null;
+      boundary.detail = { ...boundary.detail, view3d: view.id };
+      return ensureLayer(doc, boundary, NOTES_SCALE);
+    }
     function window2(doc, boundary, scale) {
-      const box = boxOf(boundary), view = viewOf(doc, boundary);
+      const box = boxOf(doc, boundary), view = viewOf(doc, boundary);
       return {
         ...view ? { view3d: view.id } : {},
         title: nameOf(doc, boundary),
@@ -19609,23 +20038,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       annScaleAttached(viewport, { scale: viewport.detail.scale || scale, centreX, centreY });
     }
     function reframe(doc, boundary, from, to) {
-      const kx = (to[2] - to[0]) / (from[2] - from[0]), ky = (to[3] - to[1]) / (from[3] - from[1]), map = (p) => [to[0] + (p[0] - from[0]) * kx, to[1] + (p[1] - from[1]) * ky], made = { ...transformObject(boundary, map, 1), id: boundary.id };
+      const kx = (to[2] - to[0]) / (from[2] - from[0]), ky = (to[3] - to[1]) / (from[3] - from[1]), map = (p) => [to[0] + (p[0] - from[0]) * kx, to[1] + (p[1] - from[1]) * ky];
+      if (boundary.detail && boundary.detail.view3d != null)
+        return SectionCallouts.reshape(SectionCallouts.home(doc, boundary.id), doc, map, false);
+      const made = { ...transformObject(boundary, map, 1), id: boundary.id };
       doc.objects = doc.objects.map((object) => object === boundary ? made : object);
       return made;
     }
     function frames(doc, changed) {
       let done = false;
       for (const viewport of (doc.sheets || []).flatMap((sheet) => sheet.viewports)) {
-        const { detail } = viewport, boundary = detail && boundaryById(doc, detail.boundary);
-        if (!boundary) continue;
-        const layer = layerOf(boundary.layer), view = viewOf(doc, boundary), stays = same(boxOf(boundary), detail.box), isUnchanged = stays && viewport.scale === detail.scale;
+        const { detail } = viewport, home = detail && SectionCallouts.home(doc, detail.boundary);
+        if (!home) continue;
+        const { boundary } = home, layer = LayerPlace.find(doc, boundary.layer), view = viewOf(doc, boundary), slack = NEAR * (home.viewport ? home.viewport.scale : 1), stays = same(boxOf(doc, boundary), detail.box, slack), isUnchanged = stays && viewport.scale === detail.scale;
         if ((viewport.view3d ?? null) !== (view ? view.id : null)) {
           if (view) viewport.view3d = view.id;
           else delete viewport.view3d;
           done = true;
         }
-        if (isUnchanged && (viewport.poly || same(shownIn(viewport), detail.box))) continue;
-        let box = boxOf(boundary);
+        if (isUnchanged && (viewport.poly || same(shownIn(viewport), detail.box, slack))) continue;
+        let box = boxOf(doc, boundary);
         if (isUnchanged && !boundary.locked && !(layer && layer.locked)) {
           box = shownIn(viewport);
           changed.push(reframe(doc, boundary, detail.box, box));
@@ -19639,7 +20071,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function follow(doc) {
       const changed = [];
-      let done = false;
+      let done = SectionCallouts.settle(doc);
+      done = renameFolders(doc) || done;
       for (let pass = 0; pass < 2; pass++) done = frames(doc, changed) || done;
       for (const layer of doc.layers) {
         const boundary = layer.detail && boundaryById(doc, layer.detail.boundary);
@@ -19651,15 +20084,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return done || changed.length ? changed : null;
     }
     function rename(doc, layer, name) {
-      const { name: was, auto } = layer.detail;
-      if (was === name) return false;
+      const { name: was, auto, label: old = was } = layer.detail, label = labelOf(doc, boundaryById(doc, layer.detail.boundary));
+      if (was === name && old === label) return false;
       for (const viewport of DetailCallouts.viewports(doc, layer.detail.boundary)) if (viewport.title === was) viewport.title = name;
       if (layer.name === auto) {
-        const fresh = Layers.freeName(doc, name, layer);
+        const fresh = Layers.freeName(doc, label, layer);
         NameRefs.rename(doc, "layer", layer.name, fresh);
         layer.name = fresh;
-        layer.detail = { ...layer.detail, name, auto: fresh };
-      } else layer.detail = { ...layer.detail, name };
+        layer.detail = { ...layer.detail, name, label, auto: fresh };
+      } else layer.detail = { ...layer.detail, name, label };
       return true;
     }
     const shotFor = (doc, boundary) => {
@@ -19680,21 +20113,22 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const boundary = layer.detail && boundaryById(doc, layer.detail.boundary), own = boundary && viewOf(doc, boundary) === view && stale(doc, boundary);
       return own ? [{ boundary, name: nameOf(doc, boundary), kept: own.kept }] : [];
     });
-    function keepCut(boundary, shot) {
-      const box = boxOf(boundary), cut = cutIn(shot, box);
+    function keepCut(doc, boundary, shot) {
+      const box = boxOf(doc, boundary), cut = cutIn(shot, box);
       boundary.detail = { ...boundary.detail, cut: { print: Details.print(cut), kept: Details.kept(cut), box } };
     }
     function remember(doc, boundary, layer) {
       const held = boundary.detail && boundary.detail.cut;
-      if (held && same(held.box, boxOf(boundary))) return false;
+      const home = SectionCallouts.home(doc, boundary.id);
+      if (held && same(held.box, SectionCallouts.box(home), NEAR * (home.viewport ? home.viewport.scale : 1))) return false;
       const shot = shotFor(doc, boundary);
       if (!shot || held && stale(doc, boundary) || !doc.objects.some((object) => object.layer === layer.name)) return false;
-      keepCut(boundary, shot);
+      keepCut(doc, boundary, shot);
       return true;
     }
     function accept(doc, boundary) {
       const shot = shotFor(doc, boundary);
-      if (shot) keepCut(boundary, shot);
+      if (shot) keepCut(doc, boundary, shot);
     }
     function migrate(doc) {
       const olds = Views3d.all(doc).filter((view) => view.kind === "detail");
@@ -19748,7 +20182,23 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Views3d.remove(doc, new Set(olds.map((view) => view.id)));
       return olds.length;
     }
-    return { SCALES, boundaryOf, boundaryById, nameOf, boxOf, viewOf, ensureLayer, window: window2, follow, stale, staleOn, accept, migrate };
+    return {
+      SCALES,
+      boundaryOf,
+      boundaryById,
+      nameOf,
+      boxOf,
+      viewOf,
+      ensureLayer,
+      adopt,
+      adoptOnSheet,
+      window: window2,
+      follow,
+      stale,
+      staleOn,
+      accept,
+      migrate
+    };
   })();
 
   // model/doc-normalize.js
@@ -19892,10 +20342,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     [
       // details of earlier builds become layers first (model/detail-drawings.js)
       "layer places",
-      (drawing) => {
+      (drawing, note, keepSession) => {
         DetailDrawings.migrate(drawing);
         LayerPlace.clean(drawing);
         DetailCallouts.clean(drawing);
+        if (keepSession) return;
+        SectionLayers.dropSides(drawing);
+        if (DetailDrawings.adopt(drawing).length) DetailDrawings.follow(drawing);
       }
     ]
   ];
@@ -20887,6 +21340,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     "section",
     "elevation"
   ]);
+  var AIMED_TOOLS = /* @__PURE__ */ new Set(["section", "elevation"]);
+  var AIM_REACH = 5;
   var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "quarterArc", "clip", "mvp"]);
   var LOCI_T = /* @__PURE__ */ new Set([...RAY_TOOLS, ...BOX_TOOLS_SNAP, "text", "locus", "block", "room", "detail", "basiltem"]);
   var SNAP_LABELS = {
@@ -21128,7 +21583,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         angle: magnitude > deltaY ? 0 : 90
       });
     } else {
-      if (RAY_TOOLS.has(UiState.tool) && SnapEngineSt.snapModes.angle && vecDistance(world, last) > tol * 2) {
+      if (RAY_TOOLS.has(UiState.tool) && SnapEngineSt.snapModes.angle && vecDistance(world, last) > tol * (isAiming() ? 0.5 : 2)) {
         const step = Math.max(1, SnapEngineSt.snapModes.delta), set = /* @__PURE__ */ new Set([0, 90]);
         for (let angle = step; angle < 180; angle += step) set.add(+angle.toFixed(4));
         set.forEach((item) => addL(last, unitAt(item), "ray", { fromLast: 1, angle: item }));
@@ -21153,6 +21608,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
       }
     }
+  }
+  var isAiming = () => AIMED_TOOLS.has(UiState.tool) && Input.points.length === 1;
+  function smartAim(context) {
+    const { world, shift, last, gridOn, tol } = context;
+    if (!isAiming() || !SnapEngineSt.snapModes.angle || Opts.snapOrtho !== shift) return false;
+    const rays = [], away = vecDistance(world, last), addL = (origin, direction, kind, extra) => {
+      const off = vecSub(world, origin), distance = Math.abs(off[0] * direction[1] - off[1] * direction[0]);
+      if (distance <= away * Math.sin(AIM_REACH * DEGREE)) rays.push({ origin, direction, distance, kind, ...extra });
+    };
+    smartRays(context, addL, rays, false);
+    if (!rays.length) return false;
+    const ray = rays.reduce((best, each) => each.distance < best.distance ? each : best), foot = vecAdd(last, vecScale(ray.direction, vecDot(vecSub(world, last), ray.direction))), sized = lenSnap(foot, last, tol, 0), onGrid = gridOn ? gridFree(foot, ray.direction) : foot;
+    smartCue(context, sized ? sized.point : vecDistance(onGrid, last) > COINCIDENT ? onGrid : foot, [ray], sized ? sized.cue : "");
+    return true;
   }
   function smartAligns(context, addL) {
     const { world, auto } = context;
@@ -21257,8 +21726,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (SnapEngineSt.snapLock) return smartLocked(context);
     if (context.objOn || SnapEngineSt.snapModes.auto && context.allow) smartObjects(context);
     if (context.objOn) smartDerived(context);
-    context.best = smartBest(context);
-    const acqC = context.best ? smartFromBest(context) : smartLoci(context);
+    const isAimed = smartAim(context);
+    context.best = isAimed ? null : smartBest(context);
+    const acqC = isAimed ? smartEdgeAcq(context) : context.best ? smartFromBest(context) : smartLoci(context);
     SnapEngineSt.snapCache.candidate = acqC;
     if (context.allow && (SnapEngineSt.snapModes.align || SnapEngineSt.snapModes.parallel)) acqSchedule(acqC);
     else acqSchedule(null);
@@ -42580,7 +43050,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const selector = cfg.rows || ":scope > .list-row:not(.list-pin)", rows = [...host.querySelectorAll(selector)];
       if (!rows.length) return;
       rows.forEach((row2, i) => row2.__ord == null && (row2.__ord = i));
-      const st = sorting(cfg.key), column = cfg.columns.find((item) => item.id === st.column), own = rows.slice().sort((left, right) => left.__ord - right.__ord);
+      const st = sorting(cfg.key), column = cfg.columns.find((item) => item.id === st.column), turn = cfg.parentsLast ? -1 : 1, own = rows.slice().sort((left, right) => (left.__ord - right.__ord) * turn);
       const nodes = [], stack = [];
       for (const row2 of own) {
         const node = { row: row2, kids: [], depth: depthOf(row2) };
@@ -42593,13 +43063,14 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const sortLevel = (list) => {
         if (column)
           list.sort(
-            (left, right) => group(left.row) - group(right.row) || compare(value.get(left.row), value.get(right.row)) * st.direction || left.row.__ord - right.row.__ord
+            (left, right) => group(left.row) - group(right.row) || compare(value.get(left.row), value.get(right.row)) * st.direction * turn || (left.row.__ord - right.row.__ord) * turn
           );
         list.forEach((node) => sortLevel(node.kids));
       };
       sortLevel(nodes);
       const wanted = [], flat = (list) => list.forEach((node) => (wanted.push(node.row), flat(node.kids)));
       flat(nodes);
+      if (cfg.parentsLast) wanted.reverse();
       const marks = rows.map((row2) => {
         const mark = document.createComment("");
         row2.before(mark);
@@ -43161,8 +43632,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   // view/layers-panel.js
   var LayersPanelSt = {
     layerDragged: 0,
-    layerQ: ""
+    layerQ: "",
     // name filter (view state)
+    closed: /* @__PURE__ */ new Set()
+    // the paths of the folders that are folded (view state)
   };
   var LayerTable = NamedTable.make({
     key: "layers",
@@ -43214,10 +43687,17 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       element.classList.remove("dragging");
       if (started) {
         LayersPanelSt.layerDragged = 1;
-        if (target !== i) Layers.reorder(element.dataset.name, rows[target].dataset.name);
+        if (target !== i) layerDrop(element.dataset, rows[target].dataset);
       }
     };
     trackPointer(onMove, callback);
+  }
+  function layerDrop(from, onto) {
+    const layer = LayerPlace.find(State.doc, from.name);
+    if (from.folder) Layers.moveFolder(from.folder, onto.folder ? { folder: onto.folder } : { layer: LayerPlace.find(State.doc, onto.name) });
+    else if (!onto.folder) Layers.reorder(from.name, onto.name);
+    else if (layer.laidOn) msg(`\u201C${layer.name}\u201D is laid on \u201C${layer.laidOn}\u201D, and is in the folder of that layer.`);
+    else Layers.toFolder([layer], onto.folder);
   }
   queryOne("#layerBar").append(
     ItemList.filter({
@@ -43229,12 +43709,57 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     })
   );
+  function layerFolderRow(path, depth) {
+    const layers = LayerFolders.inside(State.doc, path), isClosed = LayersPanelSt.closed.has(path) && !LayersPanelSt.layerQ, state = (prop) => layers.length && layers.every((layer) => layer[prop]) ? 1 : layers.some((layer) => layer[prop]) ? 2 : 0, fold = () => {
+      isClosed ? LayersPanelSt.closed.delete(path) : LayersPanelSt.closed.add(path);
+      layersView();
+    }, rename = () => Prompts.text("Rename folder", LayerFolders.leaf(path), { label: "Folder name", confirmLabel: "Rename" }).then((name) => {
+      if (name && !Layers.renameFolder(path, name)) msg(`There is a folder \u201C${name}\u201D already.`);
+    }), visible = state("visible"), locked = state("locked");
+    const row = ItemList.row({
+      group: true,
+      current: isClosed && layers.some((layer) => layer.name === State.doc.currentLayer),
+      data: { folder: path },
+      twisty: { open: !isClosed, title: "Show / hide the layers inside", toggle: fold },
+      lead: {
+        html: `<button title="Visible (all layers inside)">${eyeIcon(visible === 1 ? true : visible === 2 ? 2 : false)}</button><button title="Lock (all layers inside)">${lockIcon(locked)}</button>`
+      },
+      name: LayerFolders.leaf(path),
+      title: path,
+      depth,
+      meta: isClosed ? String(layers.length) : "",
+      menuLabel: "Folder menu",
+      menu: (button) => ListMenu.open(button, [
+        { title: "Rename\u2026", run: rename },
+        { title: "New folder in this\u2026", run: () => Cmd.run("layer.newFolder", { parent: path }) },
+        { sep: 1 },
+        { title: "Delete folder, keep its layers", run: () => Layers.removeFolder(path) }
+      ])
+    });
+    row.querySelectorAll(".row-lead button").forEach((button, i) => {
+      button.onclick = (event) => {
+        event.stopPropagation();
+        Layers.setInFolder(path, i ? "locked" : "visible");
+      };
+    });
+    row.onpointerdown = (event) => layerDrag(event, row);
+    row.onclick = () => LayersPanelSt.layerDragged ? LayersPanelSt.layerDragged = 0 : fold();
+    row.ondblclick = rename;
+    return row;
+  }
+  function layerRows() {
+    const { layerQ: text, closed } = LayersPanelSt, doc = State.doc, found = (layer) => layer.name.toLowerCase().includes(text) || layer.name === doc.currentLayer, isFolded = (path) => !!path && [...closed].some((folder) => LayerFolders.within(folder, path));
+    return LayerFolders.rows(doc, LayerPlace.rows(doc)).filter(({ layer, path }) => {
+      if (text) return layer ? found(layer) : LayerFolders.inside(doc, path).some(found);
+      return !isFolded(layer ? LayerFolders.of(doc, layer) : LayerFolders.parentOf(path));
+    });
+  }
   function layersView() {
     const element = queryOne("#layers");
     element.innerHTML = "";
     element.classList.toggle("list-multi", !!LayerTable.multi);
-    LayerPlace.rows(State.doc).forEach(({ layer, depth }) => {
-      if (LayersPanelSt.layerQ && !layer.name.toLowerCase().includes(LayersPanelSt.layerQ) && layer.name !== State.doc.currentLayer) return;
+    layerRows().forEach(({ layer, path, depth }) => {
+      if (path) return void element.append(layerFolderRow(path, depth));
       const rename = () => Prompts.text("Rename layer", layer.name, { label: "Layer name", confirmLabel: "Rename" }).then((value) => Layers.rename(layer, value));
       const row = ItemList.row({
         current: layer.name === State.doc.currentLayer,
@@ -43264,6 +43789,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           [
             ...many ? [] : [{ title: "New layer laid on this\u2026", id: "layer.newLaid" }],
             { title: "Lay on another layer\u2026", id: "layer.layOn" },
+            { title: "Move to a folder\u2026", id: "layer.toFolder" },
             ...list.some((item) => item.laidOn) ? [{ title: "Lift off", id: "layer.lift" }] : [],
             ...many ? [] : [
               {
@@ -43298,8 +43824,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       LayerTable.checkbox(row, layer.name);
       element.append(row);
     });
-    ItemList.sortable(element, { key: "layers", place: "before", ownOrder: "stacking order" });
-    LayerTable.order = [...element.querySelectorAll(":scope > .list-row")].map((row) => row.dataset.name);
+    ItemList.sortable(element, { key: "layers", place: "before", ownOrder: "stacking order", parentsLast: true });
+    LayerTable.order = [...element.querySelectorAll(":scope > .list-row[data-name]")].map((row) => row.dataset.name);
     const head = element.previousElementSibling;
     if (head && head.classList.contains("list-sort"))
       ListMenu.more(head, (anchor) => LayerTable.listMenu(anchor), "List actions").classList.add("list-menu");
@@ -43317,6 +43843,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     capSize: byControl(pre + "CapSize").value
   });
   queryOne("#addLayerButton").onclick = () => Cmd.run("layer.new");
+  queryOne("#addLayerFolderButton").onclick = () => Cmd.run("layer.newFolder");
   var layerDeleteAsk = (targets) => LayerTable.deleteAsk(targets);
   UiServices.layerDeleteAsk = layerDeleteAsk;
 
@@ -59671,7 +60198,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (view && !activeSheet() && !BuildingRun.front) {
         UiServices.editBar("section", {
           title: State.doc.currentLayer === (SectionLayers.layerOf(State.doc, view.id) || {}).name ? view.name : `${view.name}, ${State.doc.currentLayer}`,
-          actions: { sheet: () => void Act.view3dToSheet("view:" + view.id, view.name) }
+          actions: {
+            // of a detail, when its layer is drawn on
+            sheet: () => (LayerPlace.find(State.doc, State.doc.currentLayer) || {}).detail ? Cmd.run("views3d.marker") : void Act.view3dToSheet("view:" + view.id, view.name)
+          }
         });
         UiServices.editBar("section", { stale: DetailDrawings.staleOn(State.doc, view).map((item) => item.name) });
         shown = true;
@@ -59927,10 +60457,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (refuses()) return;
         if (state.phase === "bubble") {
           if (!state.host || !State.doc.objects.includes(state.host)) state.host = null;
-          const anchor = place(plan(UiState.tool, [point]));
+          const { host } = state, anchor = place(plan(UiState.tool, [point])), layer = host && State.doc.annotationViewport ? DetailDrawings.adoptOnSheet(State.doc, host) : null;
           state.phase = "outline";
           state.host = null;
-          if (anchor)
+          if (layer) {
+            refreshPanels();
+            msg(`\u201C${layer.name}\u201D is the layer of this detail. Double-click the callout to draw on it.`);
+          } else if (anchor)
             msg("Detail callout placed. \u201CPut on a sheet\u2026\u201D in its card gives it a viewport; \u201CDraw on it\u201D opens a layer for its notes.");
           showToolHint();
           return;
@@ -60054,11 +60587,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       forward: () => false
     });
     Bus.subscribe("tool:reset", () => {
+      const isLeft = state.phase === "bubble" && State.doc.objects.includes(state.host);
       state.phase = "outline";
       state.host = null;
       state.closed = null;
       state.drag = null;
       state.isLineDone = false;
+      if (isLeft) drawingChanged();
     });
     function calloutHint() {
       if (state.phase === "bubble")
@@ -60114,7 +60649,20 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (changed.length) Changes.touch(changed);
       return changed.length > 0;
     }
-    return { typeFor, typesFor, plan, shapes, place, overlay: overlay2, follow, KIND };
+    return {
+      typeFor,
+      typesFor,
+      plan,
+      shapes,
+      place,
+      overlay: overlay2,
+      follow,
+      KIND,
+      // the id of the boundary that waits for its bubble, or null
+      get held() {
+        return state.phase === "bubble" && state.host ? state.host.id : null;
+      }
+    };
   })();
   Derive.register("markers", 30, () => MarkerTools.follow() ? "drawing" : void 0, { afterUndo: false });
 
@@ -70039,20 +70587,28 @@ line 0,D/2, W,D/2`;
         return viewport && viewport.detail ? DetailDrawings.boundaryById(State.doc, viewport.detail.boundary) : null;
       }
       const [first, ...rest] = State.doc.objects.filter((object) => DocView.selection.has(object.id)), boundary = DetailDrawings.boundaryOf(State.doc, first);
-      return boundary && rest.every((object) => DetailDrawings.boundaryOf(State.doc, object) === boundary) ? boundary : null;
+      if (boundary && rest.every((object) => DetailDrawings.boundaryOf(State.doc, object) === boundary)) return boundary;
+      const { detail } = SectionLayers.viewNow() && LayerPlace.find(State.doc, State.doc.currentLayer) || {};
+      return detail ? DetailDrawings.boundaryById(State.doc, detail.boundary) : null;
     }
+    const endAnnotating = () => State.doc.annotationViewport && annExit();
     const refuses = () => DrawingLock.held || EditStage.active || !!State.doc.annotationViewport;
     function open(boundary) {
-      if (refuses() || !boundary) return;
+      if (!boundary) return;
+      endAnnotating();
+      if (refuses()) return;
       const { id } = boundary;
-      if (!DetailCallouts.layerOf(State.doc, id)) Model.edit((doc) => void DetailDrawings.ensureLayer(doc, boundary, 10));
+      if (!DetailCallouts.layerOf(State.doc, id))
+        Model.edit((doc) => void DetailDrawings.ensureLayer(doc, DetailDrawings.boundaryById(doc, id), 10));
       const layer = DetailCallouts.layerOf(State.doc, id);
       if (!layer) return;
-      SectionRun.openLayer(layer, DetailDrawings.boxOf(DetailDrawings.boundaryById(State.doc, id)));
+      SectionRun.openLayer(layer, DetailDrawings.boxOf(State.doc, DetailDrawings.boundaryById(State.doc, id)));
       msg(`\u201C${layer.name}\u201D: what you draw now shows in the viewport of this detail. Sizes are for 1:${layer.scale || 10}.`);
     }
     async function toSheet(boundary) {
-      if (refuses() || !boundary) return;
+      if (!boundary) return;
+      endAnnotating();
+      if (refuses()) return;
       const { id } = boundary, name = DetailDrawings.nameOf(State.doc, boundary), scale = await UiServices.askChoice(
         `\u201C${name}\u201D gets a viewport of its own that shows what is inside the callout. Choose its scale.`,
         DetailDrawings.SCALES.slice(0, 3).map((value) => ({ label: "1:" + value, value })),
@@ -70070,8 +70626,8 @@ line 0,D/2, W,D/2`;
           const fields = DetailDrawings.window(doc, own, scale), { x, y, height } = Act.windowFor(sheet, fields.detail.box, true, scale);
           viewport = { ...blankVp(sheet), ...fields, x, y: y + height - fields.height };
           sheet.viewports.push(viewport);
-          const anchor = doc.objects.find((object) => object.anchor && object.marker && object.marker.host === own.markerHost);
-          if (anchor && own.markerHost != null && anchor.marker.sheetId == null) BlockMarkers.set(anchor, { sheetId: sheet.id });
+          const [anchor] = SectionCallouts.markers(SectionCallouts.home(doc, id));
+          if (anchor && anchor.marker.sheetId == null) BlockMarkers.set(anchor, { sheetId: sheet.id });
         });
       Model.undoJoin(mark);
       if (!viewport) return;
@@ -70092,6 +70648,7 @@ line 0,D/2, W,D/2`;
     function go(boundary) {
       const found = shown(boundary);
       if (!found) return;
+      endAnnotating();
       goSheet(found.sheet.id);
       Place.selectViewport(found.viewport.id);
       refreshPanels();
@@ -70107,14 +70664,25 @@ line 0,D/2, W,D/2`;
       });
       msg("This detail is drawn over the cut as it is now.");
     }
+    function drawOn(layer) {
+      if (SectionLayers.viewNow() && LayerPlace.root(State.doc, layer.name) === LayerPlace.root(State.doc, State.doc.currentLayer)) {
+        Model.setCur(layer.name);
+        const home = SectionCallouts.home(State.doc, layer.detail.boundary);
+        msg(
+          `\u201C${layer.name}\u201D is the layer of this detail: draw on it now. ` + (home.sheet ? `Its callout is on ${home.sheet.name}.` : "Its callout goes on the sheet that shows this section.")
+        );
+      }
+      refreshPanels();
+    }
     Derive.register(
       "details",
       36,
       () => {
         if (State.draft) return;
-        const changed = DetailDrawings.follow(State.doc);
-        if (!changed) return;
-        Changes.touch(changed);
+        const made = DetailDrawings.adopt(State.doc, MarkerTools.held), changed = DetailDrawings.follow(State.doc);
+        if (made.length) drawOn(made[made.length - 1]);
+        if (!changed && !made.length) return;
+        Changes.touch(changed || []);
         MarkerTools.follow();
         return "drawing";
       },
@@ -70289,6 +70857,8 @@ line 0,D/2, W,D/2`;
         "layer.up": "Layer up",
         "layer.down": "Layer down",
         "layer.new": "New\u2026",
+        "layer.newFolder": "New folder\u2026",
+        "layer.toFolder": "Move to folder\u2026",
         "layer.rename": "Rename\u2026",
         "layer.duplicate": "Duplicate",
         "layer.delete": "Delete\u2026",
@@ -70844,7 +71414,8 @@ line 0,D/2, W,D/2`;
   });
   canvasElement.addEventListener("dblclick", (event) => {
     if (activeSheet() || UiState.tool !== "select" || EditStage.active) return;
-    const object = objectAtPoint(s2w(pointerScreenPoint(event)));
+    const point = s2w(pointerScreenPoint(event)), object = objectAtPoint(point), section = object ? null : SectionLayers.viewNow(), callout = section && SectionCallouts.at(State.doc, section, point, snapAperturePx() / DocView.camera.z);
+    if (callout != null) return DetailRun.open(DetailDrawings.boundaryById(State.doc, callout));
     if (object && object.blockInstance != null && object.kind !== "text") {
       const anchor = State.doc.objects.find((each) => each.anchor && each.blockInstance === object.blockInstance);
       const detail = DetailDrawings.boundaryOf(State.doc, object);
@@ -74800,7 +75371,7 @@ line 0,D/2, W,D/2`;
       "Draw on the section, elevation or detail",
       () => DetailRun.chosen() ? DetailRun.open(DetailRun.chosen()) : SectionRun.open(drawable()),
       {
-        isDisabled: () => EditStage.active || !!State.doc.annotationViewport || !(DetailRun.chosen() || drawable())
+        isDisabled: () => EditStage.active || !(DetailRun.chosen() || !State.doc.annotationViewport && drawable())
       }
     );
     const onPlan = () => inSheet() ? null : DetailRun.chosen();
@@ -75191,6 +75762,31 @@ line 0,D/2, W,D/2`;
           if (text && !Types.add(text)) msg("A type named \u201C" + text + "\u201D already exists.");
         }
       )
+    );
+    const askFolder = async ({ parent = "", layers = [] } = {}) => {
+      const name = LayerFolders.part(
+        await UiServices.askText("New folder" + (parent ? ` in \u201C${LayerFolders.leaf(parent)}\u201D` : ""), "", {
+          label: "Folder name",
+          confirmLabel: "Create"
+        })
+      );
+      if (name && !Layers.addFolder(LayerFolders.clean(`${parent}/${name}`), layers)) msg(`There is a folder \u201C${name}\u201D already.`);
+    };
+    def("layer.newFolder", "New layer folder\u2026", (given) => void askFolder(given));
+    def(
+      "layer.toFolder",
+      "Move to a folder\u2026",
+      async (given) => {
+        const TOP = "/", NEW = "+", layers = meant(given), answer = await UiServices.askPick(
+          layers.length > 1 ? `Move ${layers.length} layers to` : `Move \u201C${layers[0].name}\u201D to`,
+          "Folder",
+          [[TOP, "No folder"], ...LayerFolders.list(State.doc).map((path) => [path, path.replaceAll("/", " \u25B8 ")]), [NEW, "New folder\u2026"]],
+          { confirmLabel: "Move" }
+        );
+        if (answer === NEW) await askFolder({ layers });
+        else if (answer) Layers.toFolder(layers, answer === TOP ? "" : answer);
+      },
+      { isDisabled: () => !theLayer() }
     );
     const stepLayer = (direction) => {
       const layer = Layers.beside(direction);
@@ -75738,6 +76334,8 @@ line 0,D/2, W,D/2`;
           "layer.up",
           "layer.down",
           "layer.new",
+          "layer.newFolder",
+          "layer.toFolder",
           "layer.rename",
           "layer.duplicate",
           "layer.delete",
@@ -77304,6 +77902,17 @@ line 0,D/2, W,D/2`;
     canvasContext.stroke();
     canvasContext.restore();
   }
+  function drawCalloutGhosts(view) {
+    const keep = Paint.fadeAlpha;
+    Paint.fadeAlpha = canvasContext.globalAlpha = 0.5;
+    try {
+      for (const object of SectionCallouts.ghosts(State.doc, view)) drawObject(object, null);
+      flushStroke();
+    } finally {
+      Paint.fadeAlpha = keep;
+      canvasContext.globalAlpha = 1;
+    }
+  }
   function drawModelUnder() {
     if (activeSheet()) return;
     const SCREEN = 4;
@@ -77321,6 +77930,7 @@ line 0,D/2, W,D/2`;
       }
     }
     const view = SectionLayers.viewNow();
+    if (view) drawCalloutGhosts(view);
     if (view) for (const { kept } of DetailDrawings.staleOn(State.doc, view)) View3dRender.lines(kept, "#d9822b");
   }
   function drawOrigin() {
