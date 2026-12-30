@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b628"><meta name="drafter-build" content="b628"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b629"><meta name="drafter-build" content="b629"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-lnbcMUrdTV5tBP2FhjVfp57uq/ElF6YWSkw1Ff2+/s8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-YY3H94XvaYgN2xtZJ2NKkGksPcqaZ4E4oQ6DlYw5CwU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -6264,6 +6264,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       });
       doc.model3d = { ...doc.model3d, list };
     }
+    const signed = (height) => {
+      const whole = Math.round(height);
+      return whole ? (whole > 0 ? "+" : "") + whole : "\xB10";
+    };
     function note(doc, name) {
       const layer = find(doc, name);
       if (!layer || layer.laidOn) return "";
@@ -6271,7 +6275,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       if (!levels(doc, name))
         return listOf(doc).some((item) => item.op === "surface" && item.layer === name && item.upright) ? "upright" : "on a face";
       const height = level(doc, name);
-      return height ? (height > 0 ? "+" : "") + Math.round(height) : "";
+      return height ? signed(height) : "";
     }
     function tidy(doc) {
       if (doc.layers.some((layer) => layer.laidOn))
@@ -6356,6 +6360,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     }
     return {
       note,
+      signed,
       find,
       root,
       laid,
@@ -27160,7 +27165,12 @@ paper_v|Vinyl wallpaper
         const sheet = sheetAt(item.id), points = boxes.get(item.layer) || (sheet ? sheet.rings.flat() : []);
         if (!sheet) continue;
         placed.add(item.layer);
-        if (points.length) out.push({ layer: item.layer, ring: round(points).map((p) => SolidMath.toWorld(sheet.frame, p, 2)) });
+        if (points.length)
+          out.push({
+            layer: item.layer,
+            ring: round(points).map((p) => SolidMath.toWorld(sheet.frame, p, 2)),
+            ...LayerPlace.levels(doc, item.layer) ? { level: LayerPlace.level(doc, item.layer) } : {}
+          });
       }
       for (const layer of doc.layers) {
         const points = boxes.get(layer.name);
@@ -27170,9 +27180,9 @@ paper_v|Vinyl wallpaper
           stand(found, "view:" + found.id, layer.name, points);
           continue;
         }
-        if (!points || layer.view3d != null) continue;
-        const level = LayerPlace.level(doc, layer.name);
-        out.push({ layer: layer.name, ring: round(points).map((p) => [p[0] - origin[0], p[1] - origin[1], level]) });
+        if (layer.view3d != null) continue;
+        const level = LayerPlace.level(doc, layer.name), reach = points ? points.map((p) => [p[0] - origin[0], p[1] - origin[1]]) : level ? bounds : [];
+        if (reach.length) out.push({ layer: layer.name, level, ring: round(reach).map((p) => [...p, level]) });
       }
       if (bounds.length) for (const { choice, view } of SectionLayers.unopened(doc)) stand(view, choice, "", null);
       return out;
@@ -27549,30 +27559,60 @@ paper_v|Vinyl wallpaper
       if (!edges) edges = LayerBorders.drawn(State.doc);
       return result ? LayerBorders.of(State.doc, edges, model.origin, (id) => SolidEngine.surfaceAt(result, id), cornersOf(result.body)) : [];
     }
-    const planesNow = () => subject ? [] : bordersNow().filter(({ view }) => view).map(({ layer, choice, view, extent, box, ring }) => {
-      const objects = box ? SectionLayers.objects3d(State.doc, layer) : [];
+    function sectionPlane({ layer, choice, view, extent, box, ring }) {
+      const objects = box ? SectionLayers.objects3d(State.doc, layer) : [], lines = colouredLines(objects, (given) => SectionLayers.lines3d(view, given, model.origin));
       return {
         id: choice,
         view,
         name: view.name,
+        layer,
+        level: null,
         normal: [...SectionLayers.back(view), 0],
         ring,
         faces: SectionLayers.sheets(view, extent, model.origin).map((sheet) => sheet.ring),
         box,
         sheets: box ? SectionLayers.sheets(view, box, model.origin) : [],
         objects,
-        lines: colouredLines(objects, (lines) => SectionLayers.lines3d(view, lines, model.origin))
+        lines,
+        sketch: () => lines.flatMap((each) => each.lines)
       };
+    }
+    const levelPlane = ({ layer, level, ring }) => ({
+      id: "level:" + layer,
+      view: null,
+      name: `${layer} ${LayerPlace.signed(level)}`,
+      layer,
+      level,
+      normal: [0, 0, 1],
+      ring,
+      faces: [ring],
+      box: null,
+      sheets: [],
+      objects: [],
+      lines: [],
+      sketch: () => linesOf(layer).lines.map((line) => line.map(([x, y]) => [x - model.origin[0], y - model.origin[1], level]))
     });
+    const planesNow = () => subject ? [] : bordersNow().filter(({ view, level }) => view || level !== void 0).map((border) => border.view ? sectionPlane(border) : levelPlane(border));
+    const levelOf = (id) => api.planes.find((plane) => plane.id === id && plane.level !== null);
     function openPlane(id) {
+      const plane = levelOf(id);
+      if (plane) return void Cmd.run("layer.level", { layers: [LayerPlace.find(State.doc, plane.layer)] });
       if (docked) Bus.emit("building:front", false);
       sections.open(id);
     }
     function slidePlane(id, by) {
-      const { view } = api.planes.find((plane) => plane.id === id), held2 = DrawingLock.held ? "This drawing cannot be changed here." : SectionLayers.held(State.doc, view);
+      const plane = levelOf(id);
+      if (plane) return liftLayer(plane, by);
+      const { view } = api.planes.find((plane2) => plane2.id === id), held2 = DrawingLock.held ? "This drawing cannot be changed here." : SectionLayers.held(State.doc, view);
       if (held2) return say(held2);
       Model.edit((doc) => SectionLayers.slide(doc, Views3d.add(doc, id, null), by));
       say(`\u201C${view.name}\u201D moved. Its marker on the plan went along.`);
+      sync();
+    }
+    function liftLayer({ layer, level }, by) {
+      if (DrawingLock.held) return say("This drawing cannot be changed here.");
+      Layers.setLevel(LayerPlace.find(State.doc, layer), level + by);
+      say(`\u201C${layer}\u201D is at ${LayerPlace.signed(level + by)} mm now. What stands on it went along.`);
       sync();
     }
     const resolved = (from, items2) => BlockSolid.resolve(State.doc, { ...from, list: items2 }, Building.resolve(State.doc, { ...from, list: items2 }));
@@ -42760,7 +42800,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
                 id: "layer.showModel",
                 isOn: SectionLayers.showsModel(State.doc, LayerPlace.root(State.doc, layer.name))
               },
-              { title: "Level\u2026", id: "layer.level" },
+              {
+                title: LayerPlace.levels(State.doc, layer.name) ? `Height (z): ${LayerPlace.signed(LayerPlace.level(State.doc, layer.name))} mm\u2026` : "Height (z)\u2026",
+                id: "layer.level"
+              },
               { title: "Place in 3D\u2026", id: "layer.place3d" }
             ]
           ].map(({ title, id, isOn }) => {
@@ -68561,6 +68604,7 @@ line 0,D/2, W,D/2`;
       beforePaint: (fn) => void (prepare = fn),
       signs,
       eye: () => camera.position.toArray(),
+      up: () => axis(1).toArray(),
       pixelAt,
       linked,
       fit,
@@ -68732,7 +68776,7 @@ line 0,D/2, W,D/2`;
 
   // view/plane-names.js
   var PlaneNames = (() => {
-    const { add, dot, cross } = SolidMath, PLACES = [24, 8], GRID = [9, 6], SAMPLES = [3, 0, 6, 1, 5, 2, 4].flatMap((i) => [0.5, 0.15, 0.85].map((up) => [i / 6, up])), TALL = 2.2, MOST = 0.35, INSET = 0.35, GAP = 6, SLACK = 6, GLIDE = 180, LOOK = 120, REST = 350, FONT = 96, SCALES = [1, 0.65], ABOVE = 2, DOWN = 1.5;
+    const { add, dot, cross } = SolidMath, PLACES = [24, 8], GRID = [9, 6], SAMPLES = [3, 0, 6, 1, 5, 2, 4].flatMap((i) => [0.5, 0.15, 0.85].map((up) => [i / 6, up])), TALL = 2.2, LONGEST = 2.6, TURN = 1.3, MOST = 0.35, INSET = 0.35, GAP = 6, SLACK = 6, GLIDE = 180, LOOK = 120, AT_ONCE = 3, REST = 350, FONT = 96, SCALES = [1, 0.65], ABOVE = 2, DOWN = 1.5;
     let names = /* @__PURE__ */ new Map(), look = null, timer = 0, isAtRest = false;
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     function faceOf(ring) {
@@ -68759,18 +68803,23 @@ line 0,D/2, W,D/2`;
         if (!held || JSON.stringify(held.plane.faces) !== JSON.stringify(plane.faces)) {
           name.spot = name.from = null;
           name.faces = plane.faces.map((ring) => faceOf(ring));
+          name.sides = plane.level === null ? null : plane.ring.map((_, i) => faceOf([...plane.ring.slice(i), ...plane.ring.slice(0, i)]));
         }
         name.plane = plane;
         names.set(plane.id, name);
       }
       if (!planes.length) clearTimeout(timer);
     }
+    function turnUp(name, scene) {
+      const up = scene.up(), upright = (face) => dot(face.alongY, up), best = name.sides.reduce((a, b) => upright(b) > upright(a) ? b : a), [now] = name.faces;
+      if (!name.sides.includes(now) || upright(best) > Math.max(0, upright(now)) * TURN) name.faces = [best];
+    }
     const isBehind = (face, scene) => dot(face.normal, add(scene.eye(), face.corner, -1)) < 0;
     const pointOn = (face, behind, left, under2) => add(add(face.corner, face.alongX, behind ? face.width - left : left), face.alongY, face.height - under2);
     function sizeAt(name, face, scene, point, scale = 1) {
       const pixel = scene.pixelAt(point), ratio = name.canvas.width / name.canvas.height;
       if (!pixel) return null;
-      const high = Math.min(parseFloat(look.fontSize) * TALL * scale * pixel, face.height * MOST, face.width / (ratio + 2 * INSET)), wide = high * ratio, inset = high * INSET;
+      const letters = Math.min(parseFloat(look.fontSize) * TALL * scale * pixel, face.height * MOST, face.width / (ratio + 2 * INSET)), wide = letters * ratio, sight = add(scene.eye(), point, -1), steep = Math.abs(dot(face.normal, sight)) / SolidMath.size(sight), high = name.sides ? Math.min(letters * Math.min(LONGEST, 1 / Math.max(steep, 0.01)), face.height * MOST) : letters, inset = high * INSET;
       return { high, wide, inset, across: face.width - wide - 2 * inset, down: face.height - high - 2 * inset };
     }
     function lay(name, { face, across, down, scale }, scene) {
@@ -68846,7 +68895,7 @@ line 0,D/2, W,D/2`;
       return best ? { ...best.spot, faint: true } : null;
     }
     function stays(name, scene, room, taken, now) {
-      if (isAtRest) return false;
+      if (isAtRest || name.spot && !name.faces.includes(name.spot.face)) return false;
       const { spot } = name, isNew = !name.looked, isDue = now - name.looked >= LOOK;
       if (!spot || spot.faint) return !isNew && !isDue;
       const laid = lay(name, spot, scene);
@@ -68872,10 +68921,11 @@ line 0,D/2, W,D/2`;
       return { ...spot, across: spot.across + (from.across - spot.across) * left, down: spot.down + (from.down - spot.down) * left };
     }
     function place(scene, room) {
-      const now = performance.now(), taken = [], signs = [];
+      const now = performance.now(), taken = [], signs = [], turns = [...names.values()].sort((a, b) => a.looked - b.looked).slice(0, isAtRest ? names.size : AT_ONCE);
       for (const [id, name] of names) {
         name.canvas || (name.canvas = write(name.plane.name));
-        if (!stays(name, scene, room, taken, now)) go(name, choose(name, scene, room, taken), now);
+        if (name.sides) turnUp(name, scene);
+        if (turns.includes(name) && !stays(name, scene, room, taken, now)) go(name, choose(name, scene, room, taken), now);
         const laid = name.spot && lay(name, under(name, now), scene);
         name.quad = laid ? laid.quad : null;
         if (!laid) continue;
@@ -69745,7 +69795,7 @@ line 0,D/2, W,D/2`;
         "layer.newLaid": "New laid on this\u2026",
         "layer.layOn": "Lay on\u2026",
         "layer.lift": "Lift off",
-        "layer.level": "Level\u2026",
+        "layer.level": "Height (z)\u2026",
         "layer.showModel": "Show 3D model",
         "layer.place3d": "Place in 3D\u2026",
         "layer.plan": "Back to plan"
@@ -71599,7 +71649,7 @@ line 0,D/2, W,D/2`;
       return t > 0 && within(x) && within(y) ? t : null;
     }
     const through = (ray, { faces }) => faces.map((ring) => meets(ray, ring)).filter((t) => t !== null).reduce((least, t) => least === null ? t : Math.min(least, t), null);
-    function under(ray, all = false) {
+    function under(ray, all = false, planes = BuildingRun.planes) {
       const plane = named(ray);
       if (plane) return plane;
       const hit = host.hitSolid(ray), limit = hit ? hit.t + 20 : Infinity;
@@ -71610,21 +71660,34 @@ line 0,D/2, W,D/2`;
           if (near && near.t < limit && near.pixels < least) [least, best] = [near.pixels, each];
         }
       };
-      for (const each of BuildingRun.planes) {
-        if (UiPrefs.layerBorders) offer(each, sidesOf(each.ring));
+      for (const each of planes) {
+        if (UiPrefs.layerBorders && !(hit && each.level !== null)) offer(each, sidesOf(each.ring));
         if (all) for (const { lines } of each.lines) offer(each, lines);
       }
       if (best || !all) return best;
       let nearest = limit;
-      for (const each of BuildingRun.planes) {
+      for (const each of planes) {
+        if (each.level !== null) continue;
+        if (!each.box && (each.view.hasNoPlace || !UiPrefs.layerBorders)) continue;
         const t = through(ray, each);
         if (t !== null && t < nearest) [nearest, best] = [t, each];
       }
       return best;
     }
-    const tell = (ray) => BuildingRun.say(`\u201C${named(ray).name}\u201D: double-click it to open its drawing. Move takes it to another place in the building.`);
+    const toMove = (ray) => named(ray) || (host.hitSolid(ray) ? null : under(
+      ray,
+      false,
+      BuildingRun.planes.filter(({ view }) => !view || !view.hasNoPlace)
+    ));
+    function tell(ray) {
+      const { name, layer, level } = named(ray);
+      BuildingRun.say(
+        level === null ? `\u201C${name}\u201D: double-click it to open its drawing. Move takes it to another place in the building.` : `Layer \u201C${layer}\u201D, ${size(level)} mm above the ground: double-click its name to type another height. Move takes it up and down.`
+      );
+    }
+    const heldBy = ({ view, layer, level }) => level === null ? SectionLayers.held(State.doc, view) : LayerPlace.find(State.doc, layer).locked ? `The layer \u201C${layer}\u201D is locked.` : "";
     function begin(ray, plane) {
-      const held = SectionLayers.held(State.doc, plane.view);
+      const held = heldBy(plane);
       if (held) return void BuildingRun.say(held);
       const { normal } = plane, den = dot(normal, ray.direction), t = Math.abs(den) < 0.02 ? 0 : through(ray, plane) ?? dot(add(plane.ring[0], ray.origin, -1), normal) / den, act = {
         tool: "plane",
@@ -71632,21 +71695,22 @@ line 0,D/2, W,D/2`;
         from: t > 0 ? add(ray.origin, ray.direction, t) : plane.ring[0],
         axis: SolidAxes.axisOf(normal),
         distance: 0,
+        sketch: plane.sketch().slice(0, SKETCH),
         typed: "",
         ray
       };
       draw(act, ray);
       BuildingRun.say(
-        ray.touch ? `Drag \u201C${plane.name}\u201D to where it is to stand.` : `\u201C${plane.name}\u201D goes at right angles to itself. Click where it is to stand, or type a distance and press Enter.`
+        ray.touch ? `Drag \u201C${plane.level === null ? plane.name : plane.layer}\u201D to where it is to ${plane.level === null ? "stand" : "lie"}.` : plane.level === null ? `\u201C${plane.name}\u201D goes at right angles to itself. Click where it is to stand, or type a distance and press Enter.` : `\u201C${plane.layer}\u201D goes up and down. Click at its new height, or type a distance and press Enter.`
       );
       return act;
     }
     function draw(act, ray) {
-      const { plane, from, axis, distance } = act, by = (p) => add(p, plane.normal, distance), pixel = ray.pixel * SolidMath.size(add(from, ray.origin, -1)), ends = [Math.min(0, distance) - 55 * pixel, Math.max(0, distance) + 55 * pixel].map((far) => add(from, plane.normal, far)), lines = [...sidesOf(plane.ring), ...plane.lines.flatMap((each) => each.lines).slice(0, SKETCH)].map((line) => line.map(by));
+      const { plane, from, axis, distance } = act, by = (p) => add(p, plane.normal, distance), pixel = ray.pixel * SolidMath.size(add(from, ray.origin, -1)), ends = [Math.min(0, distance) - 55 * pixel, Math.max(0, distance) + 55 * pixel].map((far) => add(from, plane.normal, far)), lines = [...sidesOf(plane.ring), ...act.sketch].map((line) => line.map(by));
       host.show({
         lines: axis === null ? [...lines, ends] : lines,
         axes: axis === null ? [] : [[axis, ...ends, 1.6 * pixel]],
-        label: `${size(Math.abs(distance))}${axis === null ? "" : " " + SolidAxes.NAMES[axis]}`
+        label: `${size(Math.abs(distance))}${axis === null ? "" : " " + SolidAxes.NAMES[axis]}` + (plane.level === null ? "" : `, at ${LayerPlace.signed(plane.level + distance)}`)
       });
     }
     function move(act, ray) {
@@ -71660,7 +71724,10 @@ line 0,D/2, W,D/2`;
     function key(act, name) {
       if (Object.hasOwn(AXIS_KEYS, name)) {
         const axis = AXIS_KEYS[name];
-        if (axis !== null && axis !== act.axis) BuildingRun.say("A section or an elevation goes at right angles to itself only.");
+        if (axis !== null && axis !== act.axis)
+          BuildingRun.say(
+            act.plane.level === null ? "A section or an elevation goes at right angles to itself only." : "A plan layer goes up and down only."
+          );
         return true;
       }
       if (name === "Enter") {
@@ -71678,6 +71745,8 @@ line 0,D/2, W,D/2`;
     return {
       useHost: (given) => void (host = given),
       under,
+      named,
+      toMove,
       tell,
       begin,
       move,
@@ -72543,7 +72612,7 @@ line 0,D/2, W,D/2`;
     }
     const still = (ray) => !!act && !act.drawn && Math.hypot(ray.at[0] - act.start[0], ray.at[1] - act.start[1]) < 6;
     const pressed = (ray) => void (act && Object.assign(act, { start: ray.at, fresh: true }));
-    const planeToMove = (ray) => tool === "move" && !copying ? PlaneTool.under(ray) : null;
+    const planeToMove = (ray) => tool === "move" && !copying ? PlaneTool.toMove(ray) : null;
     function down(ray) {
       if (act) return move(ray);
       if (tool === "select") return void (act = { tool: "box", start: ray.at });
@@ -72691,7 +72760,8 @@ line 0,D/2, W,D/2`;
       still,
       // a tap with the Select tool
       choose(ray) {
-        if (ray.plane !== null) return PlaneTool.tell(ray);
+        const named = PlaneTool.named(ray);
+        if (named && named.level === null) return PlaneTool.tell(ray);
         const how = BuildingBox.how(ray), near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index], plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
         if (near && near.kind !== "part") {
           BuildingRun.choose(Building.owner(near.id), null, null, how);
@@ -72699,6 +72769,8 @@ line 0,D/2, W,D/2`;
           picked = { ...near, on: BuildingRun.result };
           say(PICKED[near.kind]);
         } else if (plane) BuildingRun.choose(plane.id, null, null, how);
+        else if (!hit && named)
+          PlaneTool.tell(ray);
         else BuildingRun.choose(face ? face.split("/")[0] : null, face, hit && add(ray.origin, ray.direction, hit.t).slice(0, 2), how);
       },
       planeAt: PlaneTool.under,
@@ -74281,14 +74353,14 @@ line 0,D/2, W,D/2`;
     });
     def(
       "layer.level",
-      "Level of the layer\u2026",
+      "Height (z) of the layer\u2026",
       async (given) => {
-        const layer = LayerPlace.root(State.doc, meant(given)[0].name), answer = await UiServices.askText(`Level of \u201C${layer.name}\u201D`, String(LayerPlace.level(State.doc, layer.name)), {
-          label: "Level above the ground (mm)",
+        const layer = LayerPlace.root(State.doc, meant(given)[0].name), answer = await UiServices.askText(`Height of \u201C${layer.name}\u201D`, String(LayerPlace.level(State.doc, layer.name)), {
+          label: "Height above the ground (mm)",
           confirmLabel: "Set"
         }), level = parseFloat(answer);
         if (answer === null) return;
-        if (!Number.isFinite(level)) return void msg("Type a level in millimetres, such as 2700.");
+        if (!Number.isFinite(level)) return void msg("Type a height in millimetres, such as 2700.");
         Layers.setLevel(layer, level);
       },
       { isDisabled: (given) => noPlaces() || !LayerPlace.levels(State.doc, meant(given)[0].name) }
