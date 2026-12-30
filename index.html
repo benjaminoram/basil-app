@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b624"><meta name="drafter-build" content="b624"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b625"><meta name="drafter-build" content="b625"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-8tMPF97xFcc5Iy5ZBnCsr3De9hTTVZYQzkSDBoe4MFM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-osNkIB03Iu+qXQv9QVzgUR5en/+ZLHjmWdStOUgFULs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -278,6 +278,7 @@ body.touch :is(.dlg-grip-n,.dlg-grip-w,.dlg-grip-ne,.dlg-grip-nw,.dlg-grip-sw){d
 .dlg-grip-s{left:0;right:calc(14*var(--u));bottom:calc(-3*var(--u));height:calc(9*var(--u));cursor:ns-resize}
 .dlg-grip-se{right:calc(-3*var(--u));bottom:calc(-3*var(--u));width:calc(18*var(--u));height:calc(18*var(--u));cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--mute) 50%,var(--mute) 58%,transparent 58%,transparent 70%,var(--mute) 70%,var(--mute) 78%,transparent 78%);opacity:.6;border-bottom-right-radius:inherit}
 .dialog-header{display:flex;justify-content:space-between;align-items:center;padding:calc(10*var(--u)) calc(14*var(--u));border-bottom:1px solid var(--line);font-size:calc(15*var(--u))}
+body:not(.touch) .dialog-header{cursor:grab;user-select:none;-webkit-user-select:none}body:not(.touch) .dialog-header:active{cursor:grabbing}
 .dialog-body{overflow:auto;padding:calc(2*var(--u)) calc(14*var(--u)) calc(12*var(--u))}
 /* a question has no header: its words keep the same distance from the top as from the sides */
 .dialog-body:first-child{padding-top:calc(14*var(--u))}
@@ -3164,10 +3165,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     };
   })();
 
-  // components/dialog-resize.js
-  var DialogResize = (() => {
-    const KEY = "basilDialogSizes", EDGES = ["e", "s", "n", "w", "ne", "nw", "sw", "se"], MIN = [260, 140], BODY = 160;
-    let sizes = Store.json(KEY, {}) || {};
+  // components/dialog-frame.js
+  var DialogFrame = (() => {
+    const KEY = "basilDialogSizes", EDGES = ["e", "s", "n", "w", "ne", "nw", "sw", "se"], MIN = [260, 140], BODY = 160, EDGE = 4, SLOP = 3;
+    let dragging = false;
+    const frames = Store.json(KEY, {}) || {};
     const titleOf = (box) => ((box.querySelector(".dialog-header b") || box.querySelector(".dialog-header h2") || box.querySelector(".dialog-header") || {}).textContent || "").trim().slice(0, 60);
     function floor(box) {
       const body = box.querySelector(".dialog-body");
@@ -3180,21 +3182,72 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       box.style.width = Math.round(clamp(width, MIN[0], innerWidth - 8)) + "px";
       box.style.height = Math.round(clamp(height, Math.min(floor(box), innerHeight - 8), innerHeight - 8)) + "px";
     }
+    const isMoved = (box) => !!box.dataset.moved;
+    function place(box, left, top) {
+      const now = box.getBoundingClientRect();
+      if (!now.width) return;
+      box.dataset.moved = "1";
+      shift(
+        box,
+        Math.max(EDGE, Math.min(left, innerWidth - EDGE - now.width)) - now.left,
+        Math.max(EDGE, Math.min(top, innerHeight - EDGE - now.height)) - now.top
+      );
+    }
+    function shift(box, x, y) {
+      if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return;
+      box.style.left = (parseFloat(box.style.left) || 0) + x + "px";
+      box.style.top = (parseFloat(box.style.top) || 0) + y + "px";
+    }
+    function restoreSize(box) {
+      const saved = frames[titleOf(box)];
+      if (saved && saved[0] != null) apply(box, saved[0], saved[1]);
+    }
+    function restorePlace(box) {
+      const saved = frames[titleOf(box)];
+      if (saved && saved[2] != null) place(box, saved[2], saved[3]);
+    }
+    function save(box) {
+      const title = titleOf(box);
+      if (!title) return;
+      const rect = box.getBoundingClientRect(), size = box.style.width ? [parseInt(box.style.width), parseInt(box.style.height)] : [null, null];
+      frames[title] = isMoved(box) ? [...size, Math.round(rect.left), Math.round(rect.top)] : size;
+      Store.set(KEY, frames);
+    }
+    function drag(element, event, move, done) {
+      try {
+        element.setPointerCapture(event.pointerId);
+      } catch (error) {
+        dbg("dialog:capture", error);
+      }
+      const up = () => {
+        element.removeEventListener("pointermove", move);
+        element.removeEventListener("pointerup", up);
+        element.removeEventListener("pointercancel", up);
+        done();
+      };
+      element.addEventListener("pointermove", move);
+      element.addEventListener("pointerup", up);
+      element.addEventListener("pointercancel", up);
+    }
     function hold(box, rect, signX, signY) {
       const now = box.getBoundingClientRect(), shiftX = signX < 0 ? rect.right - now.right : rect.left - now.left, shiftY = signY < 0 ? rect.bottom - now.bottom : rect.top - now.top;
-      box.style.left = (parseFloat(box.style.left) || 0) + shiftX + "px";
-      box.style.top = (parseFloat(box.style.top) || 0) + shiftY + "px";
+      shift(box, shiftX, shiftY);
     }
     function attach(box) {
       if (box.dataset.resizable) return;
       box.dataset.resizable = "1";
-      const title = titleOf(box);
-      const saved = title && sizes[title];
-      if (saved) apply(box, saved[0], saved[1]);
+      restoreSize(box);
+      restorePlace(box);
       if (window.ResizeObserver)
         new ResizeObserver(() => {
           if (box.style.height && box.offsetHeight && box.offsetHeight < floor(box) - 1) apply(box, box.offsetWidth, box.offsetHeight);
+          if (dragging) return;
+          restoreSize(box);
+          restorePlace(box);
         }).observe(box);
+      addGrips(box);
+    }
+    function addGrips(box) {
       for (const edge of EDGES) {
         const handle = document.createElement("div");
         handle.className = "dlg-grip dlg-grip-" + edge;
@@ -3204,12 +3257,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
           if (event.button) return;
           event.preventDefault();
           event.stopPropagation();
-          const rect = box.getBoundingClientRect(), startX = event.clientX, startY = event.clientY, signX = edge.includes("e") ? 1 : edge.includes("w") ? -1 : 0, signY = edge.includes("s") ? 1 : edge.includes("n") ? -1 : 0, centred = getComputedStyle(box.parentElement).justifyContent === "center", times = centred ? 2 : 1;
-          try {
-            handle.setPointerCapture(event.pointerId);
-          } catch (error) {
-            dbg("resize:capture", error);
-          }
+          const rect = box.getBoundingClientRect(), startX = event.clientX, startY = event.clientY, signX = edge.includes("e") ? 1 : edge.includes("w") ? -1 : 0, signY = edge.includes("s") ? 1 : edge.includes("n") ? -1 : 0, centred = !isMoved(box) && getComputedStyle(box.parentElement).justifyContent === "center", times = centred ? 2 : 1;
+          dragging = true;
           const move = (e2) => {
             let width = rect.width + times * signX * (e2.clientX - startX), height = rect.height + times * signY * (e2.clientY - startY);
             if (!centred) {
@@ -3219,35 +3268,57 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
             apply(box, width, height);
             if (!centred) hold(box, rect, signX, signY);
           };
-          const up = () => {
-            handle.removeEventListener("pointermove", move);
-            handle.removeEventListener("pointerup", up);
-            handle.removeEventListener("pointercancel", up);
-            if (title) {
-              sizes[title] = [parseInt(box.style.width), parseInt(box.style.height)];
-              Store.set(KEY, sizes);
-            }
-          };
-          handle.addEventListener("pointermove", move);
-          handle.addEventListener("pointerup", up);
-          handle.addEventListener("pointercancel", up);
+          drag(handle, event, move, () => {
+            dragging = false;
+            if (box.style.width) save(box);
+          });
         });
         if (edge === "se")
           handle.addEventListener("dblclick", () => {
             for (const name of ["width", "height", "maxWidth", "maxHeight", "left", "top"]) box.style[name] = "";
-            if (title) {
-              delete sizes[title];
-              Store.set(KEY, sizes);
-            }
+            delete box.dataset.moved;
+            delete frames[titleOf(box)];
+            Store.set(KEY, frames);
           });
       }
     }
+    document.addEventListener("pointerdown", (event) => {
+      const header = event.button === 0 && event.pointerType !== "touch" && event.target.closest && event.target.closest(".dialog-header"), box = header && header.closest(".dialog-box");
+      if (!box || event.target.closest("button,a,input,select,textarea,label,[role=button],[role=tab],[contenteditable]")) return;
+      const rect = box.getBoundingClientRect();
+      let going = false;
+      drag(
+        header,
+        event,
+        (now) => {
+          const x = now.clientX - event.clientX, y = now.clientY - event.clientY;
+          if (!going && Math.hypot(x, y) < SLOP) return;
+          going = dragging = true;
+          place(box, rect.left + x, rect.top + y);
+        },
+        () => {
+          dragging = false;
+          if (going) save(box);
+        }
+      );
+    });
+    addEventListener(
+      "resize",
+      () => document.querySelectorAll(".dialog-box").forEach((box) => {
+        if (!box.offsetHeight) return;
+        restoreSize(box);
+        restorePlace(box);
+      })
+    );
     const scan = (root) => (root.matches && root.matches(".dialog-box") ? [root] : []).concat([...root.querySelectorAll ? root.querySelectorAll(".dialog-box") : []]).forEach(attach);
     new MutationObserver((records) => {
-      for (const record of records) record.addedNodes.forEach((node) => node.nodeType === 1 && scan(node));
+      for (const { addedNodes, target } of records) {
+        addedNodes.forEach((node) => node.nodeType === 1 && scan(node));
+        if (target.matches(".dialog-box[data-resizable]") && !target.querySelector(":scope > .dlg-grip")) addGrips(target);
+      }
     }).observe(document.body, { childList: true, subtree: true });
     scan(document.body);
-    return { attach, reset: () => (sizes = {}, Store.set(KEY, sizes)) };
+    return { attach };
   })();
 
   // model/options.js
@@ -36871,6 +36942,52 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     return { open, close, peers: () => peers, cursors, colorOf };
   })();
 
+  // infra/window-frame.js
+  var WindowFrame = (() => {
+    const KEY = "basilWindowFrames", MIN = [480, 360], STEP = 30, MINIMISED = -3e4;
+    const slot = PageConfig.windowKey === "main" ? "main" : "other", shows = (mode) => matchMedia(`(display-mode: ${mode})`).matches, desktop = () => matchMedia("(any-pointer: fine)").matches && !navigator.standalone && !/Android/.test(navigator.userAgent), movable = () => desktop() && (shows("standalone") || shows("minimal-ui") || !window.toolbar.visible), current = () => ({ left: window.screenX, top: window.screenY, width: window.outerWidth, height: window.outerHeight });
+    const read = () => Store.json(KEY, {}) || {};
+    function fit(frame) {
+      const area = window.screen, left = area.availLeft || 0, top = area.availTop || 0, width = Math.min(Math.max(frame.width, MIN[0]), area.availWidth), height = Math.min(Math.max(frame.height, MIN[1]), area.availHeight);
+      return {
+        left: clamp(frame.left, left, left + area.availWidth - width),
+        top: clamp(frame.top, top, top + area.availHeight - height),
+        width,
+        height
+      };
+    }
+    const isFrame = (frame) => !!frame && ["left", "top", "width", "height"].every((key) => Number.isFinite(frame[key]));
+    function save() {
+      const frame = current(), fullScreen = window.innerHeight >= window.screen.height;
+      if (document.hidden || fullScreen || frame.left <= MINIMISED || !frame.width) return;
+      Store.set(KEY, { ...read(), [slot]: frame });
+    }
+    function features() {
+      if (!movable()) return "";
+      const saved = read().other, frame = fit(isFrame(saved) ? saved : current());
+      return `popup,width=${frame.width},height=${frame.height}`;
+    }
+    function restore2(ahead) {
+      const [entry] = performance.getEntriesByType("navigation"), saved = read()[slot];
+      if (entry && entry.type === "reload" || !isFrame(saved)) return;
+      const step = slot === "other" ? STEP * ahead : 0, frame = fit({ ...saved, left: saved.left + step, top: saved.top + step });
+      window.resizeTo(frame.width, frame.height);
+      window.moveTo(frame.left, frame.top);
+    }
+    function start(ahead) {
+      if (!movable()) return;
+      restore2(ahead);
+      let timer = 0;
+      addEventListener("resize", () => {
+        clearTimeout(timer);
+        timer = setTimeout(save, 400);
+      });
+      addEventListener("blur", save);
+      addEventListener("pagehide", save);
+    }
+    return { movable, features, start };
+  })();
+
   // infra/doc-tabs.js
   var Tabs = (() => {
     const live = !PageConfig.solo, REG = "basilOpenDrawings", SEEN = "basilWinSeen", FOCUS = "basilFocus", STALE = 7e3, me = PageConfig.windowKey;
@@ -36932,7 +37049,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (revision) url.searchParams.set("revision", revision);
       let win = null;
       try {
-        win = window.open(url.href, "_blank");
+        win = window.open(url.href, "_blank", WindowFrame.features());
       } catch (error) {
         dbg("tabs:open", error);
       }
@@ -37144,6 +37261,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       addEventListener("keydown", focused, true);
       focused();
       beat();
+      WindowFrame.start(windows().filter((item) => !item.me && item.key !== "main").length);
       setTimeout(tidy, 6e3);
     }
     const debugState = async () => {
@@ -41114,12 +41232,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     for (const palette of Object.values(Palettes))
       if (palette.state.joinedTo && (palette.state.joinedTo === palette.id || !Palettes[palette.state.joinedTo]))
         palette.state.joinedTo = null;
-    const { clientWidth, clientHeight } = PalCompact.on ? document.body : canvasWrap;
-    for (const palette of Object.values(Palettes))
-      if (clientWidth && clientHeight) {
-        if (palette.state.left != null) palette.state.left = palClamp(palette.state.left, 0, Math.max(0, clientWidth - 80));
-        if (palette.state.top != null) palette.state.top = palClamp(palette.state.top, 0, Math.max(0, clientHeight - 40));
-      }
   }
   function palWire(palette, bar) {
     const close = document.createElement("button");
