@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b670"><meta name="drafter-build" content="b670"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b671"><meta name="drafter-build" content="b671"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ctV5xR9vSU+0vprLaJUWrBhR3FfsBOA15skDPor4e00=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-6QRMtF1VHQJYhrRBqrZR4wbJEAhMkEuam2HiES9t7zY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -18809,6 +18809,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         number("pelmet", "Pelmet (mm)", 0, { min: 0, tip: "Its height, under the wall units; 0 is none", when: hasWall })
       ]),
       ...inGroup("Appliances and services", [
+        choice(
+          "pipesBy",
+          "Pipes and wastes",
+          "back",
+          [
+            ["back", "Behind the units"],
+            ["floor", "In or under the floor"]
+          ],
+          { tip: "What Connect offers first for this run; pipes that are drawn stay" }
+        ),
         choice("fuel", "Hob", "power", [
           ["power", "Electric"],
           ["gas", "Gas"]
@@ -19186,7 +19196,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ).reduce((sum, { len }) => sum + len, 0), turn = parts.slice(1).reduce((sum, { dir }, i) => sum + parts[i].dir[0] * dir[1] - parts[i].dir[1] * dir[0], 0);
       return (backed(1) - backed(-1) || turn) < 0 ? -1 : 1;
     }
-    return { find, stale, openings, faceAt, facesOn, endsAtWall, sideFor };
+    return { find, stale, openings, faceAt, facesOn, endsAtWall, sideFor, meet };
   })();
 
   // model/fitted-top.js
@@ -19415,7 +19425,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return [[from, near]];
       });
     }
-    return { of, duct };
+    const PIPE = 40, WIDEST = 40;
+    function wayOf(doc, object) {
+      const { values, places, isIsland } = FittedRun.read(doc, object), low = places.filter(({ tier, unit: unit2 }) => tier === "base" && !["gap", "end", "filler"].includes(unit2.type) && !FittedUnits.isTall(unit2)), hasRoom = !isIsland && low.length > 0 && low.every(({ y0 }) => y0 >= PIPE + WIDEST / 2);
+      return {
+        by: values.pipesBy,
+        line: values.pipesBy === "back" && hasRoom ? offPts(FittedRun.points(object), PIPE * object.fitted.side, false) : null
+      };
+    }
+    return { of, duct, wayOf };
   })();
 
   // model/check-figures.js
@@ -33874,11 +33892,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return out;
     }
     function run(doc, object, { comes = [], only } = {}) {
-      const { fitted } = object, newUnit = maker(object), { values, legs, places } = FittedRun.read(doc, object), widths = FittedFields.widths(values.widths), isIsland = fitted.side === 0, had = fitted.base.filter((unit2) => FittedUnits.of(unit2).item && unit2.held === void 0), placeOf = (unit2) => places.find((place) => place.unit === unit2), held = fitted.base.filter((unit2) => unit2.held !== void 0).map((unit2) => ({ unit: unit2, at: unit2.held })).concat(had.flatMap((unit2) => placeOf(unit2) ? [{ unit: unit2, at: placeOf(unit2).x0 }] : [])), openingsOf = (leg) => isIsland ? [] : FittedWalls.openings(doc, object, leg), wants = shared(legs, openingsOf, comes), about = { values, widths, newUnit, held, atWall: isIsland ? [false, false] : FittedWalls.endsAtWall(object) }, base = legs.flatMap(
+      const { fitted } = object, newUnit = maker(object), { values, legs, places } = FittedRun.read(doc, object), widths = FittedFields.widths(values.widths), isIsland = fitted.side === 0, had = fitted.base.filter((unit2) => FittedUnits.of(unit2).item && unit2.held === void 0), placeOf = (unit2) => places.find((place) => place.unit === unit2), heldOf = (list) => list.filter((unit2) => unit2.held !== void 0).map((unit2) => ({ unit: unit2, at: unit2.held })), held = heldOf(fitted.base).concat(had.flatMap((unit2) => placeOf(unit2) ? [{ unit: unit2, at: placeOf(unit2).x0 }] : [])), openingsOf = (leg) => isIsland ? [] : FittedWalls.openings(doc, object, leg), wants = shared(legs, openingsOf, comes), about = { values, widths, newUnit, held, atWall: isIsland ? [false, false] : FittedWalls.endsAtWall(object) }, base = legs.flatMap(
         (leg) => only === void 0 || leg.i === only ? fillLeg({ ...about, openings: openingsOf(leg) }, leg, wants.get(leg.i)) : fitted.base.filter((unit2) => unit2.leg === leg.i)
       ), next = { ...fitted, base }, hasBack = values.islandDepth >= 2 * (values.baseDepth + values.doorThick + values.over);
       if (isIsland)
-        return { ...next, back: hasBack ? legs.flatMap((leg) => fillLeg({ ...about, held: [], openings: [] }, FittedRun.backOf(leg), [])) : [] };
+        return {
+          ...next,
+          back: hasBack ? legs.flatMap((leg) => fillLeg({ ...about, held: heldOf(fitted.back || []), openings: [] }, FittedRun.backOf(leg), [])) : []
+        };
       return { ...next, wall: wallOver(doc, { ...object, fitted: next }, newUnit) };
     }
     return { divide, run, wallOver };
@@ -34149,8 +34170,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const listOf = (fitted, id) => LISTS.find((key) => (fitted[key] || []).some((unit2) => unit2.id === id));
     const nextId = ({ base, wall, back = [] }) => Math.max(0, ...[...base, ...wall, ...back].map(({ id }) => id)) + 1;
     function settle(object, doc, key, leg) {
-      if (key === "base") refill(object, doc, leg);
-      else if (key === "wall") overWall(object, doc);
+      if (key === "wall") overWall(object, doc);
+      else refill(object, doc, leg);
     }
     function setUnit(id, unitId, patch) {
       change([id], (object, doc) => {
@@ -34192,23 +34213,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Model.select([object.id]);
       choose(object.id, made.id);
     }
+    const exact = (value) => Math.round(value * 100) / 100;
     function moveUnit(object, unitId, x) {
-      const { fitted } = object, key = listOf(fitted, unitId), { places } = FittedRun.read(State.doc, object), place = places.find(({ unit: unit3 }) => unit3.id === unitId), unit2 = place.unit, others = places.filter(({ tier, leg, unit: other }) => tier === key && leg.i === place.leg.i && other.id !== unitId), left = x - unit2.width / 2, before = others.filter(({ x0, x1 }) => (x0 + x1) / 2 - (x0 > place.x0 ? unit2.width : 0) < left).map(({ unit: other }) => other.id), ordered = [
-        ...before.map((id) => fitted[key].find(({ id: other }) => other === id)),
-        unit2,
-        ...others.filter(({ unit: other }) => !before.includes(other.id)).map(({ unit: other }) => other)
-      ], room = key === "wall" ? place.leg.wall : place.leg.base;
-      let at = room.from;
-      const settled = ordered.map((each) => {
-        const { held, ...rest } = each, next = held !== void 0 || each === unit2 ? { ...rest, held: at } : each;
-        at += each === unit2 ? unit2.width : places.find(({ unit: other }) => other.id === each.id).x1 - places.find(({ unit: other }) => other.id === each.id).x0;
-        return next;
-      });
-      put(object, { [key]: [...fitted[key].filter(({ leg }) => leg !== unit2.leg), ...settled] });
-      if (key === "base") overWall(object, State.doc);
+      const { fitted } = object, key = listOf(fitted, unitId), { places } = FittedRun.read(State.doc, object), { unit: unit2, leg } = places.find((each) => each.unit.id === unitId), room = key === "wall" ? leg.wall : leg.base, locked = places.filter(({ tier, leg: own, unit: other }) => tier === key && own.i === leg.i && other.id !== unitId && other.held !== void 0).sort((a, b) => a.x0 - b.x0), froms = [room.from, ...locked.map(({ x1 }) => x1)], tos = [...locked.map(({ x0 }) => x0), room.to], spots = froms.flatMap(
+        (from, i) => tos[i] - from >= unit2.width - 0.01 ? [Math.max(from, Math.min(x - unit2.width / 2, tos[i] - unit2.width))] : []
+      );
+      if (!spots.length) return;
+      const held = exact(spots.reduce((best, at) => Math.abs(at + unit2.width / 2 - x) < Math.abs(best + unit2.width / 2 - x) ? at : best));
+      put(object, { [key]: fitted[key].map((each) => each === unit2 ? { ...unit2, held } : each) });
+      settle(object, State.doc, key, leg.i);
     }
-    function shiftJoint(object, unitId, x, isFree) {
-      const { fitted } = object, key = listOf(fitted, unitId), { places, values } = FittedRun.read(State.doc, object), own = places.filter(({ tier }) => tier === key), at = own.findIndex(({ unit: unit2 }) => unit2.id === unitId), [one, other] = [own[at], own[at + 1]], total = other.x1 - one.x0, wanted = Math.max(50, Math.min(total - 50, x - one.x0)), widths = FittedFields.widths(values.widths), pairs = isFree ? [] : widths.filter((width2) => widths.includes(Math.round(total - width2))), nearest = pairs.reduce((best, width2) => best === null || Math.abs(width2 - wanted) < Math.abs(best - wanted) ? width2 : best, null), width = nearest ?? Math.round(wanted / 10) * 10, typed = /* @__PURE__ */ new Map([
+    function shiftJoint(object, unitId, x, isStepped) {
+      const { fitted } = object, key = listOf(fitted, unitId), { places, values } = FittedRun.read(State.doc, object), own = places.filter(({ tier }) => tier === key), at = own.findIndex(({ unit: unit2 }) => unit2.id === unitId), [one, other] = [own[at], own[at + 1]], total = other.x1 - one.x0, wanted = exact(Math.max(50, Math.min(total - 50, x - one.x0))), widths = FittedFields.widths(values.widths), pairs = isStepped ? widths.filter((width2) => widths.includes(Math.round(total - width2))) : [], width = pairs.length ? pairs.reduce((best, each) => Math.abs(each - wanted) < Math.abs(best - wanted) ? each : best) : wanted, typed = /* @__PURE__ */ new Map([
         [one.unit.id, { width, held: one.x0 }],
         [other.unit.id, { width: total - width, held: one.x0 + width }]
       ]);
@@ -34220,6 +34236,30 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         })
       });
       if (key === "base") overWall(object, State.doc);
+    }
+    function reline(object, points) {
+      const { doc } = State, { places, legs } = FittedRun.read(doc, object), { fitted } = object, starts = new Map(legs.map(({ i, start, end }) => [i, { start, end }])), kept = new Set(fitted.base.filter((unit2) => FittedUnits.of(unit2).item && unit2.held === void 0).map(({ id }) => id));
+      Object.assign(object, object.kind === "line" ? { start: points[0], end: points[1] } : { points });
+      const now = new Map(FittedRun.legs(object, FittedFields.values(doc, object)).map((leg) => [leg.i, leg])), movedBy = (unit2, tier) => {
+        const { start, end } = starts.get(unit2.leg), leg = now.get(unit2.leg);
+        return tier === "back" ? vecDot(vecSub(end, leg.end), vecScale(leg.dir, -1)) : vecDot(vecSub(start, leg.start), leg.dir);
+      }, moved = (key) => (unit2) => {
+        if (unit2.held === void 0 && !kept.has(unit2.id)) return unit2;
+        const place = places.find((each) => each.unit === unit2), room = now.get(unit2.leg)[key === "wall" ? "wall" : "base"], at = (unit2.held ?? place.x0) + movedBy(unit2, key);
+        return { ...unit2, held: exact(Math.max(room.from, Math.min(at, room.to - unit2.width))) };
+      };
+      put(object, {
+        ...Object.fromEntries(LISTS.filter((key) => fitted[key]).map((key) => [key, fitted[key].map(moved(key))])),
+        walls: FittedWalls.find(doc, object.layer, points, fitted.side)
+      });
+      refill(object, doc);
+      put(object, {
+        base: object.fitted.base.map((unit2) => {
+          if (!kept.has(unit2.id)) return unit2;
+          const { held, ...free } = unit2;
+          return free;
+        })
+      });
     }
     const saveRange = (range) => Model.edit((doc) => table().save(doc, range));
     function copyRange(id, ids = []) {
@@ -34309,6 +34349,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       insertAt,
       moveUnit,
       shiftJoint,
+      reline,
       saveRange,
       copyRange,
       deleteRange,
@@ -34321,27 +34362,53 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/fitted-handles.js
   var FittedHandles = /* @__PURE__ */ (() => {
-    const LEAST_PX = 22;
+    const LEAST_PX = 22, SHORTEST = 100;
+    function lineHandles(object) {
+      const points = FittedRun.points(object);
+      return [
+        ...points.slice(1).map((end, i) => ({ name: "leg:" + i, point: vecMid(points[i], end) })),
+        ...points.map((point, i) => ({ name: "corner:" + i, point, isSquare: true }))
+      ];
+    }
     function of(object) {
       const { places } = FittedRun.read(State.doc, object), own = places.filter(({ tier }) => tier !== "wall"), isWide = ({ x0, x1 }) => (x1 - x0) * DocView.camera.z >= LEAST_PX;
-      return own.flatMap((place, i) => {
+      const ofUnits = own.flatMap((place, i) => {
         const { unit: unit2, leg, x0, x1, y0, y1 } = place, next = own[i + 1], isJoint = next && next.tier === place.tier && next.leg.i === leg.i && ![unit2, next.unit].some((each) => FittedUnits.of(each).item || each.type === "end" || each.type === "gap");
         return [
           ...isWide(place) ? [{ name: "unit:" + unit2.id, point: FittedRun.at(leg, (x0 + x1) / 2, (Math.max(0, y0) + y1) / 2) }] : [],
           ...isJoint && (isWide(place) || isWide(next)) ? [{ name: "joint:" + unit2.id, point: FittedRun.at(leg, x1, y1), isSquare: true }] : []
         ];
       });
+      return [...ofUnits, ...lineHandles(object)];
     }
+    function moved(points, what, at, place, isShift) {
+      const last = points.length - 1;
+      if (what === "corner" && isShift) return points.map((point, i) => i === at ? place : point);
+      const isTouched = (i) => i === at || what === "corner" && i === at - 1, isEnd = what === "corner" && (at === 0 || at === last), lines = points.slice(1).map((end, i) => ({ at: isTouched(i) && !isEnd ? place : points[i], dir: vecUnit(vecSub(end, points[i])) })), onto = (line, point) => vecAdd(line.at, vecScale(line.dir, vecDot(vecSub(point, line.at), line.dir)));
+      return points.map((point, i) => {
+        const own = isEnd && i === at ? place : point;
+        if (i === 0) return onto(lines[0], own);
+        if (i === last) return onto(lines[last - 1], own);
+        return FittedWalls.meet(lines[i - 1], lines[i]) || onto(lines[i], own);
+      });
+    }
+    const isLong = (points, before) => points.slice(1).every((end, i) => vecDot(vecSub(end, points[i]), vecUnit(vecSub(before[i + 1], before[i]))) >= SHORTEST);
+    const exactly = (point) => SnapState.isHeld ? point : Input.raw.map(Math.round);
     const partsOf = (name) => {
       const [what, id] = name.split(":");
       return [what, +id];
     };
-    function drag(id, name, point, free) {
-      const [what, unit2] = partsOf(name), run = State.doc.objects.find((object) => object.id === id), own = { ...run, fitted: { ...run.fitted } };
+    function drag(id, name, point, isShift) {
+      const [what, which] = partsOf(name), run = State.doc.objects.find((object) => object.id === id), own = { ...run, fitted: { ...run.fitted } }, place = exactly(point);
       Model.setObjs(State.doc.objects.map((object) => object === run ? own : object));
-      const place = FittedRun.read(State.doc, own).places.find((each) => each.unit.id === unit2), [x] = FittedRun.local(place.leg, point);
-      if (what === "joint") FittedEdit.shiftJoint(own, unit2, x, free);
-      else FittedEdit.moveUnit(own, unit2, x);
+      if (what === "corner" || what === "leg") {
+        const before = FittedRun.points(run), points = moved(before, what, which, place, isShift);
+        if (isLong(points, before) || isShift) FittedEdit.reline(own, points);
+      } else {
+        const { leg } = FittedRun.read(State.doc, own).places.find(({ unit: unit2 }) => unit2.id === which), [x] = FittedRun.local(leg, place);
+        if (what === "joint") FittedEdit.shiftJoint(own, which, x, isShift);
+        else FittedEdit.moveUnit(own, which, x);
+      }
       Changes.touch([own]);
     }
     function tap(id, name) {
@@ -78641,7 +78708,17 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const y = vecDistance(port.out, [0, 0]) > 0.5 ? port.out : [0, 1], x = [-y[1], y[0]], by = vecSub(target.at, port.at), [u, v] = [vecDot(by, x), vecDot(by, y)], corner2 = Math.abs(u) > Math.abs(v) ? vecAdd(port.at, vecScale(y, v)) : vecAdd(port.at, vecScale(x, u));
       return straight(tidy([port.at, corner2, target.at]));
     }
-    return { lengthOf, tidy, straight, alongWalls, squared, doorsOf, isBlocked };
+    function behindUnits(port, target, blocked) {
+      const { line } = port.way || {};
+      if (!line) return null;
+      const from = LineMesh.nearest(line, port.at), to = LineMesh.nearest(line, target.at), forward = from.along <= to.along, [first, last] = forward ? [from, to] : [to, from], between = line.slice(first.index + 1, last.index + 1), rest = squared({ at: to.point, out: port.out }, target), points = straight(tidy([port.at, from.point, ...forward ? between : between.reverse(), ...rest]));
+      return blocked(points) ? null : points;
+    }
+    function wantedBy(ports) {
+      const [first] = ports, by = first && first.way && first.way.by;
+      return by && ports.every(({ way }) => way && way.by === by && (by === "floor" || way.line)) ? by : null;
+    }
+    return { lengthOf, tidy, straight, alongWalls, squared, behindUnits, wantedBy, doorsOf, isBlocked };
   })();
 
   // model/waste-fields.js
@@ -79067,7 +79144,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     ServicePorts.add(
       "kitchen wastes",
       (doc) => FittedRun.all(doc).flatMap((object) => {
-        const layer = ServicePlace.root(doc, object.layer);
+        const layer = ServicePlace.root(doc, object.layer), way = FittedPoints.wayOf(doc, object);
         return FittedPoints.of(doc, object).filter(({ kind }) => kind === "waste").map(({ leg, x, z, unit: unit2 }) => {
           const at = FittedRun.at(leg, x, 0), isSink = !unit2 || unit2.type === "sink";
           return {
@@ -79081,6 +79158,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             out: vecUnit(vecSub(at, FittedRun.at(leg, x, 100))),
             label: isSink ? "Kitchen sink" : "Machine in the kitchen",
             needs: isSink ? "sink" : "dishwasher",
+            way,
             layer
           };
         });
@@ -79616,7 +79694,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       ["under", "Under the floor"],
       ["outside", "Outside, on the wall"]
     ];
-    const { inRings } = SolidMath, { lengthOf, alongWalls, squared, doorsOf, isBlocked } = ServiceWays;
+    const { inRings } = SolidMath, { lengthOf, alongWalls, squared, behindUnits, wantedBy, doorsOf, isBlocked } = ServiceWays, IN_FLOOR = ["deck", "under"];
     function targets(doc, layer) {
       const root = ServicePlace.root(doc, layer);
       return [
@@ -79694,7 +79772,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }));
     }
     function options(doc, ports, target) {
-      const { layer } = target, floor = ServicePlace.floor(doc, layer, target.at), far = (path) => lengthOf(path), found = [];
+      const { layer } = target, floor = ServicePlace.floor(doc, layer, target.at), far = (path) => lengthOf(path), wanted = wantedBy(ports), found = [];
       const ringAt = (port) => {
         const inside = vecSub(port.at, vecScale(port.out, 60)), ring = RoomOutline.at(doc, layer, inside);
         return ring && offPts(ring, isSoil(port) ? OFF.soil : OFF.waste, true);
@@ -79711,13 +79789,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (way === "above") {
           const pathOf = (port) => {
             const ring = ringAt(port);
-            return ring ? alongWalls(port, target, ring, blocked) : squared(port, target);
+            if (ring) return alongWalls(port, target, ring, blocked);
+            return wanted === "back" ? behindUnits(port, target, blocked) : squared(port, target);
           };
           const fits = ports.every((port) => {
             const path = pathOf(port);
             return path && port.z - port.size / 2 - dropOf(doc, port, far(path)) >= floor.level - 1;
           });
-          if (fits) put(way, label, layout(doc, ports, way, pathOf, false));
+          if (fits) put(way, wanted === "back" ? "Behind the units, above the floor" : label, layout(doc, ports, way, pathOf, false));
           continue;
         }
         if (way === "outside") {
@@ -79751,7 +79830,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             room !== null && most + 20 > room ? `${Math.round(most + 20 - room)} mm below the ceiling under it` : `needs ${Math.round(most + 20)} mm`
           );
       }
-      return found;
+      return wanted === "floor" ? [...found.filter(({ way }) => IN_FLOOR.includes(way)), ...found.filter(({ way }) => !IN_FLOOR.includes(way))] : found;
     }
     return { targets, options };
   })();
@@ -81825,7 +81904,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     ServicePorts.add(
       "supplies of kitchens",
       (doc) => FittedRun.all(doc).flatMap((object) => {
-        const layer = ServicePlace.root(doc, object.layer);
+        const layer = ServicePlace.root(doc, object.layer), way = FittedPoints.wayOf(doc, object);
         return FittedPoints.of(doc, object).filter(({ kind }) => ["hot", "cold", "gas"].includes(kind)).map(({ kind, leg, x, z, unit: unit2 }) => {
           const at = FittedRun.at(leg, x, 0);
           return {
@@ -81839,6 +81918,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             out: vecUnit(vecSub(at, FittedRun.at(leg, x, 100))),
             label: kind === "gas" ? "Hob" : "Kitchen",
             needs: "kitchen",
+            way,
             layer
           };
         });
@@ -84677,8 +84757,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function pathOf(doc, way, port, at, doors) {
       if (way !== "walls") return ServiceWays.squared(port, { at });
-      const room = RoomOutline.at(doc, port.layer, vecSub(port.at, vecScale(port.out, OFF * 2)));
-      return room && ServiceWays.alongWalls(port, { at }, offPts(room, OFF, true), ServiceWays.isBlocked(doors));
+      const room = RoomOutline.at(doc, port.layer, vecSub(port.at, vecScale(port.out, OFF * 2))), blocked = ServiceWays.isBlocked(doors);
+      return room ? ServiceWays.alongWalls(port, { at }, offPts(room, OFF, true), blocked) : ServiceWays.behindUnits(port, { at }, blocked);
     }
     function layout(doc, ports, way, first, doors) {
       const list = first.slice(), left = ports.slice(), made = [];
@@ -84700,11 +84780,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }));
     }
     function options(doc, ports) {
-      const { layer } = ports[0], ids = ports.map(({ to }) => to), list = sources(doc, layer, ids), wanted = ports.filter((port) => port.layer === layer && nearest(port, list)), left = ports.filter((port) => !wanted.includes(port)), doors = ServiceWays.doorsOf(doc, layer);
-      const ways = !wanted.length ? [] : WAYS.flatMap(([way, label]) => {
+      const { layer } = ports[0], ids = ports.map(({ to }) => to), list = sources(doc, layer, ids), wanted = ports.filter((port) => port.layer === layer && nearest(port, list)), left = ports.filter((port) => !wanted.includes(port)), doors = ServiceWays.doorsOf(doc, layer), asked = ServiceWays.wantedBy(wanted), order = { back: ["walls"], floor: ["deck"] }[asked] || [];
+      const ways = !wanted.length ? [] : [...WAYS].sort(([a], [b]) => order.includes(b) - order.includes(a)).flatMap(([way, words]) => {
         const runs = layout(doc, wanted, way, list, doors);
         if (!runs || !runs.length) return [];
-        const long = runs.reduce((sum, { points }) => sum + lengthOf(points), 0);
+        const long = runs.reduce((sum, { points }) => sum + lengthOf(points), 0), label = way === "walls" && asked === "back" ? "Behind the units, above the floor" : words;
         return [{ way, label: `${label}: ${(long / 1e3).toFixed(1)} m`, runs }];
       });
       return { ways, left };
