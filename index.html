@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b664"><meta name="drafter-build" content="b664"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b665"><meta name="drafter-build" content="b665"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mQrzJKTD9uRRdeRREIGXfcaOQDjl/PQXH12SK2upRj4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Yk5cgfA5sMmR9fbmYYhWQ9H16wYL+T7cBU7avkVnklo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -32523,6 +32523,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     meshNodes: [],
     meshDrag: void 0
   };
+  var pointHeld = () => !!(ToolsSt.reshapeHandle || ToolsSt.reshapeGroup);
   var dropNodePull = () => void (ToolsSt.nodePull = null);
   var NODE_TOOLS = ["poly", "polygon"];
   var bezierNodesOn = () => NODE_TOOLS.includes(UiState.tool) && Opts.nodeKind === "bezier";
@@ -32968,358 +32969,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return found;
   }
 
-  // controller/refresh.js
-  Bus.subscribe("ui:refresh", (kind) => kind === "selection" ? renderPanels(redrawSame, kind) : refreshPanels());
-  function renderPanels(repaint, kind) {
-    if (DocView.sheetId && !activeSheet()) Place.openSheet(null);
-    if (!DocView.sheetId) Camera.showModel();
-    if (kind !== "selection") Bus.emit("doc:changed");
-    Bus.emit("ui:render");
-    Bus.emit("panels:rendered", kind);
-    repaint();
-  }
-  function refreshPanels() {
-    renderPanels(redraw);
-  }
-
-  // model/site-options.js
-  var SiteOptions = (() => {
-    const DRAWS = {
-      ground: {
-        option: "groundDraw",
-        ways: {
-          level: ["Height at a point", "point"],
-          contour: ["Contour", "line"],
-          pick: ["Heights for contours that are there", "pick"],
-          breakline: ["Break line", "line"],
-          edge: ["Edge of the site", "area"],
-          platform: ["Platform", "area"],
-          bank: ["Slope of banks", "pick"],
-          contours: ["Contours in a frame", "area"]
-        }
-      },
-      road: {
-        option: "roadDraw",
-        ways: {
-          road: ["Road", "line"],
-          dropped: ["Dropped kerb", "point"],
-          crossing: ["Crossing", "point"],
-          layby: ["Lay-by or bus stop", "point"],
-          buildout: ["Build-out", "point"]
-        }
-      },
-      path: { option: "pathDraw", ways: { path: ["Path or drive", "line"], steps: ["Steps", "line"], ramp: ["Ramp", "line"] } },
-      paving: { ways: { paving: ["Surface", "area"] } },
-      planting: {
-        option: "plantingDraw",
-        ways: {
-          tree: ["Tree", "circle"],
-          conifer: ["Conifer", "circle"],
-          shrub: ["Shrub", "circle"],
-          bed: ["Bed with a mix", "area"],
-          pond: ["Pond", "area"],
-          pool: ["Pool", "area"],
-          basin: ["Basin", "area"],
-          swale: ["Swale or rain garden", "area"],
-          gully: ["Gully", "point"],
-          manhole: ["Manhole", "point"],
-          soakaway: ["Soakaway", "point"],
-          channel: ["Channel", "two"],
-          pipe: ["Pipe", "two"]
-        }
-      },
-      parking: {
-        option: "parkingDraw",
-        ways: {
-          line: ["Bays along a line", "line"],
-          area: ["Bays in an area", "area"],
-          track: ["Turning path", "line"],
-          sight: ["Sight lines", "point"]
-        }
-      },
-      barrier: { ways: { barrier: ["Wall, fence or hedge", "line"] } }
-    };
-    const TOOLS2 = Object.keys(DRAWS), choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
-    function way(tool) {
-      const { option, ways } = DRAWS[tool], chosen = option && Opts[option];
-      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
-    }
-    const by = (tool) => DRAWS[tool].ways[way(tool)][1], isBox = (tool) => by(tool) === "area" && Opts.siteOutline === "rect", takesCorners = (tool) => TOOLS2.includes(tool) && (by(tool) === "line" || by(tool) === "area" && !isBox(tool));
-    const WITH = {
-      groundHeight: ["level", "pick"],
-      groundStep: ["contour", "pick"],
-      siteRoadKind: ["road", "path"],
-      plantCrown: ["tree", "conifer", "shrub"],
-      parkingAngle: ["line", "area"]
-    };
-    const shows = (tool, id) => id === "siteOutline" ? by(tool) === "area" : !WITH[id] || WITH[id].includes(way(tool));
-    return { TOOLS: TOOLS2, choices, way, by, isBox, takesCorners, shows };
-  })();
-
-  // model/service-options.js
-  var ServiceOptions = /* @__PURE__ */ (() => {
-    const DRAWS = {}, add = (tool, given) => void (DRAWS[tool] = given), TOOLS2 = () => Object.keys(DRAWS), has = (tool) => Object.hasOwn(DRAWS, tool);
-    const choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
-    function way(tool) {
-      const { option, ways } = DRAWS[tool], chosen = Opts[option];
-      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
-    }
-    const by = (tool) => DRAWS[tool].ways[way(tool)][1], trade = (tool) => DRAWS[tool].ways[way(tool)][2] || DRAWS[tool].trade, takesCorners = (tool) => has(tool) && ["line", "area"].includes(by(tool)), shows = (tool, id) => {
-      const own = DRAWS[tool].with[id];
-      return !own || own.includes(way(tool));
-    };
-    return { add, TOOLS: TOOLS2, choices, way, by, trade, takesCorners, shows };
-  })();
-  ServiceOptions.add("waste", {
-    trade: "waste",
-    option: "wasteDraw",
-    ways: {
-      appliance: ["Appliance", "wall"],
-      pipe: ["Pipe", "line"],
-      stack: ["Stack", "point"],
-      drain: ["Drain, gully or pump", "point"],
-      connect: ["Connect", "pick"],
-      gutter: ["Gutter", "line"],
-      rainpipe: ["Rainwater pipe", "point"],
-      roofOutlet: ["Outlet in a flat roof", "point"]
-    },
-    with: {
-      wasteUnit: ["appliance"],
-      wasteSystem: ["pipe", "stack"],
-      wastePipeKind: ["pipe", "stack"],
-      wasteSize: ["pipe"],
-      wasteWay: ["pipe"]
-    }
-  });
-  ServiceOptions.add("pipework", {
-    trade: "pipes",
-    option: "pipeDraw",
-    ways: {
-      pipe: ["Pipe", "line"],
-      radiator: ["Radiator", "wall"],
-      plant: ["Equipment", "wall"],
-      riser: ["Riser", "point"],
-      valve: ["Valve or fitting", "pick"],
-      connect: ["Connect", "pick"],
-      loop: ["Heated floor", "pick"]
-    },
-    with: {
-      pipeBundle: ["pipe", "riser"],
-      pipeSystem: ["pipe", "riser"],
-      pipeTypeKind: ["pipe", "riser", "connect"],
-      pipeSize: ["pipe", "riser"],
-      pipeFrom: ["pipe", "connect"],
-      pipeHeight: ["pipe", "connect"],
-      pipeEmitter: ["radiator"],
-      pipeUnit: ["plant"],
-      pipeValve: ["valve"],
-      pipePattern: ["loop"],
-      pipeSpacing: ["loop"]
-    }
-  });
-  ServiceOptions.add("electrical", {
-    trade: "power",
-    option: "electricDraw",
-    ways: {
-      power: ["Socket or power point", "wall", "power"],
-      lighting: ["Light or switch", "wall", "lighting"],
-      data: ["Data, alarm or control", "wall", "data"],
-      set: ["Room set", "pick"],
-      lights: ["Lights in rows", "pick", "lighting"],
-      switching: ["Switch lines", "pick", "lighting"],
-      tray: ["Tray, trunking or conduit", "line", "containment"],
-      drop: ["Containment up or down", "point", "containment"],
-      board: ["Board or cabinet", "wall", "power"]
-    },
-    with: {
-      electricPower: ["power"],
-      electricLight: ["lighting", "lights"],
-      electricData: ["data"],
-      electricGangs: ["power", "lighting"],
-      roomSetKind: ["set"],
-      electricRows: ["lights"],
-      electricColumns: ["lights"],
-      containmentTypeKind: ["tray", "drop"],
-      traySystem: ["tray", "drop"],
-      trayFrom: ["tray"],
-      trayHeight: ["tray"],
-      trayGoes: ["drop"],
-      electricBoard: ["board"]
-    }
-  });
-  ServiceOptions.add("air", {
-    trade: "air",
-    option: "airDraw",
-    ways: {
-      point: ["Fan, valve or grille", "wall"],
-      connect: ["Connect", "pick"],
-      duct: ["Duct", "line"],
-      unit: ["Unit", "wall"],
-      riser: ["Duct going up", "point"],
-      outlet: ["Outlet or intake", "wall"],
-      vent: ["Window vent, air brick or grille", "wall"],
-      room: ["Air of a room", "pick"],
-      damper: ["Damper or silencer", "pick"]
-    },
-    with: {
-      airPoint: ["point"],
-      airSystem: ["duct", "riser"],
-      ductTypeKind: ["duct", "riser", "connect"],
-      airWidth: ["duct", "riser"],
-      airDeep: ["duct", "riser"],
-      airFrom: ["duct"],
-      airHeight: ["duct"],
-      airCap: ["riser"],
-      airUnit: ["unit"],
-      airOutlet: ["outlet"],
-      airVent: ["vent"],
-      airArea: ["vent"],
-      dwellingKind: ["room"],
-      airDamper: ["damper"]
-    }
-  });
-  ServiceOptions.add("drain", {
-    trade: "drains",
-    option: "drainDraw",
-    ways: {
-      outfall: ["Sewer or outfall", "point"],
-      drain: ["Drain", "line"],
-      chamber: ["Chamber", "point"],
-      connect: ["Connect", "pick"],
-      inlet: ["Gully", "point"],
-      channel: ["Channel", "line"],
-      store: ["Soakaway, tank or field", "area"],
-      station: ["Pump, plant or separator", "point"],
-      area: ["Area for rain", "area"],
-      main: ["Water, gas, power or data", "line"]
-    },
-    with: {
-      drainOutfall: ["outfall"],
-      drainLevel: ["outfall"],
-      drainSystem: ["drain", "chamber"],
-      drainPipeKind: ["drain", "connect"],
-      drainSize: ["drain", "connect"],
-      drainChamberKind: ["chamber"],
-      drainInlet: ["inlet"],
-      drainInletTakes: ["inlet"],
-      drainStore: ["store"],
-      drainStation: ["station"],
-      drainAreaTo: ["area"],
-      drainMain: ["main"]
-    }
-  });
-
-  // model/sheet-desk.js
-  var SheetDesk = /* @__PURE__ */ (() => {
-    const held = { key: "", boxes: /* @__PURE__ */ new Map() };
-    const gapOf = (widest) => Math.max(24, widest * 0.09);
-    function rows(pages, columns, gap) {
-      const boxes2 = [];
-      let top = 0, width = 0;
-      for (let i = 0; i < pages.length; i += columns) {
-        const row2 = pages.slice(i, i + columns);
-        let x = 0;
-        for (const page of row2) {
-          boxes2.push({ ...page, x, y: top - page.height });
-          x += page.width + gap;
-        }
-        width = Math.max(width, x - gap);
-        top -= Math.max(...row2.map((page) => page.height)) + gap;
-      }
-      return { boxes: boxes2, width, height: -top - gap };
-    }
-    function column(pages, facing) {
-      const boxes2 = [], gap = gapOf(Math.max(0, ...pages.map((page) => page.width))), each = facing ? 2 : 1;
-      let top = 0;
-      for (let i = 0; i < pages.length; i += each) {
-        const row2 = pages.slice(i, i + each);
-        row2.forEach((page, side) => boxes2.push({ ...page, x: facing ? side ? 0 : -page.width : -page.width / 2, y: top - page.height }));
-        top -= Math.max(...row2.map((page) => page.height)) + gap;
-      }
-      return boxes2;
-    }
-    function arrange(pages, shape, layout = "grid") {
-      if (layout !== "grid") return column(pages, layout === "facing");
-      const gap = gapOf(Math.max(0, ...pages.map((page) => page.width)));
-      let best = null, size = 0;
-      for (let columns = 1; columns <= pages.length; columns++) {
-        const plan = rows(pages, columns, gap), fits = Math.min(shape / plan.width, 1 / plan.height);
-        if (fits > size * 1.0001) {
-          size = fits;
-          best = plan;
-        }
-      }
-      return best ? best.boxes : [];
-    }
-    function boxes() {
-      const pages = (State.doc.sheets || []).map((sheet) => ({ sheet, ...shDims(sheet) })), [width, height] = CanvasArea.visibleSize(), shape = width >= height ? 1.6 : 0.6, layout = UiPrefs.sheetLayout, key = layout + shape + "|" + pages.map((page) => [page.sheet.id, page.width, page.height].join()).join("|");
-      if (key !== held.key) {
-        held.key = key;
-        held.boxes = new Map(arrange(pages, shape, layout).map((box) => [box.sheet.id, box]));
-      } else for (const page of pages) held.boxes.get(page.sheet.id).sheet = page.sheet;
-      return held.boxes;
-    }
-    const frame = () => {
-      const sheet = activeSheet();
-      if (sheet) return sheet.id;
-      const session = State.doc.annotatingPaper && annFind(State.doc);
-      return session ? session.sheet.id : null;
-    };
-    const shift = (from, to) => {
-      const all = boxes(), a = all.get(from), b = all.get(to);
-      return a && b ? [b.x - a.x, b.y - a.y] : [0, 0];
-    };
-    const placed = () => {
-      const all = boxes(), home = all.get(frame());
-      return home ? [...all.values()].map((box) => ({ ...box, x: box.x - home.x, y: box.y - home.y })) : [];
-    };
-    const row = (id) => {
-      const all = [...boxes().values()], top = (box) => box.y + box.height, own = boxes().get(id);
-      return all.filter((box) => Math.abs(top(box) - top(own)) < NEAR_ZERO).map((box) => box.sheet);
-    };
-    const around = (list) => [
-      Math.min(...list.map((box) => box.x)),
-      Math.min(...list.map((box) => box.y)),
-      Math.max(...list.map((box) => box.x + box.width)),
-      Math.max(...list.map((box) => box.y + box.height))
-    ];
-    return {
-      get on() {
-        return !!UiPrefs.allSheets;
-      },
-      get shown() {
-        return !!UiPrefs.allSheets && frame() !== null;
-      },
-      arrange,
-      boxes,
-      frame,
-      shift,
-      placed,
-      others: () => {
-        const home = frame();
-        return placed().filter((box) => box.sheet.id !== home);
-      },
-      row,
-      extent: () => around(placed()),
-      spread(id) {
-        const ids = UiPrefs.sheetLayout === "facing" ? row(id).map((sheet) => sheet.id) : [id];
-        return around(placed().filter((box) => ids.includes(box.sheet.id)));
-      },
-      sheetAt(point) {
-        const box = placed().find(
-          (item) => point[0] >= item.x && point[0] <= item.x + item.width && point[1] >= item.y && point[1] <= item.y + item.height
-        );
-        return box ? box.sheet : null;
-      },
-      landing(box, point) {
-        const under = this.sheetAt([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]) || this.sheetAt(point);
-        if (under) return under;
-        const covered = (page) => Math.max(0, Math.min(box[2], page.x + page.width) - Math.max(box[0], page.x)) * Math.max(0, Math.min(box[3], page.y + page.height) - Math.max(box[1], page.y)), best = placed().reduce((a, b) => a && covered(a) >= covered(b) ? a : b, null);
-        return best && covered(best) > 0 ? best.sheet : null;
-      }
-    };
-  })();
-
   // controller/joinery-handles.js
   var JoineryHandles = /* @__PURE__ */ (() => {
     const LEAST_PX = 16;
@@ -33357,6 +33006,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return { of, drag, keepWhole };
   })();
+
+  // controller/refresh.js
+  Bus.subscribe("ui:refresh", (kind) => kind === "selection" ? renderPanels(redrawSame, kind) : refreshPanels());
+  function renderPanels(repaint, kind) {
+    if (DocView.sheetId && !activeSheet()) Place.openSheet(null);
+    if (!DocView.sheetId) Camera.showModel();
+    if (kind !== "selection") Bus.emit("doc:changed");
+    Bus.emit("ui:render");
+    Bus.emit("panels:rendered", kind);
+    repaint();
+  }
+  function refreshPanels() {
+    renderPanels(redraw);
+  }
 
   // controller/derive.js
   var Derive = (() => {
@@ -34636,7 +34299,24 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return box;
   }
+  function straightEnds(object) {
+    if (BlockMarkers.isPart(object)) return null;
+    if (object.kind === "line") return [object.start, object.end];
+    const isPlain = object.kind === "poly" && !object.closed && !object.nodes && !object.parametric && !object.callout;
+    return isPlain && object.points.length === 2 ? object.points : null;
+  }
+  function selectedLine() {
+    if (UiState.tool !== "select" || DocView.selection.size !== 1 || !selectionScalable() || handledSelected()) return null;
+    const object = State.doc.objects.find((item) => DocView.selection.has(item.id));
+    return straightEnds(object) ? object : null;
+  }
+  var lineEnds = () => {
+    const line = selectedLine();
+    return line ? straightEnds(line) : [];
+  };
+  var lineEndAt = (point) => lineEnds().some((end) => vecDistance(point, end) < handleReach() / DocView.camera.z);
   function handleBox() {
+    if (selectedLine()) return null;
     const marker = selectedMarker();
     if (!marker) return selectionBounds();
     const box = BlockMarkers.headBox(marker.anchor, marker.def);
@@ -34683,7 +34363,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return BlockMarkers.handles(marker.anchor, marker.def).filter(({ name }) => UiState.tool === "select" || !name.startsWith("corner"));
   }
   function markerGripAt(point) {
-    let best = null, bestDistance = (UiState.touchUI ? 17 : 10) / DocView.camera.z;
+    let best = null, bestDistance = handleReach() / DocView.camera.z;
     for (const handle of markerHandles()) {
       const distance = vecDistance(point, handle.point);
       if (distance < bestDistance) {
@@ -34707,6 +34387,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     BlockMarkers.setHandle(anchor, def, name, point);
     Select.set(BlockMarkers.wholeCallouts(BlockDoc.members(instance).map((object) => object.id)));
   }
+  var handleReach = () => UiState.touchUI ? 17 : 10;
   var gripPoints = (box) => [
     [box[0], box[3]],
     [(box[0] + box[2]) / 2, box[3]],
@@ -34723,7 +34404,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (UiState.tool !== "select" || !DocView.selection.size || !selectionScalable()) return -1;
     const bounds = handleBox();
     if (!bounds) return -1;
-    const tol = (UiState.touchUI ? 17 : 10) / DocView.camera.z;
+    const tol = handleReach() / DocView.camera.z;
     let bestIndex = -1, bestDistance = tol;
     handlePoints(bounds).forEach(({ i, point: at }) => {
       const z = vecDistance(point, at);
@@ -34816,6 +34497,344 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     );
     hosted.forEach((instance) => Walls.Host.hold(State.doc, instance));
   }
+
+  // model/site-options.js
+  var SiteOptions = (() => {
+    const DRAWS = {
+      ground: {
+        option: "groundDraw",
+        ways: {
+          level: ["Height at a point", "point"],
+          contour: ["Contour", "line"],
+          pick: ["Heights for contours that are there", "pick"],
+          breakline: ["Break line", "line"],
+          edge: ["Edge of the site", "area"],
+          platform: ["Platform", "area"],
+          bank: ["Slope of banks", "pick"],
+          contours: ["Contours in a frame", "area"]
+        }
+      },
+      road: {
+        option: "roadDraw",
+        ways: {
+          road: ["Road", "line"],
+          dropped: ["Dropped kerb", "point"],
+          crossing: ["Crossing", "point"],
+          layby: ["Lay-by or bus stop", "point"],
+          buildout: ["Build-out", "point"]
+        }
+      },
+      path: { option: "pathDraw", ways: { path: ["Path or drive", "line"], steps: ["Steps", "line"], ramp: ["Ramp", "line"] } },
+      paving: { ways: { paving: ["Surface", "area"] } },
+      planting: {
+        option: "plantingDraw",
+        ways: {
+          tree: ["Tree", "circle"],
+          conifer: ["Conifer", "circle"],
+          shrub: ["Shrub", "circle"],
+          bed: ["Bed with a mix", "area"],
+          pond: ["Pond", "area"],
+          pool: ["Pool", "area"],
+          basin: ["Basin", "area"],
+          swale: ["Swale or rain garden", "area"],
+          gully: ["Gully", "point"],
+          manhole: ["Manhole", "point"],
+          soakaway: ["Soakaway", "point"],
+          channel: ["Channel", "two"],
+          pipe: ["Pipe", "two"]
+        }
+      },
+      parking: {
+        option: "parkingDraw",
+        ways: {
+          line: ["Bays along a line", "line"],
+          area: ["Bays in an area", "area"],
+          track: ["Turning path", "line"],
+          sight: ["Sight lines", "point"]
+        }
+      },
+      barrier: { ways: { barrier: ["Wall, fence or hedge", "line"] } }
+    };
+    const TOOLS2 = Object.keys(DRAWS), choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
+    function way(tool) {
+      const { option, ways } = DRAWS[tool], chosen = option && Opts[option];
+      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
+    }
+    const by = (tool) => DRAWS[tool].ways[way(tool)][1], isBox = (tool) => by(tool) === "area" && Opts.siteOutline === "rect", takesCorners = (tool) => TOOLS2.includes(tool) && (by(tool) === "line" || by(tool) === "area" && !isBox(tool));
+    const WITH = {
+      groundHeight: ["level", "pick"],
+      groundStep: ["contour", "pick"],
+      siteRoadKind: ["road", "path"],
+      plantCrown: ["tree", "conifer", "shrub"],
+      parkingAngle: ["line", "area"]
+    };
+    const shows = (tool, id) => id === "siteOutline" ? by(tool) === "area" : !WITH[id] || WITH[id].includes(way(tool));
+    return { TOOLS: TOOLS2, choices, way, by, isBox, takesCorners, shows };
+  })();
+
+  // model/service-options.js
+  var ServiceOptions = /* @__PURE__ */ (() => {
+    const DRAWS = {}, add = (tool, given) => void (DRAWS[tool] = given), TOOLS2 = () => Object.keys(DRAWS), has = (tool) => Object.hasOwn(DRAWS, tool);
+    const choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
+    function way(tool) {
+      const { option, ways } = DRAWS[tool], chosen = Opts[option];
+      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
+    }
+    const by = (tool) => DRAWS[tool].ways[way(tool)][1], trade = (tool) => DRAWS[tool].ways[way(tool)][2] || DRAWS[tool].trade, takesCorners = (tool) => has(tool) && ["line", "area"].includes(by(tool)), shows = (tool, id) => {
+      const own = DRAWS[tool].with[id];
+      return !own || own.includes(way(tool));
+    };
+    return { add, TOOLS: TOOLS2, choices, way, by, trade, takesCorners, shows };
+  })();
+  ServiceOptions.add("waste", {
+    trade: "waste",
+    option: "wasteDraw",
+    ways: {
+      appliance: ["Appliance", "wall"],
+      pipe: ["Pipe", "line"],
+      stack: ["Stack", "point"],
+      drain: ["Drain, gully or pump", "point"],
+      connect: ["Connect", "pick"],
+      gutter: ["Gutter", "line"],
+      rainpipe: ["Rainwater pipe", "point"],
+      roofOutlet: ["Outlet in a flat roof", "point"]
+    },
+    with: {
+      wasteUnit: ["appliance"],
+      wasteSystem: ["pipe", "stack"],
+      wastePipeKind: ["pipe", "stack"],
+      wasteSize: ["pipe"],
+      wasteWay: ["pipe"]
+    }
+  });
+  ServiceOptions.add("pipework", {
+    trade: "pipes",
+    option: "pipeDraw",
+    ways: {
+      pipe: ["Pipe", "line"],
+      radiator: ["Radiator", "wall"],
+      plant: ["Equipment", "wall"],
+      riser: ["Riser", "point"],
+      valve: ["Valve or fitting", "pick"],
+      connect: ["Connect", "pick"],
+      loop: ["Heated floor", "pick"]
+    },
+    with: {
+      pipeBundle: ["pipe", "riser"],
+      pipeSystem: ["pipe", "riser"],
+      pipeTypeKind: ["pipe", "riser", "connect"],
+      pipeSize: ["pipe", "riser"],
+      pipeFrom: ["pipe", "connect"],
+      pipeHeight: ["pipe", "connect"],
+      pipeEmitter: ["radiator"],
+      pipeUnit: ["plant"],
+      pipeValve: ["valve"],
+      pipePattern: ["loop"],
+      pipeSpacing: ["loop"]
+    }
+  });
+  ServiceOptions.add("electrical", {
+    trade: "power",
+    option: "electricDraw",
+    ways: {
+      power: ["Socket or power point", "wall", "power"],
+      lighting: ["Light or switch", "wall", "lighting"],
+      data: ["Data, alarm or control", "wall", "data"],
+      set: ["Room set", "pick"],
+      lights: ["Lights in rows", "pick", "lighting"],
+      switching: ["Switch lines", "pick", "lighting"],
+      tray: ["Tray, trunking or conduit", "line", "containment"],
+      drop: ["Containment up or down", "point", "containment"],
+      board: ["Board or cabinet", "wall", "power"]
+    },
+    with: {
+      electricPower: ["power"],
+      electricLight: ["lighting", "lights"],
+      electricData: ["data"],
+      electricGangs: ["power", "lighting"],
+      roomSetKind: ["set"],
+      electricRows: ["lights"],
+      electricColumns: ["lights"],
+      containmentTypeKind: ["tray", "drop"],
+      traySystem: ["tray", "drop"],
+      trayFrom: ["tray"],
+      trayHeight: ["tray"],
+      trayGoes: ["drop"],
+      electricBoard: ["board"]
+    }
+  });
+  ServiceOptions.add("air", {
+    trade: "air",
+    option: "airDraw",
+    ways: {
+      point: ["Fan, valve or grille", "wall"],
+      connect: ["Connect", "pick"],
+      duct: ["Duct", "line"],
+      unit: ["Unit", "wall"],
+      riser: ["Duct going up", "point"],
+      outlet: ["Outlet or intake", "wall"],
+      vent: ["Window vent, air brick or grille", "wall"],
+      room: ["Air of a room", "pick"],
+      damper: ["Damper or silencer", "pick"]
+    },
+    with: {
+      airPoint: ["point"],
+      airSystem: ["duct", "riser"],
+      ductTypeKind: ["duct", "riser", "connect"],
+      airWidth: ["duct", "riser"],
+      airDeep: ["duct", "riser"],
+      airFrom: ["duct"],
+      airHeight: ["duct"],
+      airCap: ["riser"],
+      airUnit: ["unit"],
+      airOutlet: ["outlet"],
+      airVent: ["vent"],
+      airArea: ["vent"],
+      dwellingKind: ["room"],
+      airDamper: ["damper"]
+    }
+  });
+  ServiceOptions.add("drain", {
+    trade: "drains",
+    option: "drainDraw",
+    ways: {
+      outfall: ["Sewer or outfall", "point"],
+      drain: ["Drain", "line"],
+      chamber: ["Chamber", "point"],
+      connect: ["Connect", "pick"],
+      inlet: ["Gully", "point"],
+      channel: ["Channel", "line"],
+      store: ["Soakaway, tank or field", "area"],
+      station: ["Pump, plant or separator", "point"],
+      area: ["Area for rain", "area"],
+      main: ["Water, gas, power or data", "line"]
+    },
+    with: {
+      drainOutfall: ["outfall"],
+      drainLevel: ["outfall"],
+      drainSystem: ["drain", "chamber"],
+      drainPipeKind: ["drain", "connect"],
+      drainSize: ["drain", "connect"],
+      drainChamberKind: ["chamber"],
+      drainInlet: ["inlet"],
+      drainInletTakes: ["inlet"],
+      drainStore: ["store"],
+      drainStation: ["station"],
+      drainAreaTo: ["area"],
+      drainMain: ["main"]
+    }
+  });
+
+  // model/sheet-desk.js
+  var SheetDesk = /* @__PURE__ */ (() => {
+    const held = { key: "", boxes: /* @__PURE__ */ new Map() };
+    const gapOf = (widest) => Math.max(24, widest * 0.09);
+    function rows(pages, columns, gap) {
+      const boxes2 = [];
+      let top = 0, width = 0;
+      for (let i = 0; i < pages.length; i += columns) {
+        const row2 = pages.slice(i, i + columns);
+        let x = 0;
+        for (const page of row2) {
+          boxes2.push({ ...page, x, y: top - page.height });
+          x += page.width + gap;
+        }
+        width = Math.max(width, x - gap);
+        top -= Math.max(...row2.map((page) => page.height)) + gap;
+      }
+      return { boxes: boxes2, width, height: -top - gap };
+    }
+    function column(pages, facing) {
+      const boxes2 = [], gap = gapOf(Math.max(0, ...pages.map((page) => page.width))), each = facing ? 2 : 1;
+      let top = 0;
+      for (let i = 0; i < pages.length; i += each) {
+        const row2 = pages.slice(i, i + each);
+        row2.forEach((page, side) => boxes2.push({ ...page, x: facing ? side ? 0 : -page.width : -page.width / 2, y: top - page.height }));
+        top -= Math.max(...row2.map((page) => page.height)) + gap;
+      }
+      return boxes2;
+    }
+    function arrange(pages, shape, layout = "grid") {
+      if (layout !== "grid") return column(pages, layout === "facing");
+      const gap = gapOf(Math.max(0, ...pages.map((page) => page.width)));
+      let best = null, size = 0;
+      for (let columns = 1; columns <= pages.length; columns++) {
+        const plan = rows(pages, columns, gap), fits = Math.min(shape / plan.width, 1 / plan.height);
+        if (fits > size * 1.0001) {
+          size = fits;
+          best = plan;
+        }
+      }
+      return best ? best.boxes : [];
+    }
+    function boxes() {
+      const pages = (State.doc.sheets || []).map((sheet) => ({ sheet, ...shDims(sheet) })), [width, height] = CanvasArea.visibleSize(), shape = width >= height ? 1.6 : 0.6, layout = UiPrefs.sheetLayout, key = layout + shape + "|" + pages.map((page) => [page.sheet.id, page.width, page.height].join()).join("|");
+      if (key !== held.key) {
+        held.key = key;
+        held.boxes = new Map(arrange(pages, shape, layout).map((box) => [box.sheet.id, box]));
+      } else for (const page of pages) held.boxes.get(page.sheet.id).sheet = page.sheet;
+      return held.boxes;
+    }
+    const frame = () => {
+      const sheet = activeSheet();
+      if (sheet) return sheet.id;
+      const session = State.doc.annotatingPaper && annFind(State.doc);
+      return session ? session.sheet.id : null;
+    };
+    const shift = (from, to) => {
+      const all = boxes(), a = all.get(from), b = all.get(to);
+      return a && b ? [b.x - a.x, b.y - a.y] : [0, 0];
+    };
+    const placed = () => {
+      const all = boxes(), home = all.get(frame());
+      return home ? [...all.values()].map((box) => ({ ...box, x: box.x - home.x, y: box.y - home.y })) : [];
+    };
+    const row = (id) => {
+      const all = [...boxes().values()], top = (box) => box.y + box.height, own = boxes().get(id);
+      return all.filter((box) => Math.abs(top(box) - top(own)) < NEAR_ZERO).map((box) => box.sheet);
+    };
+    const around = (list) => [
+      Math.min(...list.map((box) => box.x)),
+      Math.min(...list.map((box) => box.y)),
+      Math.max(...list.map((box) => box.x + box.width)),
+      Math.max(...list.map((box) => box.y + box.height))
+    ];
+    return {
+      get on() {
+        return !!UiPrefs.allSheets;
+      },
+      get shown() {
+        return !!UiPrefs.allSheets && frame() !== null;
+      },
+      arrange,
+      boxes,
+      frame,
+      shift,
+      placed,
+      others: () => {
+        const home = frame();
+        return placed().filter((box) => box.sheet.id !== home);
+      },
+      row,
+      extent: () => around(placed()),
+      spread(id) {
+        const ids = UiPrefs.sheetLayout === "facing" ? row(id).map((sheet) => sheet.id) : [id];
+        return around(placed().filter((box) => ids.includes(box.sheet.id)));
+      },
+      sheetAt(point) {
+        const box = placed().find(
+          (item) => point[0] >= item.x && point[0] <= item.x + item.width && point[1] >= item.y && point[1] <= item.y + item.height
+        );
+        return box ? box.sheet : null;
+      },
+      landing(box, point) {
+        const under = this.sheetAt([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]) || this.sheetAt(point);
+        if (under) return under;
+        const covered = (page) => Math.max(0, Math.min(box[2], page.x + page.width) - Math.max(box[0], page.x)) * Math.max(0, Math.min(box[3], page.y + page.height) - Math.max(box[1], page.y)), best = placed().reduce((a, b) => a && covered(a) >= covered(b) ? a : b, null);
+        return best && covered(best) > 0 ? best.sheet : null;
+      }
+    };
+  })();
 
   // controller/pointer-state.js
   var PointerSt = {
@@ -34935,10 +34954,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       } else next = sheets[sheets.findIndex((sheet) => sheet.id === home) + by];
       if (next) Bus.emit("sheet:open", next.id);
     }
-    const busy = () => !!(Input.points.length || Input.pending || Input.dynamicEntry || Input.drag || Input.box || Input.grip || Input.legendDrag || PointerBusy.sheetDrag());
+    const busy = () => !!(Input.points.length || Input.pending || Input.dynamicEntry || Input.drag || Input.box || Input.grip || Input.legendDrag || pointHeld() || PointerBusy.sheetDrag());
     const PICKING = ["select", "pan", "zoom", "rotateView"];
     function reachesOver(world) {
-      if (State.doc.annotationViewport) return UiState.tool === "select" && (gripAt(world) !== -1 || !!objectAtPoint(world));
+      if (State.doc.annotationViewport) return UiState.tool === "select" && (gripAt(world) !== -1 || lineEndAt(world) || !!objectAtPoint(world));
       const sheet = activeSheet(), own = sheet.paperViewport && sheet.paperViewport.annotations || [];
       return !!Viewports.viewportAt(sheet.viewports, world) || own.some((object) => hitDistance(object, world) < 6 / DocView.camera.z);
     }
@@ -42641,6 +42660,7 @@ paper_v|Vinyl wallpaper
       }
     return false;
   }
+  var lineEndGripDown = () => lineEndAt(Input.raw) && reshapeGrab([selectedLine()], handleReach() / DocView.camera.z);
   function reshapeDrag(alt) {
     if (!reshapeMoves()) return;
     const object = ToolsSt.reshapeHandle.object;
@@ -86679,6 +86699,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     // is control point i of o in the Reshape marquee selection?
     // selection handles
     handleBox: () => handleBox(),
+    lineEnds: () => lineEnds(),
+    // of the one line that is selected
     selectionScalable: () => selectionScalable(),
     markerHandles: () => markerHandles(),
     handlePoints: (box) => handlePoints(box).map((item) => item.point),
@@ -99895,7 +99917,7 @@ line 0,D/2, W,D/2`;
     const { finger } = ToolHandlers.current();
     return finger && finger(worldPoint) || "";
   }
-  var handleAt = (point) => gripAt(point) !== -1 || TileFrame.at(point);
+  var handleAt = (point) => gripAt(point) !== -1 || lineEndAt(point) || TileFrame.at(point);
   ToolHandlers.def("select", {
     cursor: () => Input.hover ? "pointer" : "default",
     finger(point) {
@@ -99904,7 +99926,7 @@ line 0,D/2, W,D/2`;
       return !!object && DocView.selection.has(object.id) && "hold";
     },
     fingerPans: true,
-    showsLoupe: () => !!Input.grip
+    showsLoupe: () => !!Input.grip || pointHeld() && !!selectedLine()
   });
   function abortTouch() {
     if (PointerSt.touchPoints) {
@@ -107554,13 +107576,8 @@ line 0,D/2, W,D/2`;
         }
         if (DocView.selection.has(object.id))
           Preview.verts(object).forEach((vertex, i) => {
-            const point = w2v(vertex);
-            canvasContext.fillStyle = Preview.rsSel(object, i) ? "#e0148c" : "#fff";
-            canvasContext.strokeStyle = "#e0148c";
-            canvasContext.lineWidth = 1.5;
             canvasContext.setLineDash([]);
-            canvasContext.fillRect(point[0] - 4, point[1] - 4, 8, 8);
-            canvasContext.strokeRect(point[0] - 4, point[1] - 4, 8, 8);
+            drawSquareHandle(w2v(vertex), Preview.rsSel(object, i));
           });
       });
     }
@@ -107681,6 +107698,20 @@ line 0,D/2, W,D/2`;
       }
     canvasContext.stroke();
   }
+  function drawSquareHandle([x, y], isPicked = false) {
+    canvasContext.fillStyle = isPicked ? "#e0148c" : "#fff";
+    canvasContext.strokeStyle = "#e0148c";
+    canvasContext.lineWidth = 1.5;
+    canvasContext.fillRect(x - 4, y - 4, 8, 8);
+    canvasContext.strokeRect(x - 4, y - 4, 8, 8);
+  }
+  function drawLineEnds() {
+    if (activeSheet()) return;
+    canvasContext.save();
+    canvasContext.setLineDash([]);
+    Preview.lineEnds().forEach((end) => drawSquareHandle(w2s(end)));
+    canvasContext.restore();
+  }
   function drawSelectionHandles() {
     if (UiState.tool !== "select" || !DocView.selection.size || activeSheet() || Preview.grip || !Preview.selectionScalable()) return;
     const box = Preview.handleBox();
@@ -107698,13 +107729,7 @@ line 0,D/2, W,D/2`;
       canvasContext.strokeRect(pointA[0], pointA[1], z[0] - pointA[0], z[1] - pointA[1]);
     }
     canvasContext.setLineDash([]);
-    screenPoints.forEach((point) => {
-      canvasContext.fillStyle = "#fff";
-      canvasContext.strokeStyle = "#e0148c";
-      canvasContext.lineWidth = 1.5;
-      canvasContext.fillRect(point[0] - 4, point[1] - 4, 8, 8);
-      canvasContext.strokeRect(point[0] - 4, point[1] - 4, 8, 8);
-    });
+    screenPoints.forEach((point) => drawSquareHandle(point));
     canvasContext.restore();
   }
   function drawLegendGrips() {
@@ -108758,6 +108783,7 @@ line 0,D/2, W,D/2`;
     if (Preview.hover && !DocView.selection.has(Preview.hover.id) && State.doc.objects.includes(Preview.hover)) hovDraw(Preview.hover);
     drawToolOverlays();
     drawSelectionHandles();
+    drawLineEnds();
     drawMarkerHandles();
     drawLegendGrips();
     const temp = Preview.temp();
@@ -109207,7 +109233,7 @@ line 0,D/2, W,D/2`;
     redrawSame();
   };
   function pressSelectHandle() {
-    if (dimTextGripDown()) return true;
+    if (dimTextGripDown() || lineEndGripDown()) return true;
     const legendHandle = Legends.gripAt(Input.raw);
     if (legendHandle) {
       LegendDragGesture.start(legendHandle);
