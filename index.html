@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b649"><meta name="drafter-build" content="b649"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b650"><meta name="drafter-build" content="b650"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-CWC+OS+ClEteFDMhosDmmzeA85ZCBrMDsnsS7rj3iPo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-yBdqp/AovH6YsPJB00Q3lLtLD+B/qPFfnTYWLiisO6Y=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -499,11 +499,11 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 /* status bar: what the canvas shows, and from where (view/view-switch.js) */
 #viewSwitch{display:inline-flex;flex:none}#viewSwitch button{display:inline-flex;align-items:center;gap:calc(4*var(--u));padding:calc(1*var(--u)) calc(9*var(--u));min-height:calc(24*var(--u));border-radius:0}#viewSwitch button+button{border-left:0}#viewSwitch svg{flex:none}
 #viewSwitch button:first-child{border-radius:calc(6*var(--u)) 0 0 calc(6*var(--u))}#viewSwitch button:last-child{border-radius:0 calc(6*var(--u)) calc(6*var(--u)) 0}#viewSwitch button:disabled{opacity:.45}
-#viewsButton,#viewFit{display:inline-flex;align-items:center;gap:calc(5*var(--u));flex:none}
+#viewsButton,#cutsButton,#viewFit{display:inline-flex;align-items:center;gap:calc(5*var(--u));flex:none}
 @media(max-width:700px){.view-words,#zoomOut,#zoomIn{display:none}#zoomControls input[type=range]{display:none}#statusBar{flex-wrap:nowrap}#statusBar:has(#coordinateEntry.show){flex-wrap:wrap}}
 /* status-bar zoom controls */
 #zoomControls{display:flex;align-items:center;gap:calc(4*var(--u));margin-left:auto;flex:none}
-#zoomControls button,#viewAngleButton,#viewsButton{padding:1px calc(7*var(--u));min-width:calc(24*var(--u));line-height:1.3;border:0;background:transparent;box-shadow:none;border-radius:calc(4*var(--u))}#zoomControls button:hover,#viewAngleButton:hover,#viewsButton:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+#zoomControls button,#viewAngleButton,#viewsButton,#cutsButton{padding:1px calc(7*var(--u));min-width:calc(24*var(--u));line-height:1.3;border:0;background:transparent;box-shadow:none;border-radius:calc(4*var(--u))}#zoomControls button:hover,#viewAngleButton:hover,#viewsButton:hover,#cutsButton:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 #zoomControls input[type=range]{width:calc(110*var(--u));margin:0}
 #viewAngleButton{display:inline-flex;align-items:center;gap:calc(3*var(--u));color:var(--acc);font-variant-numeric:tabular-nums;flex:none}#viewAngleButton svg{flex:none}
 #zoomPercent{width:calc(68*var(--u));text-align:right}
@@ -1203,7 +1203,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
 <div id="layerPal"><div id="layerModeBar"></div><div id="layerBar" class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addLayerButton" type="button" title="New layer" aria-label="New layer"></button><button id="addLayerFolderButton" type="button" title="New folder" aria-label="New folder"></button><span class="list-actions-gap"></span><button id="layerUpButton" type="button" title="Raise the active layer in the stack" aria-label="Raise layer"></button><button id="layerDownButton" type="button" title="Lower the active layer in the stack" aria-label="Lower layer"></button></div><div id="layers" class="item-list" role="list"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Eye and lock buttons: Shift-click sets a range, Ctrl-click sets them all, Alt-click isolates one, and dragging over them paints the same setting." title="Eye and lock" aria-label="Eye and lock" aria-haspopup="dialog" aria-expanded="false"></button></div></div>
 <div id="sheetPal"><div id="sheetManagerBody" class="sheet-manager"></div></div><div id="typePal"><div id="typeBar" class="list-actions" role="toolbar" aria-label="Type actions" data-no-pick="1"><button id="addTypeButton" type="button" title="New type" aria-label="New type"></button><span class="list-actions-gap"></span></div><div id="typeSortHeader" class="sort-header" role="toolbar" aria-label="Sort types"><button type="button" data-sort="name" title="Sort by name (again: reverse, once more: document order)">Name <i></i></button><button type="button" data-sort="used" title="Sort by number of objects (again: reverse, once more: document order)">Used <i></i></button></div><div id="types" class="item-list" role="list"></div></div><div id="tools"></div><div id="tabs"></div><div id="actionBar"><div id="actionGrip" title="Drag to move. Drop near an edge to dock."><span class="fgrip-dots">⋮⋮</span></div><div id="actionButtons"><button id="actionUndo" title="Undo" aria-label="Undo" data-icon="actionUndo"></button><button id="actionRedo" title="Redo" aria-label="Redo" data-icon="actionRedo"></button><button id="actionDone" title="Done" aria-label="Done" class="fab-key" data-icon="actionDone"></button><button id="actionCancel" title="Cancel" aria-label="Cancel" class="fs" data-icon="actionCancel"></button><button id="actionDelete" title="Delete" aria-label="Delete" class="fx" data-icon="actionDelete"></button><button id="actionShift" class="fab-mod" type="button" aria-pressed="false" title="Shift: hold on for the next touches (add to the selection, constrain)">Shift</button><button id="actionCtrl" class="fab-mod" type="button" aria-pressed="false" title="Ctrl: hold on for the next touches (drag a copy)">Ctrl</button></div></div><div id="toolSlot" class="tool-slot" role="group" hidden><div class="tool-slot-clip"><div id="toolGroupZone" class="tool-group" role="group" hidden><div class="tool-group-row"></div><div class="tool-group-name" aria-live="polite"></div></div><div class="tool-slot-in"><div class="tool-slot-head"><span class="tool-slot-title"></span><button type="button" class="tool-slot-close" title="Close the options" aria-label="Close the options">⌃</button></div><div id="toolOptionsFields"></div></div></div><svg class="tool-slot-area" aria-hidden="true"><path class="opt-shape"/><path class="zone-fill"/></svg><svg class="tool-slot-shade" aria-hidden="true"><defs><clipPath id="optClip"><path class="opt-shape"/></clipPath><clipPath id="zoneClip"><path class="zone-shape"/></clipPath><filter id="optShade" filterUnits="userSpaceOnUse" x="-40" y="-40" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/><feOffset dy="2"/></filter></defs><g clip-path="url(#zoneClip)"><path class="zone-ring" fill-rule="evenodd" filter="url(#optShade)"/><path class="zone-triangle" filter="url(#optShade)"/></g><g clip-path="url(#optClip)"><path class="opt-ring" fill-rule="evenodd" filter="url(#optShade)"/><path class="opt-triangle" filter="url(#optShade)"/></g></svg></div><div id="paletteDropPreview" hidden></div><div id="toolSearch" hidden><input id="toolSearchField" type="text" placeholder="Tool name (e.g. line, trim, fillet)…" autocomplete="off" spellcheck="false"><div id="toolSearchResults"></div></div></div>
 <div id="propertiesPalette"><div id="props"></div></div>
-<div id="statusBar"><div id="viewSwitch" role="group" aria-label="What the canvas shows"></div><input id="coordinateEntry" type="text" data-expr="command" aria-label="Coordinates or distance" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><button id="viewAngleButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><span id="statusMessage"></span><button id="statusMessageMore" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="statusMessagePopup" role="note" hidden></div><button id="viewsButton" type="button" aria-haspopup="menu" aria-expanded="false"></button><div id="zoomControls"><button id="viewFit" type="button" title="Zoom to fit" aria-label="Zoom to fit"></button><button id="zoomOut" title="Zoom out">−</button><input id="zoomSlider" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zoomIn" title="Zoom in">+</button><button id="zoomMenuButton" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
+<div id="statusBar"><div id="viewSwitch" role="group" aria-label="What the canvas shows"></div><input id="coordinateEntry" type="text" data-expr="command" aria-label="Coordinates or distance" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><button id="viewAngleButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><span id="statusMessage"></span><button id="statusMessageMore" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="statusMessagePopup" role="note" hidden></div><button id="viewsButton" type="button" aria-haspopup="menu" aria-expanded="false"></button><button id="cutsButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><div id="zoomControls"><button id="viewFit" type="button" title="Zoom to fit" aria-label="Zoom to fit"></button><button id="zoomOut" title="Zoom out">−</button><input id="zoomSlider" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zoomIn" title="Zoom in">+</button><button id="zoomMenuButton" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
 <div id="cloudPanel" class="dialog-backdrop" aria-hidden="true"><section class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="dialog-header"><b id="cloudTitle">User Management<button type="button" class="info-tip" data-info="Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this device and queued for upload." title="About your account" aria-label="About your account" aria-haspopup="dialog" aria-expanded="false"></button></b><button id="cloudClose" type="button" title="Close" aria-label="Close">✕</button></div><div class="dialog-body"><div id="cloudAuth"></div><div id="cloudStatus" class="status-line" role="status" aria-live="polite">Local projects are available offline.</div></div><div class="dialog-footer"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div></section></div>
 <div id="drawingsPanel" class="dialog-backdrop" aria-hidden="true"><section class="dialog-box finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><div class="dialog-header"><b id="drawingsTitle">Drawings<button type="button" class="info-tip" data-info="Browse and organise your drawing library." title="About Drawings" aria-label="About Drawings" aria-haspopup="dialog" aria-expanded="false"></button></b><button id="drawingsClose" type="button" title="Close" aria-label="Close">✕</button></div><div class="dialog-body"><div class="finder-toolbar"><div class="list-actions" role="toolbar" aria-label="Drawing actions" data-no-pick="1"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button" title="Refresh" aria-label="Refresh"></button><span class="list-actions-gap"></span></div></div><div class="finder-body"><main class="finder-list"><div id="drawingRows" class="item-list" role="tree" aria-label="Drawings"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder." title="Naming drawings and folders" aria-label="Naming drawings and folders" aria-haspopup="dialog" aria-expanded="false"></button></div></main></div><div id="drawingStatus" class="status-line" role="status" aria-live="polite">Drawings are available offline.</div></div></section></div>
 <script>
@@ -2554,6 +2554,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         layer: '<path d="m3 9 9-5 9 5-9 5zM12 14v7M9 18l3 3 3-3"/>',
         views: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
         split: '<path d="M4 4h16v16H4zM12 4v16"/>',
+        cuts: '<path d="M12 2v20M9 6 4 8.500v9L9 20"/><path d="M15 6l5 2.500v9L15 20" stroke-dasharray="2 3"/>',
         fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
       }[name]
     ),
@@ -20434,7 +20435,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         steps.push(step);
       }
       const last = steps[Math.min(upto, steps.length) - 1] || blank();
-      return { steps: steps.slice(), body: last.body, view: viewOf(last), replayed: steps.length - kept, last };
+      const view = viewOf(last);
+      return { steps: steps.slice(), body: last.body, view, whole: view, cuts: [], replayed: steps.length - kept, last };
     }
     function remember(list) {
       list.forEach((instruction, i) => {
@@ -20446,7 +20448,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       M = library;
       ({ Manifold, CrossSection, Mesh64 } = library);
     }
-    const CUT = "#cut", isCut = (key) => key.startsWith(CUT) && !isStep(key), isStep = (key) => key.startsWith(CUT) && key.includes("/step");
+    const CUT = "#cut", isCut = (key) => key.startsWith(CUT) && !isStep(key), isStep = (key) => key.startsWith(CUT) && key.includes("/step"), atCut = (key) => key.startsWith(CUT);
     function steppedTool(id, { origin, normal, across, parts }, centre, far) {
       const middle2 = dot(add(centre, origin, -1), across), depth = dot(add(origin, centre, -1), normal), frame = { origin: add(centre, [0, 0, 1], -far), x: across, y: neg(normal), normal: [0, 0, 1] }, ends = parts.map(({ from, to, back }) => ({
         from: Math.max(from - middle2, -far),
@@ -20490,6 +20492,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (body !== result.body) body.delete();
       return view;
     }
+    const shown = (result, planes) => planes.length ? { ...result, view: cutAway(result, planes), cuts: planes } : result;
     function reset() {
       rebuild([]);
     }
@@ -20506,8 +20509,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       rebuild,
       remember,
       cutAway,
+      shown,
       isCut,
       isStep,
+      atCut,
+      // a face that is only there because the model is cut: nothing can be done with it
       rings,
       // the outline of the tops of walls or a plan, for a roof over them: {ring, frame}, or null
       eaves: (result, id) => eavesOf(result.last, id),
@@ -20544,8 +20550,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       edgesAt(result, id) {
         const sheet = result.last.sheets.get(id);
         if (!sheet || !sheet.face) return [];
-        const { face, frame } = sheet, whole = outline(face, frame), now = result.view.faces.filter(
-          (shown) => !shown.frame.curved && dot(shown.frame.normal, face.frame.normal) > 1 - 1e-9 && Math.abs(dot(add(shown.frame.origin, face.frame.origin, -1), face.frame.normal)) < 0.01
+        const { face, frame } = sheet, whole = outline(face, frame), now = result.whole.faces.filter(
+          (shown2) => !shown2.frame.curved && dot(shown2.frame.normal, face.frame.normal) > 1 - 1e-9 && Math.abs(dot(add(shown2.frame.origin, face.frame.origin, -1), face.frame.normal)) < 0.01
         ).map((face2) => outline(face2, frame)).filter((cs) => whole.intersect(cs).area() > 1), out = rings(face).map((ring) => ring.map((p) => toFace(frame, toWorld(face.frame, p)).slice(0, 2)));
         if (!now.length) return out;
         const here = CrossSection.union(now), own = result.last.shapes.filter(({ shape }) => shape.id.startsWith(id + "~")).map(({ shape }) => shapeRing(shape).ring);
@@ -20556,8 +20562,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       // the reference to a point of a curved face, for a drawing that is to touch it there: triangle `t` of the view was pointed at
       spotOn(result, key, triangle, point) {
-        const own = result.last.frames.get(key), { triKey } = result.view, normal = facingOf(cornersOf(result.view, triangle)), strip = triKey.flatMap((k, i) => {
-          const corners = k === key ? cornersOf(result.view, i) : null;
+        const own = result.last.frames.get(key), { triKey } = result.whole, normal = facingOf(cornersOf(result.view, triangle)), strip = triKey.flatMap((k, i) => {
+          const corners = k === key ? cornersOf(result.whole, i) : null;
           return corners && dot(facingOf(corners), normal) > 1 - 1e-9 ? [{ corners }] : [];
         }), [least, most] = reachOf(strip, against(point, normal));
         return {
@@ -29991,6 +29997,69 @@ paper_v|Vinyl wallpaper
     return { drawn, of };
   })();
 
+  // model/section-cuts.js
+  var SectionCuts = (() => {
+    const { add, cross, dot, neg, size } = SolidMath, HAIR = 0.01;
+    const isSection = (view) => view.kind === "section" && !!view.at;
+    function list(doc) {
+      const views = Views3d.all(doc), held = new Set(views.map((view) => view.marker));
+      return [
+        ...views.filter(isSection).map((view) => ({ choice: "view:" + view.id, name: view.name, isOn: !!view.cuts3d })),
+        ...Views3d.markers(doc).filter((anchor) => !held.has(anchor.blockInstance)).map((anchor) => ({ choice: "marker:" + anchor.blockInstance, view: Views3d.fromMarker(doc, anchor) })).filter(({ view }) => isSection(view)).map(({ choice, view }) => ({ choice, name: view.name, isOn: false }))
+      ];
+    }
+    function isOn(doc, choice) {
+      const [kind, key] = choice.split(":");
+      return Views3d.all(doc).some((view) => !!view.cuts3d && (kind === "view" ? view.id : view.marker) === +key);
+    }
+    function set(doc, choice, on) {
+      const view = Views3d.add(doc, choice, null);
+      if (!view) return;
+      if (on) view.cuts3d = 1;
+      else delete view.cuts3d;
+    }
+    const planes = (doc, origin) => Views3d.all(doc).filter((view) => view.cuts3d && isSection(view)).flatMap((view) => Views3d.planes({ ...view, depth: 0 }, origin));
+    function piecesOf({ origin, normal, parts = [{ from: -Infinity, to: Infinity, back: 0 }] }) {
+      const level = cross([0, 0, 1], normal), across = add([0, 0, 0], level, 1 / size(level)), start = dot(origin, across), front = dot(origin, normal);
+      return parts.map(
+        ({ from, to, back }) => [
+          { normal, reach: front - back + HAIR },
+          { normal: across, reach: start + to },
+          { normal: neg(across), reach: -(start + from) }
+        ].filter(({ reach }) => reach < Infinity)
+      );
+    }
+    const beyond = (p, { normal, reach }) => dot(p, normal) - reach;
+    const between = (a, b, share) => add(a, add(b, a, -1), share);
+    function clipLine([a, b], half) {
+      const [da, db] = [beyond(a, half), beyond(b, half)];
+      if (da > 0 && db > 0) return null;
+      if (da <= 0 && db <= 0) return [a, b];
+      const meet = between(a, b, da / (da - db));
+      return da > 0 ? [meet, b] : [a, meet];
+    }
+    function clipRing(ring, half) {
+      const left = ring.flatMap((a, i) => {
+        const b = ring[(i + 1) % ring.length], [da, db] = [beyond(a, half), beyond(b, half)], own = da <= 0 ? [a] : [];
+        return da > 0 === db > 0 ? own : [...own, between(a, b, da / (da - db))];
+      });
+      return left.length > 2 ? left : null;
+    }
+    const cut = (given, items, clip) => given.reduce((left, plane) => {
+      const pieces = piecesOf(plane);
+      return left.flatMap((item) => pieces.map((halves) => halves.reduce((rest, half) => rest && clip(rest, half), item)).filter(Boolean));
+    }, items);
+    const lines = (given, items) => given.length ? cut(given, items, clipLine) : items;
+    function triangles(given, points) {
+      if (!given.length) return points;
+      const rings = [];
+      for (let i = 0; i < points.length; i += 3) rings.push(points.slice(i, i + 3));
+      return cut(given, rings, clipRing).flatMap((ring) => ring.slice(2).flatMap((p, i) => [ring[0], ring[i + 1], p]));
+    }
+    const leaves = (given, point) => given.every((plane) => piecesOf(plane).some((halves) => halves.every((half) => beyond(point, half) <= 0)));
+    return { list, isOn, set, planes, lines, triangles, leaves };
+  })();
+
   // infra/solid-kit.js
   var SolidKit = /* @__PURE__ */ (() => {
     let loading = null;
@@ -30123,10 +30192,10 @@ paper_v|Vinyl wallpaper
           );
       });
     }
-    function ofPlan(items, offer) {
+    function ofPlan(items, isThere, offer) {
       for (const item of items)
         if (item.op === "plan" && !item.off)
-          for (const wall of item.plan.walls) {
+          for (const wall of item.plan.walls.filter(({ id }) => isThere({ id: item.id, drawn: +id }))) {
             const rings = [wall.ring, ...wall.holes || []], flat = rings.flat();
             for (const triangle of SolidEngine.triangulate(rings))
               for (const z of [item.base || 0, (item.base || 0) + item.height])
@@ -30161,7 +30230,7 @@ paper_v|Vinyl wallpaper
         else entry.picked = SolidBox.holds(wedge, points);
       };
       ofSolid(items, result, offer);
-      ofPlan(items.slice(0, limit), offer);
+      ofPlan(items.slice(0, limit), (part) => !result.cuts.length || seen.has(nameOf(part)), offer);
       ofLines(result, guides, offer);
       return [...seen.values()].filter(({ picked }) => picked).map(({ part }) => part);
     }
@@ -30333,13 +30402,35 @@ paper_v|Vinyl wallpaper
     const rebuild = () => {
       planes = null;
       items = resolved(model, list());
-      result = SolidEngine.rebuild(items, limit());
+      const cuts = cutsNow();
+      result = SolidEngine.shown(SolidEngine.rebuild(items, limit()), cuts);
       freed = SolidEngine.freed;
       guides = list().flatMap((item) => {
         const sheet = item.op === "surface" && !item.quiet && SolidEngine.surfaceAt(result, item.id);
-        return sheet ? [{ id: item.id, frame: sheet.frame, plane: sheet.plane, free: sheet.free, flush: sheet.flush, ...linesOf(item.layer) }] : [];
+        return sheet ? [
+          {
+            id: item.id,
+            frame: sheet.frame,
+            plane: sheet.plane,
+            free: sheet.free,
+            flush: sheet.flush,
+            ...left(linesOf(item.layer), sheet.frame, cuts)
+          }
+        ] : [];
       });
     };
+    const cutsNow = () => subject ? [] : SectionCuts.planes(State.doc, model.origin);
+    function left({ lines, marks }, frame, cuts) {
+      if (!cuts.length) return { lines, marks };
+      const put = (p) => SolidMath.toWorld(frame, p), back = (p) => SolidMath.toFace(frame, p).slice(0, 2);
+      return {
+        lines: SectionCuts.lines(
+          cuts,
+          lines.map((line) => line.map(put))
+        ).map((line) => line.map(back)),
+        marks: marks.filter((mark) => SectionCuts.leaves(cuts, put(mark)))
+      };
+    }
     function linesOf(layer) {
       if (!linework.has(layer)) linework.set(layer, SolidLines.of(SolidSource.onLayer(State.doc, layer)));
       return linework.get(layer);
@@ -30438,6 +30529,7 @@ paper_v|Vinyl wallpaper
         model,
         resolved(model, model.list),
         upto,
+        cutsNow(),
         ground.lines,
         subject && State.doc.blockEdit,
         // the list shows the parameters
@@ -30847,7 +30939,10 @@ paper_v|Vinyl wallpaper
       sync,
       settle: () => stale && sync(),
       removeChosen,
-      linkPatch: () => result && !draft ? BuildingLink.patch(DocView.selection, items, (item) => sourceOf(item, model.list), result.view) : [],
+      linkPatch: () => result && !draft ? SectionCuts.triangles(
+        result.cuts,
+        BuildingLink.patch(DocView.selection, items, (item) => sourceOf(item, model.list), result.view)
+      ) : [],
       get docked() {
         return docked;
       },
@@ -70718,13 +70813,14 @@ line 0,D/2, W,D/2`;
       const ref = Array.isArray(settings.ref) ? settings.ref : null, inUnit = (value) => +(value / unitScale()).toFixed(4), read = BlockMarkers.readout(anchor);
       return `<div class="row"><label>Relative to <select data-control="markerRelative"><option value="">Origin</option><option value="point"${ref ? " selected" : ""}>Point</option></select></label><button type="button" data-control="markerPick" data-tip="Pick the reference point on the drawing">Pick\u2026</button></div>` + (ref ? `<div class="row"><label>X <input type="number" step="any" data-control="markerRefX" value="${inUnit(ref[0])}"></label><label>Y <input type="number" step="any" data-control="markerRefY" value="${inUnit(ref[1])}"></label></div>` : "") + unitsHtml(settings) + `<div class="row"><label class="check-label"><input type="checkbox" data-control="markerShowUnit"${settings.unit ? " checked" : ""}> Show unit</label></div><div class="block-info" data-control="markerReadout">${kind === "level" ? "Level " + esc(read.level) : "X " + esc(read.x) + " \xB7 Y " + esc(read.y)}${settings.unit ? "" : " " + esc(read.unit)}</div>`;
     }
+    const viewHtml = (kind) => (Cmd.can("views3d.open") ? `<div class="row"><button type="button" data-control="markerOpen" data-tip="Draw on it|Open its layer: what the 3D model has here lies under what you draw">Draw on it</button></div>` : "") + (Cmd.can("views3d.cut") ? `<div class="row"><label class="check-label" data-tip="Cut the 3D model here|In the 3D view everything before this section is left out while this is on"><input type="checkbox" data-control="markerCut"${Cmd.get("views3d.cut").isOn() ? " checked" : ""}> Cut the 3D model here</label></div>` : "") + (Cmd.can("views3d.marker") ? `<div class="row"><button type="button" data-control="markerView" data-tip="On a sheet|Put what this marker shows on a sheet. The viewport follows the marker">${kind === "detail" ? "Put on a sheet\u2026" : "3D view on a sheet\u2026"}</button>${Cmd.can("views3d.markerGo") ? '<button type="button" data-control="markerViewGo">Go to its view</button>' : ""}</div>` : "") + (kind === "detail" && Cmd.can("views3d.detailAccept") ? `<div class="row"><b class="detail-stale">The 3D model changed under this detail</b></div><div class="row"><button type="button" data-control="markerAccept" data-tip="Accept the cut|The drawing is right for the cut as it is now: the dashed lines of the old cut go">Accept the changed cut</button></div>` : "");
     function referenceHtml(def, settings, anchor, kind) {
       const text = (control, label, value, tip) => `<label${tip ? ` data-tip="${esc(tip)}"` : ""}>${label} <input type="text" maxlength="40" data-control="${control}" value="${esc(value == null ? "" : value)}"></label>`, sheets = (State.doc.sheets || []).map(
         (sheet) => `<option value="${esc(String(sheet.id))}"${settings.sheetId === sheet.id ? " selected" : ""}>${esc(sheet.name || "Sheet")}</option>`
       ).join(""), linked = settings.sheetId != null && (State.doc.sheets || []).some((sheet) => sheet.id === settings.sheetId), host = settings.host != null ? BlockMarkers.hostOf(settings.host) : null, read = BlockMarkers.readout(anchor), params = BlockParams.params(def).map((param) => param.name);
       if (kind === "room")
         return `<div class="row">${text("markerId", "Number", settings.id)}</div><div class="row">${text("markerName", "Name", settings.name)}</div><div class="row"><button type="button" data-control="markerPickHost" data-tip="Click inside the room whose area the marker shows">Pick room\u2026</button></div>` + unitsHtml(settings) + `<div class="block-info" data-control="markerReadout">${host ? "Area " + esc(read.area) : "Not in a room: pick one to show its area"}</div>`;
-      return `<div class="row">${text("markerId", kind === "detail" ? "Detail" : kind === "section" ? "Section" : "Elevation", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + (Cmd.can("views3d.open") ? `<div class="row"><button type="button" data-control="markerOpen" data-tip="Draw on it|Open its layer: what the 3D model has here lies under what you draw">Draw on it</button></div>` : "") + (Cmd.can("views3d.marker") ? `<div class="row"><button type="button" data-control="markerView" data-tip="On a sheet|Put what this marker shows on a sheet. The viewport follows the marker">${kind === "detail" ? "Put on a sheet\u2026" : "3D view on a sheet\u2026"}</button>${Cmd.can("views3d.markerGo") ? '<button type="button" data-control="markerViewGo">Go to its view</button>' : ""}</div>` : "") + (kind === "detail" && Cmd.can("views3d.detailAccept") ? `<div class="row"><b class="detail-stale">The 3D model changed under this detail</b></div><div class="row"><button type="button" data-control="markerAccept" data-tip="Accept the cut|The drawing is right for the cut as it is now: the dashed lines of the old cut go">Accept the changed cut</button></div>` : "") + (kind === "detail" ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
+      return `<div class="row">${text("markerId", kind === "detail" ? "Detail" : kind === "section" ? "Section" : "Elevation", settings.id)}</div><div class="row"><label>Sheet <select data-control="markerSheetLink"><option value="">Typed</option>${sheets}</select></label>` + (linked ? "" : text("markerSheet", "", settings.sheet, "The sheet the drawing is on, as it should read")) + `</div>` + (kind === "section" && params.includes("F") ? `<div class="row"><button type="button" data-control="markerFlip" data-tip="Turn the arrows to look the other way">Flip direction</button></div>` : "") + viewHtml(kind) + (kind === "detail" ? `<div class="block-info" data-control="markerReadout">${host ? "The leader follows its boundary." : "Not attached to a boundary."}</div>` : "");
     }
     function bindMarker(card, anchor, def) {
       const field = (name) => card.querySelector(`[data-control="${name}"]`), set = (patch) => BlockActions.setMarker(anchor, patch), on = (name, event, handler) => {
@@ -70757,6 +70853,7 @@ line 0,D/2, W,D/2`;
       on("markerFlip", "onclick", () => BlockActions.flipMarker(anchor, def));
       on("markerPickHost", "onclick", () => BlockActions.pickMarkerHost(anchor));
       on("markerOpen", "onclick", () => Cmd.run("views3d.open"));
+      on("markerCut", "onchange", () => Cmd.run("views3d.cut"));
       on("markerAccept", "onclick", () => Cmd.run("views3d.detailAccept"));
       on("markerView", "onclick", () => Cmd.run("views3d.marker"));
       on("markerViewGo", "onclick", () => Cmd.run("views3d.markerGo"));
@@ -73254,9 +73351,9 @@ line 0,D/2, W,D/2`;
       render2();
     }
     function paintSolid(data, chosen, isRoof) {
-      const count = data.triVerts.length / 3, position = new Float32Array(count * 9), normal = new Float32Array(count * 9), color = new Float32Array(count * 9), tints = { plain: new T.Color("#ece8df"), roof: new T.Color("#b9705a"), chosen: new T.Color("#7cc79a") }, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+      const count = data.triVerts.length / 3, position = new Float32Array(count * 9), normal = new Float32Array(count * 9), color = new Float32Array(count * 9), tints = { plain: new T.Color("#ece8df"), roof: new T.Color("#b9705a"), chosen: new T.Color("#7cc79a"), cut: new T.Color("#5f6368") }, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
       for (let triangle = 0; triangle < count; triangle++) {
-        const [id, part] = data.triKey[triangle].split("/"), tint = chosen.has(id) ? tints.chosen : isRoof(id) && !part.includes("gable") ? tints.roof : tints.plain;
+        const [id, part] = data.triKey[triangle].split("/"), tint = SolidEngine.atCut(id) ? tints.cut : chosen.has(id) ? tints.chosen : isRoof(id) && !part.includes("gable") ? tints.roof : tints.plain;
         [a, b, c].forEach(
           (v, k) => v.fromArray(data.position, data.triVerts[triangle * 3 + k] * data.stride).toArray(position, triangle * 9 + k * 3)
         );
@@ -73276,8 +73373,11 @@ line 0,D/2, W,D/2`;
     function paintSheets(result, chosen) {
       const position = [], normal = [], color = [], tints = { plain: new T.Color("#c3d3e4"), chosen: new T.Color("#7cc79a") };
       for (const { owner, frame, ring } of SolidEngine.surfaces(result))
-        for (const i of SolidEngine.triangulate([ring]).flat()) {
-          position.push(...toWorld(frame, ring[i]));
+        for (const p of SectionCuts.triangles(
+          result.cuts,
+          SolidEngine.triangulate([ring]).flat().map((i) => toWorld(frame, ring[i]))
+        )) {
+          position.push(...p);
           normal.push(...frame.normal);
           color.push(...(chosen.has(owner) ? tints.chosen : tints.plain).toArray());
         }
@@ -73312,19 +73412,23 @@ line 0,D/2, W,D/2`;
       paintSheets(result, chosen);
       fill(
         things.wires,
-        SolidEngine.wires(result).flatMap(({ a, b }) => [a, b])
+        SectionCuts.lines(
+          result.cuts,
+          SolidEngine.wires(result).map(({ a, b }) => [a, b])
+        ).flat()
       );
       fill(
         things.edges,
         result.view.faces.flatMap((face) => face.edges.flatMap((edge) => [edge.a, edge.b]))
       );
-      fill(things.shapes, [
+      const drawn = [
         ...SolidEngine.openShapes(result).flatMap(({ shape, frame }) => {
           const { ring } = shapeRing(shape);
-          return ring.flatMap((p, i) => [toWorld(frame, p, 3), toWorld(frame, ring[(i + 1) % ring.length], 3)]);
+          return ring.map((p, i) => [toWorld(frame, p, 3), toWorld(frame, ring[(i + 1) % ring.length], 3)]);
         }),
-        ...SolidEngine.openLines(result).flatMap(({ a, b, normal }) => [a, b].map((p) => SolidMath.add(p, normal, 3)))
-      ]);
+        ...SolidEngine.openLines(result).map(({ a, b, normal }) => [a, b].map((p) => SolidMath.add(p, normal, 3)))
+      ];
+      fill(things.shapes, SectionCuts.lines(result.cuts, drawn).flat());
       const box = bounds = boxOf(result), { sun, floor } = things;
       paintGrid(box);
       if (box) {
@@ -75109,7 +75213,7 @@ line 0,D/2, W,D/2`;
             if (Cmd.can(id)) items.push(item(id));
           items.push(item("solid.make"));
           if (Cmd.can("roofLine.set")) items.push(item("roofLine.set"));
-          for (const id of ["views3d.open", "views3d.marker", "views3d.detailAccept"]) if (Cmd.can(id)) items.push(item(id));
+          for (const id of ["views3d.open", "views3d.cut", "views3d.marker", "views3d.detailAccept"]) if (Cmd.can(id)) items.push(item(id));
           items.push({ sep: 1 });
         }
         const goTo = GoToObject.inModel(object, worldPoint);
@@ -76521,6 +76625,7 @@ line 0,D/2, W,D/2`;
       const found = places.find(holds);
       if (found) return found;
       for (const face of result.view.faces) {
+        if (SolidEngine.atCut(face.key)) continue;
         const at = { key: face.key, face, frame: SolidEngine.frameOf(result, face.key) };
         if (!face.frame.curved && holds(at)) return at;
       }
@@ -77060,20 +77165,31 @@ line 0,D/2, W,D/2`;
         (tool === "make" ? `${SolidObjects.KINDS[kind].label}: ${MAKE_HINTS[SolidObjects.KINDS[kind].draw]}` : HINTS[tool === "move" && copying ? "copy" : tool]) + (DRAWS.has(tool) ? where() : "")
       );
     };
-    function hitSolid(ray) {
-      const { position: p, stride, triVerts: tv } = BuildingRun.result.view, [ox, oy, oz] = ray.origin, [dx, dy, dz] = ray.direction;
+    const hitSolid = (ray) => hitView(ray, BuildingRun.result.view, false, 0);
+    function hitView(ray, { position: p, stride, triVerts: tv }, inside, beyond) {
+      const side = inside ? -1 : 1, [ox, oy, oz] = ray.origin, [dx, dy, dz] = ray.direction;
       let best = Infinity, index = -1;
       for (let i = 0; i < tv.length; i += 3) {
         const a = tv[i] * stride, b = tv[i + 1] * stride, c = tv[i + 2] * stride, e1x = p[b] - p[a], e1y = p[b + 1] - p[a + 1], e1z = p[b + 2] - p[a + 2], e2x = p[c] - p[a], e2y = p[c + 1] - p[a + 1], e2z = p[c + 2] - p[a + 2], px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, den = e1x * px + e1y * py + e1z * pz;
-        if (den < 1e-9) continue;
+        if (den * side < 1e-9) continue;
         const sx = ox - p[a], sy = oy - p[a + 1], sz = oz - p[a + 2], u = (sx * px + sy * py + sz * pz) / den;
         if (u < 0 || u > 1) continue;
         const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / den;
         if (v < 0 || u + v > 1) continue;
         const distance = (e2x * qx + e2y * qy + e2z * qz) / den;
-        if (distance > 0 && distance < best) [best, index] = [distance, i / 3];
+        if (distance > beyond && distance < best) [best, index] = [distance, i / 3];
       }
       return index < 0 ? null : { t: best, index };
+    }
+    function isCutAt(hit) {
+      return !!hit && SolidEngine.atCut(BuildingRun.result.view.triKey[hit.index]);
+    }
+    function tappedAt(ray, hit) {
+      const { view, whole } = BuildingRun.result, far = isCutAt(hit) ? hitView(ray, whole, true, hit.t) : hit, from = isCutAt(hit) ? whole : view;
+      return far && { key: from.triKey[far.index], p: add(ray.origin, ray.direction, far.t) };
+    }
+    function nowhere(ray) {
+      return isCutAt(hitSolid(ray)) ? "Here a section cuts the model. Turn that cut off to work on what it goes through." : "Point at the model or the ground.";
     }
     function onPlane(ray, frame) {
       const den = dot(ray.direction, frame.normal);
@@ -77085,7 +77201,7 @@ line 0,D/2, W,D/2`;
       let best = null;
       for (const { owner, key, frame, ring } of SolidEngine.surfaces(BuildingRun.result)) {
         const p = onPlane(ray, frame), distance = p && Math.hypot(...add(toWorld(frame, p), ray.origin, -1));
-        if (p && distance < (best ? best.t : limit) && inRings([ring], p))
+        if (p && distance < (best ? best.t : limit) && inRings([ring], p) && SectionCuts.leaves(BuildingRun.result.cuts, toWorld(frame, p)))
           best = { key, face: null, frame, p, t: distance, id: owner, isSurface: true };
       }
       return best;
@@ -77108,6 +77224,7 @@ line 0,D/2, W,D/2`;
     function pick(ray, planes) {
       const { result } = BuildingRun, hit = hitSolid(ray), plane = planes !== false && planeUnder(ray, hit ? hit.t : Infinity, planes);
       if (plane) return plane;
+      if (isCutAt(hit)) return null;
       if (hit) {
         const key = result.view.triKey[hit.index], frame = SolidEngine.frameOf(result, key);
         return {
@@ -77124,9 +77241,10 @@ line 0,D/2, W,D/2`;
     }
     function pickEdge(ray) {
       const at = pick(ray, { work: workPlane(), only: true }), { result } = BuildingRun;
+      if (!at && isCutAt(hitSolid(ray))) return null;
       let best = null, far = 8;
       for (const face of result.view.faces) {
-        if (face.frame.curved || dot(face.frame.normal, ray.direction) > -0.02) continue;
+        if (SolidEngine.atCut(face.key) || face.frame.curved || dot(face.frame.normal, ray.direction) > -0.02) continue;
         for (const edge of face.edges) {
           const near = nearEdge(ray, edge.a, edge.b);
           if (!near || near.pixels >= far || at && near.t > at.t - 30 * ray.pixel * at.t) continue;
@@ -77870,7 +77988,7 @@ line 0,D/2, W,D/2`;
     }
     function onSurface(ray) {
       const at = pick(ray, { work: workPlane() });
-      if (!at) return say("Point at the model or the ground.");
+      if (!at) return say(nowhere(ray));
       const on = seat(ray, at), { normal, origin } = on ? on.frame : at.frame, { list } = BuildingRun, taken = list.filter((item) => item.op === "surface").map((item) => item.layer), here = list.filter((item) => {
         const sheet = item.op === "surface" && SolidEngine.surfaceAt(BuildingRun.result, item.id);
         return sheet && dot(sheet.frame.normal, normal) > 1 - 1e-6 && Math.abs(dot(add(sheet.frame.origin, origin, -1), normal)) < 0.1;
@@ -77923,7 +78041,7 @@ line 0,D/2, W,D/2`;
       else if (tool === "erase") act = { tool, found: toErase(ray) };
       else if (tool === "surface") act = { tool };
       else if (at && tool === "stand") beginStand(ray);
-      else if (!at) return say("Point at the model or the ground.");
+      else if (!at) return say(nowhere(ray));
       else if (tool === "move") beginMove(ray, at);
       else if (at.frame.curved)
         return say("This face is curved. Put a drawing on it with Draw on a face; while that is selected in the list, the tools work on it.");
@@ -78067,7 +78185,7 @@ line 0,D/2, W,D/2`;
       choose(ray) {
         const named = PlaneTool.named(ray);
         if (named && named.level === null) return PlaneTool.tell(ray);
-        const how = BuildingBox.how(ray), near = edgeAt(ray), hit = hitSolid(ray), face = hit && BuildingRun.result.view.triKey[hit.index], plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
+        const how = BuildingBox.how(ray), near = edgeAt(ray), hit = hitSolid(ray), face = tappedAt(ray, hit), plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
         if (near && near.kind !== "part") {
           BuildingRun.choose(Building.owner(near.id), null, null, how);
           if (how !== "new") return;
@@ -78076,7 +78194,7 @@ line 0,D/2, W,D/2`;
         } else if (plane) BuildingRun.choose(plane.id, null, null, how);
         else if (!hit && named)
           PlaneTool.tell(ray);
-        else BuildingRun.choose(face ? face.split("/")[0] : null, face, hit && add(ray.origin, ray.direction, hit.t).slice(0, 2), how);
+        else BuildingRun.choose(face ? face.key.split("/")[0] : null, face && face.key, face && face.p.slice(0, 2), how);
       },
       planeAt: PlaneTool.under,
       unpick: () => void (picked = null),
@@ -78346,6 +78464,14 @@ line 0,D/2, W,D/2`;
         });
       },
       view3dMarkerShown: (anchor) => !!shownFor(anchor),
+      view3dCut(choice, on) {
+        if (DrawingLock.held) return msg("This drawing cannot be changed here.");
+        Model.edit((doc) => SectionCuts.set(doc, choice, on));
+        const { name } = SectionCuts.list(State.doc).find((section) => section.choice === choice || on && section.isOn) || {};
+        msg(
+          `\u201C${name}\u201D ${on ? "cuts the 3D model" : "does not cut the 3D model now"}.` + (on && !BuildingRun.shown ? " Open 3D to see it." : "")
+        );
+      },
       view3dGo(anchor) {
         const found = shownFor(anchor);
         if (!found) return;
@@ -78715,7 +78841,7 @@ line 0,D/2, W,D/2`;
 
   // view/view-switch.js
   var ViewSwitch = (() => {
-    const bar = queryOne("#viewSwitch"), viewsButton = queryOne("#viewsButton"), MODES = { plan: "view.plan", solid: "building.open", both: "view.split" }, POINTS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"], STEEP = 70, LEVEL = 0.5, SIDES = [
+    const bar = queryOne("#viewSwitch"), viewsButton = queryOne("#viewsButton"), cutsButton = queryOne("#cutsButton"), MODES = { plan: "view.plan", solid: "building.open", both: "view.split" }, POINTS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"], STEEP = 70, LEVEL = 0.5, SIDES = [
       ["north", "north", 90],
       ["east", "east", 0],
       ["south", "south", -90],
@@ -78792,6 +78918,25 @@ line 0,D/2, W,D/2`;
       items: State.draft ? directions() : [...views2d(), { sep: 1 }, ...views3d(), { sep: 1 }, ...directions()]
     });
     viewsButton.onclick = () => PopMenu.open(viewsButton, menu());
+    const cutsBody = (host) => {
+      for (const { choice, name, isOn } of SectionCuts.list(State.doc)) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<label class="check-label"><input type="checkbox"${isOn ? " checked" : ""}${DrawingLock.held ? " disabled" : ""}> ${esc(name)}</label>`;
+        row.querySelector("input").onchange = (event) => Cmd.run("views3d.cut", { choice, on: event.target.checked });
+        host.append(row);
+      }
+    };
+    cutsButton.onclick = () => PopMenu.open(cutsButton, { title: "Cut the model at", body: cutsBody });
+    function showCuts() {
+      const sections = BuildingRun.view && !BuildingRun.subject ? SectionCuts.list(State.doc) : [], count = sections.filter(({ isOn }) => isOn).length, words = count ? `Cuts: ${count}` : "Cuts";
+      cutsButton.hidden = !sections.length;
+      if (cutsButton.dataset.words === words) return;
+      cutsButton.dataset.words = words;
+      cutsButton.innerHTML = `${ActionIcon.building("cuts", 16)}<span class="view-words">${words} \u25BE</span>`;
+      cutsButton.title = count ? `Section cuts. ${count} on` : "Section cuts: cut the model at a section";
+      cutsButton.setAttribute("aria-label", cutsButton.title);
+    }
     queryOne("#viewFit").innerHTML = ActionIcon.building("fit", 16);
     queryOne("#viewFit").onclick = () => Cmd.run("view.zoomFit");
     function show(mode) {
@@ -78813,6 +78958,7 @@ line 0,D/2, W,D/2`;
         viewsButton.title = view ? "Views. The model is seen " + words.toLowerCase() : "Views";
         viewsButton.setAttribute("aria-label", viewsButton.title);
       }
+      showCuts();
       syncZoom();
     }
     Bus.subscribe("viewmode:changed", show);
@@ -79346,6 +79492,19 @@ line 0,D/2, W,D/2`;
     def("views3d.markerGo", "Go to the marker\u2019s viewport", () => onPlan() ? DetailRun.go(onPlan()) : Act.view3dGo(selectedMarker2()), {
       isDisabled: () => !(onPlan() ? DetailRun.shown(onPlan()) : selectedMarker2() && Act.view3dMarkerShown(selectedMarker2()))
     });
+    const sectionChosen = () => {
+      const marker = selectedMarker2();
+      return marker && Views3d.fromMarker(State.doc, marker).kind === "section" ? "marker:" + marker.blockInstance : "";
+    };
+    def(
+      "views3d.cut",
+      "Cut the 3D model here",
+      ({ choice = sectionChosen(), on = !SectionCuts.isOn(State.doc, choice) } = {}) => Act.view3dCut(choice, on),
+      {
+        isDisabled: ({ choice = sectionChosen() } = {}) => EditStage.active || !choice,
+        isOn: () => !!sectionChosen() && SectionCuts.isOn(State.doc, sectionChosen())
+      }
+    );
     const noModel = () => !ViewMode.canSolid;
     def("view.plan", "Plan or sheet", () => ViewMode.set("plan"), { isOn: () => ViewMode.now === "plan" });
     def("building.open", "3D model", (camera) => camera ? ViewMode.look(camera) : ViewMode.set("solid"), {
@@ -80191,6 +80350,7 @@ line 0,D/2, W,D/2`;
         ),
         "view.layerBorders",
         "views3d.open",
+        "views3d.cut",
         "views3d.marker",
         "views3d.markerGo",
         "views3d.detailAccept",
