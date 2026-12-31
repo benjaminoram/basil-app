@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b677"><meta name="drafter-build" content="b677"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b678"><meta name="drafter-build" content="b678"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-n+1cCr8GMc17H+AqGXoHqoIhjiWZZloXlJFwjU9QGGg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Cr1phEol3XTYeQ2mP+N+7FM6d3jE3cKsPh2atrCH4XA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -529,7 +529,7 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 #buildingPanel{position:absolute;left:0;right:0;top:calc(-1*var(--topH,0px));height:calc(100% + var(--topH,0px) + var(--botH,0px));z-index:var(--z-building);background:var(--bg);color:var(--ink);overflow:hidden}
 #sequencePal{width:calc(290*var(--u))}#sequencePal .palette-controls{display:inline-flex}
 .building-tree{min-width:0}
-.building-tree .row-lead{color:var(--mute);display:inline-flex}.building-tree .row-sub{white-space:normal}
+.building-tree .row-lead{color:var(--mute);display:inline-flex}.building-tree .row-text{flex-wrap:wrap}.building-tree .row-sub{flex-shrink:1;white-space:normal}
 .building-error .row-sub,.building-error .row-lead{color:var(--danger)}.building-repaired .row-sub{color:var(--ink)}
 #props.part-alone>.text-muted{display:none}.part-card>.building-editor{border-left:0;background:none;margin:0;padding:0}
 /* in the 3D model only these switches of the Snapping palette mean something (controller/building-tools.js) */
@@ -624,7 +624,7 @@ body.touch .palette-close{min-height:0;width:calc(24*var(--u));height:calc(24*va
 .palette-pin:hover{background:rgba(127,127,127,.2);opacity:1}
 .palette-pin.on{color:var(--acc);opacity:1;background:color-mix(in srgb,var(--acc) 16%,transparent)}
 
-.sheet-open-props{margin-top:calc(8*var(--u));padding-top:calc(8*var(--u));border-top:1px solid var(--line)}
+
 .palette-ghost{position:absolute;z-index:var(--z-palette-ghost);pointer-events:none;box-sizing:border-box;border:1px solid var(--acc);border-radius:calc(8*var(--u));background:color-mix(in srgb,var(--acc) 14%,var(--glass));box-shadow:0 2px 10px rgba(0,0,0,.2)}
 body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(--u))}
 /* edge tabs */
@@ -634,7 +634,7 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .palette-icon{margin-right:calc(5*var(--u));font-size:1.05em;line-height:1}
 .palette-icon svg,.tab-icon svg{width:1em;height:1em;vertical-align:-.14em}.palette-tab.on .tab-icon{color:var(--on-acc)!important}.palette-tab .tab-grip{display:inline-block;width:calc(5*var(--u));height:calc(12*var(--u));margin-right:calc(5*var(--u));vertical-align:middle;background:radial-gradient(circle,currentColor 1px,transparent 1.5px) 0 0/calc(5*var(--u)) calc(4*var(--u));opacity:.55}.palette-tab .tab-icon{margin-right:calc(4*var(--u))}.palette-tab.tab-edge-left .tab-grip,.palette-tab.tab-edge-right .tab-grip{width:calc(12*var(--u));height:calc(5*var(--u));margin:0 0 calc(5*var(--u)) 0;background-size:calc(4*var(--u)) calc(5*var(--u))}.palette-tab.tab-edge-left .tab-icon,.palette-tab.tab-edge-right .tab-icon{margin:0 0 calc(4*var(--u))}.block-folder-tile{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:calc(5*var(--u));padding:calc(6*var(--u)) calc(8*var(--u));border:1px solid var(--line);border-radius:calc(6*var(--u));cursor:pointer;font-weight:600}.block-folder-tile:hover{background:color-mix(in srgb,var(--panel) 85%,var(--acc))}.st-hatch{flex:none;color:var(--ink,currentColor);border-radius:2px}.st-swatch{display:inline-block;width:calc(40*var(--u));background:currentColor;border-radius:2px}.st-grad{height:calc(14*var(--u))!important;border:1px solid var(--line)}
 .st-pic{display:inline-block;width:64px;height:40px;background-size:cover;background-position:center;border:1px solid var(--line)}
-.st-sec{margin-bottom:calc(4*var(--u))}
+.st-sec{margin-bottom:calc(1*var(--u))}
 .type-row{cursor:pointer}
 .type-set-state{display:flex;align-items:center;gap:calc(6*var(--u));margin:calc(2*var(--u)) 0;font-size:calc(12*var(--u));color:var(--mute)}.type-set-state span{flex:1;min-width:0}
 .type-set-look{display:inline-flex;align-items:center;gap:calc(6*var(--u));white-space:nowrap}.type-set-look svg{flex:none;width:calc(44*var(--u));height:calc(18*var(--u));background:var(--paper);border-radius:calc(2*var(--u))}
@@ -646,9 +646,9 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .wt-preview{display:flex;align-items:center;gap:calc(10*var(--u));margin:calc(6*var(--u)) 0}
 .wall-types-dialog .field-table input[type=text]:not(.num-expr){width:calc(120*var(--u))}
 .wall-types-dialog .field-table input:is([type=number],.num-expr){width:calc(70*var(--u))}.wt-look{white-space:nowrap}.wt-look>*{margin-right:calc(4*var(--u))}.wall-types-dialog .field-table input[type=color]{width:calc(30*var(--u));height:calc(24*var(--u));padding:0;vertical-align:middle}.wt-row-buttons{white-space:nowrap}.wt-material select{width:calc(150*var(--u))}
-.st-sec-h{display:flex;align-items:center;gap:calc(5*var(--u));width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:calc(4*var(--u)) 0;min-height:0}
-.st-sec-top{display:flex;align-items:center}.st-sec-top .st-sec-h{flex:1;min-width:0}.st-sec-name{flex:1;min-width:0}.st-sec-count{font-weight:400;color:var(--mute)}.st-sec-add{flex:none;min-width:calc(28*var(--u));min-height:calc(28*var(--u));padding:0;border-color:transparent;background:transparent;box-shadow:none}
-[data-pane=building] .st-sec{margin:0;border-top:1px solid var(--line)}[data-pane=building] .st-sec-h{min-height:calc(32*var(--u))}[data-pane=building] .st-sec-b{padding-bottom:calc(6*var(--u))}.type-grid{min-height:0}.type-grid .block-thumb{aspect-ratio:3/2;padding:calc(3*var(--u));box-sizing:border-box}
+.st-sec-h{display:flex;align-items:center;gap:calc(5*var(--u));width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:0}.st-sec .st-sec-h{min-height:calc(22.4*var(--u))}
+.st-sec-top{display:flex;align-items:center}.st-sec-top .st-sec-h{flex:1;min-width:0}.st-sec-name{flex:1;min-width:0}.st-sec-count{font-weight:400;color:var(--mute)}.st-sec .st-sec-add{flex:none;min-width:calc(28*var(--u));min-height:calc(20*var(--u));height:calc(20*var(--u));padding:0;border-color:transparent;background:transparent;box-shadow:none}
+[data-pane=building] .st-sec{margin:0;border-top:1px solid var(--line)}[data-pane=building] .st-sec-b{padding-bottom:calc(1*var(--u))}.type-grid{min-height:0}.type-grid .block-thumb{aspect-ratio:3/2;padding:calc(3*var(--u));box-sizing:border-box}
 .st-tri{width:1em;opacity:.7}
 .st-grad-preview{display:block;width:100%;height:calc(48*var(--u));border:1px solid var(--line);border-radius:2px}.palette-tab:hover{background:color-mix(in srgb,var(--panel) 85%,var(--acc))}
 .palette-tab.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
@@ -702,7 +702,7 @@ body.touch .palette-pin{min-height:0;width:calc(24*var(--u));height:calc(24*var(
 .palette-filter{width:100%;box-sizing:border-box;margin:0 0 calc(4*var(--u));padding:calc(3*var(--u)) calc(5*var(--u))}
 
 .keynote-resize-handle{position:absolute;right:calc(-4*var(--u));top:0;bottom:0;width:calc(9*var(--u));cursor:col-resize;z-index:1;touch-action:none}.keynote-resize-handle::after{content:'';position:absolute;left:calc(4*var(--u));top:15%;bottom:15%;width:1px;background:var(--line)}.keynote-resize-handle:hover::after,.keynote-resize-handle.on::after{background:var(--acc);width:calc(2*var(--u))}
-.legend-row{display:flex;gap:calc(6*var(--u));align-items:baseline;padding:calc(3*var(--u)) calc(4*var(--u));border-bottom:1px solid var(--line);cursor:grab;touch-action:none}.legend-row b{min-width:calc(46*var(--u))}.legend-row span:last-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.legend-grip{color:var(--mute)}.legend-row.dragging{opacity:.5}.legend-row.drop-up{box-shadow:0 -2px 0 var(--acc)}.legend-row.drop-dn{box-shadow:0 2px 0 var(--acc)}
+.legend-row{display:flex;gap:calc(6*var(--u));align-items:center;box-sizing:border-box;min-height:calc(23.4*var(--u));padding:0 calc(4*var(--u));border-bottom:1px solid var(--line);cursor:grab;touch-action:none}.legend-row b{min-width:calc(46*var(--u))}.legend-row span:last-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.legend-grip{color:var(--mute)}.legend-row.dragging{opacity:.5}.legend-row.drop-up{box-shadow:0 -2px 0 var(--acc)}.legend-row.drop-dn{box-shadow:0 2px 0 var(--acc)}
 .palette-fit{width:calc(22*var(--u));height:calc(20*var(--u));min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mute);border-radius:calc(4*var(--u))}.palette-fit:hover{background:rgba(127,127,127,.2);color:var(--ink)}
 #propertiesPalette{width:calc(290*var(--u))}
 #snapPalette{width:calc(232*var(--u))}
@@ -872,9 +872,12 @@ body:is(.solid-only,.split-front) .block-tile[data-flat]{opacity:.45}
 
 .block-ghost{position:fixed;z-index:var(--z-block-ghost);pointer-events:none;width:calc(64*var(--u));height:calc(64*var(--u));background:var(--paper);color:var(--paper-ink);border:1px solid var(--acc);border-radius:calc(6*var(--u));opacity:.9;box-shadow:0 calc(4*var(--u)) calc(14*var(--u)) rgba(0,0,0,.3)}
 .block-ghost svg{width:100%;height:100%}
-/* block editor bar */
-#blockEditBar,.edit-bar{position:absolute;z-index:var(--z-edit-bar);left:50%;top:calc(6*var(--u));transform:translateX(-50%);display:none;align-items:center;gap:calc(8*var(--u));flex-wrap:wrap;justify-content:center;max-width:96%;padding:calc(6*var(--u)) calc(10*var(--u));background:var(--panel);border:2px solid var(--acc);border-radius:calc(10*var(--u));box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(0,0,0,.3)}
-body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #patternEditBar,body.template-editing:not(.block-editing):not(.surface-editing):not(.annotate-active):not(.junction-open) #templateEditBar,body.surface-editing #surfaceBar,body.section-editing:not(.block-editing):not(.surface-editing):not(.annotate-active) #sectionBar,body.roof-editing:not(.annotate-active) #roofBar,body.all-sheets:not(.block-editing,.pattern-editing,.template-editing,.surface-editing,.section-editing,.annotate-active,.junction-open) #sheetsBar,body.junction-open:not(.block-editing):not(.surface-editing) #basilTemBar{display:flex}
+/* the bar over the canvas while something is edited on its own (view/edit-bar.js): a lozenge of two, and a panel that can stand under it */
+.edit-bar{position:absolute;z-index:var(--z-edit-bar);left:0;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(4*var(--u))}
+.edit-bar-lozenge,#blockParameterPanel{background:var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);border:2px solid var(--acc);box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(0,0,0,.3)}
+.edit-bar-lozenge{display:flex;gap:calc(4*var(--u));padding:calc(3*var(--u));border-radius:calc(30*var(--u))}.edit-bar-lozenge button{display:flex;align-items:center;justify-content:center;width:calc(40*var(--u));height:calc(26*var(--u));min-height:0;padding:0;border-radius:calc(30*var(--u))}body.touch .edit-bar-lozenge button{width:calc(48*var(--u));height:calc(34*var(--u))}
+.edit-bar-lozenge [data-action=more]{font-weight:700;letter-spacing:1px}.edit-bar-lozenge .edit-bar-warns{color:var(--warn)}.edit-bar-panel-away{display:none!important}
+.edit-bar-heading{display:flex;align-items:center}.edit-bar-fields{display:block}.edit-bar-fields .dialog-row{display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u))}.edit-bar-fields input{width:calc(90*var(--u))}
 /* templates (view/templates-dialog.js): the cards of New drawing, what a template keeps, the lists of changes */
 .template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(150*var(--u)),1fr));gap:calc(8*var(--u))}
 .template-card{display:flex;flex-direction:column;align-items:stretch;gap:calc(4*var(--u));height:auto;min-width:0;padding:calc(6*var(--u));text-align:left;border:1px solid var(--line);border-radius:calc(8*var(--u));background:transparent;color:var(--ink)}
@@ -885,22 +888,14 @@ body.block-editing:not(.pattern-editing) #blockEditBar,body.pattern-editing #pat
 .template-save{display:grid;grid-template-columns:minmax(0,1fr) calc(220*var(--u));gap:calc(16*var(--u))}.template-side{display:flex;flex-direction:column;gap:calc(6*var(--u));color:var(--mute);font-size:calc(11*var(--u))}
 .template-list{border:1px solid var(--line);border-radius:calc(8*var(--u));padding:calc(3*var(--u))}.template-list .row-meta{white-space:nowrap}
 @media(max-width:600px){.template-save{grid-template-columns:minmax(0,1fr)}.template-side{display:none}.template-grid{grid-template-columns:1fr 1fr}}
-.detail-stale{color:var(--warn);font-weight:600}.edit-bar [data-action=more]{font-weight:700;letter-spacing:1px}.edit-bar [data-action=back] svg{display:block;margin:auto}.edit-bar .nav-bar-warns{color:var(--warn)}
-#blockEditBar #surfaceBar{position:static;transform:none;flex-basis:100%;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}body.surface-editing #blockEditBar [data-action=base]{display:none}#blockEditBar #surfaceBar{order:1}#blockEditBar #blockParameterPanel{order:2}@media(max-width:560px){body.surface-editing #blockEditBar>:is([data-action=save],[data-action=saveas],[data-action=cancel]){display:none}}
-.edit-bar,#blockEditBar{width:max-content}@media(max-width:560px){#blockEditBar{gap:calc(5*var(--u));padding:calc(5*var(--u))}#blockEditBar .block-edit-words{display:none}#blockEditBar>button{padding-inline:calc(7*var(--u))}}
-.edit-bar label{display:flex;align-items:center;gap:calc(4*var(--u));white-space:nowrap}.edit-bar label input{width:calc(64*var(--u));min-height:calc(26*var(--u))}
+.detail-stale{color:var(--warn);font-weight:600}
 /* the parameters of the block being edited (view/block-parameters.js), under the bar and at the top of the 3D workspace's list */
-#blockParameterPanel{flex:0 0 100%;width:0;min-width:100%;box-sizing:border-box;max-height:min(calc(420*var(--u)),55vh);overflow:auto;border-top:1px solid var(--line);padding-top:calc(6*var(--u))}
+#blockParameterPanel{width:min(calc(330*var(--u)),calc(100vw - 12*var(--u)));box-sizing:border-box;max-height:min(calc(420*var(--u)),55vh);overflow:auto;padding:calc(8*var(--u));border-radius:calc(12*var(--u))}
 .block-form{display:flex;flex-direction:column;gap:calc(4*var(--u));text-align:left}.block-form-head{display:flex;align-items:center;gap:calc(4*var(--u))}.block-form-note{margin:0;color:var(--mute)}
 .block-form table{width:100%}.block-form td{padding:calc(2*var(--u))}.block-form td:last-child{width:calc(28*var(--u))}.block-form td input{width:100%;min-width:0;box-sizing:border-box}
 .block-form-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(10*var(--u))}.block-form-fields .dialog-row{flex-wrap:nowrap;margin:calc(3*var(--u)) 0}.block-form-fields .dialog-row>label{flex:1 1 auto;min-width:0}.block-form-fields input{flex:0 0 calc(110*var(--u));width:calc(110*var(--u));min-width:0;box-sizing:border-box}
 .building-tree>.block-form{padding:0 calc(4*var(--u)) calc(8*var(--u));margin-bottom:calc(6*var(--u));border-bottom:1px solid var(--line)}
 @media(max-width:700px){.block-form-fields{grid-template-columns:1fr}}
-#annotateBar{position:absolute;z-index:var(--z-edit-bar);left:50%;top:calc(6*var(--u));transform:translateX(-50%);display:none;align-items:center;gap:calc(10*var(--u));padding:calc(6*var(--u)) calc(10*var(--u));background:var(--panel);border:2px solid var(--acc);border-radius:calc(10*var(--u));box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(0,0,0,.3);white-space:nowrap;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 40*var(--u))}
-#annotateBar.boundary-mode{max-width:min(calc(100% - 40*var(--u)),760px)}
-#annotateBar .hint{color:var(--mute)}
-@media(max-width:1100px){#annotateBar .hint{display:none}}
-body.annotate-active #annotateBar{display:flex}
 
 .fillpat{display:grid;gap:calc(6*var(--u));padding:calc(2*var(--u)) 0}.fillpat .fp-head{font-weight:600;font-size:.85em;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-top:calc(4*var(--u));padding-bottom:calc(2*var(--u));border-bottom:1px solid var(--line)}.fillpat .fp-head:first-child{margin-top:0}.fillpat .fp-row{display:grid;grid-template-columns:calc(64*var(--u)) 1fr;align-items:center;gap:calc(8*var(--u));margin:0}.fillpat .fp-row>span:first-child{color:var(--mute)}.fillpat input:is([type=number],.num-expr),.fillpat select,.fillpat button{width:100%;min-width:0;box-sizing:border-box;min-height:calc(30*var(--u))}.fillpat .fp-pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(6*var(--u));min-width:0}.fillpat .fp-pair:has(select){grid-template-columns:1fr auto}.fillpat .fp-unit{position:relative;display:block}.fillpat .fp-unit i{position:absolute;right:calc(26*var(--u));top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);pointer-events:none}
 .find-replace{background:transparent;pointer-events:none;align-items:flex-start;justify-content:flex-end;padding-top:calc(56*var(--u))}.find-replace .dialog-box{pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.35)}
@@ -924,7 +919,6 @@ body.annotate-active #annotateBar{display:flex}
 .sf-link span{position:relative;left:calc(46*var(--u));font-size:calc(11*var(--u));color:var(--mute)}.sf-link span:empty{display:none}.sf-drop{height:calc(3*var(--u));margin:calc(3*var(--u)) 0;border-radius:calc(2*var(--u));background:var(--acc)}
 @media(max-width:640px){.sf{flex-direction:column;height:auto}.sf-lib{flex:0 0 auto}.sf-list{max-height:calc(150*var(--u))}.sf-about{min-height:0}.sf-flow{min-height:calc(260*var(--u))}}
 #mbSettings{position:relative}#mbSettings.script-running::after{content:'';position:absolute;left:50%;top:50%;width:.62em;height:.62em;margin:-.31em 0 0 -.31em;border-radius:50%;background:var(--script);box-shadow:0 0 0 calc(1.5*var(--u)) var(--panel);pointer-events:none;animation:scr-pulse 1.4s ease-in-out infinite}@keyframes scr-pulse{50%{transform:scale(.82)}}@media(prefers-reduced-motion:reduce){#mbSettings.script-running::after{animation:none}}.sc-limit{display:flex;align-items:center;gap:calc(4*var(--u));white-space:nowrap;color:var(--mute)}.sc-limit input{width:calc(64*var(--u));height:calc(26*var(--u))}
-@media(max-width:600px){#basilTemBar>span:first-child{display:none}}
 /* a page of another site cannot read --u, so the frame is scaled as a whole: its 14 px text becomes the 12 of the controls here, times the interface scale */#basilTemPal .palette-body{display:flex;flex-direction:column;padding:0;overflow:hidden}#basilTemPal .live-room{flex:1;min-height:0;overflow:hidden}.live-details{padding:calc(6*var(--u));border-bottom:1px solid var(--line)}.live-details .row{display:flex;gap:calc(6*var(--u));margin:0}.live-details .row>select{flex:1;min-width:0}.live-details>.status-line:not(:empty){margin-top:calc(6*var(--u))}.live-details>.status-line:empty{display:none}#basilTemPal iframe{--live:calc(var(--us)*12/14);flex:none;width:calc(100%/var(--live));height:calc(100%/var(--live));transform:scale(var(--live));transform-origin:0 0;border:0;display:block}body:has(.palette-titlebar:active,.palette-resize-handle:active,.palette-divider:active) #basilTemPal iframe{pointer-events:none}
 .live-state{padding:calc(10*var(--u));display:flex;flex-direction:column;align-items:flex-start;gap:calc(8*var(--u));font-size:calc(12*var(--u))}.live-state:not(.live-failed) button{display:none}
 .scr-sync{color:var(--mute);margin:0;font-size:calc(12*var(--u))}.scr-sync-error{color:var(--danger)}.scr-link{background:none;border:0;padding:0;min-height:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit}
@@ -933,12 +927,6 @@ body.annotate-active #annotateBar{display:flex}
 
 
 
-#annotateBar #annBool,#annotateBar .boundary-hint{display:none}
-#annotateBar .ann-done{display:inline-flex;align-items:center;justify-content:center;padding:calc(3*var(--u)) calc(10*var(--u));color:var(--go)}
-#annotateBar.boundary-mode #annBool{display:inline-flex;gap:calc(4*var(--u))}
-#annotateBar.boundary-mode .standard-hint,#annotateBar.boundary-mode label{display:none}
-@media(max-width:1100px){#annotateBar .boundary-hint{display:none}}
-#blockEditBar b,.edit-bar b{max-width:calc(220*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* dialogs */
 .block-dialog{width:min(calc(640*var(--u)),100%)}
 .block-dialog.wide{width:min(calc(760*var(--u)),100%)}
@@ -1045,11 +1033,11 @@ body.palette-dragging,body.palette-dragging *{-webkit-user-select:none!important
 #roBanner{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);border-radius:12px;padding:1px 9px;font-size:calc(12*var(--u));font-weight:600}
 html.dark-canvas #drawingCanvas{filter:invert(1) hue-rotate(180deg)}
 /* one material for every interface surface: menus, pop-overs, dialogs and floating bars are frosted like the palettes */
-#menuDropdown,.dropdown-submenu,.popmenu,#toolSearch,.dialog-box,#blockEditBar,.edit-bar,#annotateBar,#appHeader.search-open #mbSearch{background:var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+#menuDropdown,.dropdown-submenu,.popmenu,#toolSearch,.dialog-box,#appHeader.search-open #mbSearch{background:var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
 /* Interface components, part 2: lists, their header and rows, tabs (docs/interface-standards.md). Late in the page, after the palettes' general rules. */
 .list-sort{margin:calc(2*var(--u)) 0}
 /* A pane with a list: what is above and below the list (.list-scroll) stands still and only the list scrolls. .list-foot: a part under it that may be long
-   and then scrolls by itself (the fields of a sheet). In a pane too low for its bars and three rows, the pane itself scrolls */
+   and then scrolls by itself (the fields of a sheet), with a PaneDivider between them. In a pane too low for its bars and three rows, the pane itself scrolls */
 .list-pane{display:flex;flex-direction:column;min-height:0;min-width:0}
 .list-pane[hidden],.list-pane>[hidden]{display:none}
 .list-pane>*{flex:none}
@@ -1057,7 +1045,17 @@ html.dark-canvas #drawingCanvas{filter:invert(1) hue-rotate(180deg)}
 .list-scroll{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
 .list-scroll>*{flex-shrink:0}
 .list-pane>.list-scroll:has(:is(.list-row,.block-tile,.st-sec):nth-child(3)){min-height:calc(84*var(--u))}
-.list-pane>.list-foot{flex:0 .3 auto;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+/* the part under it takes what it needs, as far as the list keeps its three rows, or the share that was dragged (components/pane-divider.js). A part that holds
+   a list itself is a pane too: its tabs and bars stand still */
+.list-pane:has(>.list-foot)>.list-scroll{flex:1 2 auto}
+.list-pane>.list-foot{flex:0 1 auto;overflow:auto;overscroll-behavior:contain}
+.list-pane>.list-foot.list-pane{min-height:calc(150*var(--u))}
+.list-pane-shared:has(>.list-foot)>.list-scroll{flex-basis:0}
+.list-pane-shared>.list-foot{flex:0 1 var(--foot-share)}
+.pane-divider{display:grid;place-items:center;height:calc(9*var(--u));margin:calc(2*var(--u)) 0;border:solid var(--line);border-width:1px 0;background:color-mix(in srgb,var(--ink) 5%,transparent);cursor:row-resize;touch-action:none}
+.pane-divider::before{content:"";width:calc(34*var(--u));height:calc(3*var(--u));border-radius:calc(2*var(--u));background:var(--mute)}
+.pane-divider:is(:hover,:focus-visible)::before{background:var(--acc)}
+body.touch .pane-divider{height:calc(16*var(--u))}
 .list-bar>.list-sort{flex:1;margin:calc(2*var(--u)) 0}
 .list-bar:has(>.list-sort) .list-count{flex:none}
 .list-bar:has(>.list-sort) .list-count:empty{display:none}
@@ -1065,7 +1063,7 @@ html.dark-canvas #drawingCanvas{filter:invert(1) hue-rotate(180deg)}
 .sort-header>.row-menu,.sort-header>.row-menu:hover{flex:none;height:calc(15*var(--u));min-height:0;line-height:1;border:0;background:transparent;box-shadow:none}
 body.touch .sort-header>.row-menu{height:calc(22*var(--u))}
 /* Lists: every list of items is an ItemList (components/item-list.js), with one arrangement and one look:
-   [check] [twisty] [lead] [name / sub] [meta] [tools] [toggles] [⋯]; .row-current = in use (faint accent background), .row-picked = picked (accent tint), .group-row = a folder or group (bold) */
+   [check] [twisty] [lead] [name sub] [meta] [tools] [toggles] [⋯]; .row-current = in use (faint accent background), .row-picked = picked (accent tint), .group-row = a folder or group (bold) */
 .item-list{display:flex;flex-direction:column;gap:calc(1*var(--u));min-width:0}
 .item-list-empty{margin:calc(2*var(--u)) 0;padding:calc(4*var(--u));color:var(--mute);font-size:calc(12*var(--u))}
 .list-section{padding:calc(8*var(--u)) calc(4*var(--u)) calc(2*var(--u));font-size:calc(11*var(--u));font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
@@ -1101,7 +1099,7 @@ body.touch .list-bar{min-height:calc(22*var(--u))}
 .tab-bar>.tab-bar-tab:hover{border:0;color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .tab-bar>.tab-bar-tab.on,.palette-frame .tab-bar>.tab-bar-tab.on{border:0;box-shadow:inset 1px 1px 0 var(--tab-line),inset -1px 0 0 var(--tab-line);color:var(--ink);background:linear-gradient(to bottom,color-mix(in srgb,var(--acc) 30%,transparent),var(--tab-tint))}
 body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
-.list-row{display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(28*var(--u));min-width:0;box-sizing:border-box;padding:calc(2*var(--u)) calc(4*var(--u)) calc(2*var(--u)) calc((4 + var(--d,0)*14)*var(--u));border-radius:calc(5*var(--u));cursor:pointer;-webkit-tap-highlight-color:transparent}
+.list-row{display:flex;align-items:center;gap:calc(6*var(--u));min-height:calc(22.4*var(--u));min-width:0;box-sizing:border-box;padding:0 calc(4*var(--u)) 0 calc((4 + var(--d,0)*14)*var(--u));border-radius:calc(5*var(--u));cursor:pointer;-webkit-tap-highlight-color:transparent}
 .list-row:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .list-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .list-row.row-current{background:color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -1112,10 +1110,12 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .row-check{display:none;flex:none;margin:0}
 .list-multi .row-check{display:inline-block}
 .row-lead{flex:none;display:inline-flex;align-items:center;gap:calc(2*var(--u))}
-.row-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.row-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* one line: the name, then what is said about it (sub), which is cut short first */
+.row-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:calc(6*var(--u));line-height:1.25}
+.row-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-name:only-child{flex:1 1 auto}
 .group-row .row-name{font-weight:600}
-.row-sub{font-size:calc(11*var(--u));color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-sub{flex:0 1000 auto;min-width:0;font-size:calc(11*var(--u));color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-meta{flex:none;font-size:calc(11*var(--u));color:var(--mute);white-space:nowrap}
 .row-tools{flex:none;display:inline-flex;align-items:center;gap:calc(4*var(--u))}
 .row-toggles{flex:none;display:inline-flex;align-items:center}
@@ -1133,8 +1133,11 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .group-row .row-lead{color:var(--ink)}
 .group-row .row-lead path{fill:color-mix(in srgb,var(--ink) 28%,transparent)}
 .list-row.row-hidden .row-name{color:var(--mute)}
-.list-row .row-lead button,.row-toggles button,.row-menu{flex:none;min-width:calc(26*var(--u));min-height:calc(24*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
+.list-row .row-lead button,.row-toggles button,.row-menu{flex:none;min-width:calc(26*var(--u));min-height:calc(20*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
 .row-menu{font-weight:700;letter-spacing:1px}
+/* every row of every list is as tall as a row of the Types palette (22.4), so what stands in a row is at most 20 tall, with a finger too */
+.item-list .list-row :is(button,select,input:not([type=checkbox],[type=color])){min-height:0;height:calc(20*var(--u));padding-top:0;padding-bottom:0}
+.item-list .list-row .check-label{min-height:0;height:calc(20*var(--u))}
 .list-row .row-lead button:hover,.row-toggles button:hover,.row-menu:hover,.row-menu[aria-expanded=true]{background:rgba(127,127,127,.22)}
 .list-row input[type=color]{width:calc(24*var(--u));height:calc(20*var(--u));padding:0;border:0;background:none}
 .row-name input[type=text]:not(.num-expr){width:100%;box-sizing:border-box;min-width:0}
@@ -1144,10 +1147,10 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .names-first .row-menu{min-width:calc(22*var(--u));padding:0 calc(2*var(--u))}
 
 /* the blocks palette in list view: its rows are list rows, not tiles */
-.block-grid.list{display:block}.block-grid.list .list-row{flex-direction:row;align-items:center;gap:calc(6*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));border:0;border-radius:calc(5*var(--u));background:transparent;font-weight:inherit}.block-grid.list .list-row:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.block-grid.list .group-row .row-name{font-weight:600}
+.block-grid.list{display:flex;flex-direction:column;gap:calc(1*var(--u))}.block-grid.list .list-row{flex-direction:row;align-items:center;gap:calc(6*var(--u));padding:0 calc(4*var(--u));border:0;border-radius:calc(5*var(--u));background:transparent;font-weight:inherit}.block-grid.list .list-row:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.block-grid.list .group-row .row-name{font-weight:600}
 .list-row .row-point{min-width:2em}.list-row .row-point.own{background:var(--acc);color:var(--on-acc)}.list-row button[data-visibility-key]{user-select:none;-webkit-user-select:none}
 /* a picture in the lead is always the same size */
-.row-lead .st-hatch,.row-lead .block-thumb,.row-lead .drawing-thumb,.row-lead .file-icon{width:calc(44*var(--u));height:calc(28*var(--u));flex:none;aspect-ratio:auto;border-radius:calc(3*var(--u));object-fit:contain;background-size:cover;background-position:center}
+.row-lead .st-hatch,.row-lead .block-thumb,.row-lead .drawing-thumb,.row-lead .file-icon{width:calc(44*var(--u));height:calc(18*var(--u));flex:none;aspect-ratio:auto;border-radius:calc(3*var(--u));object-fit:contain;background-size:cover;background-position:center}
 .row-lead .st-swatch{width:calc(44*var(--u))}.row-lead .file-icon{display:inline-flex;align-items:center;justify-content:center}
 /* lists in dialogs scroll inside them */
 .fr-list,.block-list,.batch-pdf-list,.keynote-list,.keynote-pick-list,.block-lib-list,.saved-views-list,.share-list,.dash-list{max-height:50vh;overflow:auto}
@@ -1200,7 +1203,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
 /* the snapping palette's switches that are on glow faintly with the accent (no outline) */
 .snap-chip.on,.palette-frame .snap-chip.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:inherit;border-color:color-mix(in srgb,var(--acc) 35%,transparent);box-shadow:0 0 calc(5*var(--u)) color-mix(in srgb,var(--acc) 55%,transparent)}
 /* the Types palette's rows are 80% as tall as other list rows */
-#types .list-row{min-height:calc(22.4*var(--u));padding-top:0;padding-bottom:0}#types .list-row .row-toggles button,#types .row-menu{min-height:calc(20*var(--u));height:calc(20*var(--u))}
 
 .he-pv{position:static;width:100%;height:calc(160*var(--u));touch-action:none;background:var(--paper);border:1px solid var(--line);border-radius:calc(6*var(--u))}.he-heads{color:var(--mute)}.he-heads span,.he-rows input:is([type=number],.num-expr),input[data-gang]:is([type=number],.num-expr){width:4.4em}.he-sel{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:calc(6*var(--u))}
 .part-head{margin-top:calc(6*var(--u))}.head-count{font-weight:400;color:var(--mute)}.menu-none{opacity:.7}.menu-label small{opacity:.6}
@@ -57120,57 +57122,118 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   }
 
   // view/edit-bar.js
-  var EditBar = /* @__PURE__ */ (() => {
+  var EditBar = (() => {
+    const ORDER = ["annotate", "roof", "surface", "section", "pattern", "block", "basiltem", "template", "sheets"], GAP = 6;
     const bars = /* @__PURE__ */ new Map();
-    function build(bar, state) {
-      const element = bar.element = document.createElement("div");
-      element.id = bar.id;
-      element.className = bar.className === void 0 ? "edit-bar" : bar.className;
-      element.innerHTML = bar.html();
-      element.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-action]");
-        if (!button) return;
-        const { action } = button.dataset;
-        if (bar.press && bar.press[action]) bar.press[action](button, bar.actions);
-        else if (Object.hasOwn(bar.actions, action)) bar.actions[action]();
+    let element = null, lozenge = null, mainButton = null, moreButton = null;
+    const shown = () => ORDER.map((name) => bars.get(name)).filter((bar) => bar && bar.isShown), front = () => shown()[0], carried = (bar) => shown().filter((other) => other !== bar && bar.carries && bar.carries(other.name));
+    function entries() {
+      const bar = front(), out = [...bar.menu(bar.state)];
+      for (const under of carried(bar)) {
+        const [heading, ...rest] = under.menu(under.state, bar.name), { label, run } = under.main(under.state);
+        out.push({ sep: 1 }, heading, { title: label, run }, ...rest);
+      }
+      return out;
+    }
+    function build() {
+      element = document.createElement("div");
+      element.className = "edit-bar";
+      element.setAttribute("role", "toolbar");
+      lozenge = document.createElement("div");
+      lozenge.className = "edit-bar-lozenge";
+      mainButton = Button.element("Done", { kind: "on", run: () => front().main(front().state).run() });
+      moreButton = Button.element("More", {
+        action: "more",
+        icon: "\u22EF",
+        attrs: 'aria-haspopup="menu" aria-expanded="false"',
+        run: () => PopMenu.open(moreButton, { items: entries() })
       });
-      if (bar.changed) element.addEventListener("change", (event) => bar.changed(event, bar.actions));
-      if (bar.built) bar.built(element, state);
+      lozenge.append(mainButton, moreButton);
+      element.append(lozenge);
+      canvasWrap.append(element);
+      new ResizeObserver(place).observe(element);
     }
-    function show(bar, state) {
-      bar.actions = state.actions;
-      if (!bar.element) build(bar, state);
-      const home = queryOne(bar.home ? bar.home() : "#canvasStage");
-      if (bar.element.parentNode !== home) home.append(bar.element);
-      document.body.classList.add(...bar.shows);
-      if (bar.opened) bar.opened(bar.element, state);
+    function draw() {
+      const bar = front(), wasShown = !!element && !element.hidden;
+      if (!bar) {
+        if (wasShown) {
+          element.hidden = true;
+          layoutPals();
+        }
+        return;
+      }
+      if (!element) build();
+      element.hidden = false;
+      element.dataset.bar = bar.name;
+      const main = bar.main(bar.state), look = main && [main.isDone ? "done" : "back", main.label];
+      if (look && look.join() !== mainButton.dataset.look) {
+        mainButton.dataset.look = look.join();
+        [mainButton.dataset.action, mainButton.title] = look;
+        mainButton.setAttribute("aria-label", main.label);
+        mainButton.innerHTML = ActionIcon[look[0]](18);
+      }
+      moreButton.classList.toggle("edit-bar-warns", !!bar.warns && bar.warns(bar.state));
+      const seen = [bar, ...carried(bar)];
+      for (const other of shown()) {
+        if (other.panel && !other.panelElement) element.append(other.panelElement = other.panel(other.state));
+        if (other.panelElement) other.panelElement.classList.toggle("edit-bar-panel-away", !seen.includes(other));
+      }
+      if (wasShown) place();
+      else layoutPals();
     }
-    function hide(bar) {
-      document.body.classList.remove(...bar.shows);
-      if (bar.element && bar.closed) bar.closed(bar.element);
+    const boxOf = (item) => ({
+      left: item.offsetLeft,
+      top: item.offsetTop,
+      right: item.offsetLeft + item.offsetWidth,
+      bottom: item.offsetTop + item.offsetHeight
+    }), covers = () => Object.values(Palettes).flatMap((palette) => {
+      const { closing, pop } = palette.head || palette;
+      return closing && !pop ? [palette.tab] : [palette.element, palette.tab, palette.collapse];
+    }).filter((item) => item && item.offsetWidth).map(boxOf);
+    function place() {
+      if (!element || element.hidden || !element.offsetWidth) return;
+      const gap = GAP * palScale(), [width, height] = [element.offsetWidth, element.offsetHeight], boxes = covers(), starts = (side, size, room) => [gap, ...boxes.map((box) => box[side] + gap)].filter((at) => at === gap || at + size + gap <= room), isFree = (x, y) => !boxes.some((box) => x < box.right && x + width > box.left && y < box.bottom && y + height > box.top), rows = starts("bottom", height, canvasWrap.clientHeight), far = ([x, y]) => x + 2 * y, free = starts("right", width, canvasWrap.clientWidth).flatMap((x) => rows.map((y) => [x, y])).filter((at) => isFree(...at)), [left, top] = free.reduce((best, at) => best && far(best) <= far(at) ? best : at, null) || [gap, gap];
+      element.style.left = Math.round(left) + "px";
+      element.style.top = Math.round(top) + "px";
     }
-    function box(frame) {
-      const origin = frame.getBoundingClientRect(), rects = [...document.querySelectorAll(".edit-bar,#blockEditBar,#annotateBar")].filter((element) => element.getClientRects().length).map((element) => element.getBoundingClientRect());
-      if (!rects.length) return null;
-      return {
-        left: Math.min(...rects.map((rect) => rect.left)) - origin.left,
-        right: Math.max(...rects.map((rect) => rect.right)) - origin.left,
-        bottom: Math.max(...rects.map((rect) => rect.bottom)) - origin.top
-      };
+    Bus.subscribe("palettes:placed", place);
+    function set(name, change) {
+      const bar = bars.get(name);
+      if (change) {
+        Object.assign(bar.state, change);
+        if (change.actions && !bar.isShown) {
+          bar.isShown = true;
+          document.body.classList.add(...bar.shows);
+        }
+      } else {
+        if (!bar.isShown) return;
+        bar.isShown = false;
+        document.body.classList.remove(...bar.shows);
+        if (bar.closed) bar.closed(bar.panelElement);
+        if (bar.panelElement) bar.panelElement.classList.add("edit-bar-panel-away");
+      }
+      draw();
     }
-    function set(name, state) {
-      apply(bars.get(name), state);
-      Bus.emit("editbar:changed");
-    }
-    function apply(bar, state) {
-      if (!state) return hide(bar);
-      if (state.actions) show(bar, state);
-      if (!bar.element) return;
-      const label = bar.element.querySelector("b");
-      if (label && state.title !== void 0) label.textContent = state.title;
-      if (bar.update) bar.update(bar.element, state);
-    }
-    return { define: (name, bar) => void bars.set(name, { ...bar, actions: {} }), set, box };
+    return {
+      define: (name, bar) => void bars.set(name, { ...bar, name, state: { places: [] }, isShown: false }),
+      set,
+      heading: (title, about) => about ? {
+        build(row) {
+          row.classList.add("edit-bar-heading");
+          row.append(IconRow.heading(title));
+          row.insertAdjacentHTML("beforeend", InfoTip.html(about, title));
+        }
+      } : { heading: title },
+      places: ({ places }) => places.map(({ label, run }) => ({ title: label, run })),
+      get corner() {
+        if (!element || element.hidden) return null;
+        const margins = 2 * GAP * palScale();
+        return { width: lozenge.offsetWidth + margins, height: lozenge.offsetHeight + margins };
+      },
+      get lozenge() {
+        return element && !element.hidden ? lozenge : null;
+      }
+    };
   })();
   UiServices.editBar = (...args) => EditBar.set(...args);
 
@@ -57460,9 +57523,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     },
     // an open palette of the edge on its sheet
     layoutSheet(item, items, edge, geometry) {
-      const { palette } = item, { key, side, low } = edge, high = Math.max(low, edge.high);
+      const { palette } = item, { key, side } = edge, bar = EditBar.corner, isBarAbove = side && !!bar && geometry.width - palette.measuredWidth - 2 * item.thickness < bar.width, low = isBarAbove ? Math.max(edge.low, bar.height) : edge.low, high = Math.max(low, edge.high);
+      if (isBarAbove) palShrink(palette, "measuredHeight", Math.max(0, palChainH(palette) - (high - low)));
       this.stretchToTab(palette, side, item.open + 2 * PAL_CORNER * palScale());
-      const width = palette.measuredWidth, length = side ? palChainH(palette) : width, centre = item.at + item.open / 2, start = palClamp(centre - length / 2, low, Math.max(low, edge.high - length)), strip = this.stripOf(item, items, start, length, edge, geometry), { gutter } = strip;
+      const width = palette.measuredWidth, length = side ? palChainH(palette) : width, centre = item.at + item.open / 2, start = palClamp(centre - length / 2, low, Math.max(low, high - length)), gutter = items.filter((other) => other.pos < start + length && other.pos + other.len > start).reduce((most, other) => Math.max(most, other.thickness), key === "t" && bar && start < bar.width ? bar.height : item.thickness);
       if (!side)
         palShrink(
           palette,
@@ -57483,25 +57547,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const [x, y] = edge.place(gutter, thick, start);
       geometry.put(palette, palClamp(x, 0, Math.max(0, geometry.width - width)), palClamp(y, 0, Math.max(0, geometry.height - height)));
       for (const member of palette.chain) this.out.set(member, key);
-      this.layoutCollapse(item, strip, edge);
+      this.layoutCollapse(item, gutter, edge);
     },
-    // the strip between the edge and an open palette: as thick as the tabs on the edge, with the retract button where the palette's tab was. At the top
-    // it is also as deep as an edit bar that lies over the palette, so that the bar hides neither the palette nor the button
-    // -> {gutter: its depth, from: how far in the button begins}
-    stripOf({ pos, len, thickness }, items, start, length, edge, geometry) {
-      const beside = items.filter((other) => other.pos < start + length && other.pos + other.len > start), tabs = beside.reduce((most, other) => Math.max(most, other.thickness), thickness), bar = edge.key === "t" ? EditBar.box(canvasWrap) : null;
-      if (!bar || bar.left >= start + length || bar.right <= start) return { gutter: tabs, from: 0 };
-      const depth = Math.ceil(bar.bottom - geometry.topInset - geometry.topHeight + 4 * palScale()), isOverButton = bar.left < pos + len && bar.right > pos;
-      return isOverButton ? { gutter: Math.max(tabs, depth + thickness), from: depth } : { gutter: Math.max(tabs, depth), from: 0 };
-    },
-    layoutCollapse({ palette, len, pos }, { gutter, from }, edge) {
+    layoutCollapse({ palette, len, pos }, gutter, edge) {
       const button = this.collapseElement(palette);
       button.className = "tab-collapse tab-collapse-" + edge.key;
       button.title = "Close " + (palette.def.title || palette.id);
       button.dataset.holds = palette.tab.dataset.holds;
       button.hidden = false;
       button.style.zIndex = palette.z;
-      this.putBox(button, edge.place(from, gutter - from, pos), edge.size(gutter - from, len));
+      this.putBox(button, edge.place(0, gutter, pos), edge.size(gutter, len));
       button.firstChild.style.transform = "rotate(" + { l: 0, r: 180, t: 90, b: 270 }[edge.key] + "deg)";
     },
     // the tabs along one edge, in order, kept apart; they never move when a palette opens. A popped-out palette slides
@@ -57547,13 +57602,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       palTabKeys();
       palTabKeys = null;
     }
-  });
-  var barRoom = "";
-  Bus.subscribe("editbar:changed", () => {
-    const room = JSON.stringify(EditBar.box(canvasWrap));
-    if (room === barRoom) return;
-    barRoom = room;
-    if (Object.values(Palettes).some((palette) => palette.pop && palette.state.tabEdge === "t")) layoutPals();
   });
 
   // view/palettes-dock.js
@@ -58749,7 +58797,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const text = slot("row-text"), name = slot("row-name", spec.name);
       if (spec.title) name.title = spec.title;
       text.append(name);
-      if (spec.sub != null && spec.sub !== "") text.append(slot("row-sub", spec.sub));
+      if (spec.sub != null && spec.sub !== "") {
+        const sub = slot("row-sub", spec.sub);
+        sub.title = sub.textContent;
+        text.append(sub);
+      }
       element.append(text);
       if (spec.meta != null && spec.meta !== "") element.append(slot("row-meta", spec.meta));
       element.append(...["tools", "toggles"].filter((part) => spec[part] != null).map((part) => slot("row-" + part, spec[part])));
@@ -59077,6 +59129,72 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       sorting,
       isSorting
     };
+  })();
+
+  // components/pane-divider.js
+  var PaneDivider = (() => {
+    const STORE_KEY = "basilPaneShares", LEAST = 15, MOST = 85, STEP = 5;
+    const shares = Store.json(STORE_KEY, null) || {}, isShare = (value) => typeof value === "number" && value >= LEAST && value <= MOST;
+    function show(divider, key) {
+      const pane = divider.parentElement;
+      if (!pane) return;
+      const share = shares[key];
+      pane.classList.toggle("list-pane-shared", isShare(share));
+      if (isShare(share)) {
+        pane.style.setProperty("--foot-share", share + "%");
+        divider.setAttribute("aria-valuenow", Math.round(100 - share));
+      } else {
+        pane.style.removeProperty("--foot-share");
+        divider.removeAttribute("aria-valuenow");
+      }
+    }
+    function element({ key, label }) {
+      const divider = document.createElement("div");
+      divider.className = "pane-divider";
+      divider.tabIndex = 0;
+      divider.dataset.noPick = "1";
+      divider.title = "Drag to share the height. Double-click to reset.";
+      for (const [name, value] of Object.entries({
+        role: "separator",
+        "aria-orientation": "horizontal",
+        "aria-label": label,
+        "aria-valuemin": 100 - MOST,
+        "aria-valuemax": 100 - LEAST
+      }))
+        divider.setAttribute(name, value);
+      const put = (share) => {
+        shares[key] = share === null ? null : Math.min(MOST, Math.max(LEAST, share));
+        show(divider, key);
+      }, keep = () => Store.set(STORE_KEY, shares), shareNow = () => divider.nextElementSibling.getBoundingClientRect().height / divider.parentElement.clientHeight * 100, reset = () => (put(null), keep());
+      let held = null;
+      divider.onpointerdown = (event) => {
+        event.preventDefault();
+        divider.setPointerCapture(event.pointerId);
+        held = { y: event.clientY, share: shareNow(), isMoved: false };
+      };
+      divider.onpointermove = (event) => {
+        if (!held) return;
+        held.isMoved || (held.isMoved = Math.abs(event.clientY - held.y) > 3);
+        if (held.isMoved) put(held.share - (event.clientY - held.y) / divider.parentElement.getBoundingClientRect().height * 100);
+      };
+      divider.onpointerup = divider.onpointercancel = () => {
+        if (held && held.isMoved) keep();
+        held = null;
+      };
+      divider.ondblclick = reset;
+      divider.onkeydown = (event) => {
+        const by = { ArrowUp: STEP, ArrowDown: -STEP }[event.key];
+        if (!by && event.key !== "Enter") return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!by) return reset();
+        put(shareNow() + by);
+        keep();
+      };
+      queueMicrotask(() => show(divider, key));
+      return divider;
+    }
+    return { element };
   })();
 
   // components/prompt-dialog.js
@@ -66720,7 +66838,7 @@ ${xref}
       element.insertAdjacentHTML(
         "beforeend",
         `<div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-action="show" title="Show all" aria-label="Show all">${ActionIcon.showAll(16)}</button><button type="button" data-action="hide" title="Hide all" aria-label="Hide all">${ActionIcon.hideAll(16)}</button>${value.reset ? `<button type="button" data-action="reset" title="Reset: forget this viewport's own visibility changes" aria-label="Reset">${ActionIcon.reset(16)}</button>` : ""}<span class="list-actions-gap"></span></div>
-<div id="viewportRows" class="item-list names-first viewport-rows ${kind}" role="list"></div>` + ItemList.info(value.note(kind), kind === "layer" ? "About layers here" : "About types here")
+<div class="list-scroll"><div id="viewportRows" class="item-list names-first viewport-rows ${kind}" role="list"></div></div>` + ItemList.info(value.note(kind), kind === "layer" ? "About layers here" : "About types here")
       );
       const rowsElement = element.querySelector(".viewport-rows");
       element.querySelector(".list-actions").append(
@@ -66825,7 +66943,7 @@ ${xref}
         "beforeend",
         `<div class="row"><label>Appearance set <select data-control="appearanceSet"><option value="">None (type looks)</option>${sets.map((item) => `<option value="${esc(item.name)}"${set && set.name === item.name ? " selected" : ""}>${esc(item.name)}</option>`).join("")}</select></label>${InfoTip.html("An appearance set gives this viewport its own look for types. Choose a set, or press New to make one.", "Appearance sets")}</div>
  <div class="row"><button data-control="appearanceSetNew" title="New appearance set" aria-label="New">${ActionIcon.add(16)}</button><button data-control="appearanceSetDuplicate" title="Duplicate" aria-label="Duplicate"${set ? "" : " disabled"}>${ActionIcon.duplicate(16)}</button><button data-control="appearanceSetRename" title="Rename" aria-label="Rename"${set ? "" : " disabled"}>${ActionIcon.rename(16)}</button><button data-control="appearanceSetDelete" title="Delete" aria-label="Delete"${set ? "" : " disabled"}>${ActionIcon.remove(16)}</button></div>
- <div id="appearanceSetBody"></div>`
+ <div id="appearanceSetBody" class="list-pane"></div>`
       );
       byControl("appearanceSet").onchange = (event) => Act.apAssign(value, event.target.value);
       byControl("appearanceSetNew").onclick = () => Prompts.text("New appearance set", "Set " + (sets.length + 1), { label: "Name", confirmLabel: "Create" }).then(
@@ -66846,7 +66964,7 @@ ${xref}
       }).then((y) => y && Act.apRemove(set));
       element.innerHTML = `<div class="text-muted">Used by ${ApSet.uses(set)} viewport(s).</div>
  <div class="list-actions" role="toolbar" aria-label="List actions" data-no-pick="1"><button type="button" data-control="appearancePassAll" title="Pass all through: every type takes its model-space look" aria-label="Pass all through">\u21C9</button><span class="list-actions-gap"></span></div>
- <div id="appearanceSetRows" class="item-list names-first" role="list"></div>` + ItemList.info("\u21C9 passes a type through with its model-space look; \u270E overrides it (use \u22EF to change it).", "Pass through and override");
+ <div class="list-scroll"><div id="appearanceSetRows" class="item-list names-first" role="list"></div></div>` + ItemList.info("\u21C9 passes a type through with its model-space look; \u270E overrides it (use \u22EF to change it).", "Pass through and override");
       element.querySelector(".list-actions").append(
         ItemList.filter({
           label: "Filter types",
@@ -67016,10 +67134,11 @@ ${xref}
  <div class="row"><button data-control="viewportFit">${BasilTemViews.detailOf(viewport) ? "Fit detail" : "Fit drawing"}</button>${thermal ? "" : '<button data-control="viewportModelView">Use model view</button>'}<button data-control="viewportDelete">Delete viewport</button></div>
  <div class="row"><button data-control="viewportAnnotate">Annotate sheet</button><button data-control="viewportEditBoundary" data-tip="Edit boundary|Shape the viewport window with any drawing tools: draw closed shapes, Combine them, press Done.">Edit boundary\u2026</button></div>
  <div class="text-muted">${viewport.width.toFixed(0)} \xD7 ${viewport.height.toFixed(0)} mm on paper. 1 mm on paper = ${viewport.scale} mm in the model.</div>` : "";
-    element.innerHTML = head + body;
-    if (SheetsUiSt.vpTab === "look") VpLook.tab(element, viewport);
+    element.innerHTML = head + `<div class="list-pane list-scroll">${body}</div>`;
+    const shown = element.lastElementChild;
+    if (SheetsUiSt.vpTab === "look") VpLook.tab(shown, viewport);
     else if (SheetsUiSt.vpTab !== "vp")
-      VpPanel.tab(element, viewport, SheetsUiSt.vpTab === "layers" ? "layer" : "type", () => shProps(element));
+      VpPanel.tab(shown, viewport, SheetsUiSt.vpTab === "layers" ? "layer" : "type", () => shProps(element));
     element.querySelectorAll(".sheet-property-tabs [data-tab]").forEach((tab) => tab.onclick = () => (SheetsUiSt.vpTab = tab.dataset.tab, shProps(element)));
     if (SheetsUiSt.vpTab === "vp") {
       byControl("viewportTitle").onchange = (event) => SheetAct.vpSet(viewport, "title", event.target.value);
@@ -68632,11 +68751,13 @@ ${field(
         toolbar(host);
         rows(host);
         const list = selSheets(), viewports = selVps(), open = activeSheet(), openViewport = open && open.viewports.some((viewport) => viewport.id === DocView.soleVpId), onlyOpenViewport = viewports.length === 1 && openViewport && viewports[0].sheet === open && viewports[0].viewport.id === DocView.soleVpId;
+        if (list.length || viewports.length || open)
+          host.append(PaneDivider.element({ key: "sheets", label: "Between the list and what is chosen in it" }));
         if (list.length) sheetEditor(host, list);
         else if (viewports.length && !onlyOpenViewport) vpEditor(host, viewports);
         else if (openViewport) {
           const props = document.createElement("div");
-          props.className = "sheet-open-props list-foot";
+          props.className = "list-foot list-pane";
           props.id = "sheetProps";
           host.append(props);
           shProps(props);
@@ -68646,39 +68767,6 @@ ${field(
     }
     Bus.subscribe("ui:render", render2);
     return { render: render2, state: managerState };
-  })();
-
-  // view/annotate-bar.js
-  (() => {
-    const bar = document.createElement("div");
-    bar.id = "annotateBar";
-    bar.innerHTML = '<span>Annotating <b id="annotateTarget"></b></span><span class="hint standard-hint">types only \xB7 everything else is locked</span><span class="hint boundary-hint">draw closed shapes \xB7 select several and use Union / Subtract / Intersect / Exclude \xB7 Done crops the viewport</span><label data-tip="Attach to|What the things you draw belong to. Auto: the viewport they are drawn over (they move with it when it is moved). None: loose on the page. Or one viewport, always. Change one object later in Properties."><span>Attach to</span><select id="annotateAttach"></select></label><button type="button" id="annDone" title="Done" aria-label="Done" class="ann-done"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button><span id="annBool">' + ["union", "subtract", "intersect", "exclude"].map(
-      (key) => '<button type="button" data-bool="' + key + '" data-tip="' + Bool.KINDS[key][0] + "|" + Bool.KINDS[key][2] + '">' + Bool.KINDS[key][0] + "</button>"
-    ).join("") + "</span>";
-    queryOne("#canvasStage").append(bar);
-    queryOne("#annotateAttach").onchange = (event) => Act.annAttach(event.target.value);
-    queryOne("#annDone").onclick = () => Cmd.run("layout.annotateDone");
-    queryOne("#annBool").onclick = (event) => event.target.dataset.bool && Cmd.run("bool." + event.target.dataset.bool);
-    Bus.subscribe("ui:render", () => {
-      const value = annVpNow();
-      document.body.classList.toggle("annotate-active", !!value);
-      const found = annFind(State.doc), sel = queryOne("#annotateAttach"), text = String(annAttachMode()), opts = [
-        ["auto", "Auto (viewport under it)"],
-        ["none", "None (loose)"],
-        ...found ? found.sheet.viewports.map((viewport, i) => [
-          String(viewport.id),
-          "View " + (i + 1) + (viewport.title ? " \xB7 " + viewport.title : "") + " 1:" + viewport.scale
-        ]) : []
-      ], sig = opts.map((item) => item.join("|")).join("||");
-      if (sel.dataset.sig !== sig) {
-        sel.innerHTML = opts.map(([key, label]) => `<option value="${esc(key)}">${esc(label)}</option>`).join("");
-        sel.dataset.sig = sig;
-      }
-      sel.value = opts.some((point) => point[0] === text) ? text : "auto";
-      bar.classList.toggle("boundary-mode", !!value && AnnKinds.forViewport(value) === AnnKinds.boundary);
-      if (value) queryOne("#annotateTarget").textContent = AnnKinds.forViewport(value).title(value);
-      Bus.emit("editbar:changed");
-    });
   })();
 
   // view/find-replace.js
@@ -70097,12 +70185,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (!canvasElement.clientHeight) return whole;
       const origin = canvasElement.getBoundingClientRect(), blocks = [];
       const covers = Object.values(Palettes).filter((palette) => !palette.bar && !palIsHid(palette)).map((palette) => palette.element);
-      const sheetsBar = queryOne("#sheetsBar");
-      for (const element of [...covers, sheetsBar]) {
+      for (const element of [...covers, EditBar.lozenge]) {
         if (!element || !element.getClientRects().length) continue;
         const rect = element.getBoundingClientRect();
         const block = [rect.left - origin.left - 4, rect.top - origin.top - 4, rect.right - origin.left + 4, rect.bottom - origin.top + 4];
-        if (element === sheetsBar) [block[0], block[2]] = [0, width];
         if (block[2] > 0 && block[0] < width && block[3] > top && block[1] < top + height) blocks.push(block);
       }
       if (!blocks.length) return whole;
@@ -70535,6 +70621,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       palApplyStyles(palettes, clientWidth, clientHeight, insetTop);
       palMeasure(palettes);
       palPlace(palettes, clientWidth, clientHeight, insetTop, dragP);
+      Bus.emit("palettes:placed");
     } finally {
       PalettesCoreSt.palBusy = 0;
     }
@@ -72185,14 +72272,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const { object, fields } = chosen, row = (key, label, id) => Field.row(label, BlockParameterForm.formula(id, parameters.valueOf(object, key), `data-object="${key}"`), { id });
       return `<div class="block-form-head"><b>${KIND[object.kind] || "Object"}</b></div><div class="block-form-fields">` + (fields.length ? fields.map(({ key, label }, i) => row(key, label, "blockObject" + i)).join("") : '<p class="block-form-note">The sizes of this kind of object cannot follow parameters.</p>') + row("show", "Only if", "blockShow") + "</div>";
     }
-    function attach(bar, parameters) {
+    function make(parameters, shapes) {
       const panel = document.createElement("div");
       let shown = "";
       panel.className = "block-form";
       panel.id = "blockParameterPanel";
       panel.hidden = true;
-      bar.append(panel);
       BlockParameterForm.bind(panel, parameters);
+      panel.addEventListener("click", (event) => event.target.closest("[data-action=shapes]") && shapes());
       panel.addEventListener("change", (event) => {
         const { object: key } = event.target.dataset, chosen = key && parameters.selected();
         if (chosen && !parameters.setObject(chosen.object, key, event.target.value)) event.target.value = event.target.defaultValue;
@@ -72208,6 +72295,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
       Bus.subscribe("block:parameters", render2);
       return {
+        element: panel,
+        get isOpen() {
+          return !panel.hidden;
+        },
         toggle(on = panel.hidden) {
           panel.hidden = !on;
           shown = "";
@@ -72216,7 +72307,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         }
       };
     }
-    return { attach };
+    return { make };
   })();
 
   // view/building-tree.js
@@ -94210,92 +94301,70 @@ line 0,D/2, W,D/2`;
   // view/blocks-editbar.js
   {
     let panel = null;
-    const open = (bar, on) => bar.querySelector('[data-action="parameters"]').setAttribute("aria-expanded", String(panel.toggle(on)));
     EditBar.define("block", {
-      id: "blockEditBar",
-      className: "",
       shows: ["block-editing"],
-      html: () => '<span><span class="block-edit-words">Editing block </span><b id="blockEditName"></b></span>' + Button.html("Parameters", { action: "parameters", attrs: 'aria-expanded="false"' }) + '<button type="button" data-action="base" title="Choose the point that lands on the cursor when the block is inserted">Base point</button><button type="button" data-action="save" class="on">Save block</button><button type="button" data-action="saveas">Save as\u2026</button><button type="button" data-action="cancel" title="Cancel" aria-label="Cancel">' + ActionIcon.cancel(18) + "</button>",
-      built: (bar, { actions }) => panel = BlockParameterPanel.attach(bar, actions.parameters),
-      press: { parameters: (button) => open(button.closest("#blockEditBar")) },
-      opened: (bar) => open(bar, false),
-      closed: (bar) => open(bar, false)
+      main: ({ actions }) => ({ label: "Save block", run: actions.save, isDone: true }),
+      menu: ({ title, actions }, over) => [
+        EditBar.heading(`Editing block ${title}`),
+        { title: panel.isOpen ? "Hide parameters" : "Show parameters", run: () => panel.toggle() },
+        ...over === "surface" ? [] : [{ title: "Set base point", run: actions.base }],
+        { title: "Save as\u2026", run: actions.saveas },
+        { sep: 1 },
+        { title: "Cancel without saving", run: actions.cancel, danger: true }
+      ],
+      panel: ({ actions }) => (panel = BlockParameterPanel.make(actions.parameters, actions.shapes)).element,
+      closed: () => panel.toggle(false)
     });
   }
 
-  // view/nav-bar.js
-  var NavBar = {
-    define(name, { back, menu, warns = () => false, ...bar }) {
-      const state = { places: [] };
-      EditBar.define(name, {
-        ...bar,
-        html: () => Button.html("Back", { action: "back", kind: "on", icon: ActionIcon.back(18) }) + Button.html("More for this view", { action: "more", icon: "\u22EF", attrs: 'aria-haspopup="menu" aria-expanded="false"' }),
-        press: {
-          back: () => back(state).run(),
-          more: (button) => PopMenu.open(button, { items: menu(state) })
-        },
-        update(element, change) {
-          Object.assign(state, change);
-          element.querySelector("[data-action=more]").classList.toggle("nav-bar-warns", warns(state));
-          const place = back(state);
-          if (!place) return;
-          const button = element.querySelector("[data-action=back]");
-          button.title = place.label;
-          button.setAttribute("aria-label", place.label);
-        }
-      });
-    },
-    places: ({ places }) => places.map(({ label, run }) => ({ title: label, run }))
-  };
-
   // view/surface-bar.js
-  NavBar.define("surface", {
-    id: "surfaceBar",
+  EditBar.define("surface", {
     shows: ["surface-editing"],
-    home: () => document.body.classList.contains("block-editing") ? "#blockEditBar" : "#canvasStage",
-    back: ({ places }) => places[0],
+    main: ({ places }) => places[0],
     menu: (state) => [
-      { heading: `Drawing on ${state.title}` },
+      EditBar.heading(`Drawing on ${state.title}`),
       { title: "Make 3D object\u2026", run: state.actions.make },
       { sep: 1 },
-      ...NavBar.places(state)
-    ]
+      ...EditBar.places(state)
+    ],
+    carries: (name) => name === "block"
   });
 
   // view/section-bar.js
-  NavBar.define("section", {
-    id: "sectionBar",
+  EditBar.define("section", {
     shows: ["section-editing"],
-    back: ({ places }) => places[0],
+    main: ({ places }) => places[0],
     warns: ({ stale = [] }) => stale.length > 0,
     menu: (state) => [
-      { heading: `Drawing on ${state.title}` },
+      EditBar.heading(`Drawing on ${state.title}`),
       ...state.stale.length ? [{ heading: `Model changed under ${state.stale.join(", ")}`, isWarning: true }] : [],
       { title: "Put on a sheet\u2026", run: state.actions.sheet },
       { sep: 1 },
-      ...NavBar.places(state)
+      ...EditBar.places(state)
     ]
   });
 
   // view/roof-bar.js
   EditBar.define("roof", {
-    id: "roofBar",
     shows: ["roof-editing"],
-    html: () => `<label><span class="block-edit-words">Roof</span> <select id="roofBarMode" aria-label="What to do with the lines of the roof">${Field.options(
-      RoofOptions.DRAWS.filter(([mode]) => mode !== "whole"),
-      "edit"
-    )}</select></label>` + Button.html("Done", { action: "done" }),
-    changed: ({ target }, actions) => target.id === "roofBarMode" && actions.mode(target.value),
-    update: (bar, { mode }) => void (bar.querySelector("select").value = mode)
+    main: ({ actions }) => ({ label: "Done with the lines of the roof", run: actions.done, isDone: true }),
+    menu: ({ mode, actions }) => [
+      EditBar.heading("Lines of the roof"),
+      ...RoofOptions.DRAWS.filter(([key]) => key !== "whole").map(([key, title]) => ({
+        title,
+        run: () => actions.mode(key),
+        isOn: key === mode
+      }))
+    ],
+    carries: () => true
   });
 
   // view/sheets-bar.js
-  NavBar.define("sheets", {
-    id: "sheetsBar",
+  EditBar.define("sheets", {
     shows: ["all-sheets"],
-    back: ({ actions }) => ({ label: "Back to one sheet", run: actions.single }),
+    main: ({ actions }) => ({ label: "Back to one sheet", run: actions.single }),
     menu: ({ actions, layout }) => [
-      { heading: "All sheets" },
+      EditBar.heading("All sheets"),
       { title: "Grid", run: actions.grid, isOn: layout === "grid" },
       { title: "Facing pages", run: actions.facing, isOn: layout === "facing" },
       { title: "One column", run: actions.column, isOn: layout === "column" }
@@ -94304,47 +94373,85 @@ line 0,D/2, W,D/2`;
 
   // view/pattern-editbar.js
   {
+    let sizes = function(row, state) {
+      row.classList.add("edit-bar-fields");
+      row.innerHTML = FIELDS.map(
+        ([key, label, least]) => Field.row(
+          label,
+          `<input type="number" step="any"${least === null ? "" : ` min="${least}"`} data-size="${key}" aria-label="${label}" value="${shownSize(state, key)}">`
+        )
+      ).join("");
+      row.addEventListener("change", ({ target }) => {
+        state.actions.size({ [target.dataset.size]: parseFloat(target.value) * unitScale() });
+        for (const input of row.querySelectorAll("[data-size]")) input.value = shownSize(state, input.dataset.size);
+      });
+    };
     const FIELDS = [
       ["width", "Width", 1e-3],
       ["height", "Height", 1e-3],
       ["shift", "Row shift", null]
     ];
+    const shownSize = ({ tile }, key) => +(tile[key] / unitScale()).toFixed(3);
     EditBar.define("pattern", {
-      id: "patternEditBar",
       shows: ["block-editing", "pattern-editing"],
-      html: () => "<span>Pattern <b></b></span>" + FIELDS.map(
-        ([key, label, least]) => `<label>${label} <input type="number" step="any"${least === null ? "" : ` min="${least}"`} data-size="${key}"></label>`
-      ).join("") + InfoTip.html(
-        "Draw one tile with any drawing tool; it repeats all round as you draw. Lines may cross the frame. The squares on the frame set its width and height; the diamond above it slides each row along from the one below (half the width makes a brick bond). Lines without a colour of their own take the colour of the fill.",
-        "Drawing a pattern"
-      ) + Button.html("Fit frame", { action: "fit", attrs: 'title="Fit the frame round what is drawn"' }) + Button.html("Save pattern", { action: "save", kind: "on" }) + Button.html("Save as\u2026", { action: "saveas" }) + Button.cancel("cancel"),
-      changed(event, actions) {
-        const key = event.target.dataset.size;
-        if (key) actions.size({ [key]: parseFloat(event.target.value) * unitScale() });
-      },
-      update(bar, { tile }) {
-        if (!tile) return;
-        for (const input of bar.querySelectorAll("[data-size]"))
-          if (document.activeElement !== input || !input.value) input.value = +(tile[input.dataset.size] / unitScale()).toFixed(3);
-      }
+      main: ({ actions }) => ({ label: "Save pattern", run: actions.save, isDone: true }),
+      menu: (state) => [
+        EditBar.heading(
+          `Pattern: ${state.title}`,
+          "Draw one tile with any drawing tool; it repeats all round as you draw. Lines may cross the frame. The squares on the frame set its width and height; the diamond above it slides each row along from the one below (half the width makes a brick bond). Lines without a colour of their own take the colour of the fill."
+        ),
+        ...state.tile ? [{ build: (row) => sizes(row, state) }] : [],
+        { title: "Fit the frame round what is drawn", run: state.actions.fit },
+        { title: "Save as\u2026", run: state.actions.saveas },
+        { sep: 1 },
+        { title: "Cancel without saving", run: state.actions.cancel, danger: true }
+      ]
     });
   }
 
   // view/template-editbar.js
   EditBar.define("template", {
-    id: "templateEditBar",
     shows: ["template-editing"],
-    html: () => "<span>Editing template <b></b></span>" + Button.html("Save template", { action: "save", kind: "on" }) + Button.html("Save as\u2026", { action: "saveAs" }) + Button.cancel("cancel")
+    main: ({ actions }) => ({ label: "Save template", run: actions.save, isDone: true }),
+    menu: ({ title, actions }) => [
+      EditBar.heading(`Editing template ${title}`),
+      { title: "Save as\u2026", run: actions.saveAs },
+      { sep: 1 },
+      { title: "Cancel without saving", run: actions.cancel, danger: true }
+    ]
   });
 
   // view/basiltem-bar.js
   EditBar.define("basiltem", {
-    id: "basilTemBar",
     shows: ["junction-open"],
-    html: () => "<span>Junction</span>" + InfoTip.html(
-      "This drawing is a junction from BasilTEM. Change the shapes inside the red frame: the material of a shape is the TEM material in Properties, on the Data tab. It has Own material\u2026 for one that is not in the list. Use level and upright edges only.",
-      "Editing a junction"
-    ) + Button.html("Live results", { action: "live" }) + Button.html("Send to BasilTEM", { action: "send", kind: "on" })
+    main: ({ actions }) => ({ label: "Send to BasilTEM", run: actions.send, isDone: true }),
+    menu: ({ actions }) => [
+      EditBar.heading(
+        "Junction from BasilTEM",
+        "This drawing is a junction from BasilTEM. Change the shapes inside the red frame: the material of a shape is the TEM material in Properties, on the Data tab. It has Own material\u2026 for one that is not in the list. Use level and upright edges only."
+      ),
+      { title: "Live results", run: actions.live }
+    ]
+  });
+
+  // view/annotate-bar.js
+  EditBar.define("annotate", {
+    shows: ["annotate-active"],
+    main: ({ actions }) => ({ label: "Done", run: actions.done, isDone: true }),
+    menu: ({ title, isBoundary, attach, targets, actions }) => isBoundary ? [
+      EditBar.heading(
+        title,
+        "Draw closed shapes. Select several and join, subtract, intersect or exclude them. Done crops the viewport."
+      ),
+      ...["union", "subtract", "intersect", "exclude"].map((kind) => ({ title: Bool.KINDS[kind][0], run: () => actions.combine(kind) }))
+    ] : [
+      EditBar.heading(`Annotating ${title}`, "Only types can be changed here; everything else is locked."),
+      EditBar.heading(
+        "New objects attach to",
+        "What the things you draw belong to. Auto: the viewport they are drawn over (they move with it when it is moved). None: loose on the page. Or one viewport, always. Change one object later in Properties."
+      ),
+      ...targets.map(([key, name]) => ({ title: name, run: () => actions.attach(key), isOn: key === attach }))
+    ]
   });
 
   // view/blocks-wizard.js
@@ -107740,6 +107847,27 @@ line 0,D/2, W,D/2`;
     const syncSheetsBar = () => UiServices.editBar("sheets", SheetDesk.shown && !ViewMode.solidOnly ? { actions: sheetsBarActions, layout: UiPrefs.sheetLayout } : null);
     Bus.subscribe("ui:render", syncSheetsBar);
     Bus.subscribe("viewmode:changed", syncSheetsBar);
+    const annotateActions = {
+      done: () => Cmd.run("layout.annotateDone"),
+      attach: (key) => Act.annAttach(key),
+      combine: (kind) => Cmd.run("bool." + kind)
+    };
+    Bus.subscribe("ui:render", () => {
+      const viewport = annVpNow(), found = viewport && annFind(State.doc);
+      if (!found) return UiServices.editBar("annotate", null);
+      const kind = AnnKinds.forViewport(viewport);
+      UiServices.editBar("annotate", {
+        title: kind.title(viewport),
+        isBoundary: kind === AnnKinds.boundary,
+        attach: String(annAttachMode()),
+        targets: [
+          ["auto", "Auto (viewport under it)"],
+          ["none", "None (loose)"],
+          ...found.sheet.viewports.map(({ id, title, scale }, i) => [String(id), `View ${i + 1}${title ? " \xB7 " + title : ""} 1:${scale}`])
+        ],
+        actions: annotateActions
+      });
+    });
     def("layout.nextSheet", "Next sheet", () => SheetNav.step(1), { key: "PageDown", isDisabled: noSheets });
     def("layout.previousSheet", "Previous sheet", () => SheetNav.step(-1), { key: "PageUp", isDisabled: noSheets });
     def(
