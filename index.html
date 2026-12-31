@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b679"><meta name="drafter-build" content="b679"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b680"><meta name="drafter-build" content="b680"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mhQM4s9URTfQ1LthrBjxsYf4/lWP02yEWt160Dztypo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-qKC8oLMDaJFnmDjHSVoYkkCc8rUNFDngkGQjpSPU1AE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -24430,7 +24430,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           ];
           return feet.map((foot) => [foot, tip]);
         });
-        return lines.length ? [{ leg: place.leg, lines }] : [];
+        return lines.length ? [{ leg: place.leg, swings: lines }] : [];
       });
     }
     return { of, hinges, standOf, LOOKS, colours, panes };
@@ -86757,7 +86757,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // controller/section-run.js
   var SectionRun = (() => {
-    const cameras = /* @__PURE__ */ new Map(), unplaced = /* @__PURE__ */ new Set(), awaited = /* @__PURE__ */ new Map(), REOPENED = "reopened";
+    const cameras = /* @__PURE__ */ new Map(), unplaced = /* @__PURE__ */ new Set(), awaited = /* @__PURE__ */ new Map(), SHARE = 0.25, REOPENED = "reopened";
     let now = null, planLayer = "", aim = null, shown = false;
     function box(view) {
       const layer = SectionLayers.layerOf(State.doc, view.id), shot = SolidShots.shotOf({ view3d: view.id }), drawn = State.doc.objects.filter((object) => layer && (LayerPlace.root(State.doc, object.layer) || {}) === layer).map(bbox), boxes = [shot && shot.box, ...drawn].filter((each) => each && each.every(Number.isFinite));
@@ -86778,7 +86778,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     const place = () => [DocView.camera.x, DocView.camera.y, DocView.camera.z].join();
     function isInSight([x0, y0, x1, y1]) {
       const free = CanvasArea.freeBox(), [left, low, right, high] = Camera.worldBox(DocView.camera, free.x, free.y, free.x + free.width, free.y + free.height);
-      return x0 < right && x1 > left && y0 < high && y1 > low;
+      const size = (width, height) => Math.max(0, width) * Math.max(0, height), shared = size(Math.min(x1, right) - Math.max(x0, left), Math.min(y1, high) - Math.max(y0, low));
+      return shared > SHARE * Math.min(size(x1 - x0, y1 - y0), size(right - left, high - low));
     }
     const isDrawn = (view) => !!SolidShots.shotOf({ view3d: view.id });
     function putFirst(view) {
@@ -104456,6 +104457,8 @@ line 0,D/2, W,D/2`;
       } catch (error) {
         dbg("views3d", error);
         SolidShots.fail("This 3D view could not be drawn");
+        redrawSame();
+        return;
       }
       Bus.emit("solid:drawn");
       redrawSame();
