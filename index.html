@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b675"><meta name="drafter-build" content="b675"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b676"><meta name="drafter-build" content="b676"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-JgWC70UMEwHF8wOvMcowhq8t+RcMtT7ajLRHR/3xuqM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mp7aLEjf06qUsv2fr+U/1in5BQ+rrzqfDpH7FE+8dbQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -4047,6 +4047,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     }
     return data;
   }
+  function keepsUpright(callback) {
+    const [x, y] = vecSub(callback([1, 0]), callback([0, 0])), slack = COINCIDENT * Math.hypot(x, y);
+    return Math.abs(x) <= slack || Math.abs(y) <= slack;
+  }
   function isMirrored(callback) {
     const [zero, x, y] = [
       [0, 0],
@@ -7045,14 +7049,61 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
 
   // model/vp-bound.js
   var Viewports = {
-    toPage: (viewport, point) => [
+    toPage: (viewport, point) => Viewports.turn(viewport, [
       viewport.x + viewport.width / 2 + (point[0] - viewport.centreX) / viewport.scale,
       viewport.y + viewport.height / 2 + (point[1] - viewport.centreY) / viewport.scale
-    ],
-    toModel: (viewport, point) => [
-      viewport.centreX + (point[0] - viewport.x - viewport.width / 2) * viewport.scale,
-      viewport.centreY + (point[1] - viewport.y - viewport.height / 2) * viewport.scale
-    ],
+    ]),
+    toModel(viewport, point) {
+      const [x, y] = Viewports.turn(viewport, point, -1);
+      return [
+        viewport.centreX + (x - viewport.x - viewport.width / 2) * viewport.scale,
+        viewport.centreY + (y - viewport.y - viewport.height / 2) * viewport.scale
+      ];
+    },
+    middle: (viewport) => [viewport.x + viewport.width / 2, viewport.y + viewport.height / 2],
+    // an angle as it is stored: from 0 up to 360, to a thousandth of a degree
+    angle: (degrees) => {
+      const angle = Math.round(((+degrees || 0) % 360 + 360) * 1e3) / 1e3;
+      return angle >= 360 ? angle - 360 : angle;
+    },
+    // the direction of its lower edge; exact at quarter turns
+    direction({ rotation = 0 }) {
+      if (rotation % 90 === 0)
+        return [
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+          [0, -1]
+        ][rotation / 90];
+      return [Math.cos(toRadians(rotation)), Math.sin(toRadians(rotation))];
+    },
+    // a direction or distance turned with the viewport; way -1: turned back
+    turnVector(viewport, [x, y], way = 1) {
+      if (!viewport.rotation) return [x, y];
+      const [cosine, sine] = Viewports.direction(viewport);
+      return [x * cosine - way * y * sine, way * x * sine + y * cosine];
+    },
+    // a point of the upright window -> where it is on the page; way -1: back
+    turn(viewport, point, way = 1, middle = Viewports.middle(viewport)) {
+      return viewport.rotation ? vecAdd(middle, Viewports.turnVector(viewport, vecSub(point, middle), way)) : point;
+    },
+    // the same viewport before it was turned: for what is written or painted in a space that is itself turned
+    upright: (viewport) => viewport.rotation ? { ...viewport, rotation: 0 } : viewport,
+    // the box that holds a box of the page once it is turned back with the viewport
+    uprightBox: (viewport, [x0, y0, x1, y1]) => viewport.rotation ? boxOfPoints(
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ].map((point) => Viewports.turn(viewport, point, -1))
+    ) : [x0, y0, x1, y1],
+    // turn it to an angle; what is attached to it on the sheet follows with annScaleAttached (turnViewport, model/annotations.js)
+    setAngle(viewport, degrees) {
+      const angle = Viewports.angle(degrees);
+      if (angle) viewport.rotation = angle;
+      else delete viewport.rotation;
+    },
     // the model area the window shows: [x0, y0, x1, y1]
     modelBox: (viewport) => [
       viewport.centreX - viewport.width * viewport.scale / 2,
@@ -7075,7 +7126,16 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       [0, -1],
       [1, -1]
     ],
-    rings: (viewport) => viewport.poly && viewport.poly.length ? viewport.poly : [
+    // its boundary on the page
+    rings: (viewport) => {
+      const rings = ViewportBounds.uprightRings(viewport);
+      return viewport.rotation ? rings.map((ring) => ring.map((point) => Viewports.turn(viewport, point))) : rings;
+    },
+    // is the boundary anything but an upright rectangle?
+    isShaped: (viewport) => !!(viewport.poly || viewport.rotation),
+    // what it takes up on the page: [x0, y0, x1, y1]
+    box: (viewport) => viewport.rotation ? boxOfPoints(ViewportBounds.rings(viewport).flat()) : [viewport.x, viewport.y, viewport.x + viewport.width, viewport.y + viewport.height],
+    uprightRings: (viewport) => viewport.poly && viewport.poly.length ? viewport.poly : [
       [
         [viewport.x, viewport.y],
         [viewport.x + viewport.width, viewport.y],
@@ -7084,14 +7144,23 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       ]
     ],
     inside: (ring, point) => pointInPolygon(point, ring),
-    hit: (viewport, point) => point[0] >= viewport.x && point[0] <= viewport.x + viewport.width && point[1] >= viewport.y && point[1] <= viewport.y + viewport.height && (!viewport.poly || ViewportBounds.rings(viewport).reduce((total, item) => total + (ViewportBounds.inside(item, point) ? 1 : 0), 0) % 2 === 1),
+    hit(viewport, pagePoint) {
+      const point = Viewports.turn(viewport, pagePoint, -1);
+      return point[0] >= viewport.x && point[0] <= viewport.x + viewport.width && point[1] >= viewport.y && point[1] <= viewport.y + viewport.height && (!viewport.poly || ViewportBounds.uprightRings(viewport).reduce((total, item) => total + (ViewportBounds.inside(item, point) ? 1 : 0), 0) % 2 === 1);
+    },
     // SVG path data of the boundary (all rings)
     path: (value, callback) => ViewportBounds.rings(value).map((item) => "M" + item.map((item2) => callback(item2)).join("L") + "Z").join(""),
-    handlePt: (viewport, handle) => [
-      viewport.x + (handle[0] + 1) * viewport.width / 2,
-      viewport.y + (handle[1] + 1) * viewport.height / 2
-    ],
-    // set the window (x, y, w, h) keeping the drawing where it is on the page; the rings scale with the window
+    handlePt: (viewport, handle) => Viewports.turn(viewport, [viewport.x + (handle[0] + 1) * viewport.width / 2, viewport.y + (handle[1] + 1) * viewport.height / 2]),
+    TURN_REACH: 34,
+    // px: the handle that turns the viewport stands this far off the middle of its upper edge
+    turnHandlePt: (viewport, zoom) => vecAdd(ViewportBounds.handlePt(viewport, [0, 1]), Viewports.turnVector(viewport, [0, ViewportBounds.TURN_REACH / zoom])),
+    // after the upright window was changed: a turned one goes where its drawing stays put on the page. middle: that of the window before
+    settle(viewport, middle) {
+      if (!viewport.rotation) return;
+      const own = Viewports.middle(viewport), [deltaX, deltaY] = vecSub(Viewports.turn(viewport, own, 1, middle), own);
+      ViewportBounds.moveTo(viewport, { ...viewport }, viewport.x + deltaX, viewport.y + deltaY);
+    },
+    // set the window (x, y, w, h; upright, so before it is turned) keeping the drawing where it is on the page; the rings scale with the window
     setRect(viewport, x, y, width, height, from) {
       const original = from || {
         x: viewport.x,
@@ -7115,15 +7184,17 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       viewport.y = y;
       viewport.width = width;
       viewport.height = height;
+      ViewportBounds.settle(viewport, Viewports.middle(original));
     },
     MIN_SIZE: 10,
     // mm: a window is never made narrower or lower than this by hand
-    // a point of the box round one or several viewports, on the page: [across, up] from -1 to 1 (ObjProps.refFactors)
+    // a point of the window of one viewport, or of the box round several, on the page: [across, up] from -1 to 1 (ObjProps.refFactors)
     refPoint(viewports, [across, up]) {
+      if (viewports.length === 1 && viewports[0].rotation) return ViewportBounds.handlePt(viewports[0], [across, up]);
       const box = boxOfPoints(
-        viewports.flatMap(({ x, y, width, height }) => [
-          [x, y],
-          [x + width, y + height]
+        viewports.map(ViewportBounds.box).flatMap(([x0, y0, x1, y1]) => [
+          [x0, y0],
+          [x1, y1]
         ])
       );
       return [box[0] + (across + 1) / 2 * (box[2] - box[0]), box[1] + (up + 1) / 2 * (box[3] - box[1])];
@@ -7145,9 +7216,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       viewport.x = x;
       viewport.y = y;
     },
-    // drag crop handle h of the window as it was (o) by d
-    drag(value, from, handle, point) {
-      const snapHalf = (value2) => Math.round(value2 * 2) / 2, margin = ViewportBounds.MIN_SIZE;
+    // drag crop handle h of the window as it was (o) by d (on the page)
+    drag(value, from, handle, delta) {
+      const point = Viewports.turnVector(value, delta, -1), snapHalf = (value2) => Math.round(value2 * 2) / 2, margin = ViewportBounds.MIN_SIZE;
       let minX = from.x, maxX = from.x + from.width, minY = from.y, maxY = from.y + from.height;
       if (handle[0] < 0) minX = Math.min(snapHalf(from.x + point[0]), maxX - margin);
       else if (handle[0] > 0) maxX = Math.max(snapHalf(maxX + point[0]), minX + margin);
@@ -7155,8 +7226,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       else if (handle[1] > 0) maxY = Math.max(snapHalf(maxY + point[1]), minY + margin);
       ViewportBounds.setRect(value, minX, minY, maxX - minX, maxY - minY, from);
     },
-    // replace the whole boundary; x/y/w/h follow, the drawing stays put. A single axis-aligned rectangle is stored as no polygon.
-    setRings(viewport, rings) {
+    // replace the whole boundary (on the page); x/y/w/h follow, the drawing stays put. A single rectangle along the sides of the window is stored as no polygon.
+    setRings(viewport, pageRings) {
+      const middle = Viewports.middle(viewport), rings = pageRings.map((ring) => ring.map((point) => Viewports.turn(viewport, point, -1)));
       const pts = rings.flat(), xValues = pts.map((point) => point[0]), yValues = pts.map((point) => point[1]);
       const x = Math.min(...xValues), y = Math.min(...yValues), width = Math.max(Math.max(...xValues) - x, 1), height = Math.max(Math.max(...yValues) - y, 1);
       const outline = rings[0], rect = rings.length === 1 && outline.length === 4 && outline.every(
@@ -7170,6 +7242,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       viewport.height = height;
       if (rect) delete viewport.poly;
       else viewport.poly = rings.map((ring) => ring.map((point) => [point[0], point[1]]));
+      ViewportBounds.settle(viewport, middle);
     },
     area: (ring) => ring.reduce((total, point, i) => total + (point[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * point[1]), 0) / 2,
     // the closed ring a drawn object encloses (null for open objects, text, dimensions ...)
@@ -7225,8 +7298,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       if (rings.length) ViewportBounds.setRings(found, rings);
       else msg("No closed shape to crop to: the viewport boundary is unchanged.");
     },
-    // loaded drawings: keep only sane rings (an older single ring is accepted)
+    // loaded drawings: keep only sane rings (an older single ring is accepted) and a sane angle
     clean(viewport) {
+      if (viewport.rotation !== void 0) Viewports.setAngle(viewport, Number.isFinite(+viewport.rotation) ? viewport.rotation : 0);
       let poly = viewport.poly;
       if (poly == null) {
         delete viewport.poly;
@@ -10253,7 +10327,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       if (!clouds.length) continue;
       viewport.annotations = viewport.annotations.filter((object) => !object.revCloud);
       for (const cloud of clouds) {
-        const onPage = transformObject(cloud, (point) => Viewports.toPage(viewport, point), 1 / viewport.scale, 1);
+        const onPage = transformObject(cloud, (point) => Viewports.toPage(viewport, point), 1 / viewport.scale);
         onPage.layer = ANN_LAYER_NAME;
         onPage.revCloud = { ...cloud.revCloud, vp: viewport.id };
         unfolded.push(onPage);
@@ -10277,7 +10351,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       }
       const viewport = sheet && (sheet.viewports || []).find((item) => item.id === object.revCloud.vp);
       if (!viewport) continue;
-      const home = transformObject(object, (point) => Viewports.toModel(viewport, point), viewport.scale, 1);
+      const home = transformObject(object, (point) => Viewports.toModel(viewport, point), viewport.scale);
       home.revCloud = { ...object.revCloud };
       delete home.revCloud.vp;
       (viewport.annotations = viewport.annotations || []).push(home);
@@ -10384,10 +10458,10 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     const sheet = (State.doc.sheets || []).find((item) => (item.viewports || []).includes(viewport)), old = typeof was === "object" ? { ...was } : { scale: was };
     if (!sheet || !old.scale) return;
     const before = { ...viewport, ...old }, ratio = before.scale / viewport.scale;
-    if (before.scale === viewport.scale && before.centreX === viewport.centreX && before.centreY === viewport.centreY) return;
+    if (["scale", "centreX", "centreY", "rotation"].every((key) => before[key] === viewport[key])) return;
     const map = (point) => Viewports.toPage(viewport, Viewports.toModel(before, point)), one = (object) => {
       if (object.attachedViewport !== viewport.id) return object;
-      const moved = transformObject(object, map, ratio, 1);
+      const moved = transformObject(object, map, ratio, keepsUpright(map));
       if (object.kind === "text" && object.height !== void 0) moved.height = object.height;
       if (object.callout) moved.callout = { ...moved.callout, height: object.callout.height, width: object.callout.width };
       return moved;
@@ -10395,6 +10469,11 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     if (sheet.paperViewport && sheet.paperViewport.annotations) sheet.paperViewport.annotations = sheet.paperViewport.annotations.map(one);
     if (State.doc.annotationViewport && State.doc.annotationSheet === sheet.id)
       State.doc.objects = State.doc.objects.map((object) => object.layer === ANN_LAYER_NAME ? one(object) : object);
+  }
+  function turnViewport(viewport, degrees) {
+    const { scale, centreX, centreY, rotation } = viewport;
+    Viewports.setAngle(viewport, degrees);
+    annScaleAttached(viewport, { scale, centreX, centreY, rotation });
   }
   function annSync() {
     const doc = State.doc, found = annFind(doc);
@@ -28776,9 +28855,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       (store) => store.list.filter((object) => object && object.layer === ANN_LAYER_NAME && !isOf(object) && (object.detail || object.markerHost != null)).map((boundary) => homeIn(doc, store, boundary))
     ).filter((own) => own.viewport);
     const markers = ({ list, boundary }) => boundary.markerHost == null ? [] : list.filter((object) => object.anchor && object.marker && object.marker.host === boundary.markerHost);
+    const moved = (object, map, scale) => transformObject(object, map, scale, keepsUpright(map));
     function box({ boundary, viewport }) {
       const own = bbox(boundary);
       if (!viewport) return own;
+      if (viewport.rotation) return bbox(moved(boundary, (point) => Viewports.toModel(viewport, point), viewport.scale));
       return [...Viewports.toModel(viewport, own.slice(0, 2)), ...Viewports.toModel(viewport, own.slice(2))];
     }
     function marker(doc, anchor, list, position, factor, boundary) {
@@ -28803,7 +28884,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function redrawn(doc, { list, boundary }, { map, scale = 1, factor = () => 1, isMoved = true, viewport }) {
       const outline = tidy({
-        ...transformObject(boundary, map, scale, 1),
+        ...moved(boundary, map, scale),
         id: boundary.id,
         layer: ANN_LAYER_NAME,
         attachedViewport: viewport ? viewport.id : void 0
@@ -28828,7 +28909,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       own.put(rest);
       if (own.list.some((object) => DocView.selection.has(object.id))) Changes.touch(objects);
     }
-    const lies = (viewport) => [...Viewports.toPage(viewport, [0, 0]), viewport.scale], fromPage = ([x, y, scale]) => (point) => [(point[0] - x) * scale, (point[1] - y) * scale], same = (one, two, by) => one.every((value, k) => Math.abs(value - two[k]) < by);
+    const lies = (viewport) => [...Viewports.toPage(viewport, [0, 0]), viewport.scale, ...viewport.rotation ? [viewport.rotation] : []], fromPage = ([x, y, scale, rotation]) => (point) => vecScale(Viewports.turnVector({ rotation }, [point[0] - x, point[1] - y], -1), scale), liesAs = (one, two) => [0, 1, 2, 3].every((k) => Math.abs((one[k] || 0) - (two[k] || 0)) < 1e-4), same = (one, two, by) => one.every((value, k) => Math.abs(value - two[k]) < by);
     const seen = (boundary, viewport) => ({ at: lies(viewport), box: box({ boundary, viewport }) });
     function take(doc, boundary, view, layer) {
       const own = homeIn(doc, stores(doc)[0], boundary);
@@ -28882,9 +28963,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function keepUp(doc, own) {
       const { boundary, viewport } = own, last = boundary.detail.seen, now = seen(boundary, viewport), slack = NEAR * viewport.scale;
-      if (last && same(now.at, last.at, 1e-4) && same(now.box, last.box, slack)) return false;
+      if (last && liesAs(now.at, last.at) && same(now.box, last.box, slack)) return false;
       let current = boundary;
-      if (last && !same(now.at, last.at, 1e-4)) {
+      if (last && !liesAs(now.at, last.at)) {
         const isCarried = same(now.box, last.box, slack), back = fromPage(last.at), objects = redrawn(doc, own, {
           map: isCarried ? (point) => [...point] : (point) => Viewports.toPage(viewport, back(point)),
           scale: isCarried ? 1 : last.at[2] / viewport.scale,
@@ -28941,7 +29022,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ), toView = (point) => Viewports.toModel(viewport, point);
         found.set(key, {
           id: boundary.id,
-          objects: viewport ? parts.map((object) => transformObject(object, toView, viewport.scale, 1)) : parts
+          objects: viewport ? parts.map((object) => moved(object, toView, viewport.scale)) : parts
         });
       }
       shown = { epoch, doc, view3d: view.id, list: [...found.values()] };
@@ -29297,11 +29378,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       centreY + height * scale / 2
     ];
     function fit(viewport, box) {
-      const { scale, centreX, centreY } = viewport, top = viewport.y + viewport.height;
+      const { scale, centreX, centreY } = viewport, top = viewport.y + viewport.height, corner2 = ViewportBounds.handlePt(viewport, [-1, 1]);
       if (viewport.poly) Object.assign(viewport, { centreX: (box[0] + box[2]) / 2, centreY: (box[1] + box[3]) / 2 });
       else {
         Object.assign(viewport, sized(box, scale));
         viewport.y = top - viewport.height;
+        if (viewport.rotation) {
+          const [deltaX, deltaY] = vecSub(corner2, ViewportBounds.handlePt(viewport, [-1, 1]));
+          ViewportBounds.moveTo(viewport, { ...viewport }, viewport.x + deltaX, viewport.y + deltaY);
+        }
       }
       annScaleAttached(viewport, { scale: viewport.detail.scale || scale, centreX, centreY });
     }
@@ -29931,23 +30016,19 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (out.length < MAX) out.push({ id: -(out.length + 1), layer: ANN_LAYER_NAME, ghost: 1, ...item });
       };
       for (const viewport of vps) {
-        const box = [viewport.x, viewport.y, viewport.x + viewport.width, viewport.y + viewport.height];
+        const upright = Viewports.upright(viewport), box = ViewportBounds.box(upright), turned = (point) => Viewports.turn(viewport, point), toPage = (point) => Viewports.toPage(upright, point), addLine = (part) => part && add({ kind: "line", start: turned(part[0]), end: turned(part[1]) });
         add({
           kind: "poly",
           closed: 1,
           points: [
-            [box[0], box[1]],
-            [box[2], box[1]],
-            [box[2], box[3]],
-            [box[0], box[3]]
-          ]
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1]
+          ].map((corner2) => ViewportBounds.handlePt(viewport, corner2))
         });
-        const toPage = (point) => Viewports.toPage(viewport, point);
         if (VpContent.is(viewport)) {
-          for (const [x1, y1, x2, y2] of VpContent.segments(viewport)) {
-            const part = clip(toPage([x1, y1]), toPage([x2, y2]), box);
-            if (part) add({ kind: "line", start: part[0], end: part[1] });
-          }
+          for (const [x1, y1, x2, y2] of VpContent.segments(viewport)) addLine(clip(toPage([x1, y1]), toPage([x2, y2]), box));
         }
         for (const layer of State.doc.layers) {
           if (VpVis.get(viewport, "layer", layer.name) === 0) continue;
@@ -29956,15 +30037,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             if (object.kind === "circle") {
               const center = toPage(object.centre), radius = object.radius / viewport.scale;
               if (center[0] + radius >= box[0] && center[0] - radius <= box[2] && center[1] + radius >= box[1] && center[1] - radius <= box[3])
-                add({ kind: "circle", centre: center, radius });
+                add({ kind: "circle", centre: turned(center), radius });
             } else if (object.kind === "text" || object.kind === "loc") {
               const point = toPage(object.position);
-              if (point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3]) add({ kind: "loc", position: point });
-            } else
-              for (const [start, end] of segmentsOf(object)) {
-                const point = clip(toPage(start), toPage(end), box);
-                if (point) add({ kind: "line", start: point[0], end: point[1] });
-              }
+              if (point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3])
+                add({ kind: "loc", position: turned(point) });
+            } else for (const [start, end] of segmentsOf(object)) addLine(clip(toPage(start), toPage(end), box));
           }
         }
       }
@@ -29995,6 +30073,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               viewport.centreX,
               viewport.centreY,
               viewport.scale,
+              viewport.rotation,
               (viewport.hiddenLayers || []).join(),
               (viewport.hiddenTypes || []).join(),
               (viewport.greyLayers || []).join(),
@@ -33700,6 +33779,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     vpResize(viewport, size, ref) {
       const { width, height } = { width: viewport.width, height: viewport.height, ...size };
       Model.edit(() => ViewportBounds.resize(viewport, width, height, ObjProps.refFactors(ref)));
+    },
+    // turn viewports of the open sheet, each about its middle: to an angle, or by one (degrees anticlockwise); what is attached to them turns along
+    vpTurnTo(viewports, degrees) {
+      if (!Number.isFinite(degrees) || viewports.every((viewport) => (viewport.rotation || 0) === Viewports.angle(degrees))) return;
+      Model.edit(() => viewports.forEach((viewport) => turnViewport(viewport, degrees)));
+    },
+    vpTurnBy(viewports, degrees) {
+      Model.edit(() => viewports.forEach((viewport) => turnViewport(viewport, (viewport.rotation || 0) + degrees)));
     },
     setLayer(objects, value) {
       if (State.doc.annotationViewport) return;
@@ -37783,8 +37870,8 @@ paper_v|Vinyl wallpaper
       return mix(colours[i], colours[i + 1], at - i);
     }
     function cornerFor(viewport, { box, edges, isotherms }, width, height) {
-      const { gap } = KEY, [left, bottom] = [viewport.x + gap, viewport.y + gap], [right, top] = [viewport.x + viewport.width - gap - width, viewport.y + viewport.height - gap - height], hidden = ([x, y]) => {
-        const [x0, y0, x1, y1] = [...Viewports.toModel(viewport, [x, y]), ...Viewports.toModel(viewport, [x + width, y + height])], meets = ([ax, ay, bx, by]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(ay, by) > y0 && Math.min(ay, by) < y1;
+      const { gap } = KEY, upright = Viewports.upright(viewport), [left, bottom] = [viewport.x + gap, viewport.y + gap], [right, top] = [viewport.x + viewport.width - gap - width, viewport.y + viewport.height - gap - height], hidden = ([x, y]) => {
+        const [x0, y0, x1, y1] = [...Viewports.toModel(upright, [x, y]), ...Viewports.toModel(upright, [x + width, y + height])], meets = ([ax, ay, bx, by]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(ay, by) > y0 && Math.min(ay, by) < y1;
         return meets(box) ? 1 + edges.filter(meets).length + isotherms.filter(meets).length : 0;
       };
       let best = null;
@@ -37819,7 +37906,7 @@ paper_v|Vinyl wallpaper
     function svg(viewport, context) {
       const { picture } = of(viewport);
       if (!picture) return "";
-      const fixed = SvgObj.fmt, at = (point) => context.transform(point).map(fixed).join(" "), page = (point) => context.transform(Viewports.toModel(viewport, point)), [x0, y0, x1, y1] = picture.box, corner2 = context.transform([x0, y1]), size = [x1 - x0, y1 - y0].map((value) => fixed(value * context.scale)), path = (lines, kind) => lines.length ? `<path d="${lines.map(([ax, ay, bx, by]) => `M${at([ax, ay])}L${at([bx, by])}`).join("")}" fill="none" stroke="${INK[kind]}" stroke-width="${PENS[kind]}" stroke-linecap="round"/>` : "", ring = (point, radius) => `<circle cx="${fixed(point[0])}" cy="${fixed(point[1])}" r="${fixed(radius)}" fill="none" stroke="${INK.ring}" stroke-width="${PENS.ring}"/>`;
+      const fixed = SvgObj.fmt, at = (point) => context.transform(point).map(fixed).join(" "), page = (point) => context.transform(Viewports.toModel(Viewports.upright(viewport), point)), [x0, y0, x1, y1] = picture.box, corner2 = context.transform([x0, y1]), size = [x1 - x0, y1 - y0].map((value) => fixed(value * context.scale)), path = (lines, kind) => lines.length ? `<path d="${lines.map(([ax, ay, bx, by]) => `M${at([ax, ay])}L${at([bx, by])}`).join("")}" fill="none" stroke="${INK[kind]}" stroke-width="${PENS[kind]}" stroke-linecap="round"/>` : "", ring = (point, radius) => `<circle cx="${fixed(point[0])}" cy="${fixed(point[1])}" r="${fixed(radius)}" fill="none" stroke="${INK.ring}" stroke-width="${PENS.ring}"/>`;
       let text = `<image transform="translate(${corner2.map(fixed).join(",")})" x="0" y="0" width="${size[0]}" height="${size[1]}" preserveAspectRatio="none" href="${picture.image}"/>` + (viewport.basiltem.noLines ? "" : path(picture.isotherms, "isotherms")) + path(picture.edges, "edges") + (picture.coldest ? ring(context.transform(picture.coldest), RING) : "");
       const own = key(viewport, picture);
       if (own) {
@@ -44182,11 +44269,7 @@ paper_v|Vinyl wallpaper
       if (Opts.alignTo === "page" && !pageBox()) msg("There is no page here: aligned to the selection instead.");
       const sheet = activeSheet(), ref = reference();
       if (sheet) {
-        const viewports = pickedViewports(sheet), plan2 = Align.plan(
-          viewports.map((viewport) => [viewport.x, viewport.y, viewport.x + viewport.width, viewport.y + viewport.height]),
-          op,
-          ref
-        );
+        const viewports = pickedViewports(sheet), plan2 = Align.plan(viewports.map(ViewportBounds.box), op, ref);
         if (!plan2) return tooFew(op, ref, "viewport");
         Model.edit(
           () => viewports.forEach((viewport, i) => {
@@ -49104,6 +49187,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         '<rect x="7.500" y="9.500" width="9" height="9" rx="1" transform="rotate(-20 12 14)"/><path d="M5 7.500a9.500 9.500 0 0 1 13.500-.5M18.800 3.200V7.200h-4"/>'
       ),
       rotateTo: line('<path d="M3.500 19.500h17M3.500 19.500 17 6M12.500 19.500a9 9 0 0 0-2.600-6.300"/>'),
+      turnLeft: line(
+        '<rect x="9" y="10" width="11" height="10" rx="1"/><path d="M4 14.500V9a4 4 0 0 1 4-4h5M10.200 2 13 5l-2.800 3" transform="matrix(-1 0 0 1 17 0)"/>'
+      ),
+      turnRight: line('<rect x="4" y="10" width="11" height="10" rx="1"/><path d="M4 14.500V9a4 4 0 0 1 4-4h5M10.200 2 13 5l-2.800 3"/>'),
       unrotate: line('<path d="M4 12a8 8 0 1 0 2.400-5.700"/><path d="M4 3.500v5h5"/>'),
       gridSnap: snap("grid"),
       objectSnap: snap("objsw"),
@@ -50374,9 +50461,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         { point: [middleX, middleY], kind: "centre" }
       ];
     };
-    const boxOf = (viewport) => [viewport.x, viewport.y, viewport.x + viewport.width, viewport.y + viewport.height];
     const targets = (sheet, value) => {
-      const { width, height } = shDims(sheet), skip = [].concat(value), boxes = [...sheet.viewports.filter((viewport) => !skip.includes(viewport)).map(boxOf), [10, 10, width - 10, height - 10]], pts = [], xLines = [], yLines = [];
+      const { width, height } = shDims(sheet), skip = [].concat(value), boxes = [...sheet.viewports.filter((viewport) => !skip.includes(viewport)).map(ViewportBounds.box), [10, 10, width - 10, height - 10]], pts = [], xLines = [], yLines = [];
       for (const box of boxes) {
         for (const item of boxPts2(box)) {
           pts.push(item);
@@ -50469,14 +50555,15 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       } : { point: cue.point, mark: null, labels: ["Align"], guides: cue.guides.map((guide) => ({ ...guide, colour: "#e8870e" })), nearCount: 0 }
     };
   }
-  function vpSnapEdge(value, box, handles, direction) {
+  function vpSnapEdge(value, original, handles, direction) {
     SnapEngineSt.snapCache = null;
     if (!SnapEngineSt.snapModes.enabled || !SnapEngineSt.snapModes.align) return direction;
     const tol = snapAperturePx() / DocView.camera.z, out = [direction[0], direction[1]];
+    const start = ViewportBounds.handlePt({ ...original, rotation: value.rotation }, handles), isSquare = !((value.rotation || 0) % 90), isAcross = !((value.rotation || 0) % 180);
     let cue = null;
-    for (const axis of [0, 1]) {
-      if (!handles[axis]) continue;
-      const pos = (axis ? box.y : box.x) + (handles[axis] > 0 ? axis ? box.h : box.world : 0) + direction[axis], event = VpSnap.edge(activeSheet(), value, axis, pos, tol);
+    for (const side of [0, 1]) {
+      if (!handles[side] || !isSquare) continue;
+      const axis = isAcross ? side : 1 - side, pos = start[axis] + direction[axis], event = VpSnap.edge(activeSheet(), value, axis, pos, tol);
       if (!event) continue;
       out[axis] += event.correction;
       cue = cue || { point: event.target };
@@ -52265,7 +52352,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   }
   function vpShape(viewport, height, attrs) {
     const fixed = SvgObj.fmt;
-    return viewport.poly ? `<path d="${ViewportBounds.path(viewport, (point) => fixed(point[0]) + " " + fixed(height - point[1]))}"${attrs}/>` : `<rect x="${fixed(viewport.x)}" y="${fixed(height - viewport.y - viewport.height)}" width="${fixed(viewport.width)}" height="${fixed(viewport.height)}"${attrs}/>`;
+    return ViewportBounds.isShaped(viewport) ? `<path d="${ViewportBounds.path(viewport, (point) => fixed(point[0]) + " " + fixed(height - point[1]))}"${attrs}/>` : `<rect x="${fixed(viewport.x)}" y="${fixed(height - viewport.y - viewport.height)}" width="${fixed(viewport.width)}" height="${fixed(viewport.height)}"${attrs}/>`;
   }
   function pictureLists(viewport) {
     const isGrey = VpVis.model(viewport) === 2, lists = [];
@@ -52277,15 +52364,20 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
     return lists;
   }
+  function turnedGroup(viewport, height, content) {
+    if (!viewport.rotation) return content;
+    const [cosine, sine] = Viewports.direction(viewport), [x, middleY] = Viewports.middle(viewport), y = height - middleY, matrix = [cosine, -sine, sine, cosine, x - cosine * x - sine * y, y + sine * x - cosine * y];
+    return `<g transform="matrix(${matrix.map((value) => +value.toFixed(6)).join(" ")})">${content}</g>`;
+  }
   function viewportSVG(viewport, i, height, context) {
     const fixed = SvgObj.fmt, flipY = (y) => fixed(height - y), scale = viewport.scale;
     let text = "";
+    const upright = Viewports.upright(viewport);
     context.scale = 1 / scale;
     context.transform = (worldPoint) => {
-      const point = Viewports.toPage(viewport, worldPoint);
+      const point = Viewports.toPage(upright, worldPoint);
       return [point[0], height - point[1]];
     };
-    text += `<clipPath id="c${i}">${vpShape(viewport, height, ' clip-rule="evenodd"')}</clipPath><g clip-path="url(#c${i})">`;
     const solid = VpContent.is(viewport);
     if (solid) text += VpContent.svg(viewport, context);
     const lists = pictureLists(viewport);
@@ -52316,10 +52408,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       Paint.capScaleDen = 0;
       Paint.annVp = null;
     }
-    text += "</g>";
+    text = `<clipPath id="c${i}">${vpShape(viewport, height, ' clip-rule="evenodd"')}</clipPath><g clip-path="url(#c${i})">${turnedGroup(viewport, height, text)}</g>`;
+    const [left, bottom] = ViewportBounds.box(viewport);
     if (viewport.frame !== 0) text += vpShape(viewport, height, ' fill="none" stroke="#222" stroke-width=".35"');
     if (!viewport.paper)
-      text += `<text x="${fixed(viewport.x)}" y="${flipY(viewport.y - 4.5)}" font-size="3.5" font-family="sans-serif" fill="#222">${esc(VpContent.label(viewport))}</text>`;
+      text += `<text x="${fixed(left)}" y="${flipY(bottom - 4.5)}" font-size="3.5" font-family="sans-serif" fill="#222">${esc(VpContent.label(viewport))}</text>`;
     return text;
   }
   function sheetFrameSVG(sheet, width, height) {
@@ -61636,11 +61729,11 @@ ${Legends.viewportOf(object) ? `<div class="row"><label>Lists ${sel(
     placeRows: (picker, x, y) => `<div class="properties-place">${picker}<div class="properties-xy"><div class="row"><label>X <input type="number" step="any" data-control="propX" value="${+x.toFixed(3)}"></label></div><div class="row"><label>Y <input type="number" step="any" data-control="propY" value="${+y.toFixed(3)}"></label></div></div></div>`,
     // the selected viewports of a sheet: position and size in mm on the page, as for objects (several: the box round them, its size read-only)
     viewportHTML(viewports) {
-      const point = ViewportBounds.refPoint(viewports, ObjProps.refFactors(PropertiesPanelSt.ref)), low = ViewportBounds.refPoint(viewports, [-1, -1]), high = ViewportBounds.refPoint(viewports, [1, 1]), several = viewports.length > 1, size = (control, label, value) => `<div class="row"><label>${label} <input type="number" step="any" min="${ViewportBounds.MIN_SIZE}" data-control="${control}" value="${+value.toFixed(3)}"${several ? " disabled" : ""}></label></div>`;
+      const point = ViewportBounds.refPoint(viewports, ObjProps.refFactors(PropertiesPanelSt.ref)), low = ViewportBounds.refPoint(viewports, [-1, -1]), high = ViewportBounds.refPoint(viewports, [1, 1]), several = viewports.length > 1, { width, height } = several ? { width: high[0] - low[0], height: high[1] - low[1] } : viewports[0], angles = new Set(viewports.map((viewport) => viewport.rotation || 0)), size = (control, label, value) => `<div class="row"><label>${label} <input type="number" step="any" min="${ViewportBounds.MIN_SIZE}" data-control="${control}" value="${+value.toFixed(3)}"${several ? " disabled" : ""}></label></div>`;
       return `<div class="properties-head">${several ? `${viewports.length} viewports` : "Viewport"}${InfoTip.html(
-        "In mm on paper. X and Y are the point picked in the grid beside them, measured from the bottom left corner of the sheet. " + (several ? "Moving it moves every selected viewport together." : "A new size crops the view: the drawing keeps its place and scale."),
+        "In mm on paper. X and Y are the point picked in the grid beside them, measured from the bottom left corner of the sheet. " + (several ? "Moving it moves every selected viewport together." : "A new size crops the view: the drawing keeps its place and scale.") + " Rotation turns a viewport and what it shows about its middle, anticlockwise.",
         "Viewport position and size"
-      )}</div>` + PropsView.placeRows(PropsView.refPickHTML(viewports), point[0], point[1]) + size("propWidth", "Width", high[0] - low[0]) + size("propHeight", "Height", high[1] - low[1]) + '<div class="text-muted">The other settings are in the Sheets &amp; viewports palette.</div>';
+      )}</div>` + PropsView.placeRows(PropsView.refPickHTML(viewports), point[0], point[1]) + size("propWidth", "Width", width) + size("propHeight", "Height", height) + `<div class="row"><label>Rotation \xB0 <input type="number" step="any" data-control="propAngle" value="${angles.size > 1 ? "" : [...angles][0]}"${angles.size > 1 ? ' placeholder="Mixed"' : ""}></label></div><div class="text-muted">The other settings are in the Sheets &amp; viewports palette.</div>`;
     },
     bindViewports(element, viewports) {
       PropsView.bindRef(element);
@@ -61653,6 +61746,7 @@ ${Legends.viewportOf(object) ? `<div class="row"><label>Lists ${sel(
       };
       change("propX", (value, ref) => Act.vpMoveRefTo(viewports, 0, value, ref));
       change("propY", (value, ref) => Act.vpMoveRefTo(viewports, 1, value, ref));
+      change("propAngle", (degrees) => Act.vpTurnTo(viewports, degrees));
       if (viewports.length > 1) return;
       change("propWidth", (width, ref) => Act.vpResize(viewports[0], { width }, ref));
       change("propHeight", (height, ref) => Act.vpResize(viewports[0], { height }, ref));
@@ -63176,7 +63270,8 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
       }
       return { pictureObject, imageName };
     }
-    function pdfResources(defs, toPage, pictures) {
+    function pdfResources(defs, pageMatrix, pictures) {
+      let toPage = pageMatrix;
       const objs = [], res = { font: {}, graphicsStates: {}, pat: {}, image: {} }, patDef = /* @__PURE__ */ new Map();
       const addObj2 = (body, stream, compress) => objs.push({ body, stream, compress }) + 4;
       const gsName = (strokeAlpha, fillAlpha) => {
@@ -63247,7 +63342,13 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
         return null;
       };
       const dictionary = () => resourceDictionary(res);
-      return { objs, gsName, fontName, addedFont, finishFonts, patFor, imageName, dictionary };
+      const inGroup = (matrix, write) => {
+        const outer = toPage;
+        toPage = mul(matrix, outer);
+        write();
+        toPage = outer;
+      };
+      return { objs, gsName, fontName, addedFont, finishFonts, patFor, imageName, dictionary, inGroup };
     }
     const paint = (context2, box, resources, defs) => {
       let fillColour = col(context2.fill), strokeColour = col(context2.stroke);
@@ -63276,11 +63377,13 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
       const corners = pointsOf(shape);
       return corners.length > 2 ? linePath(corners) + " h W n " : "";
     }
-    function writeGroup(element, context2, matrix, page) {
+    function writeGroup(element, context2, page) {
       const own = element.getAttribute("transform");
       page.out += "q " + clipOf(element, page);
       if (own) page.out += `${xform(own).map(format).join(" ")} cm `;
-      for (const item of element.children) walkSvg(item, context2, matrix, page);
+      page.resources.inGroup(xform(own), () => {
+        for (const item of element.children) walkSvg(item, context2, page);
+      });
       page.out += "Q\n";
     }
     const WRITERS = {
@@ -63324,12 +63427,12 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
       const font = FAM(context2["font-family"]), bold = +context2["font-weight"] >= 600 || context2["font-weight"] === "bold", italic = context2["font-style"] === "italic", size = parseFloat(context2["font-size"]) || 3, colour = colourOps(fillColour), [, family] = /^"(basil-[^"]+)"/.exec(context2["font-family"] || "") || [], faces = family && page.fonts[family], own = faces && addedFontText(text, faces, { family, bold, italic, size, stroke: colour }, page), width = own ? own.width : textWidth(text, font, bold, italic, size), before = { middle: width / 2, end: width }[context2["text-anchor"]] || 0, x = number(element, "x") - before, y = number(element, "y") + number(element, "dy"), fillOpacity = context2.opacity * (context2.fillOpacity == null ? 1 : context2.fillOpacity), shown = own ? own.draw(x, y) : standardText(text, page.resources.fontName, [font, bold, italic], size, [x, y]), lineAt = format(y + size * 0.12), underline = /underline/.test(context2["text-decoration"] || "") ? `${colour} RG ${format(size * 0.06)} w ${format(x)} ${lineAt} m ${format(x + width)} ${lineAt} l S ` : "";
       return `${xform(element.getAttribute("transform")).map(format).join(" ")} cm /${page.resources.gsName(context2.opacity, fillOpacity)} gs ${colour} rg BT ${shown}ET ${underline}`;
     }
-    function walkSvg(element, style, matrix, page) {
+    function walkSvg(element, style, page) {
       if (element.nodeType !== 1) return;
       const name = element.nodeName.toLowerCase();
       if (NOT_DRAWN.includes(name)) return;
       const context2 = inherit(element, style);
-      if (name === "g" || name === "svg") return writeGroup(element, context2, matrix, page);
+      if (name === "g" || name === "svg") return writeGroup(element, context2, page);
       const content = WRITERS[name] ? WRITERS[name](element, context2, page) : "";
       if (content) page.out += `q ${content.trimEnd()} Q
 `;
@@ -63340,7 +63443,7 @@ endcmap CMapName currentdict /CMap defineresource pop end end`
       const defs = {};
       doc.querySelectorAll("[id]").forEach((element) => defs[element.getAttribute("id")] = element);
       const toPage = [POINTS_PER_MM, 0, 0, -POINTS_PER_MM, 0, heightMm * POINTS_PER_MM], page = { out: "", defs, fonts, resources: pdfResources(defs, toPage, pictures) };
-      walkSvg(root, { fill: "#000", stroke: "none", opacity: 1, fillOpacity: null }, IDENTITY, page);
+      walkSvg(root, { fill: "#000", stroke: "none", opacity: 1, fillOpacity: null }, page);
       page.resources.finishFonts();
       return {
         content: `q ${format(POINTS_PER_MM)} 0 0 ${format(-POINTS_PER_MM)} 0 ${format(heightMm * POINTS_PER_MM)} cm
@@ -66205,11 +66308,11 @@ ${xref}
     if (!sheet || !viewport || State.doc.annotationViewport) return;
     annEnter(ViewportBounds.bound(sheet, viewport), { keepView: true, attach: "none" });
     Create.many(
-      viewport.poly ? viewport.poly.map((item) => ({
+      ViewportBounds.isShaped(viewport) ? ViewportBounds.rings(viewport).map((ring) => ({
         kind: "poly",
-        points: item.map((point) => [point[0], point[1]]),
+        points: ring.map((point) => [point[0], point[1]]),
         closed: 1,
-        ...ViewportBounds.area(item) < 0 ? { hole: 1 } : {}
+        ...ViewportBounds.area(ring) < 0 ? { hole: 1 } : {}
       })) : [{ kind: "rect", start: [viewport.x, viewport.y], end: [viewport.x + viewport.width, viewport.y + viewport.height] }]
     );
     Select.clear();
@@ -69365,9 +69468,22 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   function sheetPointerDown(point, keys) {
     const sheet = activeSheet(), found = sheet.viewports.find((viewport) => viewport.id === DocView.soleVpId);
     if (found) {
-      const tol = UiState.touchUI ? 22 : 10, handle = ViewportBounds.HANDLES.find((item) => vecDistance(w2s(point), w2s(ViewportBounds.handlePt(found, item))) < tol);
+      const handle = vpHandleAt(found, point);
+      if (handle === "turn") {
+        const annotations = (sheet.paperViewport || {}).annotations;
+        PointerSt.sheetDrag = { mode: "turn", viewport: found, start: point, original: { ...found }, annotations, toggles: keys.add, pushed: 0 };
+        return;
+      }
       if (handle) {
-        PointerSt.sheetDrag = { mode: "rs", handle, viewport: found, start: point, original: vpOriginal(found), toggles: keys.add, pushed: 0 };
+        PointerSt.sheetDrag = {
+          mode: "rs",
+          handle,
+          viewport: found,
+          start: point,
+          original: vpOriginal(found),
+          toggles: keys.add,
+          pushed: 0
+        };
         return;
       }
     }
@@ -69391,6 +69507,17 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     selectionChanged();
   }
+  function vpHandleAt(viewport, point) {
+    const reach = UiState.touchUI ? 22 : 10, isNear = (handlePoint) => vecDistance(w2s(point), w2s(handlePoint)) < reach;
+    if (isNear(ViewportBounds.turnHandlePt(viewport, DocView.camera.z))) return "turn";
+    return ViewportBounds.HANDLES.find((handle) => isNear(ViewportBounds.handlePt(viewport, handle)));
+  }
+  var TURN_STEP = 15;
+  var TURN_HOLD = 2;
+  function vpDragAngle({ original, start }, point) {
+    const middle = Viewports.middle(original), directionOf = (target) => toDegrees(Math.atan2(target[1] - middle[1], target[0] - middle[0])), angle = (original.rotation || 0) + directionOf(point) - directionOf(start), step = Math.round(angle / TURN_STEP) * TURN_STEP;
+    return Viewports.angle(Math.abs(angle - step) <= TURN_HOLD ? step : Math.round(angle));
+  }
   var vpOriginal = (viewport) => ({
     x: viewport.x,
     y: viewport.y,
@@ -69411,12 +69538,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     const round = (x) => Math.round(x * 2) / 2;
     if (drag.mode === "mv") {
-      const group = drag.group && drag.group.length ? drag.group : [{ viewport: context, original: drag.original }], deltaX = round(difference[0]), deltaY = round(difference[1]), moved = group.map(({ original: from }) => [
-        from.x + deltaX,
-        from.y + deltaY,
-        from.x + deltaX + from.width,
-        from.y + deltaY + from.height
-      ]), box = [
+      const group = drag.group && drag.group.length ? drag.group : [{ viewport: context, original: drag.original }], deltaX = round(difference[0]), deltaY = round(difference[1]), moved = group.map(({ viewport, original: from }) => {
+        const [x0, y0, x1, y1] = ViewportBounds.box({ ...from, rotation: viewport.rotation });
+        return [x0 + deltaX, y0 + deltaY, x1 + deltaX, y1 + deltaY];
+      }), box = [
         Math.min(...moved.map((item) => item[0])),
         Math.min(...moved.map((item) => item[1])),
         Math.max(...moved.map((item) => item[2])),
@@ -69432,8 +69557,15 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         annFollow(activeSheet(), viewport, viewport.x - was[0], viewport.y - was[1]);
       }
     } else if (drag.mode === "pan") {
-      context.centreX = original.centreX - difference[0] * context.scale;
-      context.centreY = original.centreY - difference[1] * context.scale;
+      const [acrossBy, upBy] = Viewports.turnVector(context, difference, -1);
+      context.centreX = original.centreX - acrossBy * context.scale;
+      context.centreY = original.centreY - upBy * context.scale;
+    } else if (drag.mode === "turn") {
+      const { paperViewport } = activeSheet(), angle = vpDragAngle(drag, worldPoint);
+      Viewports.setAngle(context, original.rotation);
+      if (drag.annotations) paperViewport.annotations = drag.annotations;
+      turnViewport(context, angle);
+      vpSnapCue({ point: ViewportBounds.turnHandlePt(context, DocView.camera.z), mark: null, labels: [angle + "\xB0"], guides: [], nearCount: 0 });
     } else if (drag.mode === "rs") {
       difference = vpSnapEdge(context, original, drag.handle, difference);
       ViewportBounds.drag(context, original, drag.handle, difference);
@@ -69451,9 +69583,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   function sheetPointerBox(box) {
     const sheet = activeSheet(), minX = Math.min(box.start[0], box.end[0]), maxX = Math.max(box.start[0], box.end[0]), minY = Math.min(box.start[1], box.end[1]), maxY = Math.max(box.start[1], box.end[1]), touching = box.end[0] < box.start[0];
     if (maxX - minX < 0.5 && maxY - minY < 0.5) return;
-    const hits = sheet.viewports.filter(
-      (viewport) => touching ? viewport.x <= maxX && viewport.x + viewport.width >= minX && viewport.y <= maxY && viewport.y + viewport.height >= minY : viewport.x >= minX && viewport.x + viewport.width <= maxX && viewport.y >= minY && viewport.y + viewport.height <= maxY
-    ).map((viewport) => viewport.id);
+    const hits = sheet.viewports.filter((viewport) => {
+      const [left, bottom, right, top] = ViewportBounds.box(viewport);
+      return touching ? left <= maxX && right >= minX && bottom <= maxY && top >= minY : left >= minX && right <= maxX && bottom >= minY && top <= maxY;
+    }).map((viewport) => viewport.id);
     Place.pickViewports(box.sheetAdd ? [...DocView.selectedVpIds, ...hits.filter((id) => !DocView.selectedVpIds.includes(id))] : hits);
     selectionChanged();
   }
@@ -88089,6 +88222,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function viewportOf(viewport) {
       const out = { id: viewport.id, title: viewport.title || "", page: round([viewport.x, viewport.y, viewport.width, viewport.height]) };
+      if (viewport.rotation) out.rotation = viewport.rotation;
       if (VpContent.is(viewport)) out.shows = VpContent.about(viewport);
       else {
         out.shows = "drawing";
@@ -92618,33 +92752,42 @@ poly 0,U, 0,0, L,0, L,-20, L+T,-20, L+T,T, T,T, T,U, close`
       (object) => BasilTemTables.is(object) && object.attachedViewport === viewport.id
     ), isDone = (detail, object) => BasilTemTables.isThere(object) || BasilTemResults.isNow(detail, BasilTemTables.needsMoisture(object.basiltem.table));
     function limits(sheet, viewport) {
-      const right = viewport.x + viewport.width, { gap, margin, foot } = SIZE, out = { right: Math.max(right, shDims(sheet).width - margin), foot: Math.min(viewport.y, foot) };
-      if (viewport.poly) return { right, foot: viewport.y };
+      const [, low, right, high] = ViewportBounds.box(viewport), { gap, margin, foot } = SIZE, out = { right: Math.max(right, shDims(sheet).width - margin), foot: Math.min(low, foot) };
+      if (ViewportBounds.isShaped(viewport)) return { right, foot: low };
       for (const other of sheet.viewports) {
         if (other === viewport) continue;
-        if (other.x >= right && other.y < viewport.y + viewport.height) out.right = Math.min(out.right, Math.max(right, other.x - gap));
-        if (other.y + other.height <= viewport.y) out.foot = Math.max(out.foot, Math.min(viewport.y, other.y + other.height + gap + 8));
+        const [otherLeft, otherLow, , otherHigh] = ViewportBounds.box(other);
+        if (otherLeft >= right && otherLow < high) out.right = Math.min(out.right, Math.max(right, otherLeft - gap));
+        if (otherHigh <= low) out.foot = Math.max(out.foot, Math.min(low, otherHigh + gap + 8));
       }
       return out;
     }
     function placeFor(sheet, viewport, detail, boxes, table, heightAt) {
-      const { gap, least } = SIZE, { right, foot } = limits(sheet, viewport), width = WIDTHS[table], high = heightAt(width), highest = viewport.y + viewport.height - gap, [x0, y0, x1, y1] = BasilTemDetail.box(detail), shown = [...Viewports.toPage(viewport, [x0, y0]), ...Viewports.toPage(viewport, [x1, y1])], under = boxes.filter((box) => box[0] >= shown[2] && box[0] + width + gap <= right).map(([x2]) => {
-        const top = smallestOf(
+      const { gap, least } = SIZE, { right, foot } = limits(sheet, viewport), width = WIDTHS[table], high = heightAt(width), [left, , end, top] = ViewportBounds.box(viewport), highest = top - gap, [x0, y0, x1, y1] = BasilTemDetail.box(detail), shown = boxOfPoints(
+        [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1]
+        ].map((point) => Viewports.toPage(viewport, point))
+      ), under = boxes.filter((box) => box[0] >= shown[2] && box[0] + width + gap <= right).map(([x2]) => {
+        const top2 = smallestOf(
           boxes.filter((box) => box[0] < x2 + width && box[2] > x2),
           (box) => box[1]
         );
-        return { x: x2, top: top - gap, width, room: top - 2 * gap - foot };
+        return { x: x2, top: top2 - gap, width, room: top2 - 2 * gap - foot };
       }), fits = under.filter((place) => place.room >= high).sort((a, b) => a.x - b.x)[0];
       if (fits) return fits;
       const x = Math.max(shown[2], ...boxes.map((box) => box[2])) + gap;
       if (x + width + gap <= right) return { x, top: highest, width };
-      const lowest = { x: viewport.x + gap, top: Math.min(shown[1], ...boxes.map((box) => box[1])) - gap, width };
+      const lowest = { x: left + gap, top: Math.min(shown[1], ...boxes.map((box) => box[1])) - gap, width };
       if (lowest.top - gap - foot >= high) return lowest;
       if (right - gap - x >= least) return { x, top: highest, width: right - gap - x };
       const most = [...under, { ...lowest, room: lowest.top - gap - foot }].sort((a, b) => b.room - a.room)[0];
-      return most.room >= least / 2 ? most : { x: viewport.x + gap, top: highest, width: Math.max(20, Math.min(width, viewport.width - 2 * gap)) };
+      return most.room >= least / 2 ? most : { x: left + gap, top: highest, width: Math.max(20, Math.min(width, end - left - 2 * gap)) };
     }
     function growFor(sheet, viewport, [, bottom, right]) {
+      if (ViewportBounds.isShaped(viewport)) return;
       const most = limits(sheet, viewport), wide = Math.max(0, Math.min(most.right, right + SIZE.gap) - viewport.x - viewport.width), down = Math.max(0, viewport.y - Math.max(most.foot, bottom - SIZE.gap));
       viewport.width += wide;
       viewport.centreX += wide / 2 * viewport.scale;
@@ -100646,6 +100789,9 @@ line 0,D/2, W,D/2`;
         "layout.vpFit": "Fit drawing",
         "layout.vpModelView": "Use model view",
         "layout.editBoundary": "Edit boundary",
+        "layout.vpTurnLeft": "Rotate 90\xB0 left",
+        "layout.vpTurnRight": "Rotate 90\xB0 right",
+        "layout.vpTurnTo": "Rotate to angle\u2026",
         "layout.vpDelete": "Delete"
       },
       Layout: {
@@ -100686,6 +100832,9 @@ line 0,D/2, W,D/2`;
       "tool.rotateView": "rotate",
       "view.rotateTo": "rotateTo",
       "view.rotateReset": "unrotate",
+      "layout.vpTurnLeft": "turnLeft",
+      "layout.vpTurnRight": "turnRight",
+      "layout.vpTurnTo": "rotateTo",
       "view.gridSnap": "gridSnap",
       "view.objectSnap": "objectSnap",
       "view.ortho": "ortho",
@@ -100845,6 +100994,7 @@ line 0,D/2, W,D/2`;
             item("layout.editBoundary"),
             item("layout.vpFit"),
             item("layout.vpModelView"),
+            icons("Rotate", "layout.vpTurnLeft", "layout.vpTurnRight", "layout.vpTurnTo"),
             item("layout.vpDelete"),
             { sep: 1 }
           );
@@ -100938,7 +101088,7 @@ line 0,D/2, W,D/2`;
     const sheet = activeSheet();
     if (sheet)
       return sheet.viewports.some(
-        (viewport) => viewport.id === DocView.soleVpId && ViewportBounds.HANDLES.some((item) => vecDistance(w2s(worldPoint), w2s(ViewportBounds.handlePt(viewport, item))) < 22) || DocView.selectedVpIds.includes(viewport.id) && ViewportBounds.hit(viewport, worldPoint)
+        (viewport) => viewport.id === DocView.soleVpId && vpHandleAt(viewport, worldPoint) || DocView.selectedVpIds.includes(viewport.id) && ViewportBounds.hit(viewport, worldPoint)
       ) ? "hold" : "";
     const { finger } = ToolHandlers.current();
     return finger && finger(worldPoint) || "";
@@ -104271,7 +104421,7 @@ line 0,D/2, W,D/2`;
   // controller/basiltem-sheets.js
   {
     let isInWindow = function(viewport, [x0, y0, x1, y1]) {
-      const { x, y, width, height } = viewport, [left, bottom] = Viewports.toModel(viewport, [x, y]), [right, top] = Viewports.toModel(viewport, [x + width, y + height]);
+      const [left, bottom, right, top] = Viewports.modelBox(viewport);
       return x0 < right && x1 > left && y0 < top && y1 > bottom;
     };
     const labelOf = (detail) => BasilTemDetail.label(detail);
@@ -104682,6 +104832,11 @@ line 0,D/2, W,D/2`;
     theViewport() {
       const sheet = CmdKit.theSheet();
       return sheet && DocView.soleVpId && sheet.viewports.find((viewport) => viewport.id === DocView.soleVpId) || null;
+    },
+    // every viewport selected on the sheet
+    theViewports() {
+      const sheet = CmdKit.theSheet();
+      return sheet ? sheet.viewports.filter(({ id }) => id === DocView.soleVpId || DocView.selectedVpIds.includes(id)) : [];
     },
     pasteAt() {
       const [x, y] = w2s(Input.snapped), [width, height] = CanvasArea.wholeSize(), [seenWidth, seenHeight] = CanvasArea.visibleSize();
@@ -107415,7 +107570,7 @@ line 0,D/2, W,D/2`;
 
   // controller/commands-layout.js
   {
-    const { def, inSheet, theSheet, theViewport } = CmdKit;
+    const { def, inSheet, theSheet, theViewport, theViewports } = CmdKit;
     def("layout.add3dView", "3D view\u2026", () => void Act.view3dAsk(), { isDisabled: () => !inSheet() });
     def(
       "views3d.detailNew",
@@ -107528,6 +107683,21 @@ line 0,D/2, W,D/2`;
     def("layout.vpModelView", "Viewport: use model view", () => SheetAct.vpModelView(theViewport()), {
       isDisabled: () => !theViewport() || VpContent.is(theViewport())
     });
+    const noViewports = () => !theViewports().length;
+    def("layout.vpTurnLeft", "Rotate viewport 90\xB0 left", () => Act.vpTurnBy(theViewports(), 90), { isDisabled: noViewports });
+    def("layout.vpTurnRight", "Rotate viewport 90\xB0 right", () => Act.vpTurnBy(theViewports(), -90), { isDisabled: noViewports });
+    def(
+      "layout.vpTurnTo",
+      "Rotate viewport to angle\u2026",
+      () => {
+        const viewports = theViewports();
+        UiServices.askText("Rotate viewport to angle (\xB0, anticlockwise; 0 = upright)", String(viewports[0].rotation || 0), {
+          label: "Angle",
+          confirmLabel: "Rotate"
+        }).then((text) => text && text.trim() && Act.vpTurnTo(viewports, Number(text.replace(",", ".").replace("\xB0", ""))));
+      },
+      { isDisabled: noViewports }
+    );
     def("layout.vpDelete", "Delete viewport", () => SheetAct.deleteViewport(), { isDisabled: () => !theViewport() });
   }
 
@@ -108150,6 +108320,9 @@ line 0,D/2, W,D/2`;
           "layout.vpFit",
           "layout.vpModelView",
           "layout.editBoundary",
+          "layout.vpTurnLeft",
+          "layout.vpTurnRight",
+          "layout.vpTurnTo",
           "layout.vpDelete"
         ),
         "-",
@@ -109381,7 +109554,7 @@ line 0,D/2, W,D/2`;
       canvasContext.restore();
     }
     function drawKey(viewport, key, paperZ) {
-      const page = (point) => w2v(Viewports.toModel(viewport, point));
+      const page = (point) => w2v(Viewports.toModel(Viewports.upright(viewport), point));
       canvasContext.save();
       for (const { box, colour } of key.boxes) {
         const [x, y] = page([box[0], box[3]]);
@@ -109432,15 +109605,15 @@ line 0,D/2, W,D/2`;
       bucket ? bucket.push(object) : byL.set(object.layer, [object]);
     }
     sheet.viewports.forEach((viewport) => {
-      const frameTopLeft = w2v([viewport.x, viewport.y + viewport.height]), frameBottomRight = w2v([viewport.x + viewport.width, viewport.y]);
-      drawViewportContent(viewport, view, frameTopLeft, frameBottomRight, clientWidth, clientHeight, byL);
+      const [left, bottom, right, top] = ViewportBounds.box(viewport), frameTopLeft = w2v([left, top]), frameBottomRight = w2v([right, bottom]);
+      drawViewportContent(viewport, view, clientWidth, clientHeight, byL);
       drawViewportDecor(viewport, view, frameTopLeft, frameBottomRight);
     });
     drawTitleBlock(sheet, view);
   }
   function vpPath(viewport) {
     canvasContext.beginPath();
-    if (!viewport.poly) {
+    if (!ViewportBounds.isShaped(viewport)) {
       const topLeft = w2v([viewport.x, viewport.y + viewport.height]), bottomRight = w2v([viewport.x + viewport.width, viewport.y]);
       canvasContext.rect(topLeft[0], topLeft[1], bottomRight[0] - topLeft[0], bottomRight[1] - topLeft[1]);
       return;
@@ -109453,10 +109626,18 @@ line 0,D/2, W,D/2`;
       canvasContext.closePath();
     }
   }
-  function drawViewportContent(viewport, view, topLeft, bottomRight, width, height, byL) {
+  function turnCanvas(viewport) {
+    if (!viewport.rotation) return;
+    const [x, y] = w2v(Viewports.middle(viewport));
+    canvasContext.translate(x, y);
+    canvasContext.rotate(-toRadians(viewport.rotation));
+    canvasContext.translate(-x, -y);
+  }
+  function drawViewportContent(viewport, view, width, height, byL) {
     canvasContext.save();
     vpPath(viewport);
     canvasContext.clip("evenodd");
+    turnCanvas(viewport);
     const sized = BlockDoc.paperScaler(viewport.scale);
     const viewState = {
       x: viewport.centreX - (viewport.x + viewport.width / 2 - view.x) * viewport.scale,
@@ -109476,7 +109657,12 @@ line 0,D/2, W,D/2`;
         fadeAlpha: Paint.fadeAlpha
       },
       () => {
-        const wx0 = Math.max(viewport.x, view.x - 2 / view.z), wx1 = Math.min(viewport.x + viewport.width, view.x + width / view.z + 2 / view.z), wy0 = Math.max(viewport.y, view.y - height / view.z - 2 / view.z), wy1 = Math.min(viewport.y + viewport.height, view.y + 2 / view.z), onScr = wx0 < wx1 && wy0 < wy1, clipBox = [...Viewports.toModel(viewport, [wx0, wy0]), ...Viewports.toModel(viewport, [wx1, wy1])], ceps = 0.8 / viewState.z;
+        const upright = Viewports.upright(viewport), [left, bottom, right, top] = Viewports.uprightBox(viewport, [
+          view.x - 2 / view.z,
+          view.y - height / view.z - 2 / view.z,
+          view.x + width / view.z + 2 / view.z,
+          view.y + 2 / view.z
+        ]), wx0 = Math.max(viewport.x, left), wx1 = Math.min(viewport.x + viewport.width, right), wy0 = Math.max(viewport.y, bottom), wy1 = Math.min(viewport.y + viewport.height, top), onScr = wx0 < wx1 && wy0 < wy1, clipBox = [...Viewports.toModel(upright, [wx0, wy0]), ...Viewports.toModel(upright, [wx1, wy1])], ceps = 0.8 / viewState.z;
         try {
           const shows3d = VpContent.is(viewport);
           if (shows3d && onScr) {
@@ -109537,7 +109723,7 @@ line 0,D/2, W,D/2`;
     if (viewport.frame !== 0) {
       canvasContext.strokeStyle = "#222";
       canvasContext.lineWidth = 1;
-      if (viewport.poly) {
+      if (ViewportBounds.isShaped(viewport)) {
         vpPath(viewport);
         canvasContext.stroke();
       } else canvasContext.strokeRect(topLeft[0], topLeft[1], bottomRight[0] - topLeft[0], bottomRight[1] - topLeft[1]);
@@ -109545,14 +109731,13 @@ line 0,D/2, W,D/2`;
     canvasContext.fillStyle = "#222";
     canvasContext.font = Math.max(1, 3.5 * view.z) + "px system-ui";
     canvasContext.textBaseline = "alphabetic";
-    const labelPoint = w2v([viewport.x, viewport.y - 4.5]);
-    canvasContext.fillText(VpContent.label(viewport), labelPoint[0], labelPoint[1]);
+    canvasContext.fillText(VpContent.label(viewport), topLeft[0], bottomRight[1] + 4.5 * view.z);
     const selected = viewport.id === DocView.soleVpId || UiState.tool !== "align" && DocView.selectedVpIds.includes(viewport.id);
     if (selected) {
       canvasContext.strokeStyle = "#2f6fed";
       canvasContext.lineWidth = 2;
       canvasContext.setLineDash([6, 4]);
-      if (viewport.poly) {
+      if (ViewportBounds.isShaped(viewport)) {
         vpPath(viewport);
         canvasContext.stroke();
       } else canvasContext.strokeRect(topLeft[0], topLeft[1], bottomRight[0] - topLeft[0], bottomRight[1] - topLeft[1]);
@@ -109564,9 +109749,21 @@ line 0,D/2, W,D/2`;
           const point = w2v(ViewportBounds.handlePt(viewport, item));
           canvasContext.fillRect(point[0] - grip / 2, point[1] - grip / 2, grip, grip);
         }
+        drawViewportTurn(viewport, view, grip);
       }
     }
     drawViewportPick(viewport, topLeft, bottomRight);
+  }
+  function drawViewportTurn(viewport, view, grip) {
+    const from = w2v(ViewportBounds.handlePt(viewport, [0, 1])), [x, y] = w2v(ViewportBounds.turnHandlePt(viewport, view.z));
+    canvasContext.lineWidth = 1.5;
+    canvasContext.beginPath();
+    canvasContext.moveTo(from[0], from[1]);
+    canvasContext.lineTo(x, y);
+    canvasContext.stroke();
+    canvasContext.beginPath();
+    canvasContext.arc(x, y, grip * 0.6, 0, 2 * Math.PI);
+    canvasContext.fill();
   }
   function drawViewportPick(viewport, topLeft, bottomRight) {
     const pick = DocView.selectedVpIds.indexOf(viewport.id);
