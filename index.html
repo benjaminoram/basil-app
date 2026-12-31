@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b676"><meta name="drafter-build" content="b676"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b677"><meta name="drafter-build" content="b677"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mp7aLEjf06qUsv2fr+U/1in5BQ+rrzqfDpH7FE+8dbQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-n+1cCr8GMc17H+AqGXoHqoIhjiWZZloXlJFwjU9QGGg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -4021,6 +4021,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       largestOf(points, (point) => point[0]),
       largestOf(points, (point) => point[1])
     ];
+  }
+  function pointsBeside(points, i, isClosed) {
+    const before = points.slice(0, i), after = points.slice(i + 1), around = [...after, ...before];
+    return (isClosed ? [around, around.slice().reverse()] : [before, after.reverse()]).filter((list) => list.length);
   }
   function snapPts(object) {
     const geometry = ObjGeom[object.kind];
@@ -11694,6 +11698,16 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         ...leader ? [{ name: "leader", point: leader }] : []
       ];
     }
+    function asks(anchor, name) {
+      const def = BlockDoc.table()[anchor.blockName];
+      if (name.startsWith("corner")) return { kind: "box", from: [] };
+      if (name === "aim") return { kind: "direction", from: [[anchor.position]] };
+      if (name === "leader") return { from: [[anchor.position]] };
+      if (/^(step|part)/.test(name)) return { from: [] };
+      if (name !== "start" && name !== "end") return null;
+      const { start, end, towards } = cutOf(anchor, def), along = vecUnit(vecSub(towards, start)), [x, y] = vecSub(end, start), isStraight = Math.abs(x * along[1] - y * along[0]) <= COINCIDENT;
+      return isStraight ? { kind: "direction", from: [[name === "start" ? end : start]] } : { from: [] };
+    }
     const boxMiddle = (box) => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], boxCorners = ([x0, y0, x1, y1]) => [
       [x0, y1],
       [x1, y1],
@@ -12005,6 +12019,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       leaderOf,
       handles,
       setHandle,
+      asks,
       placedBy,
       isPart,
       relink,
@@ -25001,16 +25016,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return item.on ? root(list, makerOf(item.on)) : { error: "This part has no outline of its own to move." };
       return { id };
     }
-    const placeOf = ({ on, upright, at, turn, hold }, origin) => ({
+    const placeOf2 = ({ on, upright, at, turn, hold }, origin) => ({
       at: on || upright ? at.slice() : [at[0] - origin[0], at[1] - origin[1]],
       turn: (turn || 0) * Math.PI / 180,
       hold: (hold || [0, 0]).slice()
     });
     const spun = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
     function replace(list, id, edit, origin = [0, 0]) {
-      const item = pick(list, id), was = placeOf(item, origin), key = item.on ? item.on.key : null;
+      const item = pick(list, id), was = placeOf2(item, origin), key = item.on ? item.on.key : null;
       edit(item);
-      const now = placeOf(item, origin), carried = (p) => {
+      const now = placeOf2(item, origin), carried = (p) => {
         const q = spun([p[0] - was.at[0], p[1] - was.at[1]], -was.turn), r = spun([q[0] + was.hold[0] - now.hold[0], q[1] + was.hold[1] - now.hold[1]], now.turn);
         return [r[0] + now.at[0], r[1] + now.at[1]].map((v) => +v.toFixed(6));
       }, to = carried(was.at), by = [to[0] - was.at[0], to[1] - was.at[1]], along = (p) => {
@@ -28829,7 +28844,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var SectionCallouts = /* @__PURE__ */ (() => {
     const NEAR = 1e-3;
     const sheetsOf = (doc) => doc.sheets || [], viewportsOf = (doc) => sheetsOf(doc).flatMap((sheet) => sheet.viewports || []), layerOf2 = (doc, id) => DetailCallouts.layerOf(doc, id), isOf = (object) => !!object && !!object.detail && object.detail.view3d != null;
-    function placeOf(doc, boundary) {
+    function placeOf2(doc, boundary) {
       const viewport = boundary.layer === ANN_LAYER_NAME && viewportsOf(doc).find((each) => String(each.id) === String(boundary.attachedViewport));
       return viewport ? { viewport, sheet: sheetsOf(doc).find((sheet) => sheet.viewports.includes(viewport)) } : { viewport: null, sheet: null };
     }
@@ -28841,7 +28856,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const homeIn = (doc, store, boundary) => ({
       ...store,
       boundary,
-      ...store.layer ? { viewport: null, sheet: null } : placeOf(doc, boundary)
+      ...store.layer ? { viewport: null, sheet: null } : placeOf2(doc, boundary)
     });
     function home(doc, id) {
       for (const store of stores(doc)) {
@@ -29850,10 +29865,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }), replaced = (points, i, point) => points.map((p, k) => k === i ? point : p), rounded = (angle) => {
       const value = +angle.toFixed(1);
       return value === -180 ? 180 : value || 0;
-    }, words = ({ length, angle }) => `${fmt(length)} at ${rounded(angle)}\xB0`, beside = (object, i) => {
-      const points = ServiceShape.points(object);
-      return [points.slice(0, i), points.slice(i + 1).reverse()].filter((list) => list.length);
-    };
+    }, words = ({ length, angle }) => `${fmt(length)} at ${rounded(angle)}\xB0`;
     function put(object, points) {
       if (object.kind === "line") [object.start, object.end] = points;
       else object.points = points;
@@ -29873,7 +29885,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (before) return { points: replaced(points, i, before), by, side: null };
       return { points: null, by, side: null };
     }
-    return { is, of, replaced, rounded, words, beside, put, changed };
+    return { is, of, replaced, rounded, words, put, changed };
   })();
 
   // model/bezier.js
@@ -29970,7 +29982,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const handle = ToolsSt.reshapeHandle;
     return handle && ServiceStretch.is(handle.object) ? handle : null;
   };
-  var pointHeld = () => !!(ToolsSt.reshapeHandle || ToolsSt.reshapeGroup);
+  var heldPoints = () => ToolsSt.reshapeGroup || (ToolsSt.reshapeHandle ? { items: [ToolsSt.reshapeHandle], grab: null } : null);
+  var pointHeld = () => !!heldPoints();
   var dropNodePull = () => void (ToolsSt.nodePull = null);
   var NODE_TOOLS = ["poly", "polygon"];
   var bezierNodesOn = () => NODE_TOOLS.includes(UiState.tool) && Opts.nodeKind === "bezier";
@@ -29983,6 +29996,238 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ToolsSt.reshapePoints = list;
     Bus.emit("reshape:picked");
   }
+
+  // model/control-points.js
+  var rdimShoulderDefault = (object) => {
+    const length = vecDistance(object.centre, object.through) || 1, vector = [(object.through[0] - object.centre[0]) / length, (object.through[1] - object.centre[1]) / length];
+    return vecAdd(object.centre, vecScale(vector, Math.max(object.radius, length) + textHeightModel(object) * 0.5));
+  };
+  var vertexPoints = (object) => BlockMarkers.isPart(object) ? [] : ownPoints(object);
+  var ownPoints = (object) => object.kind === "line" ? [object.start, object.end] : object.kind === "rect" ? rectCorners(object) : object.kind === "poly" ? CloudShape.valid(object) ? object.cloud.base : RoundShape.valid(object) ? object.round.base : object.parametric ? phandles(object) : object.nodes ? object.nodes.flatMap((node) => [node.point, node.handleIn, node.handleOut]) : object.callout && object.points.length === 3 ? [...object.points, CalloutShape.tw(object)] : object.points : object.kind === "rdim" ? [object.through, object.shoulder || rdimShoulderDefault(object)] : object.kind === "dim" ? [
+    object.start,
+    object.end,
+    object.through,
+    dimTextAt(object),
+    ...dimExt(object, textHeightModel(object) * 0.4).map((item) => item[1])
+  ] : object.kind === "circle" ? [[object.centre[0] + object.radius, object.centre[1]]] : object.kind === "loc" || object.kind === "text" ? [object.position] : [];
+  var rsMovable = (object, i) => !(object.kind === "circle" || object.callout && object.points && object.points.length === 3 && i === 3 || object.kind === "dim" && i >= 3 || object.kind === "rdim" && i === 1);
+
+  // controller/held-point.js
+  var HeldPoint = /* @__PURE__ */ (() => {
+    const nothing = { from: [] }, AROUND_CENTRE = ["rad", "a0", "a1"];
+    const nodesBeside = ({ nodes, closed }, i) => i % 3 ? [[nodes[Math.floor(i / 3)].point]] : pointsBeside(
+      nodes.map(({ point }) => point),
+      i / 3,
+      closed
+    );
+    function shapeAsks(object, i) {
+      const { parametric } = object;
+      if (parametric) return AROUND_CENTRE.includes(paramKeys(parametric)[i]) ? { from: [[parametric.centre]] } : nothing;
+      if (object.nodes) return { from: nodesBeside(object, i) };
+      if (!rsMovable(object, i)) return nothing;
+      return { from: pointsBeside(vertexPoints(object), i, CloudShape.valid(object) || RoundShape.valid(object) || object.closed) };
+    }
+    const ASKS = {
+      line: (object, i) => ({ from: pointsBeside(vertexPoints(object), i) }),
+      rect: (object, i) => ({ from: pointsBeside(vertexPoints(object), i, true) }),
+      poly: shapeAsks,
+      circle: ({ centre }) => ({ from: [[centre]] }),
+      rdim: ({ centre }, i) => i ? nothing : { from: [[centre]] },
+      dim: ({ start, end }, i) => i === 3 ? "none" : i < 2 ? { from: [[i ? start : end]] } : nothing
+      // 3: the reading follows the pointer
+    };
+    const pointAsks = ({ object, i, startPoint }) => ASKS[object.kind] ? ASKS[object.kind](object, i) : { from: [[startPoint]] };
+    function groupAsks({ grab, items }) {
+      const held = new Set(items.map(({ object, i }) => vertexPoints(object)[i])), still = (list) => list.slice(list.findLastIndex((point) => held.has(point)) + 1), from = items.filter(({ startPoint }) => vecDistance(startPoint, grab) <= COINCIDENT).flatMap((item) => pointAsks(item).from || []).map(still).filter((list) => list.length);
+      return { from: from.length ? from : [[grab]] };
+    }
+    function gripAsks({ marker, instance, by, handled, point }) {
+      if (!marker) return { kind: "box", from: [] };
+      if (handled) return handled.by.asks(handled.id, marker);
+      const anchor = State.doc.objects.find((object) => object.anchor && object.blockInstance === instance);
+      return by.asks(anchor, marker) || { from: [[point]] };
+    }
+    function asks() {
+      const held = heldPoints();
+      if (Input.drag) return { from: [[Input.drag.start]] };
+      if (Input.grip) return gripAsks(Input.grip);
+      if (held && held.grab) return groupAsks(held);
+      return held ? pointAsks(held.items[0]) : null;
+    }
+    const isFollowing = ({ site }, items) => !!site && !!site.hull && items.some(({ object }) => !!object.site), isPlain = (object) => ["line", "rect", "poly"].includes(object.kind) && !object.wall && !ServiceShape.is(object) && !object.callout, isDrawnAnew = (object) => object.nodes || object.parametric || CloudShape.valid(object) || RoundShape.valid(object);
+    function isGripped(object) {
+      const { marker, instance, handled, boundary } = Input.grip;
+      if (!marker) return DocView.selection.has(object.id);
+      return handled ? object.id === handled.id : object.blockInstance === instance || object.id === boundary;
+    }
+    function fixed(object) {
+      if (Input.drag) return DocView.selection.has(object.id) ? [] : null;
+      if (Input.grip) return isGripped(object) ? [] : null;
+      const { items } = heldPoints() || { items: [] }, own = items.filter((item) => item.object === object);
+      if (!own.length) return isFollowing(object, items) ? [] : null;
+      if (!isPlain(object) || isDrawnAnew(object)) return [];
+      const points = vertexPoints(object), held = new Set(own.map(({ i }) => points[i]));
+      return polyObject(points, object.kind === "rect" || object.closed).filter((ends) => !ends.some((end) => held.has(end)));
+    }
+    return { asks, fixed };
+  })();
+
+  // controller/tool-handlers.js
+  var ToolHandlers = /* @__PURE__ */ (() => {
+    const map = /* @__PURE__ */ new Map();
+    return {
+      def: (ids, handler) => [].concat(ids).forEach((id) => map.set(id, handler)),
+      of: (id) => map.get(id) || {},
+      current: () => ToolHandlers.of(UiState.tool)
+    };
+  })();
+
+  // controller/point-ask.js
+  var PointAsk = /* @__PURE__ */ (() => {
+    const drawn = () => Input.points.length ? [Input.points] : [];
+    function toolAsks() {
+      const { asks = "path" } = ToolHandlers.current();
+      return typeof asks === "function" ? asks() : asks;
+    }
+    function now() {
+      const said = HeldPoint.asks() || toolAsks(), { kind = "path", from, ownsShift = false } = typeof said === "string" ? { kind: said } : said;
+      return { kind, from: from || (kind === "none" ? [] : drawn()), ownsShift };
+    }
+    const fromFirst = () => ({ from: Input.points.length ? [[Input.points[0]]] : [] });
+    const isInferring = () => now().kind !== "none";
+    return { now, fromFirst, isInferring };
+  })();
+
+  // controller/snap-rules.js
+  var LINE_REACH = 0.75;
+  var RAY_COLOUR = "#7c5cff";
+  var ALIGN_COLOUR = "#e8870e";
+  var stepMM = () => {
+    const number = parseFloat(Opts.snapStep);
+    return number > 0 ? number * unitScale() : gridMM();
+  };
+  var gridPt = (point) => Grid.snap(point);
+  var SnapRules = /* @__PURE__ */ (() => {
+    const unitAt = (degrees) => [Math.cos(degrees * DEGREE), Math.sin(degrees * DEGREE)], across = ([x, y]) => [-y, x], isDrawn = ({ kind }) => kind === "path" || kind === "direction", isOrtho = (ask, shift) => isDrawn(ask) && ask.from.length > 0 && Opts.snapOrtho !== !!shift, isAway = ({ world, tol }, last) => vecDistance(world, last) > tol * 2;
+    const GRID = {
+      point: gridPt,
+      along(point, direction) {
+        const normal = vecUnit(direction);
+        return Grid.families().some((item) => Math.abs(item.direction[0] * normal[0] + item.direction[1] * normal[1]) > 1 - NEAR_ZERO) || Math.abs(direction[1]) < NEAR_ZERO || Math.abs(direction[0]) < NEAR_ZERO ? Grid.snapAlong(point, normal) : point;
+      }
+    };
+    function* ortho({ world }, points) {
+      const last = points.at(-1), isLevel = Math.abs(world[0] - last[0]) > Math.abs(world[1] - last[1]);
+      yield [last, isLevel ? [1, 0] : [0, 1], "ray", { forced: 1, angle: isLevel ? 0 : 90 }];
+    }
+    function* angles(place, points, { kind }) {
+      const last = points.at(-1);
+      if (vecDistance(place.world, last) <= place.tol * (kind === "direction" ? 0.5 : 2)) return;
+      const step = Math.max(1, place.modes.delta), all = /* @__PURE__ */ new Set([0, 90]);
+      for (let angle = step; angle < 180; angle += step) all.add(+angle.toFixed(4));
+      for (const angle of all) yield [last, unitAt(angle), "ray", { angle }];
+    }
+    function* squares(place, points) {
+      if (!isAway(place, points.at(-1))) return;
+      for (const angle of [45, 135]) yield [points.at(-1), unitAt(angle), "ray", { symmetric: 1, cue: "Symmetric" }];
+    }
+    const edgesOf = ({ acquired }) => acquired.filter(({ kind, from, to }) => kind === "edge" && vecDistance(from, to) > NEAR_ZERO);
+    function* besideEdges(place, points) {
+      for (const { from, to } of edgesOf(place)) {
+        const along = vecUnit(vecSub(to, from));
+        yield [points.at(-1), along, "ray", { cue: "Parallel" }];
+        yield [points.at(-1), across(along), "ray", { cue: "Perpendicular" }];
+      }
+    }
+    function* besidePrevious(place, points) {
+      const [before, last] = points.slice(-2);
+      if (!last || vecDistance(last, before) <= NEAR_ZERO) return;
+      const along = vecUnit(vecSub(last, before));
+      yield [last, along, "ray", { cue: "Extend" }];
+      yield [last, across(along), "ray", { cue: "\u22A5 previous" }];
+    }
+    function* levels(place) {
+      const { world, auto = [] } = place, points = place.acquired.filter(({ kind }) => kind === "pt").map(({ point }) => point);
+      for (const anchor of [...points, ...auto]) {
+        yield [anchor, [1, 0], "line", { anchor, cue: "Align H" }];
+        yield [anchor, [0, 1], "line", { anchor, cue: "Align V" }];
+      }
+      for (const { from, to } of edgesOf(place))
+        yield [from, vecUnit(vecSub(to, from)), "line", { anchor: vecDistance(world, from) < vecDistance(world, to) ? from : to, cue: "Edge" }];
+    }
+    const FROM_POINTS = [
+      { mode: "angle", counts: isDrawn, rule: angles },
+      { mode: "symmetric", counts: ({ kind }) => kind === "box", rule: squares },
+      { mode: "parallel", counts: isDrawn, rule: besideEdges },
+      { mode: "relative", counts: isDrawn, rule: besidePrevious }
+    ], ANYWHERE = [{ mode: "align", rule: levels }];
+    function lines(ask, place) {
+      if (ask.kind === "none") return [];
+      const { world, tolL, modes, isOrtho: isOrtho2, isNear = (distance) => distance <= tolL } = place, found = [];
+      const take = ([origin, direction, kind, more], isFromLast) => {
+        const [x, y] = vecSub(world, origin), distance = Math.abs(x * direction[1] - y * direction[0]);
+        if (more.forced || isNear(distance)) found.push({ origin, direction, distance, kind, ...isFromLast ? { fromLast: 1 } : {}, ...more });
+      };
+      for (const points of ask.from)
+        for (const { rule } of isOrtho2 ? [{ rule: ortho }] : FROM_POINTS.filter(({ mode, counts }) => modes[mode] && counts(ask)))
+          for (const line of rule(place, points, ask)) take(line, true);
+      for (const { mode, rule } of ANYWHERE) if (modes[mode]) for (const line of rule(place)) take(line, false);
+      return found;
+    }
+    function sized(point, last, { tol, modes, lengths }, isSquare) {
+      const by = vecSub(point, last), long = vecLength(by);
+      if (long < tol) return null;
+      const target = isSquare ? long / Math.SQRT2 : long;
+      let best = null;
+      const offer = (value, cue) => {
+        const distance = Math.abs(value - target);
+        if (value > 0 && distance < tol && (!best || distance < best.distance)) best = { value, distance, cue };
+      };
+      if (modes.dist) {
+        const step = stepMM(), value = Math.round(target / step) * step;
+        offer(value, (isSquare ? "Side " : "Length ") + fmt(value));
+      }
+      if (modes.equalLength && lengths) for (const value of lengths(target, tol)) offer(value, "= " + fmt(value));
+      if (!best) return null;
+      return { point: vecAdd(last, vecScale(by, (isSquare ? best.value * Math.SQRT2 : best.value) / long)), cue: best.cue };
+    }
+    function onLine({ origin, direction, kind, symmetric }, place) {
+      const foot = vecAdd(origin, vecScale(direction, vecDot(vecSub(place.world, origin), direction))), at = kind === "ray" && sized(foot, origin, place, symmetric);
+      return at || { point: place.grid ? place.grid.along(foot, direction) : foot, cue: "" };
+    }
+    function crossing(a, b, { world, tolL, isOrtho: isOrtho2 }) {
+      if (a.fromLast && b.fromLast && a.origin === b.origin) return null;
+      if (isOrtho2 && !a.forced && !b.forced) return null;
+      const cross = a.direction[0] * b.direction[1] - a.direction[1] * b.direction[0];
+      if (Math.abs(cross) < 0.05) return null;
+      const [x, y] = vecSub(b.origin, a.origin), point = vecAdd(a.origin, vecScale(a.direction, (x * b.direction[1] - y * b.direction[0]) / cross)), distance = vecDistance(point, world);
+      return distance < tolL * 2.4 ? { point, distance, used: [a, b] } : null;
+    }
+    function pick(found, place, last) {
+      const list = found.slice().sort((a, b) => a.distance - b.distance);
+      let best = null;
+      list.forEach(
+        (a, i) => list.slice(i + 1).forEach((b) => {
+          const at2 = crossing(a, b, place);
+          if (at2 && (!best || at2.distance < best.distance)) best = at2;
+        })
+      );
+      if (best) return { point: best.point, used: best.used, cue: "" };
+      const line = list.find(({ forced }) => forced) || list[0];
+      if (line) return { ...onLine(line, place), used: [line] };
+      const at = last && sized(place.world, last, place, 0);
+      return at ? { ...at, used: [] } : { point: place.grid ? place.grid.point(place.world) : place.world, used: [], cue: "" };
+    }
+    function cueOf({ cue, angle, origin }, point) {
+      if (cue) return cue;
+      if (angle === void 0) return "";
+      if (angle % 180 === 0) return "Horizontal";
+      if (angle === 90) return "Vertical";
+      const turned = Math.atan2(point[1] - origin[1], point[0] - origin[0]) / DEGREE;
+      return +(turned < 0 ? turned + 360 : turned).toFixed(1) + "\xB0";
+    }
+    return { GRID, lines, pick, onLine, cueOf, isDrawn, isOrtho };
+  })();
 
   // model/surface-guide.js
   var SurfaceGuide = /* @__PURE__ */ (() => {
@@ -30520,22 +30765,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/snap-basic.js
   var snapAperturePx = () => UiState.touchUI ? Math.max(18, UiPrefs.snapAperture * 1.8) : UiPrefs.snapAperture;
-  function drawnFrom() {
-    const { handled } = Input.grip || {}, run = reshapedRun();
-    if (handled && handled.by.beside) return handled.by.beside(handled.id, Input.grip.marker);
-    if (run) return ServiceStretch.beside(run.object, run.i);
-    return Input.points.length && UiState.tool !== "select" ? [Input.points] : [];
-  }
-  var inHand = (object) => isGripped(object) || (reshapedRun() || {}).object === object;
-  var isGripped = (object) => !!Input.grip && !!Input.grip.marker && (Input.grip.handled ? object.id === Input.grip.handled.id : object.blockInstance === Input.grip.instance || object.id === Input.grip.boundary);
   function basicSnap(worldPoint, shift) {
     let snapped = worldPoint, found = null;
     const tol = snapAperturePx() / DocView.camera.z;
     if (Opts.snapObjects) {
       let best = tol;
       for (const object of PaperSnap.all()) {
-        if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object) || inHand(object)) continue;
-        for (const item of snapPts(object)) {
+        if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object)) continue;
+        const fixed = HeldPoint.fixed(object);
+        for (const item of fixed ? fixed.flat() : snapPts(object)) {
           if (!item || !isFinite(item[0]) || !isFinite(item[1])) continue;
           const distance = vecDistance(item, worldPoint);
           if (distance < best) {
@@ -30550,9 +30788,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return found;
     }
     Cursor.setSnapTarget(null);
-    const [from] = drawnFrom(), last = from ? from.at(-1) : null;
-    if (Opts.snapOrtho !== shift && last) {
-      const difference = vecSub(worldPoint, last);
+    const ask = PointAsk.now();
+    if (SnapRules.isOrtho(ask, shift)) {
+      const last = ask.from[0].at(-1), difference = vecSub(worldPoint, last);
       snapped = Math.abs(difference[0]) > Math.abs(difference[1]) ? [worldPoint[0], last[1]] : [last[0], worldPoint[1]];
     }
     if (Opts.snapGrid) {
@@ -30888,54 +31126,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return Input.points.length > 0;
     }
   };
-  var RAY_TOOLS = /* @__PURE__ */ new Set([
-    "line",
-    "dline",
-    "wall",
-    "rotrect",
-    "circle",
-    "arc",
-    "poly",
-    "polygon",
-    "doublePolygon",
-    "regularPolygon",
-    "spiral",
-    "fill",
-    "cloud",
-    "callout",
-    "dim",
-    "move",
-    "rotate",
-    "scale",
-    "mirror",
-    "rotateView",
-    "alignco",
-    "split",
-    "opening",
-    "door",
-    "window",
-    "fitted",
-    "ground",
-    "road",
-    "path",
-    "paving",
-    "planting",
-    "parking",
-    "barrier",
-    "waste",
-    "pipework",
-    "electrical",
-    "air",
-    "drain",
-    "ceiling",
-    "floor",
-    "section",
-    "elevation"
-  ]);
-  var AIMED_TOOLS = /* @__PURE__ */ new Set(["section", "elevation"]);
   var AIM_REACH = 5;
-  var BOX_TOOLS_SNAP = /* @__PURE__ */ new Set(["rect", "rrect", "oval", "quarterArc", "clip", "mvp"]);
-  var LOCI_T = /* @__PURE__ */ new Set([...RAY_TOOLS, ...BOX_TOOLS_SNAP, "text", "locus", "block", "room", "detail", "basiltem"]);
   var SNAP_LABELS = {
     endpoint: "Endpoint",
     pt: "Point",
@@ -30950,49 +31141,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   };
   var SBIAS = { endpoint: 0, pt: 0, intersection: 0, centre: 0.05, quad: 0.05, midpoint: 0.1, perp: 0.2, tangent: 0.2, along: 0.3, near: 0.6 };
   var POINT_SNAP_KINDS = ["endpoint", "pt", "midpoint", "centre", "quad", "intersection"];
-  var holdsCorner = () => ["select", "reshape"].includes(UiState.tool) && drawnFrom().length > 0;
-  var takesRays = () => RAY_TOOLS.has(UiState.tool) || ServiceOptions.takesCorners(UiState.tool) || holdsCorner();
-  var takesLoci = () => LOCI_T.has(UiState.tool) || takesRays();
-  var stepMM = () => {
-    const number = parseFloat(Opts.snapStep);
-    return number > 0 ? number * unitScale() : gridMM();
-  };
-  var gridPt = (point) => Grid.snap(point);
-  var gridFree = (point, direction) => {
-    const normal = vecUnit(direction);
-    return Grid.families().some((item) => Math.abs(item.direction[0] * normal[0] + item.direction[1] * normal[1]) > 1 - NEAR_ZERO) || Math.abs(direction[1]) < NEAR_ZERO || Math.abs(direction[0]) < NEAR_ZERO ? Grid.snapAlong(point, normal) : point;
-  };
-  function lenSnap(point, last, tol, sym) {
-    const difference = vecSub(point, last), length = vecLength(difference);
-    if (length < tol) return null;
-    const scaled = vecScale(difference, 1 / length), target = sym ? length / Math.SQRT2 : length;
-    let best = null;
-    const tryV = (val, cue) => {
-      const magnitude = Math.abs(val - target);
-      if (val > 0 && magnitude < tol && (!best || magnitude < best.distance)) best = { value: val, distance: magnitude, cue };
-    };
-    if (SnapEngineSt.snapModes.dist) {
-      const step = stepMM();
-      tryV(Math.round(target / step) * step, (sym ? "Side " : "Length ") + fmt(Math.round(target / step) * step));
-    }
-    if (SnapEngineSt.snapModes.equalLength) for (const item of equalLengthsNear(target, tol)) tryV(item, "= " + fmt(item));
-    return best ? { point: vecAdd(last, vecScale(scaled, sym ? best.value * Math.SQRT2 : best.value)), cue: best.cue } : null;
-  }
-  var cueOf = (locus, point) => {
-    if (locus.cue) return locus.cue;
-    if (locus.angle != null) {
-      if (locus.angle % 180 === 0) return "Horizontal";
-      if (locus.angle === 90) return "Vertical";
-      let angle = Math.atan2(point[1] - locus.origin[1], point[0] - locus.origin[0]) / DEGREE;
-      if (angle < 0) angle += 360;
-      return +angle.toFixed(1) + "\xB0";
-    }
-    return "";
-  };
-  var lockKey = () => [UiState.tool, ...drawnFrom().map((points) => points.length + ":" + points.at(-1).join())].join("|");
+  var lockKey = () => [UiState.tool, ...PointAsk.now().from.map((points) => points.length + ":" + points.at(-1).join())].join("|");
   function smartCtx(world, shift) {
-    const z = DocView.camera.z, tol = snapAperturePx() / z, tolL = tol * 0.75, objOn = Opts.snapObjects, gridOn = Opts.snapGrid, from = drawnFrom(), last = from.length ? from[0].at(-1) : null, allow = takesLoci(), cand = [], items = [], auto = [];
-    const result = { world, shift, z, tol, tolL, objOn, gridOn, from, last, allow, cand, items, auto };
+    const z = DocView.camera.z, tol = snapAperturePx() / z, tolL = tol * LINE_REACH, objOn = Opts.snapObjects, gridOn = Opts.snapGrid, ask = PointAsk.now(), { from } = ask, last = from.length ? from[0].at(-1) : null, allow = ask.kind !== "none", cand = [], items = [], auto = [];
+    const result = { world, shift, z, tol, tolL, objOn, gridOn, ask, from, last, allow, cand, items, auto };
     result.addPoint = (point, key, txt) => {
       if (!SnapEngineSt.snapModes[key === "pt" ? "endpoint" : key]) return;
       const distance = vecDistance(point, world);
@@ -31015,21 +31167,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (SnapEngineSt.snapLock && (SnapEngineSt.snapLock.key !== lockKey() || !allow || !last)) SnapEngineSt.snapLock = null;
   }
   function smartLocked(context) {
-    const { world, tol, gridOn } = context;
-    const loci = SnapEngineSt.snapLock.loci;
-    let point, cue2 = "";
-    if (loci.length > 1) point = SnapEngineSt.snapLock.point;
-    else {
-      const locus = loci[0];
-      point = vecAdd(locus.origin, vecScale(locus.direction, vecDot(vecSub(world, locus.origin), locus.direction)));
-      const snapped = locus.kind === "ray" ? lenSnap(point, locus.origin, tol, locus.symmetric) : null;
-      if (snapped) {
-        point = snapped.point;
-        cue2 = snapped.cue;
-      } else if (gridOn) point = gridFree(point, locus.direction);
-    }
-    const cues = loci.map((item) => cueOf(item, point));
-    if (cue2) cues.push(cue2);
+    const { loci, point: crossed } = SnapEngineSt.snapLock, { point, cue } = loci.length > 1 ? { point: crossed, cue: "" } : SnapRules.onLine(loci[0], placeOf(context));
+    const cues = loci.map((item) => SnapRules.cueOf(item, point));
+    if (cue) cues.push(cue);
     cues.push("Locked (Shift)");
     SnapEngineSt.snapCache = {
       point,
@@ -31038,7 +31178,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       guides: loci.map((item) => ({
         from: item.anchor || item.origin,
         to: point,
-        colour: item.kind === "ray" ? "#7c5cff" : "#e8870e"
+        colour: item.kind === "ray" ? RAY_COLOUR : ALIGN_COLOUR
       })),
       nearCount: 0,
       lock: SnapEngineSt.snapLock,
@@ -31055,28 +31195,34 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     addPoint([centre[0], centre[1] - radius], "quad");
     if (items.length < 60 && Math.abs(vecDistance(centre, world) - radius) < tol * 1.25) items.push({ centre, radius, circ: 1 });
   }
+  function smartSegments(segments, { world, z, tol, objOn, items, addPoint, addAlign }) {
+    for (const [start, end] of segments) {
+      if (objOn) {
+        addPoint(start, "endpoint");
+        addPoint(end, "endpoint");
+        if (vecDistance(start, end) * z > 16) addPoint(vecMid(start, end), "midpoint");
+        if (items.length < 60 && distToSegment(world, [start, end]) < tol * 1.25) items.push({ start, end });
+      }
+      addAlign(start);
+      addAlign(end);
+    }
+  }
   function smartObjects(context) {
-    const { world, z, tol, objOn, allow, items, addPoint, addAlign } = context;
+    const { world, tol, objOn, allow, addPoint, addAlign } = context;
     if (objOn || SnapEngineSt.snapModes.auto && allow)
       for (const object of objOn && !(SnapEngineSt.snapModes.auto && allow) ? snapNear(world, tol * 2.4) : PaperSnap.all()) {
-        if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object) || inHand(object)) continue;
-        if (object.kind === "circle") {
+        if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object)) continue;
+        const fixed = HeldPoint.fixed(object);
+        if (fixed)
+          smartSegments(fixed, context);
+        else if (object.kind === "circle") {
           if (objOn) smartCircle(object, context);
           addAlign(object.centre);
         } else if (object.kind === "text" || object.kind === "loc") {
           if (objOn) addPoint(object.position, "pt");
           addAlign(object.position);
         } else {
-          for (const [start, end] of snapSegs(object, world, tol * 2.4, SnapEngineSt.snapModes.auto && allow)) {
-            if (objOn) {
-              addPoint(start, "endpoint");
-              addPoint(end, "endpoint");
-              if (vecDistance(start, end) * z > 16) addPoint(vecMid(start, end), "midpoint");
-              if (items.length < 60 && distToSegment(world, [start, end]) < tol * 1.25) items.push({ start, end });
-            }
-            addAlign(start);
-            addAlign(end);
-          }
+          smartSegments(snapSegs(object, world, tol * 2.4, SnapEngineSt.snapModes.auto && allow), context);
           if (objOn) {
             if (object.kind === "rect") addPoint(vecMid(object.start, object.end), "centre");
             if (object.parametric && object.parametric.centre) addPoint(object.parametric.centre, "centre");
@@ -31163,126 +31309,37 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     if (POINT_SNAP_KINDS.includes(best.kind)) acqC = { kind: "pt", point: best.point };
     return acqC;
   }
-  function smartRays(context, addL, loci, ortho, points) {
-    const { world, tol } = context, [last, before] = [points.at(-1), points.at(-2)], unitAt = (degrees) => [Math.cos(degrees * DEGREE), Math.sin(degrees * DEGREE)];
-    if (ortho) {
-      const magnitude = Math.abs(world[0] - last[0]), deltaY = Math.abs(world[1] - last[1]);
-      loci.push({
-        origin: last,
-        direction: magnitude > deltaY ? [1, 0] : [0, 1],
-        distance: 0,
-        kind: "ray",
-        fromLast: 1,
-        forced: 1,
-        angle: magnitude > deltaY ? 0 : 90
-      });
-    } else {
-      if (takesRays() && SnapEngineSt.snapModes.angle && vecDistance(world, last) > tol * (isAiming() ? 0.5 : 2)) {
-        const step = Math.max(1, SnapEngineSt.snapModes.delta), set = /* @__PURE__ */ new Set([0, 90]);
-        for (let angle = step; angle < 180; angle += step) set.add(+angle.toFixed(4));
-        set.forEach((item) => addL(last, unitAt(item), "ray", { fromLast: 1, angle: item }));
-      }
-      if (BOX_TOOLS_SNAP.has(UiState.tool) && SnapEngineSt.snapModes.symmetric && vecDistance(world, last) > tol * 2) {
-        addL(last, unitAt(45), "ray", { fromLast: 1, symmetric: 1, cue: "Symmetric" });
-        addL(last, unitAt(135), "ray", { fromLast: 1, symmetric: 1, cue: "Symmetric" });
-      }
-      if (takesRays()) {
-        if (SnapEngineSt.snapModes.parallel) {
-          for (const item of SnapEngineSt.acquired)
-            if (item.kind === "edge" && vecDistance(item.from, item.to) > NEAR_ZERO) {
-              const normal = vecUnit(vecSub(item.to, item.from));
-              addL(last, normal, "ray", { fromLast: 1, cue: "Parallel" });
-              addL(last, [-normal[1], normal[0]], "ray", { fromLast: 1, cue: "Perpendicular" });
-            }
-        }
-        if (SnapEngineSt.snapModes.relative && before && vecDistance(last, before) > NEAR_ZERO) {
-          const normal = vecUnit(vecSub(last, before));
-          addL(last, normal, "ray", { fromLast: 1, cue: "Extend" });
-          addL(last, [-normal[1], normal[0]], "ray", { fromLast: 1, cue: "\u22A5 previous" });
-        }
-      }
-    }
-  }
-  var isAiming = () => AIMED_TOOLS.has(UiState.tool) && Input.points.length === 1;
+  var placeOf = ({ ask, world, tol, tolL, gridOn, shift, auto }) => ({
+    world,
+    tol,
+    tolL,
+    modes: SnapEngineSt.snapModes,
+    isOrtho: SnapRules.isOrtho(ask, shift),
+    acquired: SnapEngineSt.acquired,
+    auto,
+    grid: gridOn ? SnapRules.GRID : null,
+    lengths: equalLengthsNear
+  });
   function smartAim(context) {
-    const { world, shift, last, gridOn, tol } = context;
-    if (!isAiming() || !SnapEngineSt.snapModes.angle || Opts.snapOrtho !== shift) return false;
-    const rays = [], away = vecDistance(world, last), addL = (origin, direction, kind, extra) => {
-      const off = vecSub(world, origin), distance = Math.abs(off[0] * direction[1] - off[1] * direction[0]);
-      if (distance <= away * Math.sin(AIM_REACH * DEGREE)) rays.push({ origin, direction, distance, kind, ...extra });
-    };
-    smartRays(context, addL, rays, false, Input.points);
-    if (!rays.length) return false;
-    const ray = rays.reduce((best, each) => each.distance < best.distance ? each : best), foot = vecAdd(last, vecScale(ray.direction, vecDot(vecSub(world, last), ray.direction))), sized = lenSnap(foot, last, tol, 0), onGrid = gridOn ? gridFree(foot, ray.direction) : foot;
-    smartCue(context, sized ? sized.point : vecDistance(onGrid, last) > COINCIDENT ? onGrid : foot, [ray], sized ? sized.cue : "");
+    const { world, shift, ask, last } = context;
+    if (ask.kind !== "direction" || !last || !SnapEngineSt.snapModes.angle || SnapRules.isOrtho(ask, shift)) return false;
+    const reach = vecDistance(world, last) * Math.sin(AIM_REACH * DEGREE), place = { ...placeOf(context), isNear: (distance) => distance <= reach }, [ray] = SnapRules.lines(ask, place).filter(({ kind }) => kind === "ray").sort((a, b) => a.distance - b.distance);
+    if (!ray) return false;
+    const { point, cue } = SnapRules.onLine(ray, place), isGone = vecDistance(point, last) <= COINCIDENT;
+    smartCue(context, isGone ? SnapRules.onLine(ray, { ...place, grid: null }).point : point, [ray], cue);
     return true;
   }
-  function smartAligns(context, addL) {
-    const { world, auto } = context;
-    for (const item of [...SnapEngineSt.acquired.filter((item2) => item2.kind === "pt").map((item2) => item2.point), ...auto]) {
-      addL(item, [1, 0], "line", { anchor: item, cue: "Align H" });
-      addL(item, [0, 1], "line", { anchor: item, cue: "Align V" });
-    }
-    for (const item of SnapEngineSt.acquired)
-      if (item.kind === "edge" && vecDistance(item.from, item.to) > NEAR_ZERO)
-        addL(item.from, vecUnit(vecSub(item.to, item.from)), "line", {
-          anchor: vecDistance(world, item.from) < vecDistance(world, item.to) ? item.from : item.to,
-          cue: "Edge"
-        });
-  }
-  function smartPick(context, loci, ortho) {
-    const { world, tol, tolL, gridOn, last, allow } = context;
-    let point = world, used = [], cue2 = "";
-    if (loci.length) {
-      loci.sort((left, right) => left.distance - right.distance);
-      let best = null;
-      for (let i = 0; i < loci.length; i++)
-        for (let j = i + 1; j < loci.length; j++) {
-          const first = loci[i], second = loci[j];
-          if (first.fromLast && second.fromLast && first.origin === second.origin) continue;
-          if (ortho && !first.forced && !second.forced) continue;
-          const cross = first.direction[0] * second.direction[1] - first.direction[1] * second.direction[0];
-          if (Math.abs(cross) < 0.05) continue;
-          const difference = vecSub(second.origin, first.origin), ratio = (difference[0] * second.direction[1] - difference[1] * second.direction[0]) / cross, sum = vecAdd(first.origin, vecScale(first.direction, ratio)), distance = vecDistance(sum, world);
-          if (distance < tolL * 2.4 && (!best || distance < best.bestDistance))
-            best = { point: sum, bestDistance: distance, first, second };
-        }
-      if (best) {
-        point = best.point;
-        used = [best.first, best.second];
-      } else {
-        const locus = ortho ? loci.find((item) => item.forced) : loci[0];
-        if (locus) {
-          point = vecAdd(locus.origin, vecScale(locus.direction, vecDot(vecSub(world, locus.origin), locus.direction)));
-          used = [locus];
-          const snapped = locus.kind === "ray" ? lenSnap(point, locus.origin, tol, locus.symmetric) : null;
-          if (snapped) {
-            point = snapped.point;
-            cue2 = snapped.cue;
-          } else if (gridOn) point = gridFree(point, locus.direction);
-        }
-      }
-    }
-    if (!used.length) {
-      const snapped = allow && last && takesRays() ? lenSnap(world, last, tol, 0) : null;
-      if (snapped) {
-        point = snapped.point;
-        cue2 = snapped.cue;
-      } else if (gridOn) point = gridPt(world);
-    }
-    return { point, used, cue2 };
-  }
-  function smartCue(context, point, used, cue2) {
+  function smartCue(context, point, used, extra) {
     const { last } = context;
-    const cues = used.map((item) => cueOf(item, point));
-    if (cue2) cues.push(cue2);
+    const cues = used.map((item) => SnapRules.cueOf(item, point));
+    if (extra) cues.push(extra);
     const guides = [];
     if (used.length)
       for (const item of used)
         guides.push({
           from: item.anchor || item.origin,
           to: point,
-          colour: item.kind === "ray" ? "#7c5cff" : "#e8870e"
+          colour: item.kind === "ray" ? RAY_COLOUR : ALIGN_COLOUR
         });
     SnapEngineSt.snapCache = cues.length ? {
       point,
@@ -31304,14 +31361,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return best ? { kind: "edge", from: best.item.start, to: best.item.end } : null;
   }
   function smartLoci(context) {
-    const { world, shift, tolL, from, last, allow, items } = context, ortho = Opts.snapOrtho !== shift && last && allow, loci = [], addL = (origin, direction, key, x) => {
-      const difference = vecSub(world, origin), magnitude = Math.abs(difference[0] * direction[1] - difference[1] * direction[0]);
-      if (magnitude <= tolL) loci.push({ origin, direction, distance: magnitude, kind: key, ...x });
-    };
-    if (allow) for (const points of from) smartRays(context, addL, loci, ortho, points);
-    if (allow && SnapEngineSt.snapModes.align) smartAligns(context, addL);
-    const { point, used, cue2 } = smartPick(context, loci, ortho);
-    smartCue(context, point, used, cue2);
+    const { ask, last, allow, items } = context, place = placeOf(context), { point, used, cue } = SnapRules.pick(SnapRules.lines(ask, place), place, SnapRules.isDrawn(ask) ? last : null);
+    smartCue(context, point, used, cue);
     return allow && (SnapEngineSt.snapModes.align || SnapEngineSt.snapModes.parallel) && items.length ? smartEdgeAcq(context) : null;
   }
   function smartSnap(world, shift) {
@@ -31336,14 +31387,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     clearTimeout(SnapEngineSt.acquireTimer);
     if (acquired)
       SnapEngineSt.acquireTimer = setTimeout(() => {
-        if (Input.dynamicEntry || !takesLoci() || SnapEngineSt.acquireKey !== key) return;
+        if (Input.dynamicEntry || !PointAsk.isInferring() || SnapEngineSt.acquireKey !== key) return;
         if (SnapEngineSt.acquired.some((item) => acqKeyOf(item) === key)) return;
         SnapEngineSt.acquired.push(acquired);
         if (SnapEngineSt.acquired.length > 8) SnapEngineSt.acquired.shift();
         redraw();
       }, UiPrefs.acquireDelay);
   }
-  var addPoints = (point, offset) => [point[0] + offset[0], point[1] + offset[1]];
   var SnapPrefs = {
     isOn: (mode) => !!SnapEngineSt.snapModes[mode],
     toggle(mode) {
@@ -31761,18 +31811,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const scope = (doc) => BlockParams.scope(doc.blockEdit.src);
     const program = (doc) => BlockParams.fromSrc(doc.blockEdit.src);
     const work = (known) => (text) => BlockParams.calc(text, known);
-    let settled = /* @__PURE__ */ new Set(), drawnFrom2 = "";
+    let settled = /* @__PURE__ */ new Set(), drawnFrom = "";
     const settle = (doc, list) => Formulas.settle(list, work(scope(doc))).problems;
     function resume(doc) {
       settled = /* @__PURE__ */ new Set();
-      drawnFrom2 = "";
+      drawnFrom = "";
       doc.currentLayer = planLayer(doc);
       for (const layer of doc.layers) if (layer.blockFace) layer.visible = 0;
       sync(doc);
     }
     function begin(doc, def) {
       settled = /* @__PURE__ */ new Set();
-      drawnFrom2 = "";
+      drawnFrom = "";
       doc.blockEdit = { src: BlockParams.is(def) ? def.parametric.src : "", follow: !!(def.solid && def.solid.follow) };
       if (def.solid) doc.model3d = { origin: (def.solid.origin || [0, 0]).slice(), list: deepClone(def.solid.list) };
       else delete doc.model3d;
@@ -31823,8 +31873,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ...made.program.map((object) => ({ ...object, generated: "program" })),
         ...made.solid.map((object) => ({ ...object, generated: "solid" }))
       ], source = JSON.stringify(list), there = doc.objects.filter((object) => object.generated);
-      if (source === drawnFrom2 && there.length === list.length && there.every((object) => object.locked)) return false;
-      drawnFrom2 = source;
+      if (source === drawnFrom && there.length === list.length && there.every((object) => object.locked)) return false;
+      drawnFrom = source;
       if (!there.length && !list.length) return false;
       const layer = planLayer(doc);
       doc.objects = [...list.map((object) => ({ ...object, id: doc.nextId++, layer, locked: 1 })), ...own(doc)];
@@ -32905,7 +32955,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
   }
   function dsEdgeSlide(context, best) {
-    const { moving, tol, offset } = context, moved = vecAdd(offset, best.correction), normal = [-best.along[1], best.along[0]], labels = ["Edge \u2192 Edge"], guides = [{ from: best.guide[0], to: best.guide[1], colour: "#e8870e" }];
+    const { moving, tol, offset } = context, moved = vecAdd(offset, best.correction), normal = [-best.along[1], best.along[0]], labels = ["Edge \u2192 Edge"], guides = [{ from: best.guide[0], to: best.guide[1], colour: ALIGN_COLOUR }];
     let slide = null;
     for (const movingPoint of moving.points) {
       if (!dragSnapKindOn(movingPoint.kind)) continue;
@@ -32926,15 +32976,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         slide.movingKind === slide.targetKind ? kname(slide.targetKind) : kname(slide.movingKind) + " \u2192 " + kname(slide.targetKind)
       );
     } else if (Math.abs(best.along[0]) < NEAR_ZERO || Math.abs(best.along[1]) < NEAR_ZERO) {
-      const axis = Math.abs(best.along[0]) < NEAR_ZERO ? 1 : 0, aligned = dsAlign({ ...context, offset: moved, translate: (p) => vecAdd(p, moved) });
-      if (aligned.cue) {
-        const name = axis ? "Align H" : "Align V", index = aligned.cue.labels.findIndex((label) => label.startsWith(name));
+      const axis = Math.abs(best.along[0]) < NEAR_ZERO ? 1 : 0, hit = dsAlign({ ...context, translate: (p) => vecAdd(p, moved) }).find((item) => item.axis === axis);
+      if (hit) {
         const lined = moved.slice();
-        lined[axis] = aligned.delta[axis];
-        if (index >= 0 && !dsOnOriginal(lined)) {
+        lined[axis] += hit.correction;
+        if (!dsOnOriginal(lined)) {
           delta = lined;
-          labels.push(aligned.cue.labels[index]);
-          guides.push({ ...aligned.cue.guides[index], to: vecAdd(vecSub(aligned.cue.guides[index].to, aligned.delta), delta) });
+          labels.push(hit.cue);
+          guides.push(alignGuide(hit, delta));
         }
       }
     }
@@ -33031,40 +33080,24 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     };
   }
-  function dsAlign(context) {
-    const { drag, moving, tol, offset, translate } = context;
-    let best = null, bestY = null;
-    if (SnapEngineSt.snapModes.align) {
+  function dsAlign({ drag, moving, tol, translate }) {
+    if (!SnapEngineSt.snapModes.align) return [];
+    return [drag.sortedByX, drag.sortedByY].flatMap((sorted, axis) => {
+      const key = axis ? "y" : "x";
+      let best = null;
       for (const movingPoint of moving.points) {
-        const point = translate(movingPoint.point);
-        for (let i = lowerBound(drag.sortedByX, point[0] - tol, "x"); i < drag.sortedByX.length && drag.sortedByX[i].x <= point[0] + tol; i++) {
-          const target = drag.sortedByX[i], magnitude = Math.abs(target.x - point[0]);
-          if (!best || magnitude < best.bestDistance)
-            best = { bestDistance: magnitude, correction: target.x - point[0], target, movingPoint };
-        }
-        for (let i = lowerBound(drag.sortedByY, point[1] - tol, "y"); i < drag.sortedByY.length && drag.sortedByY[i].y <= point[1] + tol; i++) {
-          const target = drag.sortedByY[i], magnitude = Math.abs(target.y - point[1]);
-          if (!bestY || magnitude < bestY.bestDistance)
-            bestY = { bestDistance: magnitude, correction: target.y - point[1], target, movingPoint };
+        const at = translate(movingPoint.point)[axis];
+        for (let i = lowerBound(sorted, at - tol, key); i < sorted.length && sorted[i][key] <= at + tol; i++) {
+          const correction = sorted[i][key] - at;
+          if (!best || Math.abs(correction) < Math.abs(best.correction)) best = { axis, correction, target: sorted[i], movingPoint };
         }
       }
-    }
-    if (best || bestY) {
-      const correction = [best ? best.correction : 0, bestY ? bestY.correction : 0], moved = [offset[0] + correction[0], offset[1] + correction[1]], cues = [], guides = [];
-      for (const [hit, name] of [
-        [best, "Align V"],
-        [bestY, "Align H"]
-      ])
-        if (hit) {
-          cues.push(name + (hit.movingPoint.kind === "box" ? " (bounds)" : ""));
-          guides.push({ from: hit.target.point, to: addPoints(hit.movingPoint.point, moved), colour: "#e8870e" });
-        }
-      return { delta: moved, cue: { point: (best || bestY).target.point, mark: null, labels: cues, guides, nearCount: 0 } };
-    }
-    return { delta: offset, cue: null };
+      return best ? [{ ...best, cue: (axis ? "Align H" : "Align V") + (best.movingPoint.kind === "box" ? " (bounds)" : "") }] : [];
+    });
   }
+  var alignGuide = ({ target, movingPoint }, delta) => ({ from: target.point, to: vecAdd(movingPoint.point, delta), colour: ALIGN_COLOUR });
   var dsOnOriginal = (delta) => !!Input.drag.copy && Math.abs(delta[0]) < COINCIDENT && Math.abs(delta[1]) < COINCIDENT;
-  function dragSnap(offset) {
+  function dragSnap(offset, shift) {
     const drag = Input.drag.snapData, context = {
       drag,
       moving: drag.moving,
@@ -33077,27 +33110,48 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (dsOnOriginal(vecAdd(offset, correction))) return;
       if (!context.best || score < context.best.score) context.best = { correction, score, ...extra };
     };
+    const ask = PointAsk.now(), isOrtho = SnapRules.isOrtho(ask, shift);
+    if (!isOrtho) dsObjects(context);
+    if (context.best) return context.best.kind === "ee" ? dsEdgeSlide(context, context.best) : dragSnapCue(context.best, offset);
+    return dsRules(context, ask, isOrtho);
+  }
+  function dsObjects(context) {
     dsPoints(context);
     dsEdgeEdge(context);
     if (!context.best || context.best.score > 0.9) dsEdges(context);
     if (SnapEngineSt.snapModes.near && (!context.best || context.best.score > 1.9)) dragSnapNear(context);
-    if (context.best) return context.best.kind === "ee" ? dsEdgeSlide(context, context.best) : dragSnapCue(context.best, offset);
-    const aligned = dsAlign(context);
-    return aligned.cue && !dsOnOriginal(aligned.delta) ? aligned : dsAngle(context);
   }
-  function dsAngle(context) {
-    const { offset, tol } = context, length = vecLength(offset);
-    if (!SnapEngineSt.snapModes.angle || length <= tol * 2) return { delta: offset, cue: null };
-    const step = Math.max(1, SnapEngineSt.snapModes.delta), deg = (Math.atan2(offset[1], offset[0]) / DEGREE + 360) % 360, snappedAngle = Math.round(deg / step) * step;
-    if (length * Math.abs(Math.sin((deg - snappedAngle) * DEGREE)) > tol) return { delta: offset, cue: null };
-    const vector = [Math.cos(snappedAngle * DEGREE), Math.sin(snappedAngle * DEGREE)], along = offset[0] * vector[0] + offset[1] * vector[1], moved = [vector[0] * along, vector[1] * along], point = Input.drag.start;
+  function dsRules(context, ask, isOrtho) {
+    const { offset, tol } = context, start = ask.from[0].at(-1), world = vecAdd(start, offset), place = {
+      world,
+      tol,
+      tolL: tol * LINE_REACH,
+      modes: SnapEngineSt.snapModes,
+      isOrtho,
+      acquired: [],
+      // the smart points are for the pointer, not for what it drags
+      grid: Opts.snapGrid ? SnapRules.GRID : null
+    }, rays = SnapRules.lines(ask, place), aligned = dsAlign(context).map((hit) => ({
+      ...hit,
+      kind: "line",
+      origin: vecAdd(world, hit.axis ? [0, hit.correction] : [hit.correction, 0]),
+      direction: hit.axis ? [1, 0] : [0, 1],
+      distance: Math.abs(hit.correction)
+    })), placed = (lines) => {
+      const at2 = SnapRules.pick(lines, place, start);
+      return { ...at2, delta: vecSub(at2.point, start) };
+    };
+    let at = placed([...rays, ...aligned]);
+    if (dsOnOriginal(at.delta)) at = placed(rays);
+    const { point, delta, used, cue } = at;
+    if (!used.length && !cue) return { delta, cue: null };
     return {
-      delta: moved,
+      delta,
       cue: {
-        point: addPoints(point, moved),
+        point,
         mark: null,
-        labels: [+(snappedAngle % 360).toFixed(2) + "\xB0"],
-        guides: [{ from: point, to: addPoints(point, moved), colour: "#e8870e" }],
+        labels: [...used.map((line) => SnapRules.cueOf(line, point)), cue].filter(Boolean),
+        guides: used.map((line) => line.target ? alignGuide(line, delta) : { from: start, to: point, colour: RAY_COLOUR }),
         nearCount: 0
       }
     };
@@ -33110,11 +33164,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Cursor.setSnapTarget(null);
       return dsBase(worldPoint);
     }
+    const turnsOrtho = shift && !PointAsk.now().ownsShift;
     if (Input.dynamicEntry || !SnapEngineSt.snapModes.enabled) {
       SnapEngineSt.snapCache = null;
-      return basicSnap(worldPoint, shift);
+      return basicSnap(worldPoint, turnsOrtho);
     }
-    return smartSnap(worldPoint, shift);
+    return smartSnap(worldPoint, turnsOrtho);
   }
   var SnapShift = {
     down() {
@@ -33160,15 +33215,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Object.defineProperty(HINT, tool, { ...descriptor, enumerable: true, configurable: true });
     }
   }
-
-  // controller/tool-handlers.js
-  var ToolHandlers = /* @__PURE__ */ (() => {
-    const map = /* @__PURE__ */ new Map();
-    return {
-      def: (ids, handler) => [].concat(ids).forEach((id) => map.set(id, handler)),
-      current: () => map.get(UiState.tool) || {}
-    };
-  })();
 
   // controller/tools-registry.js
   var TOOLS = [
@@ -33630,7 +33676,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Changes.touch([own, ...Joinery.keepUp(State.doc)]);
       keepWhole();
     }
-    return { of, drag, keepWhole };
+    const asks = (anchor, name) => name === "tag" ? null : { from: [] };
+    return { of, drag, asks, keepWhole };
   })();
 
   // controller/refresh.js
@@ -34066,7 +34113,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return out;
     }
     function run(doc, object, { comes = [], only } = {}) {
-      const { fitted } = object, newUnit = maker(object), { values, legs, places } = FittedRun.read(doc, object), widths = FittedFields.widths(values.widths), isIsland = fitted.side === 0, had = fitted.base.filter((unit2) => FittedUnits.of(unit2).item && unit2.held === void 0), placeOf = (unit2) => places.find((place) => place.unit === unit2), heldOf = (list) => list.filter((unit2) => unit2.held !== void 0).map((unit2) => ({ unit: unit2, at: unit2.held })), held = heldOf(fitted.base).concat(had.flatMap((unit2) => placeOf(unit2) ? [{ unit: unit2, at: placeOf(unit2).x0 }] : [])), openingsOf = (leg) => isIsland ? [] : FittedWalls.openings(doc, object, leg), wants = shared(legs, openingsOf, comes), about = { values, widths, newUnit, held, atWall: isIsland ? [false, false] : FittedWalls.endsAtWall(object) }, base = legs.flatMap(
+      const { fitted } = object, newUnit = maker(object), { values, legs, places } = FittedRun.read(doc, object), widths = FittedFields.widths(values.widths), isIsland = fitted.side === 0, had = fitted.base.filter((unit2) => FittedUnits.of(unit2).item && unit2.held === void 0), placeOf2 = (unit2) => places.find((place) => place.unit === unit2), heldOf = (list) => list.filter((unit2) => unit2.held !== void 0).map((unit2) => ({ unit: unit2, at: unit2.held })), held = heldOf(fitted.base).concat(had.flatMap((unit2) => placeOf2(unit2) ? [{ unit: unit2, at: placeOf2(unit2).x0 }] : [])), openingsOf = (leg) => isIsland ? [] : FittedWalls.openings(doc, object, leg), wants = shared(legs, openingsOf, comes), about = { values, widths, newUnit, held, atWall: isIsland ? [false, false] : FittedWalls.endsAtWall(object) }, base = legs.flatMap(
         (leg) => only === void 0 || leg.i === only ? fillLeg({ ...about, openings: openingsOf(leg) }, leg, wants.get(leg.i)) : fitted.base.filter((unit2) => unit2.leg === leg.i)
       ), next = { ...fitted, base }, hasBack = values.islandDepth >= 2 * (values.baseDepth + values.doorThick + values.over);
       if (isIsland)
@@ -34626,6 +34673,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       Changes.touch([own]);
     }
+    function asks(id, name) {
+      const [what, which] = partsOf(name), turns = what === "corner" && Input.grip.shift;
+      return { from: turns ? pointsBeside(FittedRun.points(State.doc.objects.find((object) => object.id === id)), which) : [], ownsShift: true };
+    }
     function tap(id, name) {
       const [what, unit2] = partsOf(name);
       if (what === "unit") FittedEdit.choose(id, unit2);
@@ -34644,7 +34695,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (what === "joint") return `${wide(places[at])} | ${wide(places[at + 1])}`;
       return places[at] ? `${FittedUnits.of(places[at].unit).label}, ${wide(places[at])} wide` : "";
     }
-    return { of, drag, tap, tapAt, wordsOf };
+    return { of, drag, asks, tap, tapAt, wordsOf };
   })();
 
   // model/site-works.js
@@ -34975,6 +35026,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Model.setObjs(State.doc.objects.map((each) => each.id === object.id ? own : each));
       Changes.touch([own]);
     }
+    const asks = () => "none";
     async function tap(id, name) {
       const [what, at] = partsOf(name);
       if (what !== "point") return;
@@ -34986,7 +35038,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const typed = parseFloat(answer) * 1e3, next = Number.isFinite(typed) ? points.map((each, i) => i === at ? { ...each, z: typed } : each) : points.filter((_, i) => i !== at);
       SiteEdit.setField([road.object.id], "heights", written(next));
     }
-    return { of, drag, tap };
+    return { of, drag, asks, tap };
   })();
 
   // model/service-checks.js
@@ -35411,7 +35463,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const object = UiState.tool === "select" ? ServiceEdit.single() : null;
       return object && ServiceStretch.is(object) ? object : null;
     }
-    const of = (object) => ServiceShape.points(object).map((point, i) => ({ name: "corner:" + i, point, isSquare: true })), beside = (id, name) => ServiceStretch.beside(find(id), indexOf(name));
+    const of = (object) => ServiceShape.points(object).map((point, i) => ({ name: "corner:" + i, point, isSquare: true })), asks = (id, name) => ({ from: pointsBeside(ServiceShape.points(find(id)), indexOf(name)) });
     function drag(id, name, point) {
       const run = { ...find(id) }, points = ServiceShape.points(run), i = indexOf(name), isEnd = i === 0 || i === points.length - 1, isJoining = isEnd && ServiceShape.specOf(run).form === "run", to = isJoining ? ServiceJoin.near(point, ServiceShape.tradeOf(run), run).point : point;
       ServiceStretch.put(run, ServiceStretch.replaced(points, i, [...to]));
@@ -35424,7 +35476,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const i = indexOf(name), stretches = ServiceStretch.of(ServiceShape.points(find(id)));
       return [stretches[i - 1], stretches[i]].filter(Boolean).map(ServiceStretch.words).join(", ");
     }
-    return { selected, of, beside, drag, tap, wordsOf };
+    return { selected, of, asks, drag, tap, wordsOf };
   })();
 
   // controller/selection.js
@@ -35553,12 +35605,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     if (!best) best = markerHandles().find(({ ring }) => ring && SolidMath.inRings([ring], point));
     if (!best) return null;
-    const joinery = joinerySelected();
-    if (joinery) return { marker: best.name, instance: joinery.blockInstance, at: [...point], isTap: !!best.turns };
+    const joinery = joinerySelected(), taken = { marker: best.name, point: [...best.point], at: [...point] };
+    if (joinery) return { ...taken, instance: joinery.blockInstance, by: JoineryHandles, isTap: !!best.turns };
     const handled = handledSelected();
-    if (handled) return { marker: best.name, handled: { id: handled.object.id, by: handled.by }, at: [...point] };
+    if (handled) return { ...taken, handled: { id: handled.object.id, by: handled.by } };
     const { anchor, def } = markerSelected(), boundary = BlockMarkers.boundaryOf(anchor, def);
-    return { marker: best.name, instance: anchor.blockInstance, boundary: boundary && boundary.id, at: [...point] };
+    return { ...taken, instance: anchor.blockInstance, by: BlockMarkers, boundary: boundary && boundary.id };
   }
   function placeMarkerHandle(instance, name, point, isShift = false) {
     const anchor = State.doc.objects.find((object) => object.anchor && object.blockInstance === instance);
@@ -38685,10 +38737,10 @@ paper_v|Vinyl wallpaper
       }
     }
     function bringBack(work, item) {
-      const list = work.listAt(item.list), back = deepClone(item.to), placeOf = (id) => list.findIndex((other) => other.id === id);
-      let at = item.prev === null ? 0 : placeOf(item.prev) + 1;
+      const list = work.listAt(item.list), back = deepClone(item.to), placeOf2 = (id) => list.findIndex((other) => other.id === id);
+      let at = item.prev === null ? 0 : placeOf2(item.prev) + 1;
       if (item.prev !== null && !at) {
-        const after = item.next === null ? -1 : placeOf(item.next);
+        const after = item.next === null ? -1 : placeOf2(item.next);
         at = after < 0 ? list.length : after;
       }
       list.splice(at, 0, back);
@@ -40015,10 +40067,10 @@ paper_v|Vinyl wallpaper
       });
     }
     function areas(grid, box, bars, path = []) {
-      const { x0, x1, z0, z1 } = box, columns = split(-x1, -x0, grid.across, bars.mullion).map(([a, b]) => [-b, -a]), rows = split(-z1, -z0, grid.up, bars.transom).map(([a, b]) => [-b, -a]), cells = [], placeOf = (list, index) => ({ path, index, lengths: list.map(([a, b]) => b - a) }), posts = [
-        ...columns.slice(1).map(([, right], i) => ({ box: { x0: right, x1: columns[i][0], z0, z1 }, isUpright: true, ...placeOf(columns, i) })),
+      const { x0, x1, z0, z1 } = box, columns = split(-x1, -x0, grid.across, bars.mullion).map(([a, b]) => [-b, -a]), rows = split(-z1, -z0, grid.up, bars.transom).map(([a, b]) => [-b, -a]), cells = [], placeOf2 = (list, index) => ({ path, index, lengths: list.map(([a, b]) => b - a) }), posts = [
+        ...columns.slice(1).map(([, right], i) => ({ box: { x0: right, x1: columns[i][0], z0, z1 }, isUpright: true, ...placeOf2(columns, i) })),
         ...rows.slice(1).flatMap(
-          ([, top], i) => columns.map(([a, b]) => ({ box: { x0: a, x1: b, z0: top, z1: rows[i][0] }, isUpright: false, ...placeOf(rows, i) }))
+          ([, top], i) => columns.map(([a, b]) => ({ box: { x0: a, x1: b, z0: top, z1: rows[i][0] }, isUpright: false, ...placeOf2(rows, i) }))
         )
       ];
       rows.forEach(
@@ -43385,19 +43437,6 @@ paper_v|Vinyl wallpaper
   function addMany(objects) {
     return Model.addMany(objects, { drawn: true });
   }
-  var rdimShoulderDefault = (object) => {
-    const length = vecDistance(object.centre, object.through) || 1, vector = [(object.through[0] - object.centre[0]) / length, (object.through[1] - object.centre[1]) / length];
-    return vecAdd(object.centre, vecScale(vector, Math.max(object.radius, length) + textHeightModel(object) * 0.5));
-  };
-  var vertexPoints = (object) => BlockMarkers.isPart(object) ? [] : ownPoints(object);
-  var ownPoints = (object) => object.kind === "line" ? [object.start, object.end] : object.kind === "rect" ? rectCorners(object) : object.kind === "poly" ? CloudShape.valid(object) ? object.cloud.base : RoundShape.valid(object) ? object.round.base : object.parametric ? phandles(object) : object.nodes ? object.nodes.flatMap((node) => [node.point, node.handleIn, node.handleOut]) : object.callout && object.points.length === 3 ? [...object.points, CalloutShape.tw(object)] : object.points : object.kind === "rdim" ? [object.through, object.shoulder || rdimShoulderDefault(object)] : object.kind === "dim" ? [
-    object.start,
-    object.end,
-    object.through,
-    dimTextAt(object),
-    ...dimExt(object, textHeightModel(object) * 0.4).map((item) => item[1])
-  ] : object.kind === "circle" ? [[object.centre[0] + object.radius, object.centre[1]]] : object.kind === "loc" || object.kind === "text" ? [object.position] : [];
-  var rsMovable = (object, i) => !(object.kind === "circle" || object.callout && object.points && object.points.length === 3 && i === 3 || object.kind === "dim" && i >= 3 || object.kind === "rdim" && i === 1);
   var pickedPoint = (object, i) => ({
     id: object.id,
     i,
@@ -43487,7 +43526,7 @@ paper_v|Vinyl wallpaper
           }
           if (Walls.is(object) && rsWallNode(object, i)) return true;
           pickReshapePoints(rsMovable(object, i) ? [pickedPoint(object, i)] : []);
-          ToolsSt.reshapeHandle = { object, i, press: [...Input.raw] };
+          ToolsSt.reshapeHandle = { object, i, startPoint: [...vertices[i]], press: [...Input.raw] };
           redraw();
           return true;
         }
@@ -43725,7 +43764,7 @@ paper_v|Vinyl wallpaper
       return null;
     const first = Input.points[0], last = Input.points[count - 1], own = typedFirst ? typedFirst({ count, first, last }) : null;
     if (own) return own;
-    if (!count && LOCI_T.has(UiState.tool)) return isDragged ? null : TypedEntry.firstPoint();
+    if (!count && PointAsk.isInferring()) return isDragged ? null : TypedEntry.firstPoint();
     if (count && drawsCorners()) return TypedEntry.polar(last);
     return typed ? typed({ count, first, last }) : null;
   }
@@ -48346,6 +48385,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         const tool = ToolHandlers.current();
         if (tool.finish) return tool.finish();
         const points = Input.points.filter((item, i) => !i || vecDistance(item, Input.points[i - 1]) > COINCIDENT);
+        if (points.length > 1 && points.length < tool.leastCorners)
+          return msg(`It takes at least ${tool.leastCorners} corners: go on, or press Esc.`);
         if (points.length > 1) api.commitPoly(points, tool.staysOpen ? 0 : 1);
         ToolInput.resetPoints();
         showToolHint();
@@ -48397,6 +48438,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     };
     ToolHandlers.def("text", {
+      asks: "box",
       click(point) {
         ToolInput.addPoint(point);
         if (Input.points.length < 2) {
@@ -48465,6 +48507,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     });
     const typedBox = ({ count, first }) => count === 1 ? TypedEntry.box(first) : null;
     ToolHandlers.def("opening", {
+      asks() {
+        return drawsCorners() ? "path" : "box";
+      },
+      leastCorners: 3,
       click(point) {
         if (drawsCorners()) return corners.click(point);
         ToolInput.addPoint(point);
@@ -48486,6 +48532,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       // as a rectangle; its corners as those of a polygon
     });
     const roomTool = (run) => ({
+      asks() {
+        return { room: "none", poly: "path" }[run().drawsBy()] || "box";
+      },
+      leastCorners: 3,
       click(point) {
         const by = run().drawsBy();
         if (by === "room") return run().room(point);
@@ -48545,6 +48595,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return points;
     }
     ToolHandlers.def("rect", {
+      asks: "box",
       click(point) {
         const [start, end] = collected(point, 2) || [];
         if (!end) return;
@@ -48621,6 +48672,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     });
     ToolHandlers.def("adim", {
+      asks: PointAsk.fromFirst,
       click(point) {
         ToolInput.addPoint(point);
         if (Input.points.length === 4) {
@@ -48639,6 +48691,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     });
     const radiusTool = (extra) => ({
+      asks: PointAsk.fromFirst,
       click(point) {
         if (!Input.points.length) {
           const object = objectAtPoint(point, 1), circle = object && Tools.circleOf(object);
@@ -48709,6 +48762,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     ToolHandlers.def(
       "rotate",
       movingTool(3, {
+        asks: PointAsk.fromFirst,
         movement() {
           if (Input.points.length !== 2) return null;
           const [centre, from] = Input.points, angle = Math.atan2(Input.snapped[1] - centre[1], Input.snapped[0] - centre[0]) - Math.atan2(from[1] - centre[1], from[0] - centre[0]), cosine = Math.cos(angle), sine = Math.sin(angle);
@@ -48734,6 +48788,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     ToolHandlers.def(
       "scale",
       movingTool(3, {
+        asks: PointAsk.fromFirst,
         movement() {
           if (Input.points.length !== 2) return null;
           const [centre, from] = Input.points, distance = vecDistance(from, centre), factor = distance ? vecDistance(Input.snapped, centre) / distance : 1;
@@ -48775,18 +48830,19 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     };
     const typedAfterFirst = (...fields) => ({ count, first }) => count === 1 ? TypedEntry.polar(first, fields) : null;
     const typedSize = ({ count, first }) => count === 1 ? TypedEntry.size(first) : null;
-    pointsTool("rrect", { typed: typedBox, boxRecipe: roundedRecipe });
-    pointsTool("oval", { typed: typedBox, boxRecipe: ovalRecipe });
+    pointsTool("rrect", { asks: "box", typed: typedBox, boxRecipe: roundedRecipe });
+    pointsTool("oval", { asks: "box", typed: typedBox, boxRecipe: ovalRecipe });
     pointsTool("rotrect", {
       typed: ({ count, first }) => count === 1 ? TypedEntry.polar(first) : count === 2 ? TypedEntry.across(first, "Width", true) : null
     });
     pointsTool("arc", { typed: ({ count, last }) => count === 1 || count === 2 ? TypedEntry.polar(last) : null });
-    pointsTool("quarterArc", { typed: typedSize });
+    pointsTool("quarterArc", { asks: "box", typed: typedSize });
     pointsTool("regularPolygon", { typed: typedAfterFirst("radius", "angle") });
     pointsTool("spiral", { typed: typedAfterFirst("radius", "angle") });
     pointsTool("locus", {});
-    pointsTool("clip", { typed: typedSize, make: (points) => clipSelection(boxOfPoints(points)) });
+    pointsTool("clip", { asks: "box", typed: typedSize, make: (points) => clipSelection(boxOfPoints(points)) });
     pointsTool("mvp", {
+      asks: "box",
       make(points) {
         if (mvpSourceLayer()) Model.addMany(previewShapes("mvp", points), { drawn: true });
         else msg("A model viewport shows another layer: add a layer first.");
@@ -48836,11 +48892,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return object;
     };
     ToolHandlers.def("region", {
+      asks: "none",
       click() {
         reportEdit(fillRegion(Input.raw, Input.shift));
       }
     });
     ToolHandlers.def("vis", {
+      asks: "none",
       sheetPress(point) {
         SheetAct.visClick(point);
         redraw();
@@ -48866,6 +48924,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     });
     ToolHandlers.def("similar", {
+      asks: "none",
       click() {
         const object = objectAtPoint(Input.raw);
         if (!object) {
@@ -48878,6 +48937,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     });
     ToolHandlers.def("eye", {
+      asks: "none",
       click() {
         const object = pickObj();
         if (!object) return void (ToolsSt.eyedropperAnchor = null);
@@ -48922,6 +48982,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     });
     ToolHandlers.def("align", {
+      asks: "none",
       click() {
         AlignRun.click(Input.raw);
       },
@@ -48929,6 +48990,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       // it picks viewports instead of moving them
     });
     ToolHandlers.def("trace", {
+      asks: "none",
       click() {
         TraceRun.click(Input.raw);
       },
@@ -48946,11 +49008,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       // the pages in the middle of the view
     });
     ToolHandlers.def("matrix", {
+      asks: "none",
       click() {
         MatrixRun.click();
       }
     });
     ToolHandlers.def("mesh", {
+      asks: "none",
       click() {
         MeshTool.click();
       },
@@ -48959,6 +49023,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       showsLoupe: () => true
     });
     ToolHandlers.def("fillxf", {
+      asks: "none",
       click() {
         const pend = Input.pending;
         if (!pend) {
@@ -49025,12 +49090,14 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       }
     });
     ToolHandlers.def("trim", {
+      asks: "none",
       click() {
         const object = pickObj();
         if (object) reportEdit(trimObj(object, Input.raw));
       }
     });
     ToolHandlers.def("offset", {
+      asks: "none",
       click() {
         const { pending } = Input;
         if (!pending) {
@@ -49055,6 +49122,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     });
     for (const how of ["fillet", "chamfer", "connect"])
       ToolHandlers.def(how, {
+        asks: "none",
         click() {
           const object = pickObj(), { pending } = Input;
           if (!object) return;
@@ -49927,8 +49995,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   ];
   var ToolGroups = (() => {
     const HOLD = 350, SLIP = 9, grid = queryOne("#tools"), zone = queryOne("#toolGroupZone"), groups = TOOL_GROUPS.flat().filter(([, tools]) => tools.length > 1).map(([name, tools]) => ({ name, tools })), groupOf = (toolId) => groups.find((group) => group.tools.includes(toolId)) || null, faceOf = (group) => group.tools.includes(UiPrefs.groupTools[group.name]) ? UiPrefs.groupTools[group.name] : group.tools[0], toolButton = (toolId) => grid.querySelector(`[data-tool="${toolId}"]`);
-    let take = null, shared = () => true, inHand2 = null, model = null, open = null, press = null, held = false, over = null;
-    const has = (toolId) => !!open && open.tools.includes(toolId), hand = () => model ? model.hand : inHand2, usable = (toolId) => !model || !model.alone || shared(toolId), shownBy = (group) => usable(faceOf(group)) ? faceOf(group) : group.tools.find(usable) || faceOf(group), changed = () => Bus.emit("toolpalette:changed");
+    let take = null, shared = () => true, inHand = null, model = null, open = null, press = null, held = false, over = null;
+    const has = (toolId) => !!open && open.tools.includes(toolId), hand = () => model ? model.hand : inHand, usable = (toolId) => !model || !model.alone || shared(toolId), shownBy = (group) => usable(faceOf(group)) ? faceOf(group) : group.tools.find(usable) || faceOf(group), changed = () => Bus.emit("toolpalette:changed");
     function arrange() {
       for (const button of grid.querySelectorAll("[data-tool]")) {
         const toolId = button.dataset.tool, group = groupOf(toolId);
@@ -49955,8 +50023,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       changed();
     }
     function use(toolId) {
-      if (toolId !== inHand2) {
-        inHand2 = toolId;
+      if (toolId !== inHand) {
+        inHand = toolId;
         if (open && !has(toolId)) open = null;
         const group = groupOf(toolId);
         if (group) show(group, toolId);
@@ -49997,7 +50065,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const name = zone.querySelector(".tool-group-name");
       name.hidden = !open || has(hand());
       name.textContent = over ? title(over) : open ? open.name : "";
-      if (!model && has(inHand2)) queryOne("#toolSlot .tool-slot-title").textContent = title(over || inHand2);
+      if (!model && has(inHand)) queryOne("#toolSlot .tool-slot-title").textContent = title(over || inHand);
     }
     function hover(toolId) {
       if (toolId === over) return;
@@ -50552,7 +50620,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         labels: [cue.movingKind === cue.kind ? SNAP_LABELS[cue.kind] : SNAP_LABELS[cue.movingKind] + " \u2192 " + SNAP_LABELS[cue.kind]],
         guides: [],
         nearCount: 0
-      } : { point: cue.point, mark: null, labels: ["Align"], guides: cue.guides.map((guide) => ({ ...guide, colour: "#e8870e" })), nearCount: 0 }
+      } : { point: cue.point, mark: null, labels: ["Align"], guides: cue.guides.map((guide) => ({ ...guide, colour: ALIGN_COLOUR })), nearCount: 0 }
     };
   }
   function vpSnapEdge(value, original, handles, direction) {
@@ -58363,7 +58431,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     return `<div class="snap-body">
   <div class="snap-section"><div class="snap-group">${chip("grid", "Grid", "Snap to the grid")}${chip("ortho", "Ortho", "Force horizontal / vertical from the last point (F8, or hold Shift to invert)")}</div>
 </div>
-  <div class="snap-section"><div class="snap-group" id="objectSnapGroup">${chip("obj", "Object snaps on / off", "Master switch for every object-point snap in this group", "objsw")}${chip("endpoint", "End", "Endpoints and corners")}${chip("midpoint", "Mid", "Midpoints of edges")}${chip("centre", "Center", "Centres of circles, rectangles and ellipses")}${chip("quad", "Quad", "Circle quadrant points")}${chip("intersection", "Inter", "Intersections of edges and circles")}${chip("near", "Edge", "Nearest point on an edge")}${chip("perp", "Perp", "Point on an edge perpendicular to the previous point")}${chip("tangent", "Tan", "Tangent point on a circle from the previous point")}${chip("drag", "Drag", "Snap the corners, edges, midpoints and centers of objects you drag to nearby objects. Hold Alt while dragging to bypass.")}</div>
+  <div class="snap-section"><div class="snap-group" id="objectSnapGroup">${chip("obj", "Object snaps on / off", "Master switch for every object-point snap in this group", "objsw")}${chip("endpoint", "End", "Endpoints and corners")}${chip("midpoint", "Mid", "Midpoints of edges")}${chip("centre", "Center", "Centres of circles, rectangles and ellipses")}${chip("quad", "Quad", "Circle quadrant points")}${chip("intersection", "Inter", "Intersections of edges and circles")}${chip("near", "Edge", "Nearest point on an edge")}${chip("perp", "Perp", "Point on an edge perpendicular to the previous point")}${chip("tangent", "Tan", "Tangent point on a circle from the previous point")}${chip("drag", "Drag", "Snap the corners, edges, midpoints and centers of objects you drag to nearby objects")}</div>
 </div>
   <div class="snap-section"><div class="snap-group">${chip("angle", "Angle", "Snap the feedback segment to horizontal / vertical and the delta angle")}${chip("parallel", "Parallel / perpendicular", "Parallel / perpendicular to an acquired edge (hover an edge to acquire it)")}${chip("relative", "Previous segment", "Extend or square off the previous polyline segment")}${angles.map((item) => `<button type="button" class="snap-chip d" data-key="d:${item}" data-tip="${item}\xB0|Delta angle ${item}\xB0">${item}\xB0</button>`).join("")}</div>
 </div>
@@ -72951,7 +73019,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         what,
         size,
         height: through === "Floor" ? "" : String(Math.round(z)),
-        place: placeOf(doc, layer, at)
+        place: placeOf2(doc, layer, at)
       })),
       {
         number: "No.",
@@ -72964,7 +73032,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         place: "From the walls (mm)"
       }
     );
-    function placeOf(doc, layer, at) {
+    function placeOf2(doc, layer, at) {
       const near = FittedWalls.facesOn(doc, layer).map(({ at: from, dir, normal, len }) => ({ normal, off: vecDot(vecSub(at, from), normal), along: vecDot(vecSub(at, from), dir), len })).filter(({ off, along, len }) => off > 1 && along > -1 && along < len + 1).sort((a, b) => a.off - b.off), other = near.find(({ normal }) => Math.abs(vecDot(normal, near[0].normal)) < 0.3);
       return [near[0], other].filter(Boolean).map(({ off }) => Math.round(off)).join(" and ");
     }
@@ -73053,6 +73121,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return points.length ? [{ kind: "poly", points: [...points, point] }, ...ring] : ring;
     }
     const handler = {
+      asks: () => way().by === "pick" ? "none" : "path",
       click,
       finish,
       get isDragged() {
@@ -73211,10 +73280,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       changesDrawing: () => gestures.some((item) => item.changesDrawing && item.changesDrawing())
     };
   })();
-  ToolHandlers.def("pan", { cursor: () => "grab", fingerPans: true });
-  ToolHandlers.def("zoom", { fingerPans: true });
-  ToolHandlers.def("free", { finger: () => "drag" });
-  ToolHandlers.def("reshape", { finger: () => "drag", showsLoupe: () => true });
+  ToolHandlers.def("pan", { asks: "none", cursor: () => "grab", fingerPans: true });
+  ToolHandlers.def("zoom", { asks: "none", fingerPans: true });
+  ToolHandlers.def("free", { asks: "none", finger: () => "drag" });
+  ToolHandlers.def("reshape", { asks: "none", finger: () => "drag", showsLoupe: () => true });
   for (const tool of NODE_TOOLS)
     ToolGestures.register({
       tool,
@@ -80549,7 +80618,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       for (let i = end.i; i !== void 0; i = back.get(i)) ids.add(places[i].id);
       return { long: far.get(end.i) + end.long, ids };
     }
-    const placeOf = (doc, object) => {
+    const placeOf2 = (doc, object) => {
       const values = ServiceShape.values(doc, object), at = ServiceShape.is(object, "board") ? ServiceShape.frame(object).origin : ServiceShape.at(object), above = ServiceShape.is(object, "board") ? values.base + values.high / 2 : ElectricPoints.heightOf(doc, object, values);
       return [...at, ServicePlace.floor(doc, object.layer, at).level + above];
     };
@@ -80562,7 +80631,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const places = meshOf(doc), circuits = [...groups].map(([id, points]) => {
         const kind = JoineryKinds.table("circuit").of(id, doc), values = JoineryFields.values("circuit", kind, {}), power = boards.filter((board2) => ["consumer", "board", "main"].includes(ServiceShape.values(doc, board2).what)), board = named.get(values.board.trim().toLowerCase()) || (!values.board && power.length === 1 ? power[0] : null), out = { kind, values, board: id === "ci-none" ? null : board, points, long: 0, runs: /* @__PURE__ */ new Set() };
         if (!out.board || !values.wide) return out;
-        const left = points.map((object) => placeOf(doc, object)), first = placeOf(doc, board);
+        const left = points.map((object) => placeOf2(doc, object)), first = placeOf2(doc, board);
         let from = first;
         while (left.length) {
           left.sort((a2, b2) => square(from, a2) - square(from, b2));
@@ -82391,7 +82460,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const { hi, lo } = Walls.frame(wall);
       return hi - lo;
     };
-    function placeOf(doc, object, values = ServiceShape.values(doc, object)) {
+    function placeOf2(doc, object, values = ServiceShape.values(doc, object)) {
       const type = AirUnits.of(values.what), { origin, to } = ServiceShape.frame(object), layer = ServicePlace.root(doc, object.layer), wall = values.mount === "wall" ? wallOf(doc, object) : null, isOuter = !!wall && RoomOutline.isOutside(doc, layer, to([0, -thickOf(wall) - 100])), { ceiling, under } = ServicePlace.above(doc, layer, origin), { level } = ServicePlace.floor(doc, layer, origin), z = values.mount === "floor" ? 0 : values.mount === "ceiling" ? (ceiling ?? under) - level : values.height < 0 ? type.height : values.height;
       return {
         ...type,
@@ -82418,7 +82487,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     extend("airPoint", {
       nameOf: (doc, object) => AirUnits.of(ServiceShape.values(doc, object).what).label,
       ports(doc, object, values) {
-        const { system, spigot, z, isThrough, hasCeiling } = placeOf(doc, object, values);
+        const { system, spigot, z, isThrough, hasCeiling } = placeOf2(doc, object, values);
         if (!system || isThrough) return [];
         const isUp = values.mount === "ceiling";
         return ServicePorts.unit(doc, object, [
@@ -82436,14 +82505,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       },
       // where it goes through an outer wall
       holes(doc, object, values) {
-        const { wall, isOuter, takes, z, wide, high, spigot, isThrough } = placeOf(doc, object, values);
+        const { wall, isOuter, takes, z, wide, high, spigot, isThrough } = placeOf2(doc, object, values);
         if (!wall || !(isThrough || ["out", "in", "vent", "void", "transfer"].includes(takes)) || !isOuter && takes !== "transfer")
           return [];
         const isRound = values.round && ["extract", "out", "in"].includes(takes), [w, h] = isRound ? [spigot, spigot] : [wide, high], { along } = Walls.local(Walls.frame(wall), ServiceShape.at(object));
         return [{ wall, along, width: w, z0: z - h / 2, z1: z + h / 2, isRound }];
       },
       marks(doc, object, values, pen) {
-        const { takes, letters, wide, high, wall, isOuter, isThrough } = placeOf(doc, object, values), frame = ServiceShape.frame(object), system = { supply: "supply", in: "intake", vent: "intake", out: "exhaust" }[takes] || "extract", colour = values.state === "new" ? ServiceSystems.of(doc, system).colour : ServiceLook.GREY, half = Math.max(wide / 2, pen.size(LEAST)), rate = AirRooms.rateOf(doc, object), free = AirRooms.areaOf(values), out = [], put = (points, width = 0.25) => out.push(pen.stroke(points.map(frame.to), { colour, width }));
+        const { takes, letters, wide, high, wall, isOuter, isThrough } = placeOf2(doc, object, values), frame = ServiceShape.frame(object), system = { supply: "supply", in: "intake", vent: "intake", out: "exhaust" }[takes] || "extract", colour = values.state === "new" ? ServiceSystems.of(doc, system).colour : ServiceLook.GREY, half = Math.max(wide / 2, pen.size(LEAST)), rate = AirRooms.rateOf(doc, object), free = AirRooms.areaOf(values), out = [], put = (points, width = 0.25) => out.push(pen.stroke(points.map(frame.to), { colour, width }));
         let far = 0;
         if (values.mount === "wall") {
           const deep = wall ? thickOf(wall) : 100, away = ["out", "in", "vent", "void", "transfer"].includes(takes) || isThrough;
@@ -82523,11 +82592,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         return out;
       },
       body(doc, object, values) {
-        const { wide, high } = placeOf(doc, object, values), least = LEAST * paperMM(object), half = Math.max(wide / 2, least), rise = Math.max(high / 2, least), { to } = ServiceShape.frame(object);
+        const { wide, high } = placeOf2(doc, object, values), least = LEAST * paperMM(object), half = Math.max(wide / 2, least), rise = Math.max(high / 2, least), { to } = ServiceShape.frame(object);
         return square(-half, values.mount === "wall" ? 0 : -rise, half, rise).map((ring) => ring.map(to));
       },
       parts(doc, object, values) {
-        const { z, wide: w, high: h, wall, isOuter, isThrough, takes } = placeOf(doc, object, values);
+        const { z, wide: w, high: h, wall, isOuter, isThrough, takes } = placeOf2(doc, object, values);
         if (values.mount !== "wall") return [{ part: "plate", rings: square(-w / 2, -h / 2, w / 2, h / 2), z0: z - SKIN, z1: z + 1 }];
         const plate = (name, y0, y1) => ({ part: name, rings: square(-w / 2, y0, w / 2, y1), z0: z - h / 2, z1: z + h / 2 }), deep = values.what === "hood" ? 500 : SKIN * 2;
         return [
@@ -82536,7 +82605,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         ];
       },
       facts(doc, object, values) {
-        const { takes, z, isThrough, isOuter } = placeOf(doc, object, values), room = AirRooms.at(doc, object), rate = AirRooms.rateOf(doc, object);
+        const { takes, z, isThrough, isOuter } = placeOf2(doc, object, values), room = AirRooms.at(doc, object), rate = AirRooms.rateOf(doc, object);
         return [
           ["extract", "supply"].includes(takes) ? `${AirDucts.litres(rate)}${values.rate ? "" : ", what its room needs"}` : "",
           values.mount === "wall" ? `Its middle ${Math.round(z)} mm above the floor` : "",
@@ -82691,7 +82760,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         ].filter(Boolean);
       }
     });
-    return { placeOf, nameOf };
+    return { placeOf: placeOf2, nameOf };
   })();
 
   // model/air-ways.js
@@ -86011,6 +86080,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         drawn: () => Input.points.length ? [...Input.points, meant(Input.snapped)] : []
       },
       room: {
+        asks: "none",
         hint: () => "Click in a room: the layout chosen in Tool options goes along its walls",
         click(point) {
           const { runs, why } = FittedLayout.of(State.doc, layerName(), point, Opts.fittedLayout);
@@ -86019,6 +86089,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         }
       },
       island: {
+        asks: "box",
         hint: () => Input.points.length ? "Opposite corner of the worktop" : "First corner of the worktop",
         click(point) {
           ToolInput.addPoint([...point]);
@@ -86046,8 +86117,16 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         },
         typed: ({ count, first }) => count === 1 ? TypedEntry.box(first) : null
       },
-      unit: { hint: () => "Click in a run to put it there, or on a wall for one on its own", click: (point) => single(point, Opts.fittedUnit) },
-      item: { hint: () => "Click in a run to put it there, or on a wall for one on its own", click: (point) => single(point, Opts.fittedItem) }
+      unit: {
+        asks: "none",
+        hint: () => "Click in a run to put it there, or on a wall for one on its own",
+        click: (point) => single(point, Opts.fittedUnit)
+      },
+      item: {
+        asks: "none",
+        hint: () => "Click in a run to put it there, or on a wall for one on its own",
+        click: (point) => single(point, Opts.fittedItem)
+      }
     };
     const way = () => WAYS[Opts.fittedDraw] || WAYS.run;
     function runAt2(point) {
@@ -86090,6 +86169,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return spot === Input.snapped ? [] : [{ kind: "circle", centre: spot, radius: 6 / DocView.camera.z }];
     }
     ToolHandlers.def("fitted", {
+      asks: () => way().asks || "path",
       click(point) {
         if (!FittedEdit.canDraw()) return msg(NOT_HERE);
         way().click(point);
@@ -86488,6 +86568,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return [{ kind: "poly", points: [...points, snapped] }];
     }
     ToolHandlers.def(SiteOptions.TOOLS, {
+      asks: () => way().by === "pick" ? "none" : isBox() ? "box" : "path",
       click,
       finish,
       typed: ({ count, first }) => count === 1 && isBox() ? TypedEntry.box(first) : null,
@@ -86863,6 +86944,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       redraw();
     }
     const callout = {
+      asks: () => ({ kind: state.phase === "outline" && rectangular() ? "box" : "path", ...state.drag ? { from: [[state.drag.start]] } : {} }),
       // a finger draws the rectangle as the mouse does; elsewhere it aims at one point
       finger: () => rectangular() && state.phase === "outline" && !Input.points.length ? "hold" : "",
       showsLoupe: () => !!state.drag,
@@ -86962,6 +87044,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     const TYPED = { section: ["length", "angle"], elevation: ["angle"] };
     for (const tool of Object.keys(NEEDED))
       ToolHandlers.def(tool, {
+        asks: () => tool !== "room" && Input.points.length === 1 ? "direction" : "path",
+        // where it is cut, or looks
         typed: ({ count, first }) => count === 1 && TYPED[tool] ? TypedEntry.polar(first, TYPED[tool]) : null,
         click(point) {
           if (stepped() && !state.isLineDone) return addPart(point);
@@ -87413,10 +87497,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function movedTo(act, p, reach) {
       const { grip, from, base } = act, { line, k } = grip, { ring } = base, points = line.points, [dx, dy] = [p[0] - from[0], p[1] - from[1]];
-      if (line.as === "point") return [inside(ring, [stepped(p[0]), stepped(p[1])])];
+      if (line.as === "point") return [inside(ring, p)];
       if (line.as === "hip" || line.as === "valley") {
         if (grip.kind !== "end") return points;
-        return [points[1 - k], inside(ring, [stepped(p[0]), stepped(p[1])])];
+        return [points[1 - k], inside(ring, p)];
       }
       const [a, b] = points, long = lengthOf(points) || 1, dir = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], side = [-dir[1], dir[0]];
       if (grip.kind === "end") {
@@ -87518,6 +87602,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       if (isDone(act)) show(act, dry);
       else act.scene = sceneOf(act.base);
     }
+    function goesFrom({ grip, as, from }) {
+      if (!grip) return as === "point" ? [] : [from];
+      if (grip.kind === "side") return null;
+      const { line, k, kind } = grip;
+      if (line.as === "point") return [];
+      return kind === "end" && (line.as === "hip" || line.as === "valley") ? [line.points[1 - k]] : null;
+    }
     const place = (act, at) => isDone(act) ? RoofLineRun.commit(act.base, act.line, at) : null;
     const words = ({ as, heights, value }) => {
       const { label, value: means } = KINDS[as];
@@ -87548,7 +87639,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           });
       return out;
     }
-    return { HINTS, sceneOf, find, begin, drag, end, cancel, draw, pull, place, inside, marks };
+    return { HINTS, sceneOf, find, begin, drag, end, cancel, draw, pull, place, goesFrom, inside, marks };
   })();
 
   // controller/roof-plan-tool.js
@@ -87623,7 +87714,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function move() {
       if (!act.moves && vecDistance(Input.raw, act.pressedAt) * zoom() < MOVES * (UiState.touchUI ? 2 : 1)) return;
       act.moves = true;
-      if (act.isGrip) RoofEdit.drag(act, RoofLineRun.fromDrawing(act.base, Input.raw), NEAR_WALL / zoom());
+      if (act.isGrip)
+        RoofEdit.drag(act, RoofLineRun.fromDrawing(act.base, RoofEdit.goesFrom(act) ? Input.snapped : Input.raw), NEAR_WALL / zoom());
       else RoofEdit.pull(act, onWall(act.base, Input.snapped));
     }
     function up() {
@@ -87641,7 +87733,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       act = null;
     }
     ToolGestures.register({ tool: ID, down, active: () => !!act && isInHand(), move, up, drop });
+    function asks() {
+      if (!act) return modeNow() === "edit" ? "none" : "path";
+      const from = RoofEdit.goesFrom(act);
+      return from ? { from: from.length ? [from.map((p) => RoofLineRun.toDrawing(act.base, p))] : [] } : "none";
+    }
     ToolHandlers.def(ID, {
+      asks,
       finger: (point) => modeNow() !== "edit" ? "hold" : gripAt2(point) ? "drag" : "",
       get fingerPans() {
         return modeNow() === "edit";
@@ -87856,7 +87954,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     get acquired() {
       return SnapEngineSt.acquired;
     },
-    takesLoci: () => takesLoci(),
+    isInferring: () => PointAsk.isInferring(),
     // dynamic input (the heads-up fields next to the cursor)
     dynInputActive: () => dynInputActive(),
     dynSpec: () => dynInputSpec(),
@@ -95179,10 +95277,10 @@ line 0,D/2, W,D/2`;
         ) + stepsHtml(def, anchor, number, row);
       const boundary = BlockMarkers.boundaryOf(anchor, def);
       if (boundary)
-        return point("markerPlace", "Position", placeOf(anchor, def)) + point("markerBubble", "Marker", anchor.position) + (RoundShape.valid(boundary) ? row(number("markerRadius", "Corner radius", length(boundary.round.radius))) : "");
+        return point("markerPlace", "Position", placeOf2(anchor, def)) + point("markerBubble", "Marker", anchor.position) + (RoundShape.valid(boundary) ? row(number("markerRadius", "Corner radius", length(boundary.round.radius))) : "");
       return point("markerPlace", "Position", anchor.position) + (tip ? row(number("markerAngle", "Looks to \xB0", angle(anchor.position, tip), "0 is right, 90 is up")) : "") + (leader ? point("markerLeader", "Leader end", leader) : "");
     }
-    const placeOf = (anchor, def) => BlockMarkers.handles(anchor, def).find((handle) => handle.name === "place").point;
+    const placeOf2 = (anchor, def) => BlockMarkers.handles(anchor, def).find((handle) => handle.name === "place").point;
     function stepsHtml(def, anchor, number, row) {
       if (!SectionSteps.can(def)) return "";
       const steps = SectionSteps.of(BlockParams.values(def.parametric.src, anchor.paramValues)), shown = (value) => +(value / unitScale()).toFixed(4);
@@ -95230,7 +95328,7 @@ line 0,D/2, W,D/2`;
       }, moved = (from) => (inputs, input, typed) => from.map((value, axis) => inputs[axis] === input ? typed * unitScale() : value), towards = (from, length, degrees) => vecAdd(from, vecScale([Math.cos(toRadians(degrees)), Math.sin(toRadians(degrees))], length)), coordinates = (name, handle, from) => from && change([name + "X", name + "Y"], handle, moved(from));
       coordinates("markerStart", "start", cut && cut.start);
       coordinates("markerEnd", "end", cut && cut.end);
-      coordinates("markerPlace", "place", placeOf(anchor, def));
+      coordinates("markerPlace", "place", placeOf2(anchor, def));
       coordinates("markerBubble", "bubble", anchor.position);
       const radius = field("markerRadius");
       if (radius) radius.onchange = () => ObjProps.roundSet(BlockMarkers.boundaryOf(anchor, def), (+radius.value || 0) * unitScale());
@@ -101095,6 +101193,7 @@ line 0,D/2, W,D/2`;
   }
   var handleAt = (point) => gripAt(point) !== -1 || lineEndAt(point) || TileFrame.at(point);
   ToolHandlers.def("select", {
+    asks: "none",
     cursor: () => Input.hover ? "pointer" : "default",
     finger(point) {
       if (handleAt(point)) return "drag";
@@ -101703,14 +101802,14 @@ line 0,D/2, W,D/2`;
         panel().ready();
         send();
       } else if (message.step === "undo" || message.step === "redo") Cmd.run("edit." + message.step);
-      else if (message.detail ? !placeOf(message.id) : message.id !== subject()) return;
+      else if (message.detail ? !placeOf2(message.id) : message.id !== subject()) return;
       else if (State.doc !== State.drawing.doc) msg("Finish editing the block first.");
-      else if (message.detail) keep(message.detail, placeOf(message.id));
+      else if (message.detail) keep(message.detail, placeOf2(message.id));
       else if (message.material) give(message.material, message.shapes, isShape);
       else if (message.membrane) give(message.membrane, message.lines, isLine);
       else if (message.select) choose(message.select);
     }
-    function placeOf(id) {
+    function placeOf2(id) {
       if (id === drawingId()) return { detail: null };
       const detail = BasilTemDetail.of(State.drawing.doc).find((one) => id === drawingId() + "/" + one.id);
       return detail ? { detail } : null;
@@ -102302,6 +102401,51 @@ line 0,D/2, W,D/2`;
     }
   });
 
+  // controller/face-snap.js
+  var FaceSnap = (() => {
+    const { toSegment, nearestOn } = SolidMath, STEP = 50;
+    const stepped = (value) => {
+      const step = Opts.snapGrid ? STEP : 1;
+      return Math.round(value / step) * step;
+    };
+    const GRID = {
+      point: (p) => p.map(stepped),
+      along(p, direction) {
+        const most = Math.abs(direction[0]) >= Math.abs(direction[1]) - NEAR_ZERO ? 0 : 1;
+        return vecAdd(p, vecScale(direction, (stepped(p[most]) - p[most]) / direction[most]));
+      }
+    };
+    const inLineWith = (p, marks) => marks.length ? [0, 1].map((k) => marks.reduce((best, q) => Math.abs(q[k] - p[k]) < Math.abs(best[k] - p[k]) ? q : best)) : [];
+    function at(p, { kind = "path", from = [], shift = false, tol, marks = [], guides = [] }) {
+      const near = marks.find((mark) => vecDistance(mark, p) < tol);
+      if (near) return { point: near.slice(), isHeld: true };
+      const ask = { kind, from: from.length ? [from] : [] }, isOn = SnapPrefs.isOn("enabled"), place = {
+        world: p,
+        tol,
+        tolL: tol * LINE_REACH,
+        modes: isOn ? SnapPrefs.modes() : {},
+        isOrtho: SnapRules.isOrtho(ask, shift),
+        acquired: [],
+        auto: Opts.snapObjects ? inLineWith(p, marks) : [],
+        grid: GRID
+      }, lines = SnapRules.lines(ask, place), edge = guides.find(([a, b]) => toSegment(p, a, b) < tol);
+      if (edge) {
+        const [origin, end] = edge;
+        lines.push({ origin, direction: vecUnit(vecSub(end, origin)), distance: toSegment(p, origin, end), kind: "line" });
+      }
+      const { point, used } = SnapRules.pick(lines, place, SnapRules.isDrawn(ask) && from.length ? from.at(-1) : null);
+      return { point: edge ? nearestOn(point, ...edge) : point, isHeld: used.length > 0 };
+    }
+    function axisKept(act, ray, origin, axes) {
+      if (!ray.shift) act.shiftAxis = void 0;
+      else if (act.shiftAxis === void 0) act.shiftAxis = act.axis;
+      if (act.lock !== null) return act.lock;
+      if (Opts.snapOrtho === !!ray.shift) return null;
+      return act.shiftAxis ?? SolidAxes.nearest(ray, origin, axes, { reach: Infinity });
+    }
+    return { STEP, at, axisKept };
+  })();
+
   // controller/space-snap.js
   var SpaceSnap = (() => {
     const { add, dot, size, toWorld, shapeRing } = SolidMath, WORDS = { endpoint: "End point", midpoint: "Midpoint", centre: "Centre", edge: "On edge", from: "In line with a point" }, AXES = [0, 1, 2], TOUCHING = 1, MANY = 4e3;
@@ -102478,7 +102622,7 @@ line 0,D/2, W,D/2`;
       if (at && at.face && at.frame.curved) return { p: add(ray.origin, ray.direction, at.t), at, words: "On face", axis: null, trace: [] };
       const beyondModel = from && (!at || !at.key) && (Math.abs(from[2]) > 0.05 || !flatOn(GROUND, points)), place = beyondModel ? { key: "open", face: null, frame: openPlane(ray, points) } : at, p = place && host.onPlane(ray, place.frame);
       if (!p) return null;
-      const last = from && toFace(place.frame, from), flat = host.snap(p, last && Math.abs(last[2]) < 0.05 ? last : null, ray, host.onFace(place));
+      const inPlace = points.map((q) => toFace(place.frame, q)), before = inPlace.slice(inPlace.findLastIndex((q) => Math.abs(q[2]) >= 0.05) + 1).map((q) => q.slice(0, 2)), flat = host.snap(p, ray, { on: host.onFace(place), from: before });
       return {
         p: toWorld(place.frame, flat),
         at: beyondModel ? null : at,
@@ -102530,12 +102674,12 @@ line 0,D/2, W,D/2`;
     }
     function move(act, ray) {
       act.ray = ray;
-      const { points } = act, from = points[points.length - 1], lock = act.lock !== null ? act.lock : ray.shift ? act.axis : null, found = pointAt(ray, points, { lock, held: act.axis });
+      const { points } = act, from = points[points.length - 1], lock = FaceSnap.axisKept(act, ray, from, [0, 1, 2]), found = pointAt(ray, points, { lock, held: act.axis });
       if (!found) return lock === null ? void 0 : say("Turn the model a little: this axis points straight at you.");
       let way = add(found.p, from, -1);
       if (lock !== null && !SolidMath.size(way)) way = SolidAxes.point([0, 0, 0], lock, 1e-6);
       const far = SolidMath.size(way), typed = typedNumber(act);
-      act.axis = found.axis;
+      act.axis = far > 0.5 ? found.axis : null;
       act.at = found.at;
       act.now = typed !== null && far ? add(from, way, typed / far) : found.p;
       const half = 1.2 * ray.pixel * Math.hypot(...add(act.now, ray.origin, -1)), long = typed === null ? size(far) : act.typed;
@@ -102573,7 +102717,7 @@ line 0,D/2, W,D/2`;
       if (meets(now, points[points.length - 1])) return points.length > 1 ? finish(act) : void 0;
       points.push(now);
       act.places.push(act.at || null);
-      Object.assign(act, { taken: [], typed: "", lock: null, axis: null });
+      Object.assign(act, { taken: [], typed: "", lock: null, axis: null, shiftAxis: void 0 });
       const { item, done } = instructionFor(act);
       if (done || closesSurface(item)) return finish(act);
       showPoints(act);
@@ -102783,7 +102927,7 @@ line 0,D/2, W,D/2`;
   // controller/roof-line-tool.js
   var RoofLineTool = (() => {
     const { toWorld, toFace, add } = SolidMath, { nearEdge } = SpaceSnap, { KINDS } = RoofLines, OVER = 15, MOVES = 6, size = (value) => Math.round(value).toLocaleString("en-GB");
-    let host = null, inHand2 = null, ghost = null, aimed = "", known = { of: null, id: "", scene: null };
+    let host = null, inHand = null, ghost = null, aimed = "", known = { of: null, id: "", scene: null };
     const roofsNow = () => BuildingRun.list.filter((item) => RoofLayout.isRoof(item) && !item.off);
     const chosenRoof = () => roofsNow().find(({ id }) => id === BuildingRun.chosen) || null;
     function target(ray) {
@@ -102808,12 +102952,12 @@ line 0,D/2, W,D/2`;
       const { thickness, pitch } = walls ? RoofOptions.read() : Building.pick(BuildingRun.list, id);
       return thickness * Math.hypot(1, Math.tan(pitch * Math.PI / 180)) + OVER;
     }
-    const placeOf = (base) => {
+    const placeOf2 = (base) => {
       const up = lift(base);
       return (p, high) => toWorld(base.frame, p, high + up);
     };
     function sightOf(ray, base) {
-      const place = placeOf(base), hit = host.hitSolid(ray), limit = hit ? hit.t + 100 + 24 * ray.pixel * hit.t : Infinity, far = (a, b) => {
+      const place = placeOf2(base), hit = host.hitSolid(ray), limit = hit ? hit.t + 100 + 24 * ray.pixel * hit.t : Infinity, far = (a, b) => {
         const near = nearEdge(ray, a, b);
         return near && near.t < limit ? near.pixels : null;
       };
@@ -102829,7 +102973,7 @@ line 0,D/2, W,D/2`;
     function pointAt(ray, base) {
       const hit = host.hitSolid(ray), onRoof = hit && toFace(base.frame, add(ray.origin, ray.direction, hit.t)).slice(0, 2);
       if (onRoof && Math.hypot(...[0, 1].map((k) => onRoof[k] - RoofEdit.inside(base.ring, onRoof)[k])) < lift(base) + 2e3) return onRoof;
-      const place = placeOf(base), { layout } = RoofEdit.sceneOf(base);
+      const place = placeOf2(base), { layout } = RoofEdit.sceneOf(base);
       let best = null;
       for (const { points, heights } of [
         ...layout.lines.filter((line) => line.points.length > 1),
@@ -102849,7 +102993,7 @@ line 0,D/2, W,D/2`;
         guides: Opts.snapObjects ? [...sides, ...own.filter((points) => points.length > 1)] : []
       };
       return {
-        ...RoofEdit.draw(base, host.snap(p, null, ray, snaps)),
+        ...RoofEdit.draw(base, host.snap(p, ray, { on: snaps })),
         ...snaps,
         tool: "roofLine",
         round: !!KINDS[as].edge || KINDS[as].takes === "spot"
@@ -102862,7 +103006,7 @@ line 0,D/2, W,D/2`;
       aimed = base.id;
       const act = start(ray, base);
       if (!act) return null;
-      inHand2 = act;
+      inHand = act;
       RoofEdit.pull(act, act.from, true);
       host.show({ label: "" });
       return act;
@@ -102870,7 +103014,7 @@ line 0,D/2, W,D/2`;
     function moveLine(act, ray) {
       const p = pointAt(ray, act.base);
       if (!p) return;
-      RoofEdit.pull(act, host.snap(p, act.as === "point" ? null : act.from, ray, act), true);
+      RoofEdit.pull(act, host.snap(p, ray, { on: act, from: RoofEdit.goesFrom(act) }), true);
       const { points } = act.line, long = points.length > 1 ? Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]) : 0;
       host.show({ label: long ? size(long) : "" });
     }
@@ -102881,10 +103025,10 @@ line 0,D/2, W,D/2`;
     function take(ray, id) {
       const scene = sceneOf(id), grip2 = scene && RoofEdit.find(scene, sightOf(ray, scene.base));
       if (!grip2) return null;
-      const { base } = scene, frame = { ...base.frame, origin: placeOf(base)([0, 0], grip2.high) }, from = host.onPlane(ray, frame);
+      const { base } = scene, frame = { ...base.frame, origin: placeOf2(base)([0, 0], grip2.high) }, from = host.onPlane(ray, frame);
       if (!from) return null;
-      inHand2 = { ...RoofEdit.begin(scene, grip2, from), tool: "roofGrip", frame, round: true, drawn: true, pressedAt: ray.at, moves: false };
-      return inHand2;
+      inHand = { ...RoofEdit.begin(scene, grip2, from), tool: "roofGrip", frame, round: true, drawn: true, pressedAt: ray.at, moves: false };
+      return inHand;
     }
     const handles = (tool) => tool !== "roof" || RoofOptions.mode === "edit";
     const grip = (ray, tool) => {
@@ -102894,9 +103038,9 @@ line 0,D/2, W,D/2`;
     function moveGrip(act, ray) {
       if (!act.moves && Math.hypot(ray.at[0] - act.pressedAt[0], ray.at[1] - act.pressedAt[1]) < MOVES) return;
       act.moves = true;
-      const p = host.onPlane(ray, act.frame);
-      if (!p) return;
-      const pixel = ray.pixel * Math.hypot(...add(toWorld(act.frame, p), ray.origin, -1));
+      const seen = host.onPlane(ray, act.frame);
+      if (!seen) return;
+      const from = RoofEdit.goesFrom(act), p = from ? host.snap(seen, ray, { on: { at: act, marks: [], guides: [] }, from }) : seen, pixel = ray.pixel * Math.hypot(...add(toWorld(act.frame, p), ray.origin, -1));
       RoofEdit.drag(act, p, 14 * pixel);
       const { line } = act;
       host.show({
@@ -102905,10 +103049,10 @@ line 0,D/2, W,D/2`;
     }
     function drop(act) {
       if (act && act.tool === "roofGrip") RoofEdit.cancel(act);
-      inHand2 = ghost = null;
+      inHand = ghost = null;
     }
     function endGrip(act, ray) {
-      inHand2 = null;
+      inHand = null;
       const { line } = act;
       act.line = null;
       host.cancel();
@@ -102920,7 +103064,7 @@ line 0,D/2, W,D/2`;
       if (!scene) return null;
       const lines = scene.grips.filter(({ kind, line: line2 }) => line2 && (kind === "line" || kind === "end")), sight = sightOf(ray, scene.base), isDrawn = ({ line: line2 }) => !!line2.drawn, found = RoofEdit.find({ grips: lines.filter(isDrawn) }, sight) || RoofEdit.find({ grips: lines }, sight);
       if (!found) return null;
-      const place = placeOf(scene.base), { line } = found, ends = line.points.map((p, k) => place(p, line.heights[k]));
+      const place = placeOf2(scene.base), { line } = found, ends = line.points.map((p, k) => place(p, line.heights[k]));
       return {
         kind: "roofLine",
         id: roof.id,
@@ -102943,9 +103087,9 @@ line 0,D/2, W,D/2`;
       host.show({ label: "" });
     }
     function looks(tool) {
-      const act = inHand2 || (tool === "roof" ? ghost : null), id = act ? "" : roofInHand(tool), scene = act ? act.scene : id && Building.pick(BuildingRun.list, id) ? sceneOf(id) : null;
+      const act = inHand || (tool === "roof" ? ghost : null), id = act ? "" : roofInHand(tool), scene = act ? act.scene : id && Building.pick(BuildingRun.list, id) ? sceneOf(id) : null;
       if (!scene) return null;
-      const { base, layout } = scene, place = placeOf(base), held = act && (act.grip || { line: act.line, kind: "" }), segments = (missed) => layout.lines.filter((line) => line.points.length > 1 && line.missed === missed && (line.guide >= 0 || tool !== "select" || !!act)).map(({ points, heights }) => points.map((p, k) => place(p, heights[k])));
+      const { base, layout } = scene, place = placeOf2(base), held = act && (act.grip || { line: act.line, kind: "" }), segments = (missed) => layout.lines.filter((line) => line.points.length > 1 && line.missed === missed && (line.guide >= 0 || tool !== "select" || !!act)).map(({ points, heights }) => points.map((p, k) => place(p, heights[k])));
       return {
         lines: segments(false),
         mark: segments(true),
@@ -102974,7 +103118,7 @@ line 0,D/2, W,D/2`;
 
   // controller/building-tools.js
   var BuildingTools = (() => {
-    const { GROUND, toWorld, toFace, shapeRing, toSegment, nearestOn, inRings, dot, add } = SolidMath, { nearEdge } = SpaceSnap, { reference, sidesOf } = LinePlace, { AXIS_KEYS, typeInto, typedNumber } = TypedDistance, STEP = 50, HINTS = {
+    const { GROUND, toWorld, toFace, shapeRing, toSegment, nearestOn, inRings, dot, add } = SolidMath, { nearEdge } = SpaceSnap, { reference, sidesOf } = LinePlace, { AXIS_KEYS, typeInto, typedNumber } = TypedDistance, { STEP } = FaceSnap, HINTS = {
       ...Object.fromEntries(TOOLS_3D.map((item) => [item.id, item.help])),
       block: "Tap a face or the ground where the block goes.",
       attach: "Tap the point of a face where its lower left corner goes. Curved and sloping faces will do too.",
@@ -103107,17 +103251,7 @@ line 0,D/2, W,D/2`;
       return loops;
     }
     const middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const inLine = () => Opts.snapObjects && SnapPrefs.isOn("enabled") && SnapPrefs.isOn("align");
-    function snap(p, from, ray, on = act) {
-      const tol = 10 * pixelAt(ray, on.at.frame, p), step = Opts.snapGrid ? STEP : 1, near = on.marks.find((m) => Math.hypot(m[0] - p[0], m[1] - p[1]) < tol);
-      if (near) return near.slice();
-      const out = [0, 1].map((k) => {
-        if (from && Math.abs(from[k] - p[k]) < tol) return from[k];
-        const mark = !inLine() ? null : on.marks.reduce((best, q) => best === null || Math.abs(q[k] - p[k]) < Math.abs(best - p[k]) ? q[k] : best, null);
-        return mark !== null && Math.abs(mark - p[k]) < tol * 0.5 ? mark : Math.round(p[k] / step) * step;
-      }), edge = on.guides.find(([a, b]) => toSegment(p, a, b) < tol);
-      return edge ? nearestOn(out, ...edge) : out;
-    }
+    const snap = (p, ray, { on = act, from = [], kind: wants = "path" } = {}) => FaceSnap.at(p, { kind: wants, from, shift: ray.shift, tol: 10 * pixelAt(ray, on.at.frame, p), marks: on.marks, guides: on.guides }).point;
     const outline = (ring, frame, lift = 0, closed = true) => ring.slice(0, closed ? void 0 : -1).map((p, i) => [toWorld(frame, p, lift), toWorld(frame, ring[(i + 1) % ring.length], lift)]);
     function guidesOn(frame) {
       const lines = [], marks = [];
@@ -103166,13 +103300,14 @@ line 0,D/2, W,D/2`;
       const floor = tool === "hole" && floorAt2(at);
       if (tool === "hole" && !floor) return;
       act = { tool: tool === "hole" ? "rect" : making() ? SolidObjects.KINDS[making()].draw : tool, floor, cover, points: [], ...onFace(at) };
-      act.points = [snap(at.p, null, ray)];
+      act.points = [snap(at.p, ray)];
       moveDraw(ray);
     }
+    const goingOn = (points) => ({ from: points }), FROM = { walls: goingOn, run: goingOn, circle: goingOn, rect: () => ({ kind: "box" }), spot: () => ({}) };
     function moveDraw(ray) {
       const frame = act.at.frame, raw = onPlane(ray, frame);
       if (!raw) return;
-      const first = act.points[0], from = act.points[act.points.length - 1], many = act.tool === "walls" || act.tool === "run", closing = many && act.points.length > 2 && Math.hypot(raw[0] - first[0], raw[1] - first[1]) < 16 * pixelAt(ray, frame, raw), p = closing ? first : snap(raw, many ? from : null, ray), w = Math.abs(p[0] - first[0]), h = Math.abs(p[1] - first[1]);
+      const first = act.points[0], from = act.points[act.points.length - 1], many = act.tool === "walls" || act.tool === "run", closing = many && act.points.length > 2 && Math.hypot(raw[0] - first[0], raw[1] - first[1]) < 16 * pixelAt(ray, frame, raw), p = closing ? first : snap(raw, ray, FROM[act.tool](act.points)), w = Math.abs(p[0] - first[0]), h = Math.abs(p[1] - first[1]);
       act.now = p;
       if (act.tool === "spot") return show({ lines: outline(square(p, 150), frame, 4) });
       if (many) return show({ lines: outline([...act.points, p], frame, 4, false), label: size(Math.hypot(p[0] - from[0], p[1] - from[1])) });
@@ -103576,7 +103711,7 @@ line 0,D/2, W,D/2`;
     function moveMove(ray) {
       if (act.round) return slideRound(ray);
       act.ray = ray;
-      const { origin } = act.frame, reach = ray.touch ? 18 : 10, kept = act.lock !== null ? act.lock : ray.shift ? act.axis : null;
+      const { origin } = act.frame, reach = ray.touch ? 18 : 10, kept = FaceSnap.axisKept(act, ray, origin, act.near);
       act.axis = kept !== null ? kept : SolidAxes.nearest(ray, origin, act.near, { reach, held: act.axis });
       if (act.axis === null) return moveInFace(ray);
       const found = SolidAxes.along(ray, origin, act.axis), typed = typedNumber(act);
@@ -103587,9 +103722,7 @@ line 0,D/2, W,D/2`;
     function moveInFace(ray) {
       const p = onPlane(ray, act.frame);
       if (!p || Math.hypot(...p) > 6 * Math.hypot(...add(act.frame.origin, ray.origin, -1))) return;
-      const lock = 9 * pixelAt(ray, act.frame, p), typed = typedNumber(act), far = Math.hypot(...p);
-      let delta = p.map((v, k) => Math.abs(v) < lock && Math.abs(p[1 - k]) > lock ? 0 : Math.round(v / STEP) * STEP);
-      if (typed !== null && far) delta = p.map((v) => +(v / far * typed).toFixed(6));
+      const { point: point2, isHeld } = FaceSnap.at(p, { from: [[0, 0]], shift: ray.shift, tol: 10 * pixelAt(ray, act.frame, p) }), typed = typedNumber(act), way = isHeld ? point2 : p, far = Math.hypot(...way), delta = typed !== null && far ? way.map((v) => +(v / far * typed).toFixed(6)) : point2;
       moveBy([...delta, 0], 0, typed === null ? `${size(delta[0])}, ${size(delta[1])}` : size(typed));
     }
     function moveBy(delta, distance, label) {
@@ -103647,7 +103780,7 @@ line 0,D/2, W,D/2`;
     function movePlace(ray) {
       const p = onPlane(ray, act.at.frame);
       if (!p) return;
-      act.now = snap(p, null, ray);
+      act.now = snap(p, ray);
       const [x, y] = act.now, arm = 12 * pixelAt(ray, act.at.frame, act.now);
       show({
         lines: [
@@ -103670,7 +103803,7 @@ line 0,D/2, W,D/2`;
       let p = [0, 0];
       if (!curve) {
         if (!act || act.at.key !== at.key || act.at.face !== at.face) act = { ...act, tool: "attach", ...onFace(at) };
-        p = snap(at.p, null, ray);
+        p = snap(at.p, ray);
       }
       const level = SolidMath.against(face.frame.origin, face.frame.normal).x, turn = +(Math.atan2(dot(level, face.frame.y), dot(level, face.frame.x)) * 180 / Math.PI).toFixed(6);
       act = { ...act, tool: "attach", at: face, now: { on, p, turn } };
@@ -103758,10 +103891,10 @@ line 0,D/2, W,D/2`;
       let { p } = at;
       if (!at.frame.curved) {
         Object.assign(act, onFace(at));
-        p = snap(p, null, ray);
+        const isLevel = at.frame.normal[2] > 0.999;
+        p = snap(p, ray, { from: from && isLevel ? [toFace(at.frame, [...from, 0]).slice(0, 2)] : [] });
       }
-      const foot = toWorld(at.frame, p).slice(0, 2), tol = 10 * pixelAt(ray, at.frame, p);
-      return from ? foot.map((v, k) => Math.abs(v - from[k]) < tol ? from[k] : v) : foot;
+      return toWorld(at.frame, p).slice(0, 2);
     }
     function beginStand(ray) {
       act = { tool: "stand" };
@@ -105596,7 +105729,7 @@ line 0,D/2, W,D/2`;
       const chosen = State.doc.objects.filter((object) => DocView.selection.has(object.id) && SiteShape.isClosed(object));
       return chosen.length === 1 ? chosen[0] : null;
     }
-    function placeOf(doc, points) {
+    function placeOf2(doc, points) {
       const [x0, y0] = boxOfPoints(points), isFar = Math.max(Math.abs(x0), Math.abs(y0)) > FAR;
       if (!isFar) return (p) => p;
       if (!SitePlace.grid(doc)) SitePlace.setGrid(doc, { at: [0, 0], east: Math.floor(x0 / 1e3), north: Math.floor(y0 / 1e3) });
@@ -105605,7 +105738,7 @@ line 0,D/2, W,D/2`;
     function put(survey, name, frame) {
       let left = 0;
       Model.edit((doc) => {
-        const place = placeOf(doc, survey.points);
+        const place = placeOf2(doc, survey.points);
         let own = { ...survey, points: survey.points.map(place) };
         if (frame) own = SurveyRead.within(own, [SiteShape.ring(frame)]);
         own = SurveyRead.thinned(own, MOST);
@@ -109106,7 +109239,7 @@ line 0,D/2, W,D/2`;
       }
       return;
     }
-    if (Preview.takesLoci())
+    if (Preview.isInferring())
       for (const item of Preview.acquired) {
         canvasContext.save();
         canvasContext.strokeStyle = "#e8870e";
@@ -110501,6 +110634,7 @@ line 0,D/2, W,D/2`;
       const dynamicSnap = dragSnapOn();
       Gesture.start("drag", {
         start: dynamicSnap ? dsBase(Input.raw) : Input.snapped,
+        press: [...Input.raw],
         dynamicSnap,
         original: null,
         // copied at the first move (dragMove): a tap that never moves does not copy the selection (14,400 copies on each tap of a big matrix)
@@ -110625,40 +110759,40 @@ line 0,D/2, W,D/2`;
     if (hit) DragGesture.start(hit, tapClears, event);
     else BoxGesture.start(event);
   }
+  function draggedBy(shift) {
+    const byPointer = () => {
+      SnapEngineSt.snapCache = null;
+      return vecSub(Input.snapped, Input.drag.start);
+    };
+    if (!Input.drag.dynamicSnap) return vecSub(Input.snapped, Input.drag.start);
+    try {
+      if (!Input.drag.snapData) dragSnapInit();
+      const { delta, cue } = dragSnap(vecSub(Input.raw, Input.drag.press), shift);
+      if (!isFinite(delta[0]) || !isFinite(delta[1])) return byPointer();
+      SnapEngineSt.snapCache = cue;
+      return delta;
+    } catch (err) {
+      Gesture.update("drag", { dynamicSnap: 0 });
+      if (!Input.drag.warned) {
+        Gesture.update("drag", { warned: 1 });
+        msg("Drag snapping failed (" + err.message + ") \u2014 moving without it.");
+      }
+      return byPointer();
+    }
+  }
   function dragMove(event) {
     if (DrawingLock.held) return;
     if (!Input.drag.original)
       Gesture.update("drag", {
         original: State.doc.objects.filter((object) => DocView.selection.has(object.id)).map((object) => deepClone(object))
       });
-    let difference = vecSub(Input.snapped, Input.drag.start);
+    let difference = draggedBy(event.shiftKey);
     if (!Input.drag.pushed && vecLength(difference) > 0) {
       Model.undoStep("selection");
       Gesture.update("drag", { pushed: 1 });
       if (event.altKey || HeldModifiers.ctrl) {
         Gesture.update("drag", { original: Model.cloneSelection(), copy: 1, snapData: null });
-      }
-    }
-    if (Input.drag.dynamicSnap) {
-      try {
-        if (!Input.drag.snapData) dragSnapInit();
-        if (event.shiftKey) {
-          difference = Math.abs(difference[0]) >= Math.abs(difference[1]) ? [difference[0], 0] : [0, difference[1]];
-          SnapEngineSt.snapCache = null;
-        } else {
-          const snapped = dragSnap(difference);
-          if (snapped && snapped.delta && isFinite(snapped.delta[0]) && isFinite(snapped.delta[1])) {
-            difference = snapped.delta;
-            SnapEngineSt.snapCache = snapped.cue;
-          } else SnapEngineSt.snapCache = null;
-        }
-      } catch (err) {
-        Gesture.update("drag", { dynamicSnap: 0 });
-        SnapEngineSt.snapCache = null;
-        if (!Input.drag.warned) {
-          Gesture.update("drag", { warned: 1 });
-          msg("Drag snapping failed (" + err.message + ") \u2014 moving without it.");
-        }
+        difference = draggedBy(event.shiftKey);
       }
     }
     if (!isFinite(difference[0]) || !isFinite(difference[1])) difference = [0, 0];
@@ -110688,6 +110822,7 @@ line 0,D/2, W,D/2`;
   }
   Pointer.gripShift = (held) => {
     if (!Input.grip || !Input.grip.pushed || !!Input.grip.shift === held) return false;
+    Gesture.update("grip", { shift: held });
     Cursor.setSnapped(doSnap(Input.raw, held));
     GripGesture.move(held);
     return true;
@@ -111342,7 +111477,7 @@ line 0,D/2, W,D/2`;
       const runs = all(doc, ({ form }) => form === "run");
       if (!runs.length) return;
       const ports = ServicePorts.read(doc), byId = new Map(doc.objects.map((object) => [object.id, object])), tradeOf = (object) => ServiceShape.tradeOf(ServiceUprights.main(doc, object) || object), rootOf = (object) => ServicePlace.root(doc, object.layer), standing = all(doc, (spec) => (spec.form === "upright" || spec.form === "spot") && !spec.onRun);
-      function placeOf(end) {
+      function placeOf2(end) {
         const target = byId.get(end.to);
         if (!target) return null;
         if (end.port !== void 0) return (ports.find(({ to, port }) => to === end.to && port === end.port) || { at: null }).at;
@@ -111376,7 +111511,7 @@ line 0,D/2, W,D/2`;
         for (const end of [0, 1]) {
           const known = ends[end], at = endOf(run, end);
           if (known && isSame(known.at, at)) {
-            const to = placeOf(known);
+            const to = placeOf2(known);
             if (to && isSame(to, at)) continue;
             if (to) {
               moveEnd(run, end, [...to]);
