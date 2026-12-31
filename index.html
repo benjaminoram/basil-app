@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b669"><meta name="drafter-build" content="b669"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b670"><meta name="drafter-build" content="b670"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-WumdIW9S5Dp5oA0DYJasf0F0wLSyU40J7tAUueob33E=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-ctV5xR9vSU+0vprLaJUWrBhR3FfsBOA15skDPor4e00=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -18743,9 +18743,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ...inGroup("Worktop", [
         check("top", "Worktop", true, { when: isLow }),
         number("topThick", "Thickness (mm)", 40, { min: 1, when: hasTop }),
-        number("topDepth", "Depth (mm)", 600, { min: 100, tip: "From the wall to its front edge", when: isLow }),
+        number("topDepth", "Depth (mm)", 700, {
+          min: 100,
+          tip: "From the wall to its front edge; what is more than the units need is room for services behind them",
+          when: isLow
+        }),
         number("over", "Overhang in front (mm)", 20, { min: 0, when: isLow }),
-        number("overEnds", "Overhang at free ends (mm)", 20, { min: 0, when: hasTop }),
+        number("overEnds", "Overhang at free ends (mm)", 0, { min: 0, when: hasTop }),
         choice(
           "joint",
           "Corner joint",
@@ -18939,24 +18943,25 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const base = values.made === "tall" ? values.tallDepth + values.doorThick : values.topDepth - values.over;
       return { base, tall: Math.max(base, values.tallDepth + values.doorThick), wall: values.wallDepth + values.doorThick };
     }
+    const cornerFront = (tier, values) => tier === "wall" ? fronts(values).wall : fronts(values).tall, cornerSize = (tier, values) => Math.max(tier === "wall" ? 600 : 900, cornerFront(tier, values) + 250);
     function jointOf(a, b, side, values, isStep) {
       const cross = (a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0]) * side, angle = 180 - toDegrees(Math.atan2(Math.abs(cross), vecDot(a.dir, b.dir)));
       if (Math.abs(cross) < 0.02) return { kind: "straight", angle };
       if (isStep) return { kind: "step", angle };
-      const fits = angle >= 80 && angle <= 100;
+      const isSquare = angle >= 80 && angle <= 100, fits = (tier) => isSquare && Math.min(a.len, b.len) >= cornerSize(tier, values);
       return {
         kind: cross > 0 ? "inner" : "outer",
         angle,
-        form: fits ? values.corner : "dead",
-        formWall: fits ? values.cornerWall : "dead"
+        form: fits("base") ? values.corner : "dead",
+        formWall: fits("wall") ? values.cornerWall : "dead"
       };
     }
     function taken(joint, tier, values) {
       if (!joint || joint.kind !== "inner") return [0, 0];
-      const front = tier === "wall" ? fronts(values).wall : fronts(values).tall, form = tier === "wall" ? joint.formWall : joint.form, empty = front / Math.tan(toRadians(joint.angle) / 2) + SPARE;
+      const front = cornerFront(tier, values), form = tier === "wall" ? joint.formWall : joint.form, empty = front / Math.tan(toRadians(joint.angle) / 2) + SPARE;
       if (form === "dead") return [empty, empty];
       if (form === "blind") return [empty, Math.max(1e3, empty)];
-      const size = Math.max(tier === "wall" ? 600 : 900, front + 250);
+      const size = cornerSize(tier, values);
       return [size, size];
     }
     function legs(object, values) {
@@ -19056,11 +19061,21 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/fitted-walls.js
   var FittedWalls = /* @__PURE__ */ (() => {
-    const NEAR = 5, LOW = 400;
+    const NEAR = 5, LOW = 400, BEHIND = 300;
     const wallsOn = (doc, layer) => {
       const { name } = LayerPlace.root(doc, layer) || { name: layer };
-      return doc.objects.filter((object) => Walls.is(object) && object.layer === name);
+      return doc.objects.filter((object) => Walls.any(object) && object.layer === name);
     };
+    function sidesOf(object) {
+      const { outline } = Walls.Merge.of(object), legs = Walls.Shape.legs(outline);
+      return outline.edges.map(({ a, b, dir, len }) => {
+        const normal = [dir[1] * outline.side, -dir[0] * outline.side], middle = vecMid(a, b), leg = legs.find(({ frame }) => {
+          const { along, across } = Walls.local(frame, middle);
+          return Math.abs(vecDot(frame.normal, normal)) > 0.999 && along > 0 && along < frame.len && across > frame.lo - 1 && across < frame.hi + 1;
+        });
+        return { at: a, dir, normal, len, thick: leg ? leg.frame.hi - leg.frame.lo : 0, wall: Walls.Merge.memberAt(object, middle) };
+      });
+    }
     const facesOf = (wall) => {
       const frame = Walls.frame(wall), thick = frame.hi - frame.lo;
       return [
@@ -19069,26 +19084,30 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ];
     };
     const offOf = (face, point) => vecDot(vecSub(point, face.at), face.normal), alongOf = (face, point) => vecDot(vecSub(point, face.at), face.dir);
-    const isNear = (face, point) => Math.abs(offOf(face, point)) < NEAR && alongOf(face, point) > -1e3 && alongOf(face, point) < face.len + 1e3;
+    const pastOf = (face, point) => Math.max(0, -alongOf(face, point), alongOf(face, point) - face.len);
+    const isNear = (face, point, past = 1e3) => Math.abs(offOf(face, point)) < NEAR && pastOf(face, point) < past;
+    const nearest = (faces, distance) => faces.reduce((best, face) => !best || distance(face) < distance(best) ? face : best, null);
     function find(doc, layer, points, side) {
-      const faces = facesOn(doc, layer), idOf = (face) => face ? face.wall.id : null, legs = points.slice(1).map((end, i) => {
+      const faces = facesOn(doc, layer), idOf = (face) => face ? face.wall.id : null, behind = points.slice(1).map((end, i) => {
         const start = points[i], dir = vecUnit(vecSub(end, start)), normal = [-dir[1] * side, dir[0] * side];
-        return idOf(
-          faces.find(
+        return nearest(
+          faces.filter(
             (face) => vecDot(face.normal, normal) > 0.999 && isNear(face, start) && isNear(face, end) && isNear(face, vecMid(start, end))
-          )
+          ),
+          (face) => pastOf(face, vecMid(start, end))
         );
       }), endOf = (point, inward, own) => idOf(
         faces.find(
-          (face) => face.wall.id !== own && vecDot(face.normal, inward) > 0.3 && Math.abs(offOf(face, point)) < NEAR && isNear(face, point)
+          // the line of a wall ends in the middle of the wall it meets; the side of a custom wall ends at its corner
+          (face) => face !== own && vecDot(face.normal, inward) > 0.3 && isNear(face, point, Walls.isShape(face.wall) ? NEAR : 1e3)
         )
       );
       return {
-        legs,
+        legs: behind.map(idOf),
         at: points.map((point) => point.map((value) => +value.toFixed(3))),
         ends: side ? [
-          endOf(points[0], vecUnit(vecSub(points[1], points[0])), legs[0]),
-          endOf(points.at(-1), vecUnit(vecSub(points.at(-2), points.at(-1))), legs.at(-1))
+          endOf(points[0], vecUnit(vecSub(points[1], points[0])), behind[0]),
+          endOf(points.at(-1), vecUnit(vecSub(points.at(-2), points.at(-1))), behind.at(-1))
         ] : [null, null]
       };
     }
@@ -19100,11 +19119,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
     function wanted(doc, object) {
       const { walls, side } = object.fitted, points = FittedRun.points(object);
-      const byId = new Map(wallsOn(doc, object.layer).map((wall) => [wall.id, wall])), faceOn = (id, normal) => byId.has(id) ? facesOf(byId.get(id)).find((face) => vecDot(face.normal, normal) > 0.7) : null, lines = walls.legs.map((id, i) => {
+      const faces = facesOn(doc, object.layer), faceOn = (id, normal, point) => nearest(
+        faces.filter((face) => face.wall.id === id && vecDot(face.normal, normal) > 0.7),
+        (face) => Math.abs(offOf(face, point)) + pastOf(face, point)
+      ), lines = walls.legs.map((id, i) => {
         const dir = vecUnit(vecSub(points[i + 1], points[i]));
-        return faceOn(id, [-dir[1] * side, dir[0] * side]) || { at: points[i], dir };
+        return faceOn(id, [-dir[1] * side, dir[0] * side], vecMid(points[i], points[i + 1])) || { at: points[i], dir };
       }), onLine = (line, point) => vecAdd(line.at, vecScale(line.dir, vecDot(vecSub(point, line.at), line.dir))), endOn = (id, line, point, inward) => {
-        const face = id !== null && faceOn(id, inward);
+        const face = id !== null && faceOn(id, inward, point);
         return face && meet(line, face) || onLine(line, point);
       }, last = points.length - 1;
       return points.map((point, i) => {
@@ -19123,10 +19145,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       });
     }
     function openings(doc, object, leg) {
-      const id = ((object.fitted.walls || {}).legs || [])[leg.i], wall = id != null && doc.objects.find((each) => each.id === id && Walls.is(each));
+      const id = ((object.fitted.walls || {}).legs || [])[leg.i], wall = id != null && doc.objects.find((each) => each.id === id && Walls.any(each)), isBehind = ({ frame }) => {
+        const { across } = Walls.local(frame, leg.start);
+        return Math.abs(vecDot(frame.dir, leg.dir)) > 0.999 && across > frame.lo - 2 * NEAR && across < frame.hi + 2 * NEAR;
+      };
       if (!wall) return [];
       const { sill, head } = LayerPlace.openings(doc, wall.layer);
-      return Walls.Host.hosts(doc, wall).map(({ anchor, frame, span }) => {
+      return (Walls.isShape(wall) ? Walls.Merge.of(wall).members : [wall]).flatMap((each) => Walls.Host.hosts(doc, each)).filter(isBehind).map(({ anchor, frame, span }) => {
         const ends = span.map((along) => FittedRun.local(leg, Walls.at(frame, along, 0))[0]).sort((a, b) => a - b), cut = anchor.joinery && anchor.joinery.cut || { sill: /door|opening|gate/i.test(anchor.blockName || "") ? 0 : sill, head };
         return { id: anchor.id, x0: ends[0], x1: ends[1], sill: cut.sill, head: cut.head, isDoor: cut.sill < LOW };
       }).filter(({ x0, x1 }) => x1 > 0 && x0 < leg.len).sort((a, b) => a.x0 - b.x0);
@@ -19142,8 +19167,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return best;
     }
     const endsAtWall = ({ fitted: { walls } }) => walls ? walls.ends.map((id) => id !== null) : [false, false];
-    const facesOn = (doc, layer) => wallsOn(doc, layer).flatMap(facesOf);
-    return { find, stale, openings, faceAt, facesOn, endsAtWall };
+    function facesOn(doc, layer) {
+      const seen = /* @__PURE__ */ new Set();
+      return wallsOn(doc, layer).flatMap((wall) => {
+        if (!Walls.isShape(wall)) return facesOf(wall);
+        const group = Walls.Merge.of(wall);
+        if (seen.has(group)) return [];
+        seen.add(group);
+        return sidesOf(wall);
+      });
+    }
+    function sideFor(doc, layer, points) {
+      const faces = facesOn(doc, layer), parts = points.slice(1).map((end, i) => ({ middle: vecMid(points[i], end), dir: vecUnit(vecSub(end, points[i])), len: vecDistance(points[i], end) })), backed = (side) => parts.filter(
+        ({ middle, dir }) => faces.some((face) => {
+          const off = offOf(face, middle);
+          return vecDot(face.normal, [-dir[1] * side, dir[0] * side]) > 0.99 && off > -NEAR && off < BEHIND && pastOf(face, middle) < NEAR;
+        })
+      ).reduce((sum, { len }) => sum + len, 0), turn = parts.slice(1).reduce((sum, { dir }, i) => sum + parts[i].dir[0] * dir[1] - parts[i].dir[1] * dir[0], 0);
+      return (backed(1) - backed(-1) || turn) < 0 ? -1 : 1;
+    }
+    return { find, stale, openings, faceAt, facesOn, endsAtWall, sideFor };
   })();
 
   // model/fitted-top.js
@@ -30554,6 +30597,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Cursor.setSnapTarget(null);
     },
     acquiredCount: () => SnapEngineSt.acquired.length,
+    // is the pointer on a point of an object, or held by an angle or another line? (the grid does not count)
+    get isHeld() {
+      return !!(SnapEngineSt.snapCache && SnapEngineSt.snapCache.mark);
+    },
     get drawing() {
       return Input.points.length > 0;
     }
@@ -53572,7 +53619,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ["three", "U-shape"],
       ["island", "One wall and an island"],
       ["cornerIsland", "L-shape and an island"]
-    ], LONGEST = 4200, LEAST = 1200, BESIDE_DOOR = 100, DEEP = 650, ROUND_CORNER = 1e3, ISLAND = { depth: 900, least: 1200, most: 2400, clear: 1050 };
+    ], LONGEST = 4200, LEAST = 1200, BESIDE_DOOR = 100, TOP = 700, DEEP = 750, ROUND_CORNER = 1e3, ISLAND = { depth: 900, least: 1200, most: 2400, clear: 1050 };
     function sidesOf(doc, layer, ring) {
       const sides = ring.map((start, i) => {
         const end = ring[(i + 1) % ring.length], len = vecDistance(start, end), dir = vecUnit(vecSub(end, start)), side = { i, start, end, len, dir, normal: [-dir[1], dir[0]] }, { legs } = FittedWalls.find(doc, layer, [start, end], 1), openings = FittedWalls.openings(doc, { fitted: { walls: { legs } } }, { ...side, i: 0 });
@@ -53619,7 +53666,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return [at(first, Math.max(fromEnd(first), first.len - LONGEST)), second.start, at(second, Math.min(fromStart(second), LONGEST))];
     }
     function island(points, ring) {
-      const sides = points.slice(1).map((end, i) => ({ start: points[i], len: vecDistance(points[i], end), dir: vecUnit(vecSub(end, points[i])) })), side = most(sides, ({ len }) => len), normal = [-side.dir[1], side.dir[0]], off = 600 + ISLAND.clear + ISLAND.depth / 2;
+      const sides = points.slice(1).map((end, i) => ({ start: points[i], len: vecDistance(points[i], end), dir: vecUnit(vecSub(end, points[i])) })), side = most(sides, ({ len }) => len), normal = [-side.dir[1], side.dir[0]], off = TOP + ISLAND.clear + ISLAND.depth / 2;
       for (let length = Math.min(ISLAND.most, side.len - 600); length >= ISLAND.least; length -= 100) {
         const middle = vecAdd(at(side, side.len / 2), vecScale(normal, off)), ends = [-1, 1].map((way) => vecAdd(middle, vecScale(side.dir, way * length / 2))), round = [-1, 1].flatMap(
           (way) => [-1, 1].map(
@@ -85386,11 +85433,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // controller/fitted-tool.js
   var FittedTool = (() => {
-    const KEEPS = 300, HAND = 16, reach = () => Math.max(KEEPS, HAND / DocView.camera.z), layerName = () => FittedEdit.planLayer().name, spotAt = (point) => FittedLayout.spot(State.doc, layerName(), point, reach()), meant = (point) => vecDistance(point, Input.snapped || point) < 1e-6 && spotAt(Input.raw || point) || point, NOT_HERE = "Units are drawn on the plan.";
-    function sideOf(points) {
-      const count = (side) => FittedWalls.find(State.doc, layerName(), points, side).legs.filter((id) => id !== null).length;
-      return count(-1) > count(1) ? -1 : 1;
-    }
+    const reach = () => snapAperturePx() / DocView.camera.z, layerName = () => FittedEdit.planLayer().name, spotAt = (point) => FittedLayout.spot(State.doc, layerName(), point, reach()), isLoose = (point) => Opts.snapObjects && !SnapState.isHeld && vecDistance(point, Input.snapped || point) < 1e-6, meant = (point) => isLoose(point) && spotAt(Input.raw || point) || point, OVER_ENDS = 20, NOT_HERE = "Units are drawn on the plan.";
+    const sideOf = (points) => FittedWalls.sideFor(State.doc, layerName(), points);
     function said(runs, why) {
       const slack = runs.flatMap((run) => FittedRun.read(State.doc, run).slack), count = runs.reduce(
         (sum, { fitted }) => sum + [...fitted.base, ...fitted.wall].filter(({ type }) => !["gap", "void", "filler", "end"].includes(type)).length,
@@ -85450,14 +85494,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
                 {
                   // the ends of its top hang over the units
                   points: isFlat ? [
-                    [Math.min(a[0], b[0]) + 20, middle[1]],
-                    [Math.max(a[0], b[0]) - 20, middle[1]]
+                    [Math.min(a[0], b[0]) + OVER_ENDS, middle[1]],
+                    [Math.max(a[0], b[0]) - OVER_ENDS, middle[1]]
                   ] : [
-                    [middle[0], Math.min(a[1], b[1]) + 20],
-                    [middle[0], Math.max(a[1], b[1]) - 20]
+                    [middle[0], Math.min(a[1], b[1]) + OVER_ENDS],
+                    [middle[0], Math.max(a[1], b[1]) - OVER_ENDS]
                   ],
                   side: 0,
-                  own: { islandDepth: depth }
+                  own: { islandDepth: depth, overEnds: OVER_ENDS }
                 }
               ]);
           }
@@ -85492,21 +85536,21 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function preview() {
       if (!FittedEdit.canDraw() || !Input.snapped) return [];
-      const { fittedDraw } = Opts, line = (points) => points.slice(1).map((end, i) => ({ kind: "line", start: points[i], end }));
+      const { fittedDraw } = Opts, line = (points) => points.slice(1).map((end, i) => ({ kind: "line", start: points[i], end })), both = ({ points, side }) => [
+        ...line(points),
+        ...side ? line(offPts(points, side * FittedRun.fronts(FittedFields.values(State.doc, { fitted: { range: Opts.fittedKind } })).base, false)) : []
+      ];
       if (fittedDraw === "room")
-        return FittedLayout.of(State.doc, layerName(), Input.raw || Input.snapped, Opts.fittedLayout).runs.flatMap(({ points, side }) => [
-          ...line(points),
-          ...side ? line(offPts(points, FittedRun.fronts(FittedFields.values(State.doc, { fitted: { range: Opts.fittedKind } })).base, false)) : []
-        ]);
+        return FittedLayout.of(State.doc, layerName(), Input.raw || Input.snapped, Opts.fittedLayout).runs.flatMap(both);
       if (fittedDraw === "island") return Input.points.length ? [{ kind: "rect", start: Input.points[0], end: Input.snapped }] : [];
       if (fittedDraw === "unit" || fittedDraw === "item") {
         const type = Opts[fittedDraw === "unit" ? "fittedUnit" : "fittedItem"];
         return line(lineFor(Input.raw || Input.snapped, FittedUnits.TYPES[type].width));
       }
-      const drawn = WAYS.run.drawn();
-      if (drawn.length) return line(drawn);
-      const spot = spotAt(Input.raw || Input.snapped);
-      return spot ? [{ kind: "circle", centre: spot, radius: 6 / DocView.camera.z }] : [];
+      const drawn = WAYS.run.drawn().filter((point, i, all) => !i || vecDistance(point, all[i - 1]) > 1);
+      if (drawn.length) return both({ points: drawn, side: sideOf(drawn) });
+      const spot = meant(Input.snapped);
+      return spot === Input.snapped ? [] : [{ kind: "circle", centre: spot, radius: 6 / DocView.camera.z }];
     }
     ToolHandlers.def("fitted", {
       click(point) {
