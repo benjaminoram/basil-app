@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b655"><meta name="drafter-build" content="b655"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b656"><meta name="drafter-build" content="b656"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-L8L0vgArLCBqCEcyAJ6GcWgeLqeLLnpwEZfxXHVeW+A=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-x1705XxbRodH7KJCOAxGnrLgEdxgKxjJC1oknbw3Uvk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -13902,7 +13902,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const lines = {};
       for (const [kind, list] of Object.entries(shot.lines)) lines[kind] = list.map((line) => clipLine(line, box)).filter(Boolean);
       const cut = shot.cut.map((flat) => clipRing(pairs(flat), box).flat()).filter((flat) => flat.length), faces = shot.faces.map((face) => ({ ...face, points: clipRing(face.points, box) })).filter((face) => face.points.length), layers = (shot.layers || []).map((piece) => ({ ...piece, points: clipRing(piece.points, box) })).filter((piece) => piece.points.length);
-      return { ...shot, lines, cut, faces, layers, box: box.slice() };
+      const layerLines = (shot.layerLines || []).map((line) => clipLine(line, box)).filter(Boolean);
+      return { ...shot, lines, cut, faces, layers, layerLines, box: box.slice() };
     }
     const roundLine = (line, by) => {
       const [x1, y1, x2, y2] = line.map(by);
@@ -19176,22 +19177,59 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return inside;
       }, points);
     }
+    const ringOf = ({ points, box: [x0, y0, x1, y1] }) => points || [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1]
+    ];
+    function sidesOf(ring, pieces) {
+      const NEAR = 1e-3;
+      return ring.flatMap((a, i) => {
+        const b = ring[(i + 1) % ring.length], length = vecDistance(a, b);
+        if (length < NEAR) return [];
+        const along = vecScale(vecSub(b, a), 1 / length), at = (point) => vecDot(vecSub(point, a), along), isOn = (point) => vecDistance(vecAdd(a, vecScale(along, at(point))), point) < NEAR, parts = [];
+        for (const points of pieces)
+          points.forEach((from, k) => {
+            const to = points[(k + 1) % points.length];
+            if (isOn(from) && isOn(to)) parts.push([at(from), at(to)].sort((x, y) => x - y));
+          });
+        const whole = [];
+        for (const [from, to] of parts.sort((x, y) => x[0] - y[0])) {
+          const last = whole[whole.length - 1];
+          if (last && from <= last[1] + NEAR) last[1] = Math.max(last[1], to);
+          else whole.push([from, to]);
+        }
+        return whole.filter(([from, to]) => to - from > NEAR).map(([from, to]) => [...vecAdd(a, vecScale(along, from)), ...vecAdd(a, vecScale(along, to))]);
+      });
+    }
+    function once(lines) {
+      const held = /* @__PURE__ */ new Map();
+      for (const line of lines) {
+        const ends = [line.slice(0, 2), line.slice(2)].map((point) => point.map((value) => Math.round(value * 100)).join());
+        held.set(ends.sort().join(), line);
+      }
+      return [...held.values()];
+    }
     function of(doc, view, origin, lens, cut) {
-      const list = [...bands(doc, view, origin, lens), ...slopes(doc, view, origin, lens)], pieces = [];
-      if (!list.length) return pieces;
+      const list = [...bands(doc, view, origin, lens), ...slopes(doc, view, origin, lens)], reached = /* @__PURE__ */ new Map(), pieces = [];
       for (const flat of cut) {
         const xs = [flat[0], flat[2], flat[4]], ys = [flat[1], flat[3], flat[5]], low = [Math.min(...xs), Math.min(...ys)], high = [Math.max(...xs), Math.max(...ys)];
-        for (const { box, look, points: shape } of list) {
+        for (const band of list) {
+          const { box, look, points: shape } = band;
           if (high[0] <= box[0] || low[0] >= box[2] || high[1] <= box[1] || low[1] >= box[3]) continue;
           const triangle = [
             [flat[0], flat[1]],
             [flat[2], flat[3]],
             [flat[4], flat[5]]
           ], points = shape ? within(triangle, shape) || [] : Details.clipRing(triangle, box);
-          if (points.length) pieces.push({ ...look, points });
+          if (!points.length) continue;
+          pieces.push({ ...look, points });
+          if (!reached.has(band)) reached.set(band, []);
+          reached.get(band).push(points);
         }
       }
-      return pieces;
+      return { pieces, lines: once([...reached].flatMap(([band, outlines]) => sidesOf(ringOf(band), outlines))) };
     }
     return { of };
   })();
@@ -21208,8 +21246,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         tintOf,
         ...isDeep && { deep: Views3d.begins(view, now.origin) }
       });
-      shot.layers = shot.box ? CutLayers.of(doc, view, now.origin, lens, shot.cut) : [];
-      return shot;
+      const { pieces, lines } = shot.box ? CutLayers.of(doc, view, now.origin, lens, shot.cut) : { pieces: [], lines: [] };
+      return Object.assign(shot, { layers: pieces, layerLines: lines });
+    }
+    const GAP = 0.05;
+    function meeting(point, lines) {
+      for (const [x1, y1, x2, y2] of lines) {
+        if (point[0] < Math.min(x1, x2) - GAP || point[0] > Math.max(x1, x2) + GAP || point[1] < Math.min(y1, y2) - GAP || point[1] > Math.max(y1, y2) + GAP)
+          continue;
+        const foot = SolidMath.nearestOn(point, [x1, y1], [x2, y2]);
+        if (vecDistance(foot, point) < GAP) return foot;
+      }
+      return point;
+    }
+    const snapped = /* @__PURE__ */ new WeakMap();
+    function snapLines(shot) {
+      if (!snapped.has(shot)) {
+        const { cut, outline, edge } = shot.lines, behind = [...outline, ...edge].map(([x1, y1, x2, y2]) => [...meeting([x1, y1], cut), ...meeting([x2, y2], cut)]);
+        snapped.set(shot, [...cut, ...behind, ...shot.layerLines]);
+      }
+      return snapped.get(shot);
     }
     function make(now, key, way) {
       const { view } = way, look = Views3d.look(view, now.origin), planes = Views3d.planes(view, now.origin), text = JSON.stringify([look, planes]) + now.text, held = kept.get(key);
@@ -21317,7 +21373,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       svg,
       segments(viewport) {
         const shot = shotOf(viewport);
-        return shot && !isHidden(viewport) ? [...shot.lines.cut, ...shot.lines.outline, ...shot.lines.edge] : [];
+        return shot && !isHidden(viewport) ? snapLines(shot) : [];
       },
       // drawn over the picture, as drawing objects in its mm: the layers of the walls it cuts
       objects(viewport) {
@@ -21330,7 +21386,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       version: () => version
     });
-    return { POCHE, tone, of, measure, build, fail, prime, shotOf, bounds: () => hasModel() ? sizeOf(current()) : null };
+    return { POCHE, tone, of, measure, build, fail, prime, shotOf, snapLines, bounds: () => hasModel() ? sizeOf(current()) : null };
   })();
 
   // model/section-callouts.js
@@ -21662,9 +21718,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (shots.length !== lines.shots.length || shots.some((shot, i) => shot !== lines.shots[i])) {
         const list = [];
         for (const shot of shots)
-          for (const kind of ["cut", "outline", "edge"])
-            for (const [x1, y1, x2, y2] of shot.lines[kind])
-              list.push({ id: -1 - list.length, kind: "line", start: [x1, y1], end: [x2, y2], layer: ANN_LAYER_NAME, ghost: 1 });
+          for (const [x1, y1, x2, y2] of SolidShots.snapLines(shot))
+            list.push({ id: -1 - list.length, kind: "line", start: [x1, y1], end: [x2, y2], layer: ANN_LAYER_NAME, ghost: 1 });
         lines = { shots, list };
       }
       return lines.list;
@@ -22326,9 +22381,145 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         solo = name || "";
       },
       shown: (object) => State.doc.annotatingPaper ? cur(object) : cur(object) || here(object) && (mode !== "active" || !!State.doc.annotationViewport),
-      snappable: (object) => cur(object) || !State.doc.annotatingPaper && (mode === "snap" || mode === "modify" || !!State.doc.annotationViewport) && here(object),
+      // a ghost (the lines of the model under a section, model/section-layers.js) is made to be snapped to, whatever is open
+      snappable: (object) => !!object.ghost || cur(object) || !State.doc.annotatingPaper && (mode === "snap" || mode === "modify" || !!State.doc.annotationViewport) && here(object),
       editable: (object) => cur(object) || mode === "modify" && !State.doc.annotationViewport && here(object),
       dimmed: (object) => gray && !cur(object)
+    };
+  })();
+
+  // model/surface-guide.js
+  var SurfaceGuide = /* @__PURE__ */ (() => {
+    let rings = [], objects = [];
+    return {
+      show(layer, list) {
+        rings = list;
+        objects = list.map((points, i) => ({ id: -1 - i, kind: "poly", closed: 1, points, layer }));
+      },
+      clear() {
+        rings = [];
+        objects = [];
+      },
+      get rings() {
+        return rings;
+      },
+      objects: () => objects
+    };
+  })();
+
+  // model/paper-snap.js
+  var PaperSnap = /* @__PURE__ */ (() => {
+    const MAX = 6e3;
+    let key = "", ghosts = [], all = null, allK = null, allGhosts = null;
+    const clip = (start, end, box) => {
+      const part = segmentInBox(start, end, box);
+      return part && vecLength(vecSub(...part)) > NEAR_ZERO * vecLength(vecSub(end, start)) ? part : null;
+    };
+    const build = (sheet, vps) => {
+      const out = [], add = (item) => {
+        if (out.length < MAX) out.push({ id: -(out.length + 1), layer: ANN_LAYER_NAME, ghost: 1, ...item });
+      };
+      for (const viewport of vps) {
+        const box = [viewport.x, viewport.y, viewport.x + viewport.width, viewport.y + viewport.height];
+        add({
+          kind: "poly",
+          closed: 1,
+          points: [
+            [box[0], box[1]],
+            [box[2], box[1]],
+            [box[2], box[3]],
+            [box[0], box[3]]
+          ]
+        });
+        const toPage = (point) => Viewports.toPage(viewport, point);
+        if (VpContent.is(viewport)) {
+          for (const [x1, y1, x2, y2] of VpContent.segments(viewport)) {
+            const part = clip(toPage([x1, y1]), toPage([x2, y2]), box);
+            if (part) add({ kind: "line", start: part[0], end: part[1] });
+          }
+        }
+        for (const layer of State.doc.layers) {
+          if (VpVis.get(viewport, "layer", layer.name) === 0) continue;
+          for (const object of State.doc.objects) {
+            if (object.layer !== layer.name || VpVis.hides(viewport, object)) continue;
+            if (object.kind === "circle") {
+              const center = toPage(object.centre), radius = object.radius / viewport.scale;
+              if (center[0] + radius >= box[0] && center[0] - radius <= box[2] && center[1] + radius >= box[1] && center[1] - radius <= box[3])
+                add({ kind: "circle", centre: center, radius });
+            } else if (object.kind === "text" || object.kind === "loc") {
+              const point = toPage(object.position);
+              if (point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3]) add({ kind: "loc", position: point });
+            } else
+              for (const [start, end] of segmentsOf(object)) {
+                const point = clip(toPage(start), toPage(end), box);
+                if (point) add({ kind: "line", start: point[0], end: point[1] });
+              }
+          }
+        }
+      }
+      return out;
+    };
+    return {
+      // ghost objects for the sheet being annotated in paper space ([] elsewhere)
+      objs() {
+        const drawing = State.doc;
+        if (drawing.tileEdit) return TilePattern.snapGhosts();
+        if (!drawing.annotatingPaper) return [];
+        const found = annFind(drawing);
+        if (!found) return [];
+        const vps = found.sheet.viewports || [], text = [
+          found.sheet.id,
+          drawing.objects.length,
+          drawing.nextId,
+          State.hist.length,
+          State.redo.length,
+          VpContent.version(),
+          vps.map(
+            (viewport) => [
+              viewport.id,
+              viewport.x,
+              viewport.y,
+              viewport.width,
+              viewport.height,
+              viewport.centreX,
+              viewport.centreY,
+              viewport.scale,
+              (viewport.hiddenLayers || []).join(),
+              (viewport.hiddenTypes || []).join(),
+              (viewport.greyLayers || []).join(),
+              viewport.view3d,
+              viewport.basiltem && viewport.basiltem.thermal + "/" + viewport.basiltem.detailId,
+              viewport.shaded,
+              viewport.depthFade ? 1 : 0
+            ].join()
+          ).join("|")
+        ].join("#");
+        if (text !== key) {
+          key = text;
+          ghosts = build(found.sheet, vps);
+          all = null;
+        }
+        return ghosts;
+      },
+      // everything the snap engine may land on: the document objects, plus the ghosts in paper space
+      all() {
+        const objs = PaperSnap.objs();
+        const face = [SurfaceGuide, SectionLayers].map((guide) => guide.objects()).find((list) => list.length) || [];
+        if (face.length) {
+          if (!all || allK !== State.doc.objects || all.face !== face || all.length !== State.doc.objects.length + face.length) {
+            allK = State.doc.objects;
+            all = Object.assign([...State.doc.objects, ...face], { face });
+          }
+          return all;
+        }
+        if (!objs.length) return State.doc.objects;
+        if (!all || allK !== State.doc.objects || allGhosts !== objs || all.length !== State.doc.objects.length + objs.length) {
+          allGhosts = objs;
+          allK = State.doc.objects;
+          all = [...State.doc.objects, ...objs];
+        }
+        return all;
+      }
     };
   })();
 
@@ -22706,7 +22897,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const tol = snapAperturePx() / DocView.camera.z;
     if (Opts.snapObjects) {
       let best = tol;
-      for (const object of State.doc.objects) {
+      for (const object of PaperSnap.all()) {
         if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object) || inHand(object)) continue;
         for (const item of snapPts(object)) {
           if (!item || !isFinite(item[0]) || !isFinite(item[1])) continue;
@@ -22733,141 +22924,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return snapped;
   }
-
-  // model/surface-guide.js
-  var SurfaceGuide = /* @__PURE__ */ (() => {
-    let rings = [], objects = [];
-    return {
-      show(layer, list) {
-        rings = list;
-        objects = list.map((points, i) => ({ id: -1 - i, kind: "poly", closed: 1, points, layer }));
-      },
-      clear() {
-        rings = [];
-        objects = [];
-      },
-      get rings() {
-        return rings;
-      },
-      objects: () => objects
-    };
-  })();
-
-  // model/paper-snap.js
-  var PaperSnap = /* @__PURE__ */ (() => {
-    const MAX = 6e3;
-    let key = "", ghosts = [], all = null, allK = null, allGhosts = null;
-    const clip = (start, end, box) => {
-      const part = segmentInBox(start, end, box);
-      return part && vecLength(vecSub(...part)) > NEAR_ZERO * vecLength(vecSub(end, start)) ? part : null;
-    };
-    const build = (sheet, vps) => {
-      const out = [], add = (item) => {
-        if (out.length < MAX) out.push({ id: -(out.length + 1), layer: ANN_LAYER_NAME, ghost: 1, ...item });
-      };
-      for (const viewport of vps) {
-        const box = [viewport.x, viewport.y, viewport.x + viewport.width, viewport.y + viewport.height];
-        add({
-          kind: "poly",
-          closed: 1,
-          points: [
-            [box[0], box[1]],
-            [box[2], box[1]],
-            [box[2], box[3]],
-            [box[0], box[3]]
-          ]
-        });
-        const toPage = (point) => Viewports.toPage(viewport, point);
-        if (VpContent.is(viewport)) {
-          for (const [x1, y1, x2, y2] of VpContent.segments(viewport)) {
-            const part = clip(toPage([x1, y1]), toPage([x2, y2]), box);
-            if (part) add({ kind: "line", start: part[0], end: part[1] });
-          }
-        }
-        for (const layer of State.doc.layers) {
-          if (VpVis.get(viewport, "layer", layer.name) === 0) continue;
-          for (const object of State.doc.objects) {
-            if (object.layer !== layer.name || VpVis.hides(viewport, object)) continue;
-            if (object.kind === "circle") {
-              const center = toPage(object.centre), radius = object.radius / viewport.scale;
-              if (center[0] + radius >= box[0] && center[0] - radius <= box[2] && center[1] + radius >= box[1] && center[1] - radius <= box[3])
-                add({ kind: "circle", centre: center, radius });
-            } else if (object.kind === "text" || object.kind === "loc") {
-              const point = toPage(object.position);
-              if (point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3]) add({ kind: "loc", position: point });
-            } else
-              for (const [start, end] of segmentsOf(object)) {
-                const point = clip(toPage(start), toPage(end), box);
-                if (point) add({ kind: "line", start: point[0], end: point[1] });
-              }
-          }
-        }
-      }
-      return out;
-    };
-    return {
-      // ghost objects for the sheet being annotated in paper space ([] elsewhere)
-      objs() {
-        const drawing = State.doc;
-        if (drawing.tileEdit) return TilePattern.snapGhosts();
-        if (!drawing.annotatingPaper) return [];
-        const found = annFind(drawing);
-        if (!found) return [];
-        const vps = found.sheet.viewports || [], text = [
-          found.sheet.id,
-          drawing.objects.length,
-          drawing.nextId,
-          State.hist.length,
-          State.redo.length,
-          VpContent.version(),
-          vps.map(
-            (viewport) => [
-              viewport.id,
-              viewport.x,
-              viewport.y,
-              viewport.width,
-              viewport.height,
-              viewport.centreX,
-              viewport.centreY,
-              viewport.scale,
-              (viewport.hiddenLayers || []).join(),
-              (viewport.hiddenTypes || []).join(),
-              (viewport.greyLayers || []).join(),
-              viewport.view3d,
-              viewport.basiltem && viewport.basiltem.thermal + "/" + viewport.basiltem.detailId,
-              viewport.shaded,
-              viewport.depthFade ? 1 : 0
-            ].join()
-          ).join("|")
-        ].join("#");
-        if (text !== key) {
-          key = text;
-          ghosts = build(found.sheet, vps);
-          all = null;
-        }
-        return ghosts;
-      },
-      // everything the snap engine may land on: the document objects, plus the ghosts in paper space
-      all() {
-        const objs = PaperSnap.objs();
-        const face = [SurfaceGuide, SectionLayers].map((guide) => guide.objects()).find((list) => list.length) || [];
-        if (face.length) {
-          if (!all || allK !== State.doc.objects || all.face !== face || all.length !== State.doc.objects.length + face.length) {
-            allK = State.doc.objects;
-            all = Object.assign([...State.doc.objects, ...face], { face });
-          }
-          return all;
-        }
-        if (!objs.length) return State.doc.objects;
-        if (!all || allK !== State.doc.objects || allGhosts !== objs || all.length !== State.doc.objects.length + objs.length) {
-          allGhosts = objs;
-          allK = State.doc.objects;
-          all = [...State.doc.objects, ...objs];
-        }
-        return all;
-      }
-    };
-  })();
 
   // model/snap-geometry.js
   var SnapGeometrySt = {
@@ -23345,7 +23401,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const { world, z, tol, objOn, allow, items, addPoint, addAlign } = context;
     if (objOn || SnapEngineSt.snapModes.auto && allow)
       for (const object of objOn && !(SnapEngineSt.snapModes.auto && allow) ? snapNear(world, tol * 2.4) : PaperSnap.all()) {
-        if (!layerShown(layerOf(object.layer)) || typeHid(object) || inHand(object)) continue;
+        if (!layerShown(layerOf(object.layer)) || typeHid(object) || !LayerMode.snappable(object) || inHand(object)) continue;
         if (object.kind === "circle") {
           if (objOn) smartCircle(object, context);
           addAlign(object.centre);
