@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b665"><meta name="drafter-build" content="b665"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b666"><meta name="drafter-build" content="b666"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Yk5cgfA5sMmR9fbmYYhWQ9H16wYL+T7cBU7avkVnklo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-qFXxbKUnRZkMCW/lZZTmWpJ2VYXT6EvAiRypktjj1jc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -6613,6 +6613,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       const layer = find(doc, name);
       return layer && layer.laidOn && find(doc, layer.laidOn) || layer;
     };
+    const drawOn = (doc, plan) => (root(doc, doc.currentLayer) || {}).name === plan ? doc.currentLayer : plan;
     const laid = (doc, name) => doc.layers.filter((layer) => layer.laidOn === name);
     function rows(doc) {
       const out = [];
@@ -6820,6 +6821,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       signed,
       find,
       root,
+      drawOn,
       laid,
       rows,
       drawing,
@@ -6845,6 +6847,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   // model/detail-callouts.js
   var DetailCallouts = /* @__PURE__ */ (() => {
     const of = ({ detail }) => detail ? [detail, ...detail.others || []] : [], has = (layer, id) => of(layer).some((each) => each.boundary === id), layerOf2 = (doc, id) => doc.layers.find((layer) => has(layer, id)) || null, viewports = (doc, id) => (doc.sheets || []).flatMap((sheet) => sheet.viewports).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.ceilings || layer.floors || layer.services || layer.detail && (id === null || !has(layer, id))).map((layer) => layer.name);
+    const hiddenTypes = ({ types = [] }) => types.filter(({ name }) => types.some((other) => other.apart && TypeTree.within(other.name, name))).map(({ name }) => name);
     let parts = { epoch: -1, doc: null, of: /* @__PURE__ */ new Map() };
     function markersOf(id) {
       const doc = State.doc;
@@ -6876,7 +6879,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         if (layer.scale !== void 0 && !(Number.isFinite(layer.scale) && layer.scale > 0)) delete layer.scale;
       }
     }
-    return { of, layerOf: layerOf2, viewports, hidden, isOwn, clean };
+    return { of, layerOf: layerOf2, viewports, hidden, hiddenTypes, isOwn, clean };
   })();
 
   // model/viewport-vis.js
@@ -6974,7 +6977,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       frame: 1,
       hiddenLayers: DetailCallouts.hidden(State.doc),
       // the notes of details show in the viewports of those
-      hiddenTypes: [],
+      hiddenTypes: DetailCallouts.hiddenTypes(State.doc),
+      // ceilings, floors and services
       greyLayers: [],
       greyTypes: []
     };
@@ -7414,6 +7418,17 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { KEY, COLOUR, JUNCTIONS, nextNumber, textSize, nextTextSize, label, title, is, box, of, find, extent, meets, sameLayer, inside };
   })();
 
+  // model/element-families.js
+  var ElementFamilies = /* @__PURE__ */ (() => {
+    const FAMILIES = {}, first = (test) => Object.keys(FAMILIES).find((family) => test(FAMILIES[family])) || null;
+    return {
+      add: (family, given) => void (FAMILIES[family] = given),
+      get: (family) => FAMILIES[family],
+      of: (object) => first(({ is }) => is(object)),
+      ofTool: (id) => first(({ tool }) => tool(id))
+    };
+  })();
+
   // model/walls.js
   var Walls = (() => {
     const TOL = 0.5, JOINS = ["auto", "mitre", "butt", "none"], ALIGNS = ["centre", "left", "right"];
@@ -7458,6 +7473,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     ];
     const is = (object) => !!(object && object.kind === "line" && object.wall && object.start && object.end);
     const isShape = (object) => api.Shape.isShape(object), any = (object) => is(object) || isShape(object);
+    ElementFamilies.add("wall", { name: "Walls", words: "walls", is: any, tool: (id) => id === "wall", takesCurrent: true });
     const docOf = (doc) => doc || State.doc;
     const kinds = (doc) => {
       const list = docOf(doc).wallKinds;
@@ -8558,7 +8574,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
   })();
 
   // model/opening-shape.js
-  var OpeningShape = /* @__PURE__ */ (() => {
+  var OpeningShape = (() => {
     const NEAR = 1e-6;
     const isClosed = (object) => object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && !!object.closed && Array.isArray(object.points);
     const is = (object) => !!(object && object.opening && isClosed(object));
@@ -8600,6 +8616,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       const [x0, y0, x1, y1] = boxOfPoints(points);
       return [...inside(points, [x0, y0], [x1, y1]), ...inside(points, [x0, y1], [x1, y0])];
     }
+    ElementFamilies.add("opening", { name: "Floor openings", words: "floor openings", is, tool: (id) => id === "opening", takesCurrent: true });
     return { is, fits, cross };
   })();
 
@@ -8709,6 +8726,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return record;
     }
     const shows = (id) => id === "ceilingHeight" ? Opts.ceilingRole === "ceiling" || Opts.ceilingRole === "raft" : id !== "ceilingKind" || Opts.ceilingRole !== "opening";
+    ElementFamilies.add("ceiling", { name: "Ceilings", words: "ceilings", is, tool: (id) => id === "ceiling", isApart: true });
     return { ROLES, STEP, shows, kinds, is, isPart, fits, outline, fresh };
   })();
 
@@ -8760,6 +8778,21 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       }
       if (doors !== void 0 && (!doors || typeof doors !== "object")) delete floor.doors;
     }
+    const ofTool = (finish) => (id) => id === "floor" && isFinish(Opts.floorRole) === finish;
+    ElementFamilies.add("floor", {
+      name: "Floors",
+      words: "floors",
+      is: (object) => is(object) && !isFinish(object.floor.role),
+      tool: ofTool(false),
+      isApart: true
+    });
+    ElementFamilies.add("finish", {
+      name: "Floor finishes",
+      words: "floor finishes",
+      is: (object) => is(object, "finish"),
+      tool: ofTool(true),
+      isApart: true
+    });
     const clean = (doc) => (doc.objects || []).forEach((object) => object && object.floor !== void 0 && cleanOne(object));
     return { ROLES, MOST_STEPS, is, fits, isFinish, byHand, shows, longWay, countOf, fresh, clean };
   })();
@@ -8984,7 +9017,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
         return [[vecSub(from, side), vecSub(to, side), vecAdd(to, side), vecAdd(from, side)]];
       });
     }
-    const isDivider = (object) => !object.wall && !object.callout && (object.kind === "line" || object.kind === "poly" && !object.closed && object.points.length > 1);
+    const isDivider = (object) => !["wall", "callout", "service", "site", "fitted"].some((key) => object[key]) && (object.kind === "line" || object.kind === "poly" && !object.closed && object.points.length > 1);
     function tidy(ring) {
       const points = ring.map((p) => p.map((value) => Math.round(value * 100) / 100));
       return points.filter((p, i) => toSegment(p, points.at(i - 1), points[(i + 1) % points.length]) > 0.02);
@@ -9017,7 +9050,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return found && tidy(found);
     }
     function find(doc, layer, dividers) {
-      const rings = wallRings(doc, layer), lines = dividers ? doc.objects.filter((object) => object.layer === dividers && isDivider(object)).flatMap(strips) : [], shapes = [...rings, ...lines.map((ring) => ({ ring }))], text = JSON.stringify(shapes);
+      const rings = wallRings(doc, layer), names = dividers ? layersOf(doc, layer) : [], divides = (object) => object.layer === dividers.layer || !!object.type && object.type === dividers.type && names.includes(object.layer), lines = dividers ? doc.objects.filter((object) => isDivider(object) && divides(object)).flatMap(strips) : [], shapes = [...rings, ...lines.map((ring) => ({ ring }))], text = JSON.stringify(shapes);
       if (!rings.length) return [];
       if (kept.text !== text)
         kept = {
@@ -13929,7 +13962,59 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return [...lines, ...number ? [{ kind: "text", text: number, x, y: y - size * 1.4, height: size, align: "c", font: "sans" }] : []];
     }
+    ElementFamilies.add("rooflight", {
+      name: "Rooflights",
+      words: "rooflights",
+      is,
+      tool: (id) => id === "window" && Opts.windowDraw === "roof",
+      takesCurrent: true
+    });
     return { FORMS, is, ringOf, valuesOf, capOf, make, read, changed, movedTo, holes, wells, well, stale, nextNumber, marks };
+  })();
+
+  // model/tool-types.js
+  var ToolTypes = (() => {
+    const { get, of: familyOf } = ElementFamilies;
+    const drawn = (type) => type.draws || [], wordsOf = (name) => TypeTree.parts(name).map((part) => part.toLowerCase()), wordFor = (family) => wordsOf(get(family).name).at(-1), isFor = (type, family) => drawn(type).includes(family);
+    function find(doc, family) {
+      const { types = [] } = doc, { takesCurrent } = get(family), current = types.find((type) => type.name === doc.currentType), marked = types.find((type) => isFor(type, family));
+      if (current) {
+        const isFree = !drawn(current).length, isUnder = wordsOf(current.name).includes(wordFor(family)) || marked && TypeTree.within(marked.name, current.name);
+        if (isFor(current, family) || isFree && (takesCurrent || isUnder)) return current;
+      }
+      return marked || types.find((type) => !drawn(type).length && wordsOf(type.name).at(-1) === wordFor(family)) || null;
+    }
+    function nameFor(doc, object) {
+      const family = familyOf(object);
+      if (!family) return doc.currentType || null;
+      const type = find(doc, family);
+      return type ? type.name : null;
+    }
+    function claim(doc, type, family) {
+      for (const each of doc.types) {
+        if (each === type || !isFor(each, family)) continue;
+        each.draws = drawn(each).filter((other) => other !== family);
+        if (!each.draws.length) delete each.draws;
+      }
+      if (!isFor(type, family)) type.draws = [...drawn(type), family];
+      if (!get(family).isApart) delete type.apart;
+    }
+    function tag(doc, object) {
+      const family = familyOf(object), type = family && find(doc, family);
+      if (type) {
+        object.type = type.name;
+        if (get(family).isApart) {
+          if (!isFor(type, family) && !(doc.types || []).some((each) => isFor(each, family))) claim(doc, type, family);
+          type.visible = 1;
+        }
+      } else delete object.type;
+      return object;
+    }
+    const own = (doc, family) => {
+      const type = (doc.types || []).find((each) => isFor(each, family));
+      return type && drawn(type).every((each) => get(each) && get(each).isApart) ? type : null;
+    };
+    return { find, nameFor, claim, tag, own };
   })();
 
   // model/floor-kinds.js
@@ -14429,7 +14514,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/joinery.js
   var Joinery = (() => {
     const makers = {}, DEPTH = 120, MOVED = 0.5, NEAR = 10, TAG_GAP = 60;
-    const add = (family, maker2) => void (makers[family] = maker2), is = (object, family) => !!object && !!object.anchor && !!object.joinery && (!family || object.joinery.family === family), isName = (name) => Object.values(makers).some(({ word }) => word === name), list = (doc, family) => doc.objects.filter((object) => is(object, family)), maker = (family) => makers[family], makerOf = (anchor) => makers[anchor.joinery.family], kindOf = (doc, { joinery: { family, kind } }) => JoineryKinds.table(family).of(kind, doc), tidied = (family, values) => makers[family].tidy ? makers[family].tidy(values) : values, valuesOf = (doc, anchor) => tidied(anchor.joinery.family, JoineryFields.values(anchor.joinery.family, kindOf(doc, anchor), anchor.joinery.own));
+    function add(family, maker2) {
+      makers[family] = maker2;
+      ElementFamilies.add(family, {
+        name: maker2.word + "s",
+        words: family + "s",
+        is: (object) => is(object, family),
+        tool: (id) => id === family && !(family === "window" && Opts.windowDraw === "roof")
+      });
+    }
+    const is = (object, family) => !!object && !!object.anchor && !!object.joinery && (!family || object.joinery.family === family), isName = (name) => Object.values(makers).some(({ word }) => word === name), list = (doc, family) => doc.objects.filter((object) => is(object, family)), maker = (family) => makers[family], makerOf = (anchor) => makers[anchor.joinery.family], kindOf = (doc, { joinery: { family, kind } }) => JoineryKinds.table(family).of(kind, doc), tidied = (family, values) => makers[family].tidy ? makers[family].tidy(values) : values, valuesOf = (doc, anchor) => tidied(anchor.joinery.family, JoineryFields.values(anchor.joinery.family, kindOf(doc, anchor), anchor.joinery.own));
     const place = BlockGeom.axes;
     function isMirrored2(anchor) {
       const { A } = BlockGeom.fromAnchor(anchor);
@@ -14632,6 +14726,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function make(doc, given) {
       const anchor = { ...anchorFor(given), id: doc.nextId++, blockInstance: BlockDoc.nextBg() };
       JoineryKinds.table(given.family).ensure(doc);
+      ToolTypes.tag(doc, anchor);
       doc.objects.push(anchor);
       return anchor;
     }
@@ -14735,7 +14830,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/floor-plan.js
   var FloorPlan = (() => {
     const { area, inRings, innerPoint, toSegment } = SolidMath, NEAR = 5;
-    const turned = (ring) => area(ring) < 0 ? ring.slice().reverse() : ring, rootName = (doc, name) => (LayerPlace.root(doc, name) || { name }).name, flagOf = (role) => FloorShape.isFinish(role) ? "finish" : "storey", layerOf2 = (doc, name, role) => LayerPlace.laid(doc, name).find((layer) => layer.floors === flagOf(role)) || null;
+    const turned = (ring) => area(ring) < 0 ? ring.slice().reverse() : ring, rootName = (doc, name) => (LayerPlace.root(doc, name) || { name }).name, dividers = (doc, name) => {
+      const laid = LayerPlace.laid(doc, name).find((layer) => layer.floors === "finish"), type = ToolTypes.own(doc, "finish");
+      return laid || type ? { layer: laid ? laid.name : null, type: type ? type.name : null } : null;
+    };
     function read(doc, object) {
       const ring = turned(object.points), layer = rootName(doc, object.layer), base = LayerPlace.level(doc, layer), { role } = object.floor;
       return {
@@ -14835,7 +14933,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     });
     function outline(doc, layer, role, point, { doors: doors2 = {}, taken = /* @__PURE__ */ new Set() } = {}) {
       if (!FloorShape.isFinish(role)) return RoomOutline.outer(doc, layer, point);
-      const own = layerOf2(doc, layer, role), room = RoomOutline.at(doc, layer, point, own ? own.name : null);
+      const room = RoomOutline.at(doc, layer, point, dividers(doc, layer));
       if (!room) return null;
       const shares = doorsOf(doc, layer, room).flatMap(({ id, face: [a, b], out, share: half }) => {
         const share = taken.has(id) || doors2[id] === "none" ? 0 : doors2[id] === "through" ? 1 : half, reach = vecScale(out, share);
@@ -14844,18 +14942,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return RoomOutline.joined([room, ...shares], point);
     }
     function wanted(doc, object) {
-      const { role, doors: doors2 } = object.floor, taken = new Set(
-        FloorShape.isFinish(role) ? doc.objects.filter((other) => other !== object && other.layer === object.layer && FloorShape.is(other, "finish") && other.floor.doors).flatMap(
+      const { role, doors: doors2 } = object.floor, layer = rootName(doc, object.layer), taken = new Set(
+        FloorShape.isFinish(role) ? doc.objects.filter(
+          (other) => other !== object && FloorShape.is(other, "finish") && other.floor.doors && rootName(doc, other.layer) === layer
+        ).flatMap(
           (other) => Object.keys(other.floor.doors).filter((id) => other.floor.doors[id] === "through").map(Number)
         ) : []
       );
-      const layer = rootName(doc, object.layer), room = FloorShape.isFinish(role) ? RoomOutline.within(doc, object.points, layer, object.layer) : object.points;
+      const room = FloorShape.isFinish(role) ? RoomOutline.within(doc, object.points, layer, dividers(doc, layer)) : object.points;
       return room && outline(doc, layer, role, innerPoint(turned(room)), { doors: doors2, taken });
     }
     const stale = (doc, object) => RoomOutline.compare(object.points, object.floor.follows, wanted(doc, object));
     const BEHIND = 20;
     function doors(doc, { object, layer, middle }) {
-      const room = RoomOutline.at(doc, layer, middle, object.layer);
+      const room = RoomOutline.at(doc, layer, middle, dividers(doc, layer));
       if (!room) return [];
       const names = new Map(SolidPlan.openings(doc, { layer }).map((opening) => [opening.id, opening]));
       return doorsOf(doc, layer, room).map(({ id, face, out }) => {
@@ -14885,7 +14985,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       );
       return [...nosings, text((treads.length ? treads.length + " steps " : "") + LayerPlace.signed(level), entry.middle)];
     }
-    return { of, steps, along, levelAt, wanted, outline, doors, stale, look, marks, layerOf: layerOf2, flagOf };
+    return { of, steps, along, levelAt, wanted, outline, doors, stale, look, marks, dividers };
   })();
 
   // model/floor-solid.js
@@ -15439,8 +15539,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ...ceiling.plain ? [] : [text(name + label(entry), free[0], free[1] - size * 0.35 - (entry.level === null ? size * 1.6 : 0), size)]
       ];
     }
-    const layerFor = (doc, name) => LayerPlace.laid(doc, name).find((layer) => layer.ceilings) || null;
-    return { HEADROOM, of, figures, label, marks, layerOf: layerFor };
+    function dividers(doc, name) {
+      const laid = LayerPlace.laid(doc, name).find((layer) => layer.ceilings), type = ToolTypes.own(doc, "ceiling");
+      return laid || type ? { layer: laid ? laid.name : null, type: type ? type.name : null } : null;
+    }
+    return { HEADROOM, of, figures, label, marks, dividers };
   })();
 
   // model/delaunay.js
@@ -16191,6 +16294,80 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { COLOURS, colourOf, heights, levels, layers, mix, gates };
   })();
 
+  // model/site-options.js
+  var SiteOptions = (() => {
+    const DRAWS = {
+      ground: {
+        option: "groundDraw",
+        ways: {
+          level: ["Height at a point", "point"],
+          contour: ["Contour", "line"],
+          pick: ["Heights for contours that are there", "pick"],
+          breakline: ["Break line", "line"],
+          edge: ["Edge of the site", "area"],
+          platform: ["Platform", "area"],
+          bank: ["Slope of banks", "pick"],
+          contours: ["Contours in a frame", "area"]
+        }
+      },
+      road: {
+        option: "roadDraw",
+        ways: {
+          road: ["Road", "line"],
+          dropped: ["Dropped kerb", "point"],
+          crossing: ["Crossing", "point"],
+          layby: ["Lay-by or bus stop", "point"],
+          buildout: ["Build-out", "point"]
+        }
+      },
+      path: { option: "pathDraw", ways: { path: ["Path or drive", "line"], steps: ["Steps", "line"], ramp: ["Ramp", "line"] } },
+      paving: { ways: { paving: ["Surface", "area"] } },
+      planting: {
+        option: "plantingDraw",
+        ways: {
+          tree: ["Tree", "circle"],
+          conifer: ["Conifer", "circle"],
+          shrub: ["Shrub", "circle"],
+          bed: ["Bed with a mix", "area"],
+          pond: ["Pond", "area"],
+          pool: ["Pool", "area"],
+          basin: ["Basin", "area"],
+          swale: ["Swale or rain garden", "area"],
+          gully: ["Gully", "point"],
+          manhole: ["Manhole", "point"],
+          soakaway: ["Soakaway", "point"],
+          channel: ["Channel", "two"],
+          pipe: ["Pipe", "two"]
+        }
+      },
+      parking: {
+        option: "parkingDraw",
+        ways: {
+          line: ["Bays along a line", "line"],
+          area: ["Bays in an area", "area"],
+          track: ["Turning path", "line"],
+          sight: ["Sight lines", "point"]
+        }
+      },
+      barrier: { ways: { barrier: ["Wall, fence or hedge", "line"] } }
+    };
+    const TOOLS2 = Object.keys(DRAWS), choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
+    function way(tool) {
+      const { option, ways } = DRAWS[tool], chosen = option && Opts[option];
+      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
+    }
+    const by = (tool) => DRAWS[tool].ways[way(tool)][1], isBox = (tool) => by(tool) === "area" && Opts.siteOutline === "rect", takesCorners = (tool) => TOOLS2.includes(tool) && (by(tool) === "line" || by(tool) === "area" && !isBox(tool));
+    const WITH = {
+      groundHeight: ["level", "pick"],
+      groundStep: ["contour", "pick"],
+      siteRoadKind: ["road", "path"],
+      plantCrown: ["tree", "conifer", "shrub"],
+      parkingAngle: ["line", "area"]
+    };
+    const shows = (tool, id) => id === "siteOutline" ? by(tool) === "area" : !WITH[id] || WITH[id].includes(way(tool));
+    return { TOOLS: TOOLS2, choices, way, by, isBox, takesCorners, shows };
+  })();
+
   // model/site-shape.js
   var SiteShape = (() => {
     const GROUND = { lineStyleFrom: "object", colourFrom: "object" }, role = (label, family, takes, look, hasKind) => ({ label, family, takes, look: { ...GROUND, ...look }, hasKind }), ROLES = {
@@ -16262,6 +16439,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return { cover: cover ?? groundAt(ends ? ends[0] : at(object)), invert: invert ?? null, ends };
     }
     const metres = (z) => (Object.is(Math.round(z), -0) ? 0 : z / 1e3).toFixed(3);
+    ElementFamilies.add("site", {
+      name: "Landscape",
+      words: "the landscape",
+      is: (object) => is(object),
+      tool: (id) => SiteOptions.TOOLS.includes(id),
+      takesCurrent: true
+    });
     return { ROLES, roleOf, is, all, kindOf, values, points, ring, at, isClosed, fits, record, clean, roots, drain, metres };
   })();
 
@@ -17141,8 +17325,165 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { has, read, outline, buildings, surfaceOf, waitWhile: (test) => isBusy = test, LIP };
   })();
 
+  // model/service-options.js
+  var ServiceOptions = /* @__PURE__ */ (() => {
+    const DRAWS = {}, add = (tool, given) => void (DRAWS[tool] = given), TOOLS2 = () => Object.keys(DRAWS), has = (tool) => Object.hasOwn(DRAWS, tool);
+    const choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
+    function way(tool) {
+      const { option, ways } = DRAWS[tool], chosen = Opts[option];
+      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
+    }
+    const by = (tool) => DRAWS[tool].ways[way(tool)][1], trade = (tool) => DRAWS[tool].ways[way(tool)][2] || DRAWS[tool].trade, isOnPlan = (tool) => (DRAWS[tool].onPlan || []).includes(way(tool)), takesCorners = (tool) => has(tool) && ["line", "area"].includes(by(tool)), shows = (tool, id) => {
+      const own = DRAWS[tool].with[id];
+      return !own || own.includes(way(tool));
+    };
+    return { add, TOOLS: TOOLS2, choices, way, by, trade, isOnPlan, takesCorners, shows };
+  })();
+  ServiceOptions.add("waste", {
+    trade: "waste",
+    option: "wasteDraw",
+    onPlan: ["appliance"],
+    ways: {
+      appliance: ["Appliance", "wall"],
+      pipe: ["Pipe", "line"],
+      stack: ["Stack", "point"],
+      drain: ["Drain, gully or pump", "point"],
+      connect: ["Connect", "pick"],
+      gutter: ["Gutter", "line"],
+      rainpipe: ["Rainwater pipe", "point"],
+      roofOutlet: ["Outlet in a flat roof", "point"]
+    },
+    with: {
+      wasteUnit: ["appliance"],
+      wasteSystem: ["pipe", "stack"],
+      wastePipeKind: ["pipe", "stack"],
+      wasteSize: ["pipe"],
+      wasteWay: ["pipe"]
+    }
+  });
+  ServiceOptions.add("pipework", {
+    trade: "pipes",
+    option: "pipeDraw",
+    onPlan: ["radiator", "plant"],
+    ways: {
+      pipe: ["Pipe", "line"],
+      radiator: ["Radiator", "wall"],
+      plant: ["Equipment", "wall"],
+      riser: ["Riser", "point"],
+      valve: ["Valve or fitting", "pick"],
+      connect: ["Connect", "pick"],
+      loop: ["Heated floor", "pick"]
+    },
+    with: {
+      pipeBundle: ["pipe", "riser"],
+      pipeSystem: ["pipe", "riser"],
+      pipeTypeKind: ["pipe", "riser", "connect"],
+      pipeSize: ["pipe", "riser"],
+      pipeFrom: ["pipe", "connect"],
+      pipeHeight: ["pipe", "connect"],
+      pipeEmitter: ["radiator"],
+      pipeUnit: ["plant"],
+      pipeValve: ["valve"],
+      pipePattern: ["loop"],
+      pipeSpacing: ["loop"]
+    }
+  });
+  ServiceOptions.add("electrical", {
+    trade: "power",
+    option: "electricDraw",
+    onPlan: ["board"],
+    ways: {
+      power: ["Socket or power point", "wall", "power"],
+      lighting: ["Light or switch", "wall", "lighting"],
+      data: ["Data, alarm or control", "wall", "data"],
+      set: ["Room set", "pick"],
+      lights: ["Lights in rows", "pick", "lighting"],
+      switching: ["Switch lines", "pick", "lighting"],
+      tray: ["Tray, trunking or conduit", "line", "containment"],
+      drop: ["Containment up or down", "point", "containment"],
+      board: ["Board or cabinet", "wall", "power"]
+    },
+    with: {
+      electricPower: ["power"],
+      electricLight: ["lighting", "lights"],
+      electricData: ["data"],
+      electricGangs: ["power", "lighting"],
+      roomSetKind: ["set"],
+      electricRows: ["lights"],
+      electricColumns: ["lights"],
+      containmentTypeKind: ["tray", "drop"],
+      traySystem: ["tray", "drop"],
+      trayFrom: ["tray"],
+      trayHeight: ["tray"],
+      trayGoes: ["drop"],
+      electricBoard: ["board"]
+    }
+  });
+  ServiceOptions.add("air", {
+    trade: "air",
+    option: "airDraw",
+    onPlan: ["unit"],
+    ways: {
+      point: ["Fan, valve or grille", "wall"],
+      connect: ["Connect", "pick"],
+      duct: ["Duct", "line"],
+      unit: ["Unit", "wall"],
+      riser: ["Duct going up", "point"],
+      outlet: ["Outlet or intake", "wall"],
+      vent: ["Window vent, air brick or grille", "wall"],
+      room: ["Air of a room", "pick"],
+      damper: ["Damper or silencer", "pick"]
+    },
+    with: {
+      airPoint: ["point"],
+      airSystem: ["duct", "riser"],
+      ductTypeKind: ["duct", "riser", "connect"],
+      airWidth: ["duct", "riser"],
+      airDeep: ["duct", "riser"],
+      airFrom: ["duct"],
+      airHeight: ["duct"],
+      airCap: ["riser"],
+      airUnit: ["unit"],
+      airOutlet: ["outlet"],
+      airVent: ["vent"],
+      airArea: ["vent"],
+      dwellingKind: ["room"],
+      airDamper: ["damper"]
+    }
+  });
+  ServiceOptions.add("drain", {
+    trade: "drains",
+    option: "drainDraw",
+    ways: {
+      outfall: ["Sewer or outfall", "point"],
+      drain: ["Drain", "line"],
+      chamber: ["Chamber", "point"],
+      connect: ["Connect", "pick"],
+      inlet: ["Gully", "point"],
+      channel: ["Channel", "line"],
+      store: ["Soakaway, tank or field", "area"],
+      station: ["Pump, plant or separator", "point"],
+      area: ["Area for rain", "area"],
+      main: ["Water, gas, power or data", "line"]
+    },
+    with: {
+      drainOutfall: ["outfall"],
+      drainLevel: ["outfall"],
+      drainSystem: ["drain", "chamber"],
+      drainPipeKind: ["drain", "connect"],
+      drainSize: ["drain", "connect"],
+      drainChamberKind: ["chamber"],
+      drainInlet: ["inlet"],
+      drainInletTakes: ["inlet"],
+      drainStore: ["store"],
+      drainStation: ["station"],
+      drainAreaTo: ["area"],
+      drainMain: ["main"]
+    }
+  });
+
   // model/service-shape.js
-  var ServiceShape = /* @__PURE__ */ (() => {
+  var ServiceShape = (() => {
     const TRADES = {}, ROLES = {};
     const isPair = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(v));
     const points = (object) => object.kind === "line" ? [object.start, object.end] : object.kind === "rect" ? [object.start, [object.end[0], object.start[1]], object.end, [object.start[0], object.end[1]]] : object.kind === "loc" ? [object.position] : object.points || [];
@@ -17160,7 +17501,23 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       area: isArea,
       frame: (object) => object.kind === "rect"
     };
-    const trade = (name, given) => void (TRADES[name] = given), add = (role, given) => void Object.assign(ROLES[role] || (ROLES[role] = { look: {} }), given), extend = add;
+    function trade(name, given) {
+      TRADES[name] = given;
+      ElementFamilies.add(name, {
+        name: "Services-" + given.type,
+        words: given.label[0].toLowerCase() + given.label.slice(1),
+        is: (object) => tradeOf(object) === name && !specOf(object).onPlan,
+        tool: (id) => id === given.tool && ServiceOptions.trade(id) === name && !ServiceOptions.isOnPlan(id),
+        isApart: true
+      });
+    }
+    ElementFamilies.add("equipment", {
+      name: "Services-Equipment",
+      words: "equipment of services",
+      is: (object) => is(object) && !!specOf(object).onPlan && specOf(object).form !== "frame",
+      tool: (id) => ServiceOptions.TOOLS().includes(id) && ServiceOptions.isOnPlan(id)
+    });
+    const add = (role, given) => void Object.assign(ROLES[role] || (ROLES[role] = { look: {} }), given), extend = add;
     const fits = (object, role) => FORMS[ROLES[role].form](object), roleOf = (object) => object && object.service && ROLES[object.service.role] && fits(object, object.service.role) ? object.service.role : null, specOf = (object) => ROLES[roleOf(object)] || null, tradeOf = (object) => (specOf(object) || { trade: null }).trade, is = (object, role) => {
       const own = roleOf(object);
       return !!own && (!role || own === role);
@@ -18543,7 +18900,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   })();
 
   // model/fitted-run.js
-  var FittedRun = /* @__PURE__ */ (() => {
+  var FittedRun = (() => {
     const NEAR = 1, MOST_FILLER = 150, SPARE = 50;
     const is = (object) => !!object && !!object.fitted && (object.kind === "line" || object.kind === "poly" && !object.closed && Array.isArray(object.points)), points = (object) => object.kind === "line" ? [object.start, object.end] : object.points, all = (doc) => doc.objects.filter(is), at = ({ start, dir, normal }, x, y) => vecAdd(start, vecAdd(vecScale(dir, x), vecScale(normal, y))), local = ({ start, dir, normal }, point) => {
       const v = vecSub(point, start);
@@ -18665,6 +19022,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ...walls && [walls.legs, walls.ends, walls.at].every(Array.isArray) ? { walls } : {}
       };
     }
+    ElementFamilies.add("fitted", { name: "Fitted furniture", words: "fitted furniture", is, tool: (id) => id === "fitted", takesCurrent: true });
     return { is, points, all, at, local, startsRight, fronts, legs, backOf, taken, read, ringOf, placeAt, clean };
   })();
 
@@ -25180,15 +25538,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ensure(name, colour) {
       if (!State.doc.layers.some((layer) => layer.name === name)) State.doc.layers.push(newLayer(name));
     },
-    // inside an edit: a new layer laid on a plan layer, with its flags; hidden in the viewports there are, which stay as they were
-    addLaid(doc, plan, name, flags) {
-      const made = { ...newLayer(Layers.freeName(doc, name)), laidOn: plan, ...flags };
-      doc.layers = [...doc.layers, made];
-      LayerPlace.tidy(doc);
-      for (const sheet of doc.sheets || [])
-        for (const viewport of sheet.viewports || []) viewport.hiddenLayers = [...viewport.hiddenLayers || [], made.name];
-      return made;
-    },
     // a name no other layer of the drawing has; own: the layer that is to get it
     freeName: (doc, wanted, own = null) => Layers.uniqName(
       wanted,
@@ -25222,6 +25571,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       doc.types.push(docType);
       return docType;
     },
+    // a new type for what the tools of a family draw (model/tool-types.js), inside an edit
+    makeFor(doc, family) {
+      const { name, isApart } = ElementFamilies.get(family), free = Layers.uniqName(
+        name,
+        (doc.types || []).map((item) => item.name)
+      ), docType = Types.ensure(doc, newType(free));
+      ToolTypes.claim(doc, docType, family);
+      if (isApart) {
+        docType.apart = 1;
+        for (const sheet of doc.sheets || [])
+          for (const viewport of sheet.viewports || []) viewport.hiddenTypes = [...viewport.hiddenTypes || [], free];
+      }
+      return docType;
+    },
     rename(docType, oldName, newName) {
       if (newName && !State.doc.types.some((docType2) => docType2.name === newName)) {
         NameRefs.rename(State.doc, "type", oldName, newName);
@@ -25241,7 +25604,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             item.name + " copy",
             doc.types.map((docType) => docType.name)
           );
-          doc.types.splice(doc.types.indexOf(item) + 1, 0, { ...deepClone(item), name, id: void 0 });
+          doc.types.splice(doc.types.indexOf(item) + 1, 0, { ...deepClone(item), name, id: void 0, draws: void 0 });
           doc.currentType = name;
         });
       });
@@ -25258,6 +25621,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           if (names.has(object.blockType)) target ? object.blockType = target : delete object.blockType;
         });
         State.doc.types = State.doc.types.filter((docType) => !types.includes(docType));
+        const heir = target && State.doc.types.find((item) => item.name === target), draws = heir && [...new Set([heir, ...types].flatMap((item) => item.draws || []))];
+        if (draws && draws.length) heir.draws = draws;
         ApSet.dropTypes([...names]);
         if (names.has(State.doc.currentType)) State.doc.currentType = target;
       });
@@ -28789,6 +29154,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         title: nameOf(doc, boundary),
         detail: { boundary: boundary.id, box, scale },
         hiddenLayers: DetailCallouts.hidden(doc, boundary.id),
+        hiddenTypes: DetailCallouts.hiddenTypes(doc),
         ...sized(box, scale)
       };
     }
@@ -30934,8 +31300,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/object-create.js
   var newObj = (object) => {
+    const type = ToolTypes.nameFor(State.doc, object);
     const result = {
-      ...State.doc.currentType ? { type: State.doc.currentType } : {},
+      ...type ? { type } : {},
       ...object,
       id: State.doc.nextId++,
       layer: State.doc.currentLayer
@@ -34057,6 +34424,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       const made = newObj(ringOf(points));
       stand(doc, made, "edge", { more: { hull: stampOf(points) } });
+      ToolTypes.tag(doc, made);
       lay(doc, made);
       return made;
     }
@@ -34068,6 +34436,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function add(doc, { role, shape, ...given }) {
       const object = newObj(shape);
       stand(doc, object, role, given);
+      ToolTypes.tag(doc, object);
       lay(doc, object);
       Changes.wide();
       if (!["track", "sight", "section", "contours", "drain"].includes(role)) keepEdge(doc);
@@ -34497,233 +34866,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     );
     hosted.forEach((instance) => Walls.Host.hold(State.doc, instance));
   }
-
-  // model/site-options.js
-  var SiteOptions = (() => {
-    const DRAWS = {
-      ground: {
-        option: "groundDraw",
-        ways: {
-          level: ["Height at a point", "point"],
-          contour: ["Contour", "line"],
-          pick: ["Heights for contours that are there", "pick"],
-          breakline: ["Break line", "line"],
-          edge: ["Edge of the site", "area"],
-          platform: ["Platform", "area"],
-          bank: ["Slope of banks", "pick"],
-          contours: ["Contours in a frame", "area"]
-        }
-      },
-      road: {
-        option: "roadDraw",
-        ways: {
-          road: ["Road", "line"],
-          dropped: ["Dropped kerb", "point"],
-          crossing: ["Crossing", "point"],
-          layby: ["Lay-by or bus stop", "point"],
-          buildout: ["Build-out", "point"]
-        }
-      },
-      path: { option: "pathDraw", ways: { path: ["Path or drive", "line"], steps: ["Steps", "line"], ramp: ["Ramp", "line"] } },
-      paving: { ways: { paving: ["Surface", "area"] } },
-      planting: {
-        option: "plantingDraw",
-        ways: {
-          tree: ["Tree", "circle"],
-          conifer: ["Conifer", "circle"],
-          shrub: ["Shrub", "circle"],
-          bed: ["Bed with a mix", "area"],
-          pond: ["Pond", "area"],
-          pool: ["Pool", "area"],
-          basin: ["Basin", "area"],
-          swale: ["Swale or rain garden", "area"],
-          gully: ["Gully", "point"],
-          manhole: ["Manhole", "point"],
-          soakaway: ["Soakaway", "point"],
-          channel: ["Channel", "two"],
-          pipe: ["Pipe", "two"]
-        }
-      },
-      parking: {
-        option: "parkingDraw",
-        ways: {
-          line: ["Bays along a line", "line"],
-          area: ["Bays in an area", "area"],
-          track: ["Turning path", "line"],
-          sight: ["Sight lines", "point"]
-        }
-      },
-      barrier: { ways: { barrier: ["Wall, fence or hedge", "line"] } }
-    };
-    const TOOLS2 = Object.keys(DRAWS), choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
-    function way(tool) {
-      const { option, ways } = DRAWS[tool], chosen = option && Opts[option];
-      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
-    }
-    const by = (tool) => DRAWS[tool].ways[way(tool)][1], isBox = (tool) => by(tool) === "area" && Opts.siteOutline === "rect", takesCorners = (tool) => TOOLS2.includes(tool) && (by(tool) === "line" || by(tool) === "area" && !isBox(tool));
-    const WITH = {
-      groundHeight: ["level", "pick"],
-      groundStep: ["contour", "pick"],
-      siteRoadKind: ["road", "path"],
-      plantCrown: ["tree", "conifer", "shrub"],
-      parkingAngle: ["line", "area"]
-    };
-    const shows = (tool, id) => id === "siteOutline" ? by(tool) === "area" : !WITH[id] || WITH[id].includes(way(tool));
-    return { TOOLS: TOOLS2, choices, way, by, isBox, takesCorners, shows };
-  })();
-
-  // model/service-options.js
-  var ServiceOptions = /* @__PURE__ */ (() => {
-    const DRAWS = {}, add = (tool, given) => void (DRAWS[tool] = given), TOOLS2 = () => Object.keys(DRAWS), has = (tool) => Object.hasOwn(DRAWS, tool);
-    const choices = (tool) => Object.entries(DRAWS[tool].ways).map(([value, [label]]) => [value, label]);
-    function way(tool) {
-      const { option, ways } = DRAWS[tool], chosen = Opts[option];
-      return Object.hasOwn(ways, chosen) ? chosen : Object.keys(ways)[0];
-    }
-    const by = (tool) => DRAWS[tool].ways[way(tool)][1], trade = (tool) => DRAWS[tool].ways[way(tool)][2] || DRAWS[tool].trade, takesCorners = (tool) => has(tool) && ["line", "area"].includes(by(tool)), shows = (tool, id) => {
-      const own = DRAWS[tool].with[id];
-      return !own || own.includes(way(tool));
-    };
-    return { add, TOOLS: TOOLS2, choices, way, by, trade, takesCorners, shows };
-  })();
-  ServiceOptions.add("waste", {
-    trade: "waste",
-    option: "wasteDraw",
-    ways: {
-      appliance: ["Appliance", "wall"],
-      pipe: ["Pipe", "line"],
-      stack: ["Stack", "point"],
-      drain: ["Drain, gully or pump", "point"],
-      connect: ["Connect", "pick"],
-      gutter: ["Gutter", "line"],
-      rainpipe: ["Rainwater pipe", "point"],
-      roofOutlet: ["Outlet in a flat roof", "point"]
-    },
-    with: {
-      wasteUnit: ["appliance"],
-      wasteSystem: ["pipe", "stack"],
-      wastePipeKind: ["pipe", "stack"],
-      wasteSize: ["pipe"],
-      wasteWay: ["pipe"]
-    }
-  });
-  ServiceOptions.add("pipework", {
-    trade: "pipes",
-    option: "pipeDraw",
-    ways: {
-      pipe: ["Pipe", "line"],
-      radiator: ["Radiator", "wall"],
-      plant: ["Equipment", "wall"],
-      riser: ["Riser", "point"],
-      valve: ["Valve or fitting", "pick"],
-      connect: ["Connect", "pick"],
-      loop: ["Heated floor", "pick"]
-    },
-    with: {
-      pipeBundle: ["pipe", "riser"],
-      pipeSystem: ["pipe", "riser"],
-      pipeTypeKind: ["pipe", "riser", "connect"],
-      pipeSize: ["pipe", "riser"],
-      pipeFrom: ["pipe", "connect"],
-      pipeHeight: ["pipe", "connect"],
-      pipeEmitter: ["radiator"],
-      pipeUnit: ["plant"],
-      pipeValve: ["valve"],
-      pipePattern: ["loop"],
-      pipeSpacing: ["loop"]
-    }
-  });
-  ServiceOptions.add("electrical", {
-    trade: "power",
-    option: "electricDraw",
-    ways: {
-      power: ["Socket or power point", "wall", "power"],
-      lighting: ["Light or switch", "wall", "lighting"],
-      data: ["Data, alarm or control", "wall", "data"],
-      set: ["Room set", "pick"],
-      lights: ["Lights in rows", "pick", "lighting"],
-      switching: ["Switch lines", "pick", "lighting"],
-      tray: ["Tray, trunking or conduit", "line", "containment"],
-      drop: ["Containment up or down", "point", "containment"],
-      board: ["Board or cabinet", "wall", "power"]
-    },
-    with: {
-      electricPower: ["power"],
-      electricLight: ["lighting", "lights"],
-      electricData: ["data"],
-      electricGangs: ["power", "lighting"],
-      roomSetKind: ["set"],
-      electricRows: ["lights"],
-      electricColumns: ["lights"],
-      containmentTypeKind: ["tray", "drop"],
-      traySystem: ["tray", "drop"],
-      trayFrom: ["tray"],
-      trayHeight: ["tray"],
-      trayGoes: ["drop"],
-      electricBoard: ["board"]
-    }
-  });
-  ServiceOptions.add("air", {
-    trade: "air",
-    option: "airDraw",
-    ways: {
-      point: ["Fan, valve or grille", "wall"],
-      connect: ["Connect", "pick"],
-      duct: ["Duct", "line"],
-      unit: ["Unit", "wall"],
-      riser: ["Duct going up", "point"],
-      outlet: ["Outlet or intake", "wall"],
-      vent: ["Window vent, air brick or grille", "wall"],
-      room: ["Air of a room", "pick"],
-      damper: ["Damper or silencer", "pick"]
-    },
-    with: {
-      airPoint: ["point"],
-      airSystem: ["duct", "riser"],
-      ductTypeKind: ["duct", "riser", "connect"],
-      airWidth: ["duct", "riser"],
-      airDeep: ["duct", "riser"],
-      airFrom: ["duct"],
-      airHeight: ["duct"],
-      airCap: ["riser"],
-      airUnit: ["unit"],
-      airOutlet: ["outlet"],
-      airVent: ["vent"],
-      airArea: ["vent"],
-      dwellingKind: ["room"],
-      airDamper: ["damper"]
-    }
-  });
-  ServiceOptions.add("drain", {
-    trade: "drains",
-    option: "drainDraw",
-    ways: {
-      outfall: ["Sewer or outfall", "point"],
-      drain: ["Drain", "line"],
-      chamber: ["Chamber", "point"],
-      connect: ["Connect", "pick"],
-      inlet: ["Gully", "point"],
-      channel: ["Channel", "line"],
-      store: ["Soakaway, tank or field", "area"],
-      station: ["Pump, plant or separator", "point"],
-      area: ["Area for rain", "area"],
-      main: ["Water, gas, power or data", "line"]
-    },
-    with: {
-      drainOutfall: ["outfall"],
-      drainLevel: ["outfall"],
-      drainSystem: ["drain", "chamber"],
-      drainPipeKind: ["drain", "connect"],
-      drainSize: ["drain", "connect"],
-      drainChamberKind: ["chamber"],
-      drainInlet: ["inlet"],
-      drainInletTakes: ["inlet"],
-      drainStore: ["store"],
-      drainStation: ["station"],
-      drainAreaTo: ["area"],
-      drainMain: ["main"]
-    }
-  });
 
   // model/sheet-desk.js
   var SheetDesk = /* @__PURE__ */ (() => {
@@ -41597,6 +41739,68 @@ paper_v|Vinyl wallpaper
     };
   })();
 
+  // controller/tool-type-run.js
+  var ToolTypeRun = (() => {
+    const { get, of: familyOf, ofTool } = ElementFamilies, { find, claim } = ToolTypes, declined = /* @__PURE__ */ new Set(), NEW = "new", listed = (words) => words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0], quoted = (name) => `\u201C${name}\u201D`, namesOf = (doc) => (doc.types || []).map(({ name }) => name);
+    Bus.subscribe("doc:adopted", () => declined.clear());
+    async function ask(families) {
+      const names = namesOf(State.doc), made = listed(families.map((family) => quoted(get(family).name))), message = `There is no type for ${listed(families.map((family) => get(family).words))} yet. With a type you can show, hide and style them together; sheets hide them until you ask for them.`;
+      if (families.length === 1 && names.length)
+        return UiServices.askPick(
+          message,
+          "Type",
+          [
+            [NEW, `New type ${made}`],
+            ["Types of this drawing", names.map((name) => [name, name])]
+          ],
+          { confirmLabel: "Use this type" }
+        );
+      const isWanted = await UiServices.askYes(`${message} Create ${made}?`, {
+        confirmLabel: families.length > 1 ? "Create types" : "Create type"
+      });
+      return isWanted ? NEW : null;
+    }
+    async function offer(objects, mark) {
+      const loose = objects.filter((object) => !object.type), families = [...new Set(loose.map(familyOf))].filter(
+        (family) => family && get(family).isApart && !declined.has(family) && !find(State.doc, family)
+      ), latest = Model.undoMark(), { doc } = State;
+      if (!families.length) return;
+      families.forEach((family) => declined.add(family));
+      const answer = await ask(families);
+      if (!answer || State.doc !== doc) return;
+      const isNext = Model.undoMark() === latest, ids = new Set(loose.map(({ id }) => id));
+      Model.edit((edited) => {
+        for (const family of families) {
+          const type = answer === NEW ? Types.makeFor(edited, family) : edited.types.find(({ name }) => name === answer);
+          if (!type) continue;
+          claim(edited, type, family);
+          declined.delete(family);
+          const found = edited.objects.filter((object) => ids.has(object.id) && familyOf(object) === family);
+          for (const object of found) object.type = type.name;
+          Changes.touch(found);
+        }
+      });
+      if (isNext && mark !== void 0) Model.undoJoin(mark);
+    }
+    function of(tool) {
+      const family = ofTool(tool), { doc } = State;
+      if (!family) return null;
+      const type = find(doc, family), isMarked = (doc.types || []).some(({ draws }) => draws && draws.includes(family));
+      return { name: type ? type.name : "", offer: isMarked ? "" : get(family).name, names: namesOf(doc) };
+    }
+    function take(tool, typeOf) {
+      const family = ofTool(tool);
+      Model.edit((doc) => {
+        const type = typeOf(doc, family);
+        claim(doc, type, family);
+        if (find(doc, family) !== type) doc.currentType = type.name;
+      });
+    }
+    const use = (tool, name) => take(tool, (doc) => doc.types.find((type) => type.name === name));
+    Object.assign(Act, { toolType: { of, use, make: (tool) => take(tool, Types.makeFor) } });
+    return { offer };
+  })();
+
   // controller/plan-solids.js
   var PlanSolids = /* @__PURE__ */ (() => {
     function keep(op, isSolid, instructionOf) {
@@ -41625,13 +41829,20 @@ paper_v|Vinyl wallpaper
     return { keep };
   })();
 
-  // controller/laid-layers.js
-  var LaidLayers = /* @__PURE__ */ (() => {
-    function make(test, words) {
-      const layersIn = (viewport) => State.doc.layers.filter((layer) => test(layer) && LayerPlace.inViewport(viewport, layer.name)).map((layer) => layer.name), canShowIn = (viewport) => layersIn(viewport).length > 0, shownIn = (viewport) => !!viewport && layersIn(viewport).some((name) => !(viewport.hiddenLayers || []).includes(name));
+  // controller/element-visibility.js
+  var ElementVisibility = /* @__PURE__ */ (() => {
+    const without = (list, names) => (list || []).filter((name) => !names.includes(name));
+    function make(family, isLaid, words) {
+      const layersIn = (viewport) => State.doc.layers.filter((layer) => isLaid(layer) && LayerPlace.inViewport(viewport, layer.name)).map((layer) => layer.name), typesIn = (viewport) => {
+        const type = ToolTypes.own(State.doc, family), inUse = new Set(State.doc.objects.filter(({ layer }) => LayerPlace.inViewport(viewport, layer)).map((object) => object.type));
+        return type ? State.doc.types.map(({ name }) => name).filter((name) => TypeTree.within(type.name, name) && inUse.has(name)) : [];
+      }, isAny = (names, hidden) => names.some((name) => !(hidden || []).includes(name)), canShowIn = (viewport) => layersIn(viewport).length + typesIn(viewport).length > 0, shownIn = (viewport) => !!viewport && (isAny(layersIn(viewport), viewport.hiddenLayers) || isAny(typesIn(viewport), viewport.hiddenTypes));
       function toggleIn(viewport) {
-        const names = layersIn(viewport), isShown = shownIn(viewport), kept = (viewport.hiddenLayers || []).filter((name) => !names.includes(name)), wanted = names.filter((name) => !kept.includes(LayerPlace.root(State.doc, name).name));
-        Model.edit(() => viewport.hiddenLayers = [...kept, ...names.filter((name) => isShown || !wanted.includes(name))]);
+        const names = layersIn(viewport), types = typesIn(viewport), isShown = shownIn(viewport), kept = without(viewport.hiddenLayers, names), wanted = names.filter((name) => !kept.includes(LayerPlace.root(State.doc, name).name));
+        Model.edit(() => {
+          viewport.hiddenLayers = [...kept, ...names.filter((name) => isShown || !wanted.includes(name))];
+          viewport.hiddenTypes = [...without(viewport.hiddenTypes, types), ...isShown ? types : []];
+        });
         msg(isShown ? words.hidden : words.shown);
       }
       return { canShowIn, shownIn, toggleIn };
@@ -41645,29 +41856,26 @@ paper_v|Vinyl wallpaper
     const drawsBy = () => Opts.ceilingRole !== "ceiling" && Opts.ceilingDraw === "room" ? "rect" : Opts.ceilingDraw;
     const currentKind = () => kinds.of(Opts.ceilingKind).id;
     const recordOf = (role) => fresh(role, { kind: currentKind(), height: STEP[role] ?? (parseFloat(Opts.ceilingHeight) || 2400) });
-    function ensureLayer(doc, plan) {
-      const held = CeilingPlan.layerOf(doc, plan.name);
-      kinds.ensure(doc);
-      if (held) return held;
-      return Layers.addLaid(doc, plan.name, plan.name + " ceilings", { ceilings: 1 });
+    function lockedLayer() {
+      const { name, locked } = LayerPlace.find(State.doc, State.doc.currentLayer);
+      if (locked) msg(`The layer \u201C${name}\u201D is locked, and ceilings go on it.`);
+      return !!locked;
     }
     function make(outlines, role) {
-      const plan = planLayer(), held = CeilingPlan.layerOf(State.doc, plan.name);
-      if (held && held.locked) return msg(`The layer \u201C${held.name}\u201D is locked, and ceilings go on it.`), [];
-      const made = [];
+      if (lockedLayer()) return [];
+      const made = [], mark = Model.undoMark();
       Model.edit((doc) => {
-        const layer = ensureLayer(doc, plan);
-        layer.visible = 1;
+        kinds.ensure(doc);
         for (const { points, room: room2 } of outlines) {
           const object = newObj({ kind: "poly", closed: 1, points: rounded(points), weight: 1, ceiling: recordOf(role) });
           if (room2) object.ceiling.room = ptsPrint(object.points);
-          object.layer = layer.name;
-          delete object.type;
+          ToolTypes.tag(doc, object);
           doc.objects.push(object);
           made.push(object);
         }
       });
       Model.select(idsOf(made));
+      void ToolTypeRun.offer(made, mark);
       return made;
     }
     const square = (value) => (value / 1e6).toFixed(1) + " m\xB2";
@@ -41680,12 +41888,12 @@ paper_v|Vinyl wallpaper
         return msg("This part lies in no ceiling. Draw the ceiling first, or choose Ceiling in Properties.");
       msg(object.ceiling.role === "opening" ? "Opening made in the ceiling." : `Ceiling drawn: ${square(CeilingPlan.figures(entry).area)}.`);
     }
-    const dividers = (plan) => (CeilingPlan.layerOf(State.doc, plan.name) || { name: null }).name;
+    const dividers = (plan) => CeilingPlan.dividers(State.doc, plan.name);
     const roomAt = (point) => canDraw() ? RoomOutline.at(State.doc, planLayer().name, point, dividers(planLayer())) : null;
     const inRoom = (ring) => {
-      const middle = SolidMath.innerPoint(ring), name = dividers(planLayer());
+      const middle = SolidMath.innerPoint(ring), { name } = planLayer();
       return [...CeilingPlan.of(State.doc).values()].find(
-        (entry) => entry.object.layer === name && entry.object.ceiling.role === "ceiling" && SolidMath.inRings([entry.ring], middle)
+        (entry) => entry.layer === name && entry.object.ceiling.role === "ceiling" && SolidMath.inRings([entry.ring], middle)
       );
     };
     function room(point) {
@@ -41715,18 +41923,20 @@ paper_v|Vinyl wallpaper
     function fromShapes() {
       const found = chosen(fits);
       if (!found.length) return msg("Select closed shapes first: rectangles, circles or polygons.");
-      const plan = planLayer();
+      if (lockedLayer()) return;
+      const mark = Model.undoMark();
       Model.edit((doc) => {
-        const layer = ensureLayer(doc, plan);
-        layer.visible = 1;
+        kinds.ensure(doc);
         for (const object of found) {
           const points = rounded(outline(object));
           for (const key of ["start", "end", "centre", "radius", "parametric", "nodes", "compound", "roundShape"]) delete object[key];
-          Object.assign(object, { kind: "poly", closed: 1, points, layer: layer.name, ceiling: recordOf("ceiling") });
+          Object.assign(object, { kind: "poly", closed: 1, points, layer: doc.currentLayer, ceiling: recordOf("ceiling") });
+          ToolTypes.tag(doc, object);
         }
         Changes.touch(found);
       });
       msg(found.length === 1 ? "The shape is now a ceiling." : found.length + " shapes are now ceilings.");
+      void ToolTypeRun.offer(found, mark);
     }
     function change(ids, fn) {
       const wanted = new Set(ids);
@@ -41764,7 +41974,7 @@ paper_v|Vinyl wallpaper
     function follow(ids = idsOf(selected())) {
       let left = 0;
       change(ids, (object) => {
-        const ring = RoomOutline.at(State.doc, object.layer, SolidMath.innerPoint(object.points), object.layer);
+        const plan = LayerPlace.root(State.doc, object.layer), ring = RoomOutline.at(State.doc, plan.name, SolidMath.innerPoint(object.points), dividers(plan));
         if (!ring) return void left++;
         object.points = ring.map((p) => p.slice());
         object.ceiling = { ...object.ceiling, room: ptsPrint(object.points) };
@@ -41784,7 +41994,8 @@ paper_v|Vinyl wallpaper
           ceiling: fresh("lower", { kind: ceiling.ceiling.kind, height: -by })
         });
         made.layer = ceiling.layer;
-        delete made.type;
+        if (ceiling.type) made.type = ceiling.type;
+        else delete made.type;
         doc.objects.push(made);
       });
       Model.select([made.id]);
@@ -41797,7 +42008,7 @@ paper_v|Vinyl wallpaper
     const release = (ids) => set(ids, { room: void 0 });
     function keepUp() {
       const stale = State.doc.objects.flatMap((object) => {
-        const found = is(object) && object.ceiling.room && RoomOutline.stale(State.doc, object, object.ceiling.room, object.layer, object.layer);
+        const plan = is(object) && object.ceiling.room && LayerPlace.root(State.doc, object.layer), found = plan && RoomOutline.stale(State.doc, object, object.ceiling.room, plan.name, dividers(plan));
         return found ? [{ object, ...found }] : [];
       });
       for (const { object, points, fingerprint, why } of stale) {
@@ -41833,7 +42044,7 @@ paper_v|Vinyl wallpaper
       });
       msg("Ceiling type deleted.");
     }
-    const { canShowIn, shownIn, toggleIn } = LaidLayers.make(({ ceilings }) => !!ceilings, {
+    const { canShowIn, shownIn, toggleIn } = ElementVisibility.make("ceiling", ({ ceilings }) => !!ceilings, {
       shown: "A ceiling plan: this viewport shows the ceilings.",
       hidden: "Ceilings hidden in this viewport."
     });
@@ -41915,11 +42126,6 @@ paper_v|Vinyl wallpaper
         points
       });
     }
-    const FLAG_NAMES = { storey: " floors", finish: " finishes" };
-    function ensureLayer(doc, plan, role) {
-      FloorKinds.ensure(doc);
-      return FloorPlan.layerOf(doc, plan, role) || Layers.addLaid(doc, plan, plan + FLAG_NAMES[FloorPlan.flagOf(role)], { floors: FloorPlan.flagOf(role) });
-    }
     const floorsIn = (list, plan) => list.find((item) => item.op === "floors" && item.layer === plan);
     function replace3d(doc, id, plan) {
       const model = Building.of(doc), held = floorsIn(model.list, plan);
@@ -41936,32 +42142,37 @@ paper_v|Vinyl wallpaper
       if (plain) replace3d(doc, plain.id, plan);
     }
     const solids = PlanSolids.keep("floors", (object) => is(object) && !byHand(object.floor.role), Building.floorsOf);
-    function shape(doc, object, { plan, points, record, follows }) {
-      const layer = ensureLayer(doc, plan, record.role);
-      layer.visible = 1;
-      Object.assign(object, { kind: "poly", closed: 1, points: rounded(points), layer: layer.name, floor: record });
+    function shape(doc, object, { points, record, follows }) {
+      FloorKinds.ensure(doc);
+      Object.assign(object, { kind: "poly", closed: 1, points: rounded(points), floor: record });
       if (follows) object.floor.follows = ptsPrint(object.points);
-      delete object.type;
+      ToolTypes.tag(doc, object);
       Object.assign(object, FloorPlan.look(object, doc));
     }
-    function lockedLayer(role) {
-      const held = FloorPlan.layerOf(State.doc, planLayer().name, role);
-      if (held && held.locked) msg(`The layer \u201C${held.name}\u201D is locked, and this goes on it.`);
-      return !!(held && held.locked);
+    function lay(doc, object) {
+      const others = doc.objects.filter((other) => other !== object), at = is(object, "finish") ? 0 : others.findIndex((other) => !is(other, "finish"));
+      others.splice(at < 0 ? others.length : at, 0, object);
+      doc.objects = others;
+    }
+    function lockedLayer() {
+      const { name, locked } = LayerPlace.find(State.doc, State.doc.currentLayer);
+      if (locked) msg(`The layer \u201C${name}\u201D is locked, and this goes on it.`);
+      return !!locked;
     }
     function make(outlines, role, follows) {
-      if (lockedLayer(role)) return [];
-      const plan = planLayer().name, made = [];
+      if (lockedLayer()) return [];
+      const plan = planLayer().name, made = [], mark = Model.undoMark();
       Model.edit((doc) => {
         for (const points of outlines) {
           const object = newObj({ kind: "poly", closed: 1, points, weight: 1 });
-          shape(doc, object, { plan, points, record: recordOf(role, points), follows });
-          doc.objects.push(object);
+          shape(doc, object, { points, record: recordOf(role, points), follows });
+          lay(doc, object);
           made.push(object);
         }
         if (role === "storey") replacePlain(doc, plan);
       });
       Model.select(idsOf(made));
+      void ToolTypeRun.offer(made, mark);
       return made;
     }
     const NOT_HERE = "Floors are drawn on the plan.";
@@ -42000,7 +42211,7 @@ paper_v|Vinyl wallpaper
         );
     }
     function allRooms() {
-      const plan = planLayer().name, own = FloorPlan.layerOf(State.doc, plan, "finish"), points = RoomOutline.rooms(State.doc, plan, own ? own.name : null).map(SolidMath.innerPoint).filter((point) => !there("finish", point)), rings = points.map((point) => FloorPlan.outline(State.doc, plan, "finish", point)).filter(Boolean);
+      const plan = planLayer().name, points = RoomOutline.rooms(State.doc, plan, FloorPlan.dividers(State.doc, plan)).map(SolidMath.innerPoint).filter((point) => !there("finish", point)), rings = points.map((point) => FloorPlan.outline(State.doc, plan, "finish", point)).filter(Boolean);
       if (!rings.length) return msg("There is no closed room without a finish on this layer.");
       const made = make(rings, "finish", true);
       if (made.length) msg(made.length === 1 ? "One finish laid." : made.length + " finishes laid, each following its room.");
@@ -42010,19 +42221,22 @@ paper_v|Vinyl wallpaper
     function convert(doc, object, plan, record) {
       const points = CeilingShape.outline(object);
       for (const key of ROUND) delete object[key];
-      shape(doc, object, { plan, points, record: record(points) });
+      shape(doc, object, { points, record: record(points) });
+      object.layer = LayerPlace.drawOn(doc, plan);
+      lay(doc, object);
     }
     function fromShapes() {
       const found = chosen(fits), role = Opts.floorRole;
       if (!found.length) return msg("Select closed shapes first: rectangles, circles or polygons.");
-      if (lockedLayer(role)) return;
-      const plan = planLayer().name;
+      if (lockedLayer()) return;
+      const plan = planLayer().name, mark = Model.undoMark();
       Model.edit((doc) => {
         for (const object of found) convert(doc, object, plan, (points) => recordOf(role, points));
         if (role === "storey") replacePlain(doc, plan);
         Changes.touch(found);
       });
       msg(found.length === 1 ? "The shape is now a floor." : found.length + " shapes are now floors.");
+      void ToolTypeRun.offer(found, mark);
     }
     function plainOf(id) {
       const { list } = Building.of(State.doc), item = id && Building.pick(list, id);
@@ -42042,14 +42256,15 @@ paper_v|Vinyl wallpaper
       const { plan, level, thickness, objects } = plainOf(id), above = level - LayerPlace.level(State.doc, plan), rings = objects.length ? [] : ViewportBounds.region(SolidPlan.resolve(State.doc, { layer: plan }).walls).filter((ring) => SolidMath.area(ring) > 0).map((ring) => RoomOutline.outer(State.doc, plan, SolidMath.innerPoint(ring))).filter(Boolean);
       if (!objects.length && !rings.length)
         return msg("The walls over this floor close no outline. Draw the floor with the Floor tool instead.");
-      const made = [];
+      const made = [], mark = Model.undoMark();
       Model.edit((doc) => {
         const kind = FloorKinds.plain(doc, thickness).id, record = () => fresh("storey", { kind, level: above });
         for (const object of objects) convert(doc, object, plan, record);
         for (const points of rings) {
           const object = newObj({ kind: "poly", closed: 1, points, weight: 1 });
-          shape(doc, object, { plan, points, record: record(), follows: true });
-          doc.objects.push(object);
+          shape(doc, object, { points, record: record(), follows: true });
+          object.layer = LayerPlace.drawOn(doc, plan);
+          lay(doc, object);
           made.push(object);
         }
         Changes.touch(objects);
@@ -42057,6 +42272,7 @@ paper_v|Vinyl wallpaper
       });
       Model.select(idsOf([...objects, ...made]));
       msg("This floor has layers now: choose its type in Properties. Its openings and its level stay.");
+      void ToolTypeRun.offer([...objects, ...made], mark);
     }
     function change(ids, fn) {
       const wanted = new Set(ids);
@@ -42077,11 +42293,9 @@ paper_v|Vinyl wallpaper
     }
     const set = (ids, patch) => change(ids, (object) => object.floor = patched(object.floor, patch));
     function setRole(ids, role) {
-      const plan = planOf(ids);
       change(ids, (object) => {
         const { level = 0, kind } = object.floor;
         shape(State.doc, object, {
-          plan,
           points: object.points,
           record: fresh(role, {
             kind: byHand(role) ? void 0 : FloorKinds.named(kind, isFinish(role) ? "finish" : "storey").id,
@@ -42090,9 +42304,9 @@ paper_v|Vinyl wallpaper
             points: object.points
           })
         });
+        lay(State.doc, object);
       });
     }
-    const planOf = (ids) => LayerPlace.root(State.doc, State.doc.objects.find((object) => object.id === ids[0]).layer).name;
     const restyle = (object) => Object.assign(object, FloorPlan.look(object, State.doc));
     function useKind(object, kind) {
       object.floor = { ...object.floor, kind };
@@ -42170,7 +42384,7 @@ paper_v|Vinyl wallpaper
       });
       msg(heir ? "Floor type deleted." : "A drawing keeps at least one type for floors and one for finishes.");
     }
-    const { canShowIn, shownIn, toggleIn } = LaidLayers.make(({ floors }) => floors === "finish", {
+    const { canShowIn, shownIn, toggleIn } = ElementVisibility.make("finish", ({ floors }) => floors === "finish", {
       shown: "This viewport shows the floor finishes.",
       hidden: "Floor finishes hidden in this viewport."
     });
@@ -55311,6 +55525,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           ["straight", "Straight"],
           ["stepped", "Stepped"]
         ]
+      },
+      {
+        id: "toolType",
+        kind: "list",
+        label: "Type",
+        title: "The type of what this tool draws, by which it is shown, hidden and styled (Types palette)",
+        value: ""
       },
       {
         id: "viewAngle",
@@ -68629,6 +68850,61 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   UiServices.newFolderFromPage = (...args) => PageActions.newFolder(...args);
   UiServices.openFileFromPage = (...args) => PageActions.openFile(...args);
 
+  // view/tool-type-row.js
+  {
+    let showToolType = function() {
+      const now = Act.toolType.of(UiState.tool);
+      if (!now) return;
+      const { name, offer, names } = now, html = Field.options(
+        [
+          ...name ? [] : [["", "No type yet"]],
+          ...offer && !names.includes(offer) ? [[NEW, `New type \u201C${offer}\u201D`]] : [],
+          ...names.map((each) => [each, each])
+        ],
+        name
+      );
+      if (element.dataset.shown !== html) {
+        element.innerHTML = html;
+        element.dataset.shown = html;
+      }
+      element.value = name;
+      refreshPickers();
+    };
+    const NEW = "new", element = queryOne("#toolType");
+    for (const tool of [
+      "wall",
+      "door",
+      "window",
+      "opening",
+      "floor",
+      "ceiling",
+      "roofLines",
+      "fitted",
+      "ground",
+      "road",
+      "path",
+      "paving",
+      "planting",
+      "parking",
+      "barrier",
+      "waste",
+      "pipework",
+      "electrical",
+      "air",
+      "drain"
+    ])
+      TOOLOPT[tool].push("toolType");
+    element.addEventListener("change", () => {
+      const { value } = element;
+      if (value === NEW) Act.toolType.make(UiState.tool);
+      else if (value) Act.toolType.use(UiState.tool, value);
+      showToolType();
+    });
+    Bus.subscribe("ui:render", showToolType);
+    Bus.subscribe("tool:changed", showToolType);
+    Bus.subscribe("opts:changed", showToolType);
+  }
+
   // view/canvas-measure.js
   (() => {
     const pageRect = () => canvasElement.getBoundingClientRect();
@@ -77917,7 +78193,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   // model/waste-roles.js
   var WasteRoles = (() => {
     const { add, extend, trade } = ServiceShape, { round } = PlanPen;
-    trade("waste", { label: "Above ground drainage", layer: "Waste", tool: "waste" });
+    trade("waste", { label: "Above ground drainage", type: "Waste", tool: "waste" });
     const own = { trade: "waste" };
     add("waste", { ...own, label: "Waste pipe", form: "run", family: "serviceWaste", kinds: "wastePipe", hasSystem: true });
     add("stack", { ...own, label: "Stack", form: "upright", family: "serviceStack", kinds: "wastePipe", hasSystem: true });
@@ -79030,10 +79306,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   // model/electric-roles.js
   var ElectricRoles = (() => {
     const { add, extend, trade } = ServiceShape, POINTS = ["powerPoint", "lightPoint", "signalPoint"], NONE = { lineStyleFrom: "object", lineStyle: LineStyle.NONE };
-    trade("power", { label: "Power", layer: "Power", tool: "electrical" });
-    trade("lighting", { label: "Lighting", layer: "Lighting", tool: "electrical" });
-    trade("data", { label: "Data, alarms and controls", layer: "Data", tool: "electrical" });
-    trade("containment", { label: "Containment", layer: "Containment", tool: "electrical" });
+    trade("power", { label: "Power", type: "Power", tool: "electrical" });
+    trade("lighting", { label: "Lighting", type: "Lighting", tool: "electrical" });
+    trade("data", { label: "Data, alarms and controls", type: "Data", tool: "electrical" });
+    trade("containment", { label: "Containment", type: "Containment", tool: "electrical" });
     const point = (role, name, label, family) => add(role, { trade: name, label, form: "device", family, kinds: "circuit", kindWord: "Circuit", look: NONE });
     point("powerPoint", "power", "Power point", "servicePower");
     point("lightPoint", "lighting", "Light or switch", "serviceLight");
@@ -80318,7 +80594,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     const { add, extend, trade } = ServiceShape, own = { trade: "air", kinds: "ductType", hasSystem: true }, STEP = 5, COIL = 2;
     trade("air", {
       label: "Ventilation",
-      layer: "Ventilation",
+      type: "Ventilation",
       tool: "air",
       joins: (one, other) => one.some((id) => other.includes(id))
     });
@@ -80459,7 +80735,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     const DRINKING = ["mains", "cold"];
     trade("pipes", {
       label: "Pipework above ground",
-      layer: "Pipes",
+      type: "Pipes",
       tool: "pipework",
       joins: (one, other) => one.some((id) => other.includes(id)) || [one, other].every((ids) => ids.some((id) => DRINKING.includes(id)))
     });
@@ -81614,8 +81890,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   var DrainPlace = /* @__PURE__ */ (() => {
     const STEP = 150, OVER = 1200, hasCover = (object) => object.service && object.service.own.coverFixed;
     function plan(doc) {
-      const held = doc.layers.find(({ services }) => services === "drains"), [edge2] = SiteShape.all(doc, "edge"), [storey] = ServicePlace.storeys(doc);
-      return held ? ServicePlace.root(doc, held.name) : edge2 ? ServicePlace.root(doc, edge2.layer) : storey ? storey.layer : null;
+      const [held] = ServiceShape.all(doc, ({ trade, onPlan }) => trade === "drains" && !onPlan), [edge2] = SiteShape.all(doc, "edge"), [storey] = ServicePlace.storeys(doc);
+      return held ? ServicePlace.root(doc, held.layer) : edge2 ? ServicePlace.root(doc, edge2.layer) : storey ? storey.layer : null;
     }
     const lowest = (doc) => {
       const list = SiteGround.buildings(doc), level = Math.min(...list.map((each) => each.level));
@@ -82158,7 +82434,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   // model/drain-roles.js
   var DrainRoles = (() => {
     const { add, extend, trade } = ServiceShape, { round } = PlanPen, own = { trade: "drains" }, NONE = { lineStyleFrom: "object", lineStyle: LineStyle.NONE }, LID = 60, SHELL = 100, level = SiteShape.metres, ringed = (ring) => [...ring, ring[0]];
-    trade("drains", { label: "Drains in the ground", layer: "Drains", tool: "drain", planOf: DrainPlace.plan });
+    trade("drains", { label: "Drains in the ground", type: "Drains", tool: "drain", planOf: DrainPlace.plan });
     add("drain", { ...own, label: "Drain", form: "run", family: "serviceDrain", kinds: "drainPipe", hasSystem: true });
     add("main", { ...own, label: "Other service in the ground", form: "run", family: "serviceMain", hasSystem: true });
     add("drainChamber", {
@@ -85142,16 +85418,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const [object] = selected(role ? (_, own) => own === role : null);
       return object || null;
     }
-    function layerFor(doc, trade, given) {
-      const name = homeOf(doc, trade, given), held = LayerPlace.laid(doc, name).find((layer) => layer.services === trade);
-      return (held || Layers.addLaid(doc, name, `${name} ${TRADES[trade].layer.toLowerCase()}`, { services: trade })).name;
-    }
+    const layerFor = (doc, role, name) => LayerPlace.drawOn(doc, ROLES[role].onPlan ? name : homeOf(doc, ROLES[role].trade, name));
     function numberFor(doc, role, system) {
       const taken = ServiceShape.all(doc, role).filter(({ service }) => service.system === system).map(({ service }) => service.number || 0);
       return Math.max(0, ...taken) + 1;
     }
     function add(doc, { role, shape, system, kind, own = {}, plan: name = plan(), more = {} }) {
-      const { trade, kinds, hasSystem, onPlan, look, usual = {}, form } = ROLES[role], object = newObj(shape), table = kinds && JoineryKinds.table(kinds);
+      const { trade, kinds, hasSystem, look, usual = {}, form } = ROLES[role], object = newObj(shape), table = kinds && JoineryKinds.table(kinds);
       if (table) table.ensure(doc);
       object.service = record(role, {
         system: hasSystem ? system || usual.system || ServiceSystems.choices(doc, trade)[0][0] : void 0,
@@ -85160,8 +85433,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         ...form === "upright" || ROLES[role].isNumbered ? { number: numberFor(doc, role, hasSystem ? system || usual.system : void 0) } : {},
         ...more
       });
-      object.layer = onPlan ? name : layerFor(doc, trade, name);
-      delete object.type;
+      object.layer = layerFor(doc, role, name);
+      ToolTypes.tag(doc, object);
       Object.assign(object, look, ServiceLook.of(doc, object));
       doc.objects.push(object);
       Changes.wide();
@@ -85169,21 +85442,19 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function lockedFor(list) {
       const { doc } = State;
-      return list.map(({ role, plan: given = plan() }) => {
-        const { trade, onPlan } = ROLES[role], name = onPlan ? given : homeOf(doc, trade, given);
-        return onPlan ? LayerPlace.find(doc, name) : LayerPlace.laid(doc, name).find((layer) => layer.services === trade);
-      }).find((layer) => layer && layer.locked);
+      return list.map(({ role, plan: given = plan() }) => LayerPlace.find(doc, layerFor(doc, role, given))).find((layer) => layer && layer.locked);
     }
     function make(list, finish) {
       const locked = lockedFor(list);
       if (locked) return msg(`The layer \u201C${locked.name}\u201D is locked.`), [];
+      const mark = Model.undoMark();
       let made = [];
       Model.edit((doc) => {
         made = list.map((given) => add(doc, given));
         if (finish) finish(made, doc);
-        for (const { layer } of made) if (LayerPlace.find(doc, ServicePlace.root(doc, layer)).visible) LayerPlace.find(doc, layer).visible = 1;
       });
       Model.select(idsOf(made));
+      void ToolTypeRun.offer(made, mark);
       return made;
     }
     function change(ids, fn) {
@@ -85238,6 +85509,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         shape: object.kind === "line" ? { kind: "line", start: object.start, end: object.end } : { kind: "poly", points: object.points }
       }));
       if (!list.length) return msg("Select lines or open polylines first.");
+      const mark = Model.undoMark();
       let made = [];
       Model.edit((doc) => {
         made = list.map((each) => add(doc, each));
@@ -85245,6 +85517,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       });
       Model.select(idsOf(made));
       msg(`${ROLES[role].label}: ${made.length} from what was selected.`);
+      void ToolTypeRun.offer(made, mark);
     }
     function toLines(ids = idsOf(selected())) {
       change(ids, (object) => {
@@ -85279,7 +85552,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     return {
       canDraw,
       plan,
-      layerFor,
       numberFor,
       selected,
       single,
@@ -85425,7 +85697,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         () => Cmd.run("check.figures")
       );
     }
-    const inViewport = (trade) => LaidLayers.make(({ services }) => services === trade, {
+    const inViewport = (trade) => ElementVisibility.make(trade, ({ services }) => services === trade, {
       shown: `${ServiceShape.TRADES[trade].label} is shown in this viewport.`,
       hidden: `${ServiceShape.TRADES[trade].label} is hidden in this viewport.`
     }), tradesIn = (viewport) => Object.keys(ServiceShape.TRADES).filter((trade) => inViewport(trade).canShowIn(viewport)), canShowIn = (viewport) => tradesIn(viewport).length > 0;
@@ -86102,7 +86374,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           doc.objects = doc.objects.filter((object2) => !lost.has(object2.id));
           const object = id && doc.objects.find((each) => each.id === id);
           if (object) Object.assign(object, ends);
-          else doc.objects.push({ ...ends, id: number, layer: home.name, ...doc.currentType ? { type: doc.currentType } : {} });
+          else {
+            const type = ToolTypes.find(doc, "roofLine");
+            doc.objects.push({ ...ends, id: number, layer: home.name, ...type ? { type: type.name } : {} });
+          }
         }
       );
       if (did)
@@ -86418,6 +86693,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // controller/roof-plan-tool.js
   var RoofPlanTool = (() => {
+    ElementFamilies.add("roofLine", {
+      name: "Roof lines",
+      words: "roof lines",
+      is: () => false,
+      tool: (id) => id === "roofLines",
+      takesCurrent: true
+    });
     const ID = "roofLines", NEAR_WALL = 14, MOVES = 4;
     let act = null, scenes = /* @__PURE__ */ new Map();
     const isInHand = () => UiState.tool === ID && !activeSheet(), modeNow = () => RoofOptions.mode === "whole" ? "edit" : RoofOptions.mode, zoom = () => DocView.camera.z;
@@ -103102,6 +103384,7 @@ line 0,D/2, W,D/2`;
           if (viewport.detail) {
             delete viewport.detail;
             viewport.hiddenLayers = DetailCallouts.hidden(doc);
+            viewport.hiddenTypes = DetailCallouts.hiddenTypes(doc);
           }
           if (choice) {
             const view = Views3d.add(doc, choice, SolidShots.bounds());
@@ -109876,14 +110159,9 @@ line 0,D/2, W,D/2`;
   // controller/service-follow.js
   {
     let settle = function(doc, changed) {
-      const storeys = new Set(ServicePlace.storeys(doc).map(({ layer }) => layer)), taken = /* @__PURE__ */ new Set();
+      const taken = /* @__PURE__ */ new Set();
       for (const object of all(doc).sort((a, b) => a.id - b.id)) {
-        const { trade, onPlan } = specOf(object), { role, system, number } = object.service;
-        if (trade && !onPlan && storeys.has(object.layer)) {
-          object.layer = ServiceEdit.layerFor(doc, trade, object.layer);
-          Changes.wide();
-          changed.add(object);
-        }
+        const { role, system, number } = object.service;
         if (!number) continue;
         if (taken.has([role, system, number].join())) {
           put(object, { number: ServiceEdit.numberFor(doc, role, system) });
@@ -109930,16 +110208,17 @@ line 0,D/2, W,D/2`;
     }, keepUprights = function(doc, changed) {
       const mains = all(doc, ({ form }) => form === "upright"), passing = all(doc, "passing"), kept = /* @__PURE__ */ new Set(), made = [];
       for (const main of mains) {
-        const own = ServicePlace.root(doc, main.layer), trade = ServiceShape.tradeOf(main), level = ServicePlace.floor(doc, own, main.position).level, wanted = ServiceUprights.wanted(doc, main), ways = [wanted.filter((each) => each.level > level), wanted.filter((each) => each.level <= level).reverse()];
+        const own = ServicePlace.root(doc, main.layer), level = ServicePlace.floor(doc, own, main.position).level, wanted = ServiceUprights.wanted(doc, main), ways = [wanted.filter((each) => each.level > level), wanted.filter((each) => each.level <= level).reverse()];
         for (const way of ways) {
           let before = main.position;
           for (const { layer } of way) {
             let point = passing.find((each) => each.service.of === main.id && !kept.has(each) && ServicePlace.root(doc, each.layer) === layer);
             if (!point) {
               point = newObj({ kind: "loc", position: [...before] });
-              delete point.type;
+              if (main.type) point.type = main.type;
+              else delete point.type;
               point.service = ServiceShape.record("passing", { of: main.id, at: [...before] });
-              point.layer = ServiceEdit.layerFor(doc, trade, layer);
+              point.layer = LayerPlace.drawOn(doc, layer);
               made.push(point);
             } else {
               const { at = point.position, by = [0, 0] } = point.service;
