@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b651"><meta name="drafter-build" content="b651"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b652"><meta name="drafter-build" content="b652"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Cpif30VBuSoavKGsnhRuKNV3Wpky6dWYFRQdZcjg8lE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-4JC0pX/zBvJAYusVN0qZHAbhyK8isa7ClCjqRtbJnPY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -8360,6 +8360,157 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { KINDS, create, uses, fits, fallsTo, roofRises, make, well, UP };
   })();
 
+  // model/opening-shape.js
+  var OpeningShape = /* @__PURE__ */ (() => {
+    const NEAR = 1e-6;
+    const isClosed = (object) => object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && !!object.closed && Array.isArray(object.points);
+    const is = (object) => !!(object && object.opening && isClosed(object));
+    const fits = (object) => isClosed(object) && !object.opening && !object.ceiling && !object.floor && !object.callout && !object.cloud && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
+    function inside(points, a, b) {
+      const dir = vecSub(b, a), cross2 = (u, v) => u[0] * v[1] - u[1] * v[0], places = [0, 1];
+      points.forEach((from, i) => {
+        const side = vecSub(points[(i + 1) % points.length], from), den = cross2(dir, side);
+        if (Math.abs(den) < NEAR) return;
+        const off = vecSub(from, a), t = cross2(off, side) / den, u = cross2(off, dir) / den;
+        if (t > 0 && t < 1 && u > -NEAR && u < 1 + NEAR) places.push(t);
+      });
+      places.sort((x, y) => x - y);
+      const at = (t) => vecAdd(a, vecScale(dir, t)), holds = ([x, y]) => points.reduce((odd, p, i) => {
+        const q = points[(i + 1) % points.length];
+        return p[1] > y !== q[1] > y && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0] ? !odd : odd;
+      }, false), spans = [];
+      places.slice(1).forEach((end, i) => {
+        const start = places[i];
+        if (end - start < NEAR || !holds(at((start + end) / 2))) return;
+        const last = spans[spans.length - 1];
+        if (last && start - last[1] < NEAR) last[1] = end;
+        else spans.push([start, end]);
+      });
+      return spans.map(([start, end]) => ({ kind: "line", start: at(start), end: at(end) }));
+    }
+    function cross(object) {
+      if (object.kind === "circle") {
+        const { centre, radius } = object, arm = radius * Math.SQRT1_2;
+        return [1, -1].map((sign) => ({
+          kind: "line",
+          start: [centre[0] - arm, centre[1] - arm * sign],
+          end: [centre[0] + arm, centre[1] + arm * sign]
+        }));
+      }
+      const points = object.kind === "rect" ? rectCorners(object) : object.points;
+      if (points.length < 3) return [];
+      if (points.length === 4) return [...inside(points, points[0], points[2]), ...inside(points, points[1], points[3])];
+      const [x0, y0, x1, y1] = boxOfPoints(points);
+      return [...inside(points, [x0, y0], [x1, y1]), ...inside(points, [x0, y1], [x1, y0])];
+    }
+    return { is, fits, cross };
+  })();
+
+  // model/kind-table.js
+  var KindTable = /* @__PURE__ */ (() => {
+    const thickness = (kind) => kind.layers.reduce((total, layer) => total + Math.max(0, +layer.thickness || 0), 0);
+    function make({ key, builtin, prefix, name }) {
+      const list = (doc = State.doc) => doc[key] && doc[key].length ? doc[key] : builtin, byId = (id, doc) => list(doc).find((kind) => kind.id === id) || null, of = (id, doc) => byId(id, doc) || list(doc)[0];
+      function ensure(doc) {
+        if (!doc[key] || !doc[key].length) doc[key] = deepClone(builtin);
+        return doc[key];
+      }
+      function save(doc, kind) {
+        const all = ensure(doc), at = all.findIndex((item) => item.id === kind.id), clean = { ...deepClone(kind), name: String(kind.name || name).slice(0, 64) };
+        clean.layers = clean.layers.filter((layer) => +layer.thickness > 0);
+        if (!clean.layers.length) return;
+        if (at >= 0) all[at] = clean;
+        else all.push(clean);
+      }
+      function copy(doc, id) {
+        const all = ensure(doc), source = of(id, doc), isFree = (field, value) => !all.some((kind) => kind[field] === value), free = (field, start, first) => {
+          let n = first;
+          while (!isFree(field, start + n)) n++;
+          return start + n;
+        }, made = {
+          ...deepClone(source),
+          id: free("id", prefix + "-", all.length + 1),
+          name: isFree("name", source.name + " copy") ? source.name + " copy" : free("name", source.name + " copy ", 2)
+        };
+        all.push(made);
+        return made;
+      }
+      function remove(doc, id) {
+        const kept = ensure(doc).filter((kind) => kind.id !== id);
+        if (!kept.length) return null;
+        doc[key] = kept;
+        return kept[0];
+      }
+      return { list, byId, of, ensure, save, copy, remove };
+    }
+    return { make, thickness };
+  })();
+
+  // model/ceiling-shape.js
+  var CeilingShape = (() => {
+    const ROLES = [
+      ["ceiling", "Ceiling"],
+      ["lower", "Lower part"],
+      ["raised", "Raised part"],
+      ["raft", "Raft"],
+      ["opening", "Opening"]
+    ], PARTS = /* @__PURE__ */ new Set(["lower", "raised", "opening"]), GREY = { fill: "#ececec", weight: 1 }, MINERAL = { fill: "#e8dcc4", fillMode: "hatch", hatchPattern: "cross", hatchSpacing: 40, weight: 1 }, HANGERS = { fill: "", weight: 1 }, board = (name, thickness) => Walls.layerRec(name, thickness, GREY);
+    const kinds = KindTable.make({
+      key: "ceilingKinds",
+      prefix: "ct",
+      name: "Ceiling type",
+      builtin: [
+        { id: "ct-board", name: "Plasterboard 12.5 and skim", layers: [board("Skim", 2.5), board("Plasterboard", 12.5)] },
+        { id: "ct-fire", name: "Two boards 30", layers: [board("Plasterboard", 15), board("Plasterboard", 15)] },
+        {
+          id: "ct-hung",
+          name: "Suspended plasterboard",
+          layers: [board("Skim", 2.5), board("Plasterboard", 12.5), Walls.layerRec("Metal frame", 60, HANGERS)]
+        },
+        {
+          id: "ct-acoustic",
+          name: "Suspended plasterboard, insulated",
+          layers: [board("Skim", 2.5), board("Plasterboard", 12.5), Walls.layerRec("Mineral wool", 75, MINERAL)]
+        },
+        {
+          id: "ct-tile",
+          name: "Tiles 600 \xD7 600",
+          grid: { width: 600, length: 600 },
+          layers: [board("Mineral tile", 15), Walls.layerRec("Grid", 24, HANGERS)]
+        },
+        {
+          id: "ct-plank",
+          name: "Tiles 1200 \xD7 600",
+          grid: { width: 1200, length: 600 },
+          layers: [board("Mineral tile", 15), Walls.layerRec("Grid", 24, HANGERS)]
+        }
+      ]
+    });
+    const STEP = { lower: -300, raised: 200 };
+    const isClosed = (object) => object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2;
+    const is = (object) => !!(object && object.ceiling && isClosed(object));
+    const isPart = (object) => PARTS.has(object.ceiling.role);
+    const fits = (object) => !object.ceiling && OpeningShape.fits(object);
+    const ROUND = 48;
+    function outline(object) {
+      if (object.kind === "rect") return rectCorners(object);
+      if (object.kind === "circle")
+        return Array.from({ length: ROUND }, (_, i) => {
+          const angle = 2 * Math.PI * i / ROUND;
+          return [object.centre[0] + object.radius * Math.cos(angle), object.centre[1] + object.radius * Math.sin(angle)];
+        });
+      return object.points.map((p) => [p[0], p[1]]);
+    }
+    function fresh(role, { kind, height }) {
+      const { id, grid } = kinds.of(kind), record = { role, kind: id, from: isPart({ ceiling: { role } }) ? "parent" : "floor", height, form: "flat" };
+      if (role === "opening") delete record.height;
+      else if (grid) record.grid = { ...grid };
+      return record;
+    }
+    const shows = (id) => id === "ceilingHeight" ? Opts.ceilingRole === "ceiling" || Opts.ceilingRole === "raft" : id !== "ceilingKind" || Opts.ceilingRole !== "opening";
+    return { ROLES, STEP, shows, kinds, is, isPart, fits, outline, fresh };
+  })();
+
   // model/solid-plan.js
   var SolidPlan = /* @__PURE__ */ (() => {
     const FAR = 1e5, DOOR = /door|gate|entrance|opening|archway/i;
@@ -8372,8 +8523,8 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return [...count].map(([layer, walls]) => ({ layer, walls })).sort((a, b) => b.walls - a.walls);
     }
     function origin(doc) {
-      const wall = doc.objects.find(Walls.any), start = wall && (wall.start || wall.points[0]);
-      return wall && Math.hypot(...start) > FAR ? start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
+      const first = doc.objects.find(Walls.any) || doc.objects.find(CeilingShape.is), start = first && (first.start || first.points[0]);
+      return first && Math.hypot(...start) > FAR ? start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
     }
     const isDoor = (anchor) => DOOR.test(anchor.blockName || "");
     function heights(item, anchor) {
@@ -12966,157 +13117,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       rich: true
     };
   }
-
-  // model/opening-shape.js
-  var OpeningShape = /* @__PURE__ */ (() => {
-    const NEAR = 1e-6;
-    const isClosed = (object) => object.kind === "rect" || object.kind === "circle" || object.kind === "poly" && !!object.closed && Array.isArray(object.points);
-    const is = (object) => !!(object && object.opening && isClosed(object));
-    const fits = (object) => isClosed(object) && !object.opening && !object.ceiling && !object.floor && !object.callout && !object.cloud && !object.revCloud && !object.wall && object.blockInstance == null && objectArea(object) > 1;
-    function inside(points, a, b) {
-      const dir = vecSub(b, a), cross2 = (u, v) => u[0] * v[1] - u[1] * v[0], places = [0, 1];
-      points.forEach((from, i) => {
-        const side = vecSub(points[(i + 1) % points.length], from), den = cross2(dir, side);
-        if (Math.abs(den) < NEAR) return;
-        const off = vecSub(from, a), t = cross2(off, side) / den, u = cross2(off, dir) / den;
-        if (t > 0 && t < 1 && u > -NEAR && u < 1 + NEAR) places.push(t);
-      });
-      places.sort((x, y) => x - y);
-      const at = (t) => vecAdd(a, vecScale(dir, t)), holds = ([x, y]) => points.reduce((odd, p, i) => {
-        const q = points[(i + 1) % points.length];
-        return p[1] > y !== q[1] > y && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0] ? !odd : odd;
-      }, false), spans = [];
-      places.slice(1).forEach((end, i) => {
-        const start = places[i];
-        if (end - start < NEAR || !holds(at((start + end) / 2))) return;
-        const last = spans[spans.length - 1];
-        if (last && start - last[1] < NEAR) last[1] = end;
-        else spans.push([start, end]);
-      });
-      return spans.map(([start, end]) => ({ kind: "line", start: at(start), end: at(end) }));
-    }
-    function cross(object) {
-      if (object.kind === "circle") {
-        const { centre, radius } = object, arm = radius * Math.SQRT1_2;
-        return [1, -1].map((sign) => ({
-          kind: "line",
-          start: [centre[0] - arm, centre[1] - arm * sign],
-          end: [centre[0] + arm, centre[1] + arm * sign]
-        }));
-      }
-      const points = object.kind === "rect" ? rectCorners(object) : object.points;
-      if (points.length < 3) return [];
-      if (points.length === 4) return [...inside(points, points[0], points[2]), ...inside(points, points[1], points[3])];
-      const [x0, y0, x1, y1] = boxOfPoints(points);
-      return [...inside(points, [x0, y0], [x1, y1]), ...inside(points, [x0, y1], [x1, y0])];
-    }
-    return { is, fits, cross };
-  })();
-
-  // model/kind-table.js
-  var KindTable = /* @__PURE__ */ (() => {
-    const thickness = (kind) => kind.layers.reduce((total, layer) => total + Math.max(0, +layer.thickness || 0), 0);
-    function make({ key, builtin, prefix, name }) {
-      const list = (doc = State.doc) => doc[key] && doc[key].length ? doc[key] : builtin, byId = (id, doc) => list(doc).find((kind) => kind.id === id) || null, of = (id, doc) => byId(id, doc) || list(doc)[0];
-      function ensure(doc) {
-        if (!doc[key] || !doc[key].length) doc[key] = deepClone(builtin);
-        return doc[key];
-      }
-      function save(doc, kind) {
-        const all = ensure(doc), at = all.findIndex((item) => item.id === kind.id), clean = { ...deepClone(kind), name: String(kind.name || name).slice(0, 64) };
-        clean.layers = clean.layers.filter((layer) => +layer.thickness > 0);
-        if (!clean.layers.length) return;
-        if (at >= 0) all[at] = clean;
-        else all.push(clean);
-      }
-      function copy(doc, id) {
-        const all = ensure(doc), source = of(id, doc), isFree = (field, value) => !all.some((kind) => kind[field] === value), free = (field, start, first) => {
-          let n = first;
-          while (!isFree(field, start + n)) n++;
-          return start + n;
-        }, made = {
-          ...deepClone(source),
-          id: free("id", prefix + "-", all.length + 1),
-          name: isFree("name", source.name + " copy") ? source.name + " copy" : free("name", source.name + " copy ", 2)
-        };
-        all.push(made);
-        return made;
-      }
-      function remove(doc, id) {
-        const kept = ensure(doc).filter((kind) => kind.id !== id);
-        if (!kept.length) return null;
-        doc[key] = kept;
-        return kept[0];
-      }
-      return { list, byId, of, ensure, save, copy, remove };
-    }
-    return { make, thickness };
-  })();
-
-  // model/ceiling-shape.js
-  var CeilingShape = (() => {
-    const ROLES = [
-      ["ceiling", "Ceiling"],
-      ["lower", "Lower part"],
-      ["raised", "Raised part"],
-      ["raft", "Raft"],
-      ["opening", "Opening"]
-    ], PARTS = /* @__PURE__ */ new Set(["lower", "raised", "opening"]), GREY = { fill: "#ececec", weight: 1 }, MINERAL = { fill: "#e8dcc4", fillMode: "hatch", hatchPattern: "cross", hatchSpacing: 40, weight: 1 }, HANGERS = { fill: "", weight: 1 }, board = (name, thickness) => Walls.layerRec(name, thickness, GREY);
-    const kinds = KindTable.make({
-      key: "ceilingKinds",
-      prefix: "ct",
-      name: "Ceiling type",
-      builtin: [
-        { id: "ct-board", name: "Plasterboard 12.5 and skim", layers: [board("Skim", 2.5), board("Plasterboard", 12.5)] },
-        { id: "ct-fire", name: "Two boards 30", layers: [board("Plasterboard", 15), board("Plasterboard", 15)] },
-        {
-          id: "ct-hung",
-          name: "Suspended plasterboard",
-          layers: [board("Skim", 2.5), board("Plasterboard", 12.5), Walls.layerRec("Metal frame", 60, HANGERS)]
-        },
-        {
-          id: "ct-acoustic",
-          name: "Suspended plasterboard, insulated",
-          layers: [board("Skim", 2.5), board("Plasterboard", 12.5), Walls.layerRec("Mineral wool", 75, MINERAL)]
-        },
-        {
-          id: "ct-tile",
-          name: "Tiles 600 \xD7 600",
-          grid: { width: 600, length: 600 },
-          layers: [board("Mineral tile", 15), Walls.layerRec("Grid", 24, HANGERS)]
-        },
-        {
-          id: "ct-plank",
-          name: "Tiles 1200 \xD7 600",
-          grid: { width: 1200, length: 600 },
-          layers: [board("Mineral tile", 15), Walls.layerRec("Grid", 24, HANGERS)]
-        }
-      ]
-    });
-    const STEP = { lower: -300, raised: 200 };
-    const isClosed = (object) => object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2;
-    const is = (object) => !!(object && object.ceiling && isClosed(object));
-    const isPart = (object) => PARTS.has(object.ceiling.role);
-    const fits = (object) => !object.ceiling && OpeningShape.fits(object);
-    const ROUND = 48;
-    function outline(object) {
-      if (object.kind === "rect") return rectCorners(object);
-      if (object.kind === "circle")
-        return Array.from({ length: ROUND }, (_, i) => {
-          const angle = 2 * Math.PI * i / ROUND;
-          return [object.centre[0] + object.radius * Math.cos(angle), object.centre[1] + object.radius * Math.sin(angle)];
-        });
-      return object.points.map((p) => [p[0], p[1]]);
-    }
-    function fresh(role, { kind, height }) {
-      const { id, grid } = kinds.of(kind), record = { role, kind: id, from: isPart({ ceiling: { role } }) ? "parent" : "floor", height, form: "flat" };
-      if (role === "opening") delete record.height;
-      else if (grid) record.grid = { ...grid };
-      return record;
-    }
-    const shows = (id) => id === "ceilingHeight" ? Opts.ceilingRole === "ceiling" || Opts.ceilingRole === "raft" : id !== "ceilingKind" || Opts.ceilingRole !== "opening";
-    return { ROLES, STEP, shows, kinds, is, isPart, fits, outline, fresh };
-  })();
 
   // model/roof-layout.js
   var RoofLayout = (() => {
@@ -31013,7 +31013,8 @@ paper_v|Vinyl wallpaper
     }
     function removeAll(ids, also) {
       const before = model.list, shown2 = limit();
-      if (!change((items2) => ids.forEach((id) => Building.remove(items2, id)), "", also) || upto === null) return;
+      const isKept = (id) => Building.pick(before, id)?.op === "ceilings", take2 = (items2) => ids.forEach((id) => isKept(id) ? Building.pick(items2, id).off = true : Building.remove(items2, id)), note = ids.some(isKept) ? "The ceilings are turned off in the 3D model. To delete them, delete them on the plan." : "";
+      if (!change(take2, note, also) || upto === null) return;
       upto = before.slice(0, shown2).filter(({ id }) => Building.pick(model.list, id)).length;
       sync();
     }
@@ -31240,7 +31241,6 @@ paper_v|Vinyl wallpaper
             openings: {}
           });
           if (FloorPlan.isDrawn(State.doc, layer)) insert(items2, Building.floorsOf(layer, id()));
-          if (CeilingPlan.layerOf(State.doc, layer)) insert(items2, Building.ceilingsOf(layer, id()));
         }, "The walls of the plan stand in the model. They follow every change of the plan.");
       },
       addBlocks(layer) {
@@ -31782,11 +31782,6 @@ paper_v|Vinyl wallpaper
       if (held) return held;
       return Layers.addLaid(doc, plan.name, plan.name + " ceilings", { ceilings: 1 });
     }
-    function ensure3d(doc, plan) {
-      const list = doc.model3d ? doc.model3d.list : [], stands = (op) => list.some((item) => item.op === op && item.layer === plan.name);
-      if (!stands("plan") || stands("ceilings")) return;
-      doc.model3d = { ...doc.model3d, list: [...list, Building.ceilingsOf(plan.name, BuildingRun.freeId(list))] };
-    }
     function make(outlines, role) {
       const plan = planLayer(), held = CeilingPlan.layerOf(State.doc, plan.name);
       if (held && held.locked) return msg(`The layer \u201C${held.name}\u201D is locked, and ceilings go on it.`), [];
@@ -31802,7 +31797,6 @@ paper_v|Vinyl wallpaper
           doc.objects.push(object);
           made.push(object);
         }
-        ensure3d(doc, plan);
       });
       Model.select(idsOf(made));
       return made;
@@ -31861,7 +31855,6 @@ paper_v|Vinyl wallpaper
           for (const key of ["start", "end", "centre", "radius", "parametric", "nodes", "compound", "roundShape"]) delete object[key];
           Object.assign(object, { kind: "poly", closed: 1, points, layer: layer.name, ceiling: recordOf("ceiling") });
         }
-        ensure3d(doc, plan);
         Changes.touch(found);
       });
       msg(found.length === 1 ? "The shape is now a ceiling." : found.length + " shapes are now ceilings.");
@@ -31922,6 +31915,16 @@ paper_v|Vinyl wallpaper
     Derive.register("ceilings", 14, () => !State.draft && !State.doc.annotationViewport && keepUp() ? "drawing" : void 0, {
       afterUndo: false
     });
+    function keepIn3d() {
+      const { doc } = State, solid = doc.objects.filter((object) => is(object) && object.ceiling.role !== "opening" && LayerPlace.drawing(doc, object.layer) === ""), wanted = new Set(solid.map((object) => (LayerPlace.root(doc, object.layer) || { name: object.layer }).name)), list = doc.model3d ? doc.model3d.list : [], isIdle = (item) => item.op === "ceilings" && !wanted.has(item.layer), missing = [...wanted].filter((name) => !list.some((item) => item.op === "ceilings" && item.layer === name));
+      if (!missing.length && !list.some(isIdle)) return false;
+      const model = Building.of(doc);
+      model.list = model.list.filter((item) => !isIdle(item));
+      for (const name of missing) model.list.push(Building.ceilingsOf(name, BuildingRun.freeId(model.list)));
+      Building.put(doc, model);
+      return true;
+    }
+    Derive.register("ceilings in 3D", 14, () => !State.draft && keepIn3d() ? "drawing" : void 0);
     const saveKind = (kind) => Model.edit((doc) => kinds.save(doc, kind));
     function copyKind(id, ids) {
       let made = null;
@@ -31953,17 +31956,13 @@ paper_v|Vinyl wallpaper
       const plan = planLayer();
       return plan && Building.of(State.doc).list.find((item) => item.op === "ceilings" && item.layer === plan.name);
     };
-    const shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && !!CeilingPlan.layerOf(State.doc, planLayer().name);
+    const shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && !!in3d();
     function toggle3d() {
-      const item = in3d(), plan = planLayer();
+      const { id } = in3d();
       Model.edit((doc) => {
-        const model = Building.of(doc);
-        if (!item) model.list.push(Building.ceilingsOf(plan.name, BuildingRun.freeId(model.list)));
-        else {
-          const own = Building.pick(model.list, item.id);
-          if (own.off) delete own.off;
-          else own.off = true;
-        }
+        const model = Building.of(doc), own = Building.pick(model.list, id);
+        if (own.off) delete own.off;
+        else own.off = true;
         Building.put(doc, model);
       });
       msg(shown3d() ? "The ceilings stand in the 3D model." : "The ceilings are out of the 3D model.");
@@ -58954,6 +58953,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         empty: ""
       });
       if (!run.list.length) host.replaceChildren(start(run));
+      else if (run.list.every((item) => item.op === "ceilings")) host.append(start(run));
       if (run.upto !== null) {
         const last = run.list[run.limit - 1], note = Button.element("The model is shown up to here. Show all", { kind: "on", run: () => run.showUpTo(null) });
         const row = last && host.querySelector(`.list-row[data-id="${last.id}"]`);
