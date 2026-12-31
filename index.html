@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b652"><meta name="drafter-build" content="b652"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b653"><meta name="drafter-build" content="b653"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-4JC0pX/zBvJAYusVN0qZHAbhyK8isa7ClCjqRtbJnPY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-y5lZ7yyGkQjGEvmwiDziqMups1mHf1yeFi3m4+PP+MA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -8511,6 +8511,57 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
     return { ROLES, STEP, shows, kinds, is, isPart, fits, outline, fresh };
   })();
 
+  // model/floor-shape.js
+  var FloorShape = (() => {
+    const ROLES = [
+      ["storey", "Storey floor"],
+      ["finish", "Room finish"],
+      ["part", "Raised, lowered or stepped part"],
+      ["strip", "Beam or thicker strip"]
+    ], NAMES = new Set(ROLES.map(([role]) => role)), MOST_STEPS = 60;
+    const isClosed = (object) => object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2;
+    const is = (object, role) => !!(object && object.floor && isClosed(object)) && (!role || object.floor.role === role);
+    const fits = (object) => OpeningShape.fits(object);
+    const isFinish = (role) => role === "finish";
+    const byHand = (role) => role === "part" || role === "strip";
+    const OPTIONS = {
+      floorKind: "storey",
+      floorFinish: "finish",
+      floorLevel: "storey",
+      floorStep: "part",
+      floorSteps: "part",
+      floorDepth: "strip"
+    };
+    function shows(id) {
+      if (id === "floorDraw" || id === "floorPartDraw") return byHand(Opts.floorRole) === (id === "floorPartDraw");
+      return !Object.hasOwn(OPTIONS, id) || OPTIONS[id] === Opts.floorRole;
+    }
+    function longWay(points) {
+      const [x0, y0, x1, y1] = boxOfPoints(points);
+      return x1 - x0 >= y1 - y0 ? 0 : 90;
+    }
+    const countOf = (value) => Math.max(1, Math.min(MOST_STEPS, Math.round(+value || 1)));
+    function fresh(role, { kind, level = 0, depth, count, points }) {
+      if (role === "strip") return { role, depth };
+      if (role === "part") return { role, level, ...countOf(count) > 1 ? { steps: { count: countOf(count), angle: longWay(points) } } : {} };
+      return { role, kind, ...level ? { level } : {} };
+    }
+    const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+    function cleanOne(object) {
+      const { floor } = object;
+      if (!floor || typeof floor !== "object" || !NAMES.has(floor.role) || !isClosed(object)) return void delete object.floor;
+      for (const key of ["level", "zone", "depth"]) if (floor[key] !== void 0 && !isNumber(floor[key])) delete floor[key];
+      const { steps, doors } = floor;
+      if (steps !== void 0) {
+        if (steps && isNumber(steps.count) && steps.count >= 1 && isNumber(steps.angle)) steps.count = countOf(steps.count);
+        else delete floor.steps;
+      }
+      if (doors !== void 0 && (!doors || typeof doors !== "object")) delete floor.doors;
+    }
+    const clean = (doc) => (doc.objects || []).forEach((object) => object && object.floor !== void 0 && cleanOne(object));
+    return { ROLES, MOST_STEPS, is, fits, isFinish, byHand, shows, longWay, countOf, fresh, clean };
+  })();
+
   // model/solid-plan.js
   var SolidPlan = /* @__PURE__ */ (() => {
     const FAR = 1e5, DOOR = /door|gate|entrance|opening|archway/i;
@@ -8523,7 +8574,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(36*va
       return [...count].map(([layer, walls]) => ({ layer, walls })).sort((a, b) => b.walls - a.walls);
     }
     function origin(doc) {
-      const first = doc.objects.find(Walls.any) || doc.objects.find(CeilingShape.is), start = first && (first.start || first.points[0]);
+      const first = doc.objects.find(Walls.any) || doc.objects.find((object) => CeilingShape.is(object) || FloorShape.is(object)), start = first && (first.start || first.points[0]);
       return first && Math.hypot(...start) > FAR ? start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
     }
     const isDoor = (anchor) => DOOR.test(anchor.blockName || "");
@@ -13339,61 +13390,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { REACHES, BEARING, list, of, named, ensure: table.ensure, save: table.save, copy: table.copy, remove, plain };
   })();
 
-  // model/floor-shape.js
-  var FloorShape = (() => {
-    const ROLES = [
-      ["storey", "Storey floor"],
-      ["finish", "Room finish"],
-      ["part", "Raised, lowered or stepped part"],
-      ["strip", "Beam or thicker strip"]
-    ], NAMES = new Set(ROLES.map(([role]) => role)), MOST_STEPS = 60;
-    const isClosed = (object) => object.kind === "poly" && !!object.closed && Array.isArray(object.points) && object.points.length > 2;
-    const is = (object, role) => !!(object && object.floor && isClosed(object)) && (!role || object.floor.role === role);
-    const fits = (object) => OpeningShape.fits(object);
-    const isFinish = (role) => role === "finish";
-    const byHand = (role) => role === "part" || role === "strip";
-    const OPTIONS = {
-      floorKind: "storey",
-      floorFinish: "finish",
-      floorLevel: "storey",
-      floorStep: "part",
-      floorSteps: "part",
-      floorDepth: "strip"
-    };
-    function shows(id) {
-      if (id === "floorDraw" || id === "floorPartDraw") return byHand(Opts.floorRole) === (id === "floorPartDraw");
-      return !Object.hasOwn(OPTIONS, id) || OPTIONS[id] === Opts.floorRole;
-    }
-    function longWay(points) {
-      const [x0, y0, x1, y1] = boxOfPoints(points);
-      return x1 - x0 >= y1 - y0 ? 0 : 90;
-    }
-    const countOf = (value) => Math.max(1, Math.min(MOST_STEPS, Math.round(+value || 1)));
-    function fresh(role, { kind, level = 0, depth, count, points }) {
-      if (role === "strip") return { role, depth };
-      if (role === "part") return { role, level, ...countOf(count) > 1 ? { steps: { count: countOf(count), angle: longWay(points) } } : {} };
-      return { role, kind, ...level ? { level } : {} };
-    }
-    const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
-    function cleanOne(object) {
-      const { floor } = object;
-      if (!floor || typeof floor !== "object" || !NAMES.has(floor.role) || !isClosed(object)) return void delete object.floor;
-      for (const key of ["level", "zone", "depth"]) if (floor[key] !== void 0 && !isNumber(floor[key])) delete floor[key];
-      const { steps, doors } = floor;
-      if (steps !== void 0) {
-        if (steps && isNumber(steps.count) && steps.count >= 1 && isNumber(steps.angle)) steps.count = countOf(steps.count);
-        else delete floor.steps;
-      }
-      if (doors !== void 0 && (!doors || typeof doors !== "object")) delete floor.doors;
-    }
-    const clean = (doc) => (doc.objects || []).forEach((object) => object && object.floor !== void 0 && cleanOne(object));
-    return { ROLES, MOST_STEPS, is, fits, isFinish, byHand, shows, longWay, countOf, fresh, clean };
-  })();
-
   // model/floor-plan.js
   var FloorPlan = (() => {
     const { area, inRings, innerPoint, toSegment } = SolidMath, NEAR = 5;
-    const turned = (ring) => area(ring) < 0 ? ring.slice().reverse() : ring, rootName = (doc, name) => (LayerPlace.root(doc, name) || { name }).name, flagOf = (role) => FloorShape.isFinish(role) ? "finish" : "storey", layerOf2 = (doc, name, role) => LayerPlace.laid(doc, name).find((layer) => layer.floors === flagOf(role)) || null, isDrawn = (doc, name) => LayerPlace.laid(doc, name).some((layer) => layer.floors);
+    const turned = (ring) => area(ring) < 0 ? ring.slice().reverse() : ring, rootName = (doc, name) => (LayerPlace.root(doc, name) || { name }).name, flagOf = (role) => FloorShape.isFinish(role) ? "finish" : "storey", layerOf2 = (doc, name, role) => LayerPlace.laid(doc, name).find((layer) => layer.floors === flagOf(role)) || null;
     function read(doc, object) {
       const ring = turned(object.points), layer = rootName(doc, object.layer), base = LayerPlace.level(doc, layer), { role } = object.floor;
       return {
@@ -13541,7 +13541,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       );
       return [...nosings, text((treads.length ? treads.length + " steps " : "") + LayerPlace.signed(level), entry.middle)];
     }
-    return { of, steps, along, levelAt, wanted, outline, doors, stale, look, marks, layerOf: layerOf2, isDrawn, flagOf };
+    return { of, steps, along, levelAt, wanted, outline, doors, stale, look, marks, layerOf: layerOf2, flagOf };
   })();
 
   // model/floor-solid.js
@@ -17535,6 +17535,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ceilings: "Ceilings from plan",
       floors: "Floors from plan"
     };
+    const isDrawn = (item) => item.op === "ceilings" || item.op === "floors";
     const ceilingsOf = (layer, id) => ({ id, op: "ceilings", name: "Ceilings: " + layer, layer });
     const floorsOf = (layer, id) => ({ id, op: "floors", name: "Floors: " + layer, layer });
     const labelOf = (item) => item.op === "object" ? SolidObjects.KINDS[item.kind].label : LABEL[item.op];
@@ -17548,7 +17549,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (item.op === "push") return item.through ? "through" : size(Math.abs(item.depth));
       if (item.op === "walls") return `${size(item.thickness)} \xD7 ${size(item.height)}`;
       if (item.op === "plan") return size(item.height) + " high";
-      if (item.op === "ceilings" || item.op === "floors") return item.layer;
+      if (isDrawn(item)) return item.layer;
       if (item.op === "floor") return size(item.thickness);
       if (item.op === "roof") return item.pitch + "\xB0";
       if (item.op === "surface") return item.lift && !item.on && !item.upright ? `${item.layer}, at ${size(item.lift)}` : item.layer;
@@ -17869,6 +17870,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return {
       LABEL,
       labelOf,
+      isDrawn,
       ceilingsOf,
       floorsOf,
       owner,
@@ -31013,7 +31015,7 @@ paper_v|Vinyl wallpaper
     }
     function removeAll(ids, also) {
       const before = model.list, shown2 = limit();
-      const isKept = (id) => Building.pick(before, id)?.op === "ceilings", take2 = (items2) => ids.forEach((id) => isKept(id) ? Building.pick(items2, id).off = true : Building.remove(items2, id)), note = ids.some(isKept) ? "The ceilings are turned off in the 3D model. To delete them, delete them on the plan." : "";
+      const isKept = (id) => before.some((item) => item.id === id && Building.isDrawn(item)), take2 = (items2) => ids.forEach((id) => isKept(id) ? Building.pick(items2, id).off = true : Building.remove(items2, id)), note = ids.some(isKept) ? "Turned off in the 3D model. To delete these, delete them on the plan." : "";
       if (!change(take2, note, also) || upto === null) return;
       upto = before.slice(0, shown2).filter(({ id }) => Building.pick(model.list, id)).length;
       sync();
@@ -31240,7 +31242,6 @@ paper_v|Vinyl wallpaper
             head: 2100,
             openings: {}
           });
-          if (FloorPlan.isDrawn(State.doc, layer)) insert(items2, Building.floorsOf(layer, id()));
         }, "The walls of the plan stand in the model. They follow every change of the plan.");
       },
       addBlocks(layer) {
@@ -31770,6 +31771,34 @@ paper_v|Vinyl wallpaper
     };
   })();
 
+  // controller/plan-solids.js
+  var PlanSolids = /* @__PURE__ */ (() => {
+    function keep(op, isSolid, instructionOf) {
+      const inList = (list, layer) => list.find((item) => item.op === op && item.layer === layer), find = (layer) => inList(Building.of(State.doc).list, layer);
+      function keepUp(doc) {
+        const list = doc.model3d ? doc.model3d.list : [], names = new Set(doc.objects.filter(isSolid).map((object) => object.layer)), flat = [...names].filter((name) => LayerPlace.drawing(doc, name) === ""), wanted = new Set(flat.map((name) => (LayerPlace.root(doc, name) || { name }).name)), isIdle = (item) => item.op === op && !wanted.has(item.layer), missing = [...wanted].filter((layer) => !inList(list, layer));
+        if (!missing.length && !list.some(isIdle)) return false;
+        const model = Building.of(doc);
+        model.list = model.list.filter((item) => !isIdle(item));
+        for (const layer of missing) model.list.push(instructionOf(layer, BuildingRun.freeId(model.list)));
+        Building.put(doc, model);
+        return true;
+      }
+      function toggle(layer) {
+        const { id } = find(layer);
+        Model.edit((doc) => {
+          const model = Building.of(doc), own = Building.pick(model.list, id);
+          if (own.off) delete own.off;
+          else own.off = true;
+          Building.put(doc, model);
+        });
+      }
+      Derive.register(op + " in 3D", 14, () => !State.draft && keepUp(State.doc) ? "drawing" : void 0);
+      return { find, toggle };
+    }
+    return { keep };
+  })();
+
   // controller/ceiling-run.js
   var CeilingRun = (() => {
     const { kinds, is, isPart, fits, outline, fresh, STEP } = CeilingShape, chosen = (test) => State.doc.objects.filter((object) => DocView.selection.has(object.id) && test(object)), selected = () => chosen(is), idsOf = (objects) => objects.map((object) => object.id), planLayer = () => LayerPlace.root(State.doc, State.doc.currentLayer), canDraw = () => !State.draft && !activeSheet() && !!planLayer() && LayerPlace.drawing(State.doc, State.doc.currentLayer) === "", entryOf = (object) => CeilingPlan.of(State.doc).get(object.id) || null, rounded = (points) => points.map((p) => p.map((value) => Math.round(value * 1e3) / 1e3));
@@ -31915,16 +31944,7 @@ paper_v|Vinyl wallpaper
     Derive.register("ceilings", 14, () => !State.draft && !State.doc.annotationViewport && keepUp() ? "drawing" : void 0, {
       afterUndo: false
     });
-    function keepIn3d() {
-      const { doc } = State, solid = doc.objects.filter((object) => is(object) && object.ceiling.role !== "opening" && LayerPlace.drawing(doc, object.layer) === ""), wanted = new Set(solid.map((object) => (LayerPlace.root(doc, object.layer) || { name: object.layer }).name)), list = doc.model3d ? doc.model3d.list : [], isIdle = (item) => item.op === "ceilings" && !wanted.has(item.layer), missing = [...wanted].filter((name) => !list.some((item) => item.op === "ceilings" && item.layer === name));
-      if (!missing.length && !list.some(isIdle)) return false;
-      const model = Building.of(doc);
-      model.list = model.list.filter((item) => !isIdle(item));
-      for (const name of missing) model.list.push(Building.ceilingsOf(name, BuildingRun.freeId(model.list)));
-      Building.put(doc, model);
-      return true;
-    }
-    Derive.register("ceilings in 3D", 14, () => !State.draft && keepIn3d() ? "drawing" : void 0);
+    const solids = PlanSolids.keep("ceilings", (object) => is(object) && object.ceiling.role !== "opening", Building.ceilingsOf);
     const saveKind = (kind) => Model.edit((doc) => kinds.save(doc, kind));
     function copyKind(id, ids) {
       let made = null;
@@ -31952,19 +31972,9 @@ paper_v|Vinyl wallpaper
       Model.edit(() => viewport.hiddenLayers = [...kept, ...names.filter((name) => isShown || !wanted.includes(name))]);
       msg(isShown ? "Ceilings hidden in this viewport." : "A ceiling plan: this viewport shows the ceilings.");
     }
-    const in3d = () => {
-      const plan = planLayer();
-      return plan && Building.of(State.doc).list.find((item) => item.op === "ceilings" && item.layer === plan.name);
-    };
-    const shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && !!in3d();
+    const in3d = () => planLayer() && solids.find(planLayer().name), shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && !!in3d();
     function toggle3d() {
-      const { id } = in3d();
-      Model.edit((doc) => {
-        const model = Building.of(doc), own = Building.pick(model.list, id);
-        if (own.off) delete own.off;
-        else own.off = true;
-        Building.put(doc, model);
-      });
+      solids.toggle(planLayer().name);
       msg(shown3d() ? "The ceilings stand in the 3D model." : "The ceilings are out of the 3D model.");
     }
     return {
@@ -32051,14 +32061,11 @@ paper_v|Vinyl wallpaper
         object.opening = { ...object.opening, cuts: [...new Set(object.opening.cuts.map((cut) => cut === id ? held.id : cut))] };
       Changes.touch(cutting);
     }
-    function ensure3d(doc, plan, role) {
-      const { list } = Building.of(doc), walls = list.find((item) => item.op === "plan" && item.layer === plan), plain = walls && role === "storey" && list.find((item) => item.op === "floor" && item.on === walls.id);
-      if (plain) return replace3d(doc, plain.id, plan);
-      if (!walls || floorsIn(list, plan)) return;
-      const model = Building.of(doc);
-      model.list.push(Building.floorsOf(plan, BuildingRun.freeId(list)));
-      Building.put(doc, model);
+    function replacePlain(doc, plan) {
+      const { list } = Building.of(doc), walls = list.find((item) => item.op === "plan" && item.layer === plan), plain = walls && list.find((item) => item.op === "floor" && item.on === walls.id);
+      if (plain) replace3d(doc, plain.id, plan);
     }
+    const solids = PlanSolids.keep("floors", (object) => is(object) && !byHand(object.floor.role), Building.floorsOf);
     function shape(doc, object, { plan, points, record, follows }) {
       const layer = ensureLayer(doc, plan, record.role);
       layer.visible = 1;
@@ -32082,7 +32089,7 @@ paper_v|Vinyl wallpaper
           doc.objects.push(object);
           made.push(object);
         }
-        ensure3d(doc, plan, role);
+        if (role === "storey") replacePlain(doc, plan);
       });
       Model.select(idsOf(made));
       return made;
@@ -32142,7 +32149,7 @@ paper_v|Vinyl wallpaper
       const plan = planLayer().name;
       Model.edit((doc) => {
         for (const object of found) convert(doc, object, plan, (points) => recordOf(role, points));
-        ensure3d(doc, plan, role);
+        if (role === "storey") replacePlain(doc, plan);
         Changes.touch(found);
       });
       msg(found.length === 1 ? "The shape is now a floor." : found.length + " shapes are now floors.");
@@ -32296,19 +32303,9 @@ paper_v|Vinyl wallpaper
       Model.edit(() => viewport.hiddenLayers = [...kept, ...names.filter((name) => isShown || !wanted.includes(name))]);
       msg(isShown ? "Floor finishes hidden in this viewport." : "This viewport shows the floor finishes.");
     }
-    const in3d = () => planLayer() && floorsIn(Building.of(State.doc).list, planLayer().name), shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && FloorPlan.isDrawn(State.doc, planLayer().name);
+    const in3d = () => planLayer() && solids.find(planLayer().name), shown3d = () => !!in3d() && !in3d().off, canShow3d = () => canDraw() && !!in3d();
     function toggle3d() {
-      const item = in3d(), plan = planLayer().name;
-      Model.edit((doc) => {
-        const model = Building.of(doc);
-        if (!item) model.list.push(Building.floorsOf(plan, BuildingRun.freeId(model.list)));
-        else {
-          const own = Building.pick(model.list, item.id);
-          if (own.off) delete own.off;
-          else own.off = true;
-        }
-        Building.put(doc, model);
-      });
+      solids.toggle(planLayer().name);
       msg(shown3d() ? "The floors stand in the 3D model." : "The floors are out of the 3D model.");
     }
     return {
@@ -58953,7 +58950,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         empty: ""
       });
       if (!run.list.length) host.replaceChildren(start(run));
-      else if (run.list.every((item) => item.op === "ceilings")) host.append(start(run));
+      else if (run.list.every(Building.isDrawn)) host.append(start(run));
       if (run.upto !== null) {
         const last = run.list[run.limit - 1], note = Button.element("The model is shown up to here. Show all", { kind: "on", run: () => run.showUpTo(null) });
         const row = last && host.querySelector(`.list-row[data-id="${last.id}"]`);
