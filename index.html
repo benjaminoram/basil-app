@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b668"><meta name="drafter-build" content="b668"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b669"><meta name="drafter-build" content="b669"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-U4ahui8rTty3uvuZwY8bjEh3nP7oMZFkarpD7mHthnE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-WumdIW9S5Dp5oA0DYJasf0F0wLSyU40J7tAUueob33E=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -71951,6 +71951,651 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
   });
 
+  // model/service-checks.js
+  var ServiceChecks = /* @__PURE__ */ (() => {
+    const metres = (value) => (value / 1e3).toFixed(2) + " m", mm = (value) => Math.round(value) + " mm";
+    function runFacts(doc, run) {
+      const { partOf, runs } = ServiceNetwork.read(doc), own = partOf(run.id), whole = runs.filter(({ id }) => partOf(id) === own), floor = (p) => ServicePlace.floor(doc, run.layer, p).level, height = (end, along) => Math.round(run.invert(along) - floor(ServiceNetwork.endOf(run, end))), out = [
+        `${metres(run.length)} long${whole.length > 1 ? `; ${metres(whole.reduce((sum, { length }) => sum + length, 0))} with all it is joined to` : ""}`
+      ];
+      if (run.system.falls) {
+        const [low, high] = run.down ? [height(1, run.long), height(0, 0)] : [height(0, 0), height(1, run.long)];
+        out.push(`Falls ${mm(run.fall)} on a metre, ${mm(run.fall * run.long / 1e3)} in all`);
+        out.push(`Inside bottom from ${mm(high)} down to ${mm(low)} above the floor`);
+        const end = ServiceNetwork.endOf(run, run.down), below = ServicePlace.below(doc, run.layer, end), bottom = run.z(run.down ? run.long : 0) - run.high / 2, { deck, under } = ServicePlace.floor(doc, run.layer, end);
+        if (run.way !== "above") {
+          out.push(`Needs ${mm(deck - bottom)} under the top of the floor structure, which is ${mm(deck - under)} deep`);
+          if (below && below.ceiling !== null) out.push(`Lowest point ${mm(bottom - below.ceiling)} above the ceiling below`);
+        }
+      } else out.push(`Its middle ${mm(run.z(0) - floor(run.points[0]))} above the floor`);
+      return out;
+    }
+    function uprightFacts(doc, { bottom, top, places, pieces }) {
+      const base = places[0].level;
+      return [
+        `From ${LayerPlace.signed(Math.round(bottom - base))} to ${LayerPlace.signed(Math.round(top - base))} above its lowest floor, ${metres(
+          pieces.reduce((sum, { a, b }) => sum + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 0)
+        )} long`,
+        places.length > 1 ? `Passes ${places.map(({ layer }) => layer).join(", ")}` : ""
+      ].filter(Boolean);
+    }
+    function facts(doc, object) {
+      const spec = ServiceShape.specOf(object), own = spec.facts ? spec.facts(doc, object, ServiceShape.values(doc, object)) : [];
+      if (spec.form === "run") {
+        const run = ServiceNetwork.read(doc).of(object.id);
+        return [...run && !spec.layAll ? runFacts(doc, run) : [], ...own];
+      }
+      if (spec.form === "upright") return [...uprightFacts(doc, ServiceUprights.of(doc).get(object.id)), ...own];
+      return own;
+    }
+    function of(doc, object) {
+      const { checks } = ServiceShape.specOf(object);
+      return checks ? checks(doc, object, ServiceShape.values(doc, object)) : [];
+    }
+    return { of, facts, metres };
+  })();
+
+  // model/service-crossings.js
+  var ServiceCrossings = (() => {
+    const { add, dot } = SolidMath;
+    CheckFigures.add("Services", [
+      { key: "serviceGap", label: "Room between two services", value: 25, unit: "mm", source: "For hands, brackets and insulation" },
+      { key: "serviceHole", label: "Hole larger than what goes through it, all round", value: 10, unit: "mm", source: "For the list of holes" }
+    ]);
+    function pieces(doc) {
+      return ServiceShape.all(doc).flatMap((object) => {
+        const body = ServiceSolid.isSolid(object) && ServiceShape.values(doc, object).state !== "remove" ? ServiceBody.of(doc, object) : null;
+        return body ? body.tubes.map((tube) => ({ ...tube, object, layer: ServicePlace.root(doc, object.layer) })) : [];
+      });
+    }
+    const boxOf = ({ a, b, wide, high }, more) => [0, 1, 2].map((k) => [Math.min(a[k], b[k]) - Math.max(wide, high) / 2 - more, Math.max(a[k], b[k]) + Math.max(wide, high) / 2 + more]);
+    const boxesMeet = (one, other) => one.every(([low, high], k) => low <= other[k][1] && high >= other[k][0]);
+    function closest(p, q) {
+      const d1 = add(p.b, p.a, -1), d2 = add(q.b, q.a, -1), r = add(p.a, q.a, -1), [a, e, f] = [dot(d1, d1), dot(d2, d2), dot(d2, r)], clamp2 = (value) => Math.max(0, Math.min(1, value));
+      if (a < 1e-6 && e < 1e-6) return [p.a, q.a];
+      const c = dot(d1, r), b = dot(d1, d2), den = a * e - b * b;
+      let s = a < 1e-6 ? 0 : den > 1e-6 ? clamp2((b * f - c * e) / den) : 0, t = e < 1e-6 ? 0 : (b * s + f) / e;
+      if (t < 0) [t, s] = [0, a < 1e-6 ? 0 : clamp2(-c / a)];
+      else if (t > 1) [t, s] = [1, a < 1e-6 ? 0 : clamp2((b - c) / a)];
+      return [add(p.a, d1, s), add(q.a, d2, t)];
+    }
+    const nameOf = (doc, object) => {
+      const spec = ServiceShape.specOf(object);
+      return spec.nameOf && spec.nameOf(doc, object) || (spec.hasSystem ? ServiceSystems.of(doc, object.service.system).name : spec.label);
+    };
+    const joinsOf = (doc, object) => {
+      const { joins } = ServiceShape.specOf(object);
+      return joins ? joins(doc, object) : [];
+    }, areJoined = (doc, one, other) => joinsOf(doc, one).includes(other.id) || joinsOf(doc, other).includes(one.id);
+    function clashes(doc) {
+      const all = pieces(doc), gap = CheckFigures.of(doc, "serviceGap"), boxes = all.map((piece) => boxOf(piece, gap)), { partOf } = ServiceNetwork.read(doc), out = [];
+      for (let i = 0; i < all.length; i++)
+        for (let k = i + 1; k < all.length; k++) {
+          const [one, other] = [all[i], all[k]];
+          if (one.object === other.object || !boxesMeet(boxes[i], boxes[k]) || partOf(one.object.id) === partOf(other.object.id)) continue;
+          const [p, q] = closest(one, other), between = add(p, q, -1), apart = SolidMath.size(between), half = ({ wide, high, isRound }) => (isRound || Math.abs(between[2]) < apart / 2 ? wide : high) / 2, by = half(one) + half(other) + gap - apart;
+          if (by <= 0.5 || areJoined(doc, one.object, other.object)) continue;
+          const known = out.find(({ ids }) => ids[0] === one.object.id && ids[1] === other.object.id);
+          if (known && known.by >= by) continue;
+          const made = {
+            ids: [one.object.id, other.object.id],
+            layer: one.layer,
+            at: p,
+            by,
+            text: `${nameOf(doc, one.object)} and ${nameOf(doc, other.object)}: ${by > gap ? `they overlap by ${Math.round(by - gap)} mm` : `${Math.round(gap - by)} mm apart`}`
+          };
+          if (known) Object.assign(known, made);
+          else out.push(made);
+        }
+      return out.sort((a, b) => b.by - a.by);
+    }
+    const hits = ({ a, b }, from, to) => {
+      const met = segmentIntersection(a, b, from, to);
+      return met && met.t > 1e-6 && met.t < 1 - 1e-6 && met.u >= 0 && met.u <= 1 ? met.t : null;
+    };
+    function holes(doc) {
+      const out = [], more = CheckFigures.of(doc, "serviceHole") * 2, storeys = ServicePlace.storeys(doc), walls = new Map(
+        storeys.map(({ layer, level }) => [
+          layer,
+          {
+            level,
+            height: LayerPlace.openings(doc, layer).top,
+            list: doc.objects.filter((object) => Walls.is(object) && object.layer === layer)
+          }
+        ])
+      ), floors = [...FloorPlan.of(doc).values()].filter(({ floor }) => floor.role === "storey"), roofs = RoofSurfaces.of(doc);
+      const put = (piece, given) => {
+        const { wide, high, isRound, object } = piece, size = isRound ? `${Math.round(wide + more)} dia` : `${Math.round(wide + more)} \xD7 ${Math.round(high + more)}`;
+        out.push({ id: object.id, object, size, what: nameOf(doc, object), ...given });
+      };
+      for (const piece of pieces(doc)) {
+        const { a, b } = piece, at = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
+        for (const [layer, { level, height, list }] of walls) {
+          if (Math.max(a[2], b[2]) < level || Math.min(a[2], b[2]) > level + height) continue;
+          for (const wall of list) {
+            const t = hits(piece, wall.start, wall.end);
+            if (t === null) continue;
+            const p = at(t);
+            if (p[2] < level || p[2] > level + height) continue;
+            put(piece, { through: "Wall", where: Walls.kindOf(wall, doc).name, layer, at: p.slice(0, 2), z: p[2] - level });
+          }
+        }
+        const [low, high] = [Math.min(a[2], b[2]), Math.max(a[2], b[2])];
+        if (high - low < 1) continue;
+        for (const { ring, top, bottom, layer, kind } of floors) {
+          const middle = (top + bottom) / 2, p = at((middle - a[2]) / (b[2] - a[2] || 1));
+          if (middle > low && middle < high && SolidMath.inRings([ring], p))
+            put(piece, { through: "Floor", where: kind.name, layer, at: p.slice(0, 2), z: 0 });
+        }
+        for (const { ring, surface, name } of roofs) {
+          const z = CeilingHeights.at(surface, a);
+          if (!SolidMath.inRings([ring], a) || z <= low || z >= high) continue;
+          const storey = storeys.findLast(({ level }) => level < z) || { layer: piece.layer, level: 0 };
+          put(piece, { through: "Roof", where: name, layer: storey.layer, at: a.slice(0, 2), z: z - storey.level });
+        }
+      }
+      return out;
+    }
+    return { clashes, holes, nameOf };
+  })();
+
+  // model/service-lists.js
+  var ServiceLists = (() => {
+    const NAMES = [], metres = (mm) => (mm / 1e3).toFixed(2), STATES = Object.fromEntries(ServiceSystems.STATES);
+    function add(trade, name, label, items, cols, hasCount) {
+      NAMES.push([trade, name, label]);
+      LiveTable.add(name, {
+        label,
+        title: label.toUpperCase(),
+        none: "Nothing of this yet",
+        start: Object.keys(cols),
+        cols,
+        settings: [],
+        items: () => items(State.doc),
+        ...hasCount ? { count: (list) => list.reduce((sum, { count }) => sum + count, 0) } : {},
+        cell: (item, col) => item[col]
+      });
+    }
+    function gathered(rows, sums) {
+      const out = /* @__PURE__ */ new Map();
+      for (const row of rows) {
+        const key = JSON.stringify(Object.entries(row).filter(([name]) => !sums.includes(name))), known = out.get(key);
+        if (known) for (const name of sums) known[name] += row[name];
+        else out.set(key, { ...row });
+      }
+      return [...out.values()];
+    }
+    const kindName = (doc, object) => (ServiceShape.kindOf(doc, object) || { name: "" }).name;
+    const isCounted = (doc, object) => ServiceShape.values(doc, object).state !== "existing";
+    const strandsOf = (strands, system, size) => strands ? strands.map((each) => ({ system: each.system, size: String(each.size), lag: each.lag })) : [{ system, size: String(size), lag: 0 }];
+    function lines(doc, trade) {
+      const network = ServiceNetwork.read(doc), long = (pieces) => pieces.reduce((sum, { a, b }) => sum + SolidMath.size(SolidMath.add(b, a, -1)), 0);
+      return [
+        ...network.runs.flatMap(
+          (run) => strandsOf(run.strands, run.system, run.sizeName || Math.round(run.size)).map((strand) => ({
+            object: run.object,
+            trade: run.trade,
+            ...strand,
+            long: run.length
+          }))
+        ),
+        ...[...network.uprights.values()].flatMap(({ object, system, values, pieces }) => {
+          const { strands } = ServiceShape.specOf(object);
+          return strandsOf(strands && strands(doc, object, values), system, values.size).map((strand) => ({
+            object,
+            trade: ServiceShape.tradeOf(object),
+            ...strand,
+            long: long(pieces)
+          }));
+        })
+      ].filter((each) => each.trade === trade);
+    }
+    const lengths = (trade, name, label, hasLag, of = trade) => add(
+      trade,
+      name,
+      label,
+      (doc) => {
+        const rows = gathered(
+          lines(doc, of).map(({ object, system, size, lag, long }) => ({
+            kind: kindName(doc, object) || ServiceShape.specOf(object).label,
+            system: system.id ? system.name : "",
+            size,
+            ...hasLag ? { lag: lag ? String(lag) : "None" } : {},
+            state: STATES[ServiceShape.values(doc, object).state] || "",
+            sum: long
+          })),
+          ["sum"]
+        );
+        return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.system.localeCompare(b.system) || parseFloat(a.size) - parseFloat(b.size)).map((row) => ({ ...row, long: metres(row.sum) }));
+      },
+      {
+        kind: "Type",
+        system: "System",
+        size: "Size (mm)",
+        ...hasLag ? { lag: "Insulation (mm)" } : {},
+        state: "State",
+        long: "Length (m)"
+      }
+    );
+    function fittingsOf(doc, trade) {
+      const { runs, joints } = ServiceNetwork.read(doc), out = [], put = (run, what, size = run.size) => {
+        const sizes = run.strands && run.strands.length > 1 ? run.strands.map((strand) => strand.size) : [size];
+        for (const own of sizes) out.push({ kind: kindName(doc, run.object), what, size: String(own), count: 1 });
+      };
+      for (const run of runs) {
+        if (run.trade !== trade || !isCounted(doc, run.object)) continue;
+        const { points, legs, touches } = run;
+        for (let i = 1; i < points.length - 1; i++) {
+          const turn = toDegrees(
+            Math.acos(Math.max(-1, Math.min(1, vecDot(vecUnit(vecSub(points[i], points[i - 1])), vecUnit(vecSub(points[i + 1], points[i]))))))
+          );
+          if (turn > 5) put(run, `Bend ${Math.round(turn / 7.5) * 7.5}\xB0`);
+        }
+        for (const { z0, z1 } of legs) if (Math.abs(z1 - z0) > run.wide / 2) put(run, "Bend 90\xB0");
+        touches.forEach((met, end) => {
+          for (const { what, run: other, along } of met) {
+            if (what !== "run") continue;
+            const isEnd = along < 5 || along > other.long - 5;
+            if (!isEnd) put(run, "Branch", `${other.size} \xD7 ${run.size}`);
+            else if (other.size !== run.size && other.id < run.id)
+              put(run, "Reducer", `${Math.max(other.size, run.size)} \xD7 ${Math.min(other.size, run.size)}`);
+          }
+          if (run.spec.endFitting) for (const words of run.spec.endFitting(run, end)) put(run, words);
+        });
+      }
+      for (const { upright, run } of joints)
+        if (run.trade === trade && isCounted(doc, run.object)) put(run, "Branch into an upright", `${upright.size} \xD7 ${run.size}`);
+      return gathered(out, ["count"]).sort((a, b) => a.what.localeCompare(b.what) || parseFloat(a.size) - parseFloat(b.size));
+    }
+    const fittings = (trade, name, label, of = trade) => add(trade, name, label, (doc) => fittingsOf(doc, of), { what: "Fitting", size: "Size (mm)", kind: "Type", count: "Number" }, true);
+    add(
+      null,
+      "serviceHoles",
+      "Holes for services",
+      (doc) => ServiceCrossings.holes(doc).map(({ through, where, layer, what, size, z, at }, i) => ({
+        number: i + 1,
+        through,
+        where,
+        layer,
+        what,
+        size,
+        height: through === "Floor" ? "" : String(Math.round(z)),
+        place: placeOf(doc, layer, at)
+      })),
+      {
+        number: "No.",
+        through: "Through",
+        where: "Of",
+        layer: "Storey",
+        what: "For",
+        size: "Size (mm)",
+        height: "Above the floor (mm)",
+        place: "From the walls (mm)"
+      }
+    );
+    function placeOf(doc, layer, at) {
+      const near = FittedWalls.facesOn(doc, layer).map(({ at: from, dir, normal, len }) => ({ normal, off: vecDot(vecSub(at, from), normal), along: vecDot(vecSub(at, from), dir), len })).filter(({ off, along, len }) => off > 1 && along > -1 && along < len + 1).sort((a, b) => a.off - b.off), other = near.find(({ normal }) => Math.abs(vecDot(normal, near[0].normal)) < 0.3);
+      return [near[0], other].filter(Boolean).map(({ off }) => Math.round(off)).join(" and ");
+    }
+    const names = (trade) => NAMES.filter(([own]) => own === trade || own === null).map(([, name, label]) => [name, label]);
+    return { add, lengths, fittings, gathered, kindName, names };
+  })();
+
+  // controller/service-edit.js
+  var ServiceEdit = (() => {
+    const { ROLES, TRADES, is, record } = ServiceShape, canDraw = () => !State.draft && !activeSheet() && !!State.doc.currentLayer && LayerPlace.drawing(State.doc, State.doc.currentLayer) === "", plan = (trade) => homeOf(State.doc, trade, ServicePlace.root(State.doc, State.doc.currentLayer)), homeOf = (doc, trade, name) => trade && TRADES[trade].planOf && TRADES[trade].planOf(doc) || name, selected = (test) => State.doc.objects.filter(
+      (object) => DocView.selection.has(object.id) && is(object) && (!test || test(ServiceShape.specOf(object), object.service.role))
+    ), idsOf = (objects) => objects.map(({ id }) => id);
+    function single(role) {
+      if (DocView.selection.size !== 1) return null;
+      const [object] = selected(role ? (_, own) => own === role : null);
+      return object || null;
+    }
+    const layerFor = (doc, role, name) => LayerPlace.drawOn(doc, ROLES[role].onPlan ? name : homeOf(doc, ROLES[role].trade, name));
+    function numberFor(doc, role, system) {
+      const taken = ServiceShape.all(doc, role).filter(({ service }) => service.system === system).map(({ service }) => service.number || 0);
+      return Math.max(0, ...taken) + 1;
+    }
+    function add(doc, { role, shape, system, kind, own = {}, plan: name = plan(), more = {} }) {
+      const { trade, kinds, hasSystem, look, usual = {}, form } = ROLES[role], object = newObj(shape), table = kinds && JoineryKinds.table(kinds);
+      if (table) table.ensure(doc);
+      object.service = record(role, {
+        system: hasSystem ? system || usual.system || ServiceSystems.choices(doc, trade)[0][0] : void 0,
+        kind: table ? table.of(kind, doc).id : void 0,
+        own,
+        ...form === "upright" || ROLES[role].isNumbered ? { number: numberFor(doc, role, hasSystem ? system || usual.system : void 0) } : {},
+        ...more
+      });
+      object.layer = layerFor(doc, role, name);
+      ToolTypes.tag(doc, object);
+      Object.assign(object, look, ServiceLook.of(doc, object));
+      doc.objects.push(object);
+      Changes.wide();
+      return object;
+    }
+    function lockedFor(list) {
+      const { doc } = State;
+      return list.map(({ role, plan: given = plan() }) => LayerPlace.find(doc, layerFor(doc, role, given))).find((layer) => layer && layer.locked);
+    }
+    function make(list, finish) {
+      const locked = lockedFor(list);
+      if (locked) return msg(`The layer \u201C${locked.name}\u201D is locked.`), [];
+      const mark = Model.undoMark();
+      let made = [];
+      Model.edit((doc) => {
+        made = list.map((given) => add(doc, given));
+        if (finish) finish(made, doc);
+      });
+      Model.select(idsOf(made));
+      void ToolTypeRun.offer(made, mark);
+      return made;
+    }
+    function change(ids, fn) {
+      const wanted = new Set(ids);
+      Model.edit((doc) => {
+        const found = doc.objects.filter((object) => wanted.has(object.id) && is(object));
+        found.forEach((object) => fn(object, doc));
+        Changes.touch(found);
+      });
+    }
+    const put = (object, patch) => object.service = { ...object.service, ...patch };
+    const setField = (ids, key, value) => change(ids, (object) => {
+      const { [key]: _, ...rest } = object.service.own;
+      put(object, { own: value === void 0 ? rest : { ...rest, [key]: value } });
+      const { onField } = ServiceShape.specOf(object);
+      if (onField) onField(object, key, value);
+    }), setKind = (ids, kind) => change(ids, (object) => put(object, { kind })), setSystem = (ids, system) => change(
+      ids,
+      (object, doc) => put(object, { system, ...object.service.number ? { number: numberFor(doc, object.service.role, system) } : {} })
+    );
+    function changeKinds(fn) {
+      Model.edit((doc) => {
+        fn(doc);
+        Changes.touch(doc.objects.filter((object) => is(object)));
+      });
+    }
+    const saveKind = (family, kind) => changeKinds((doc) => JoineryKinds.table(family).save(doc, kind)), saveSystem = (system) => changeKinds((doc) => ServiceSystems.save(doc, system));
+    function copyKind(family, id, ids = []) {
+      let made = null;
+      changeKinds((doc) => {
+        made = JoineryKinds.table(family).copy(doc, id);
+        for (const object of doc.objects) if (ids.includes(object.id)) put(object, { kind: made.id });
+      });
+      Opts.set(family + "Kind", made.id);
+      return made;
+    }
+    function deleteKind(family, id) {
+      if (JoineryKinds.table(family).list().length < 2) return msg("A drawing keeps at least one of these types.");
+      changeKinds((doc) => {
+        const heir = JoineryKinds.table(family).remove(doc, id);
+        for (const object of doc.objects)
+          if (is(object) && ServiceShape.specOf(object).kinds === family && object.service.kind === id) put(object, { kind: heir.id });
+      });
+      msg("Type deleted.");
+    }
+    const isPlain = (object) => object.kind === "line" || object.kind === "poly" && !object.closed, marked = ["wall", "site", "fitted", "service", "joinery", "anchor", "callout"], plainLines = () => State.doc.objects.filter((object) => DocView.selection.has(object.id) && isPlain(object) && !marked.some((key) => object[key]));
+    function fromLines(role, given) {
+      const found = plainLines(), list = found.map((object) => ({
+        ...given,
+        role,
+        plan: ServicePlace.root(State.doc, object.layer),
+        shape: object.kind === "line" ? { kind: "line", start: object.start, end: object.end } : { kind: "poly", points: object.points }
+      }));
+      if (!list.length) return msg("Select lines or open polylines first.");
+      const mark = Model.undoMark();
+      let made = [];
+      Model.edit((doc) => {
+        made = list.map((each) => add(doc, each));
+        doc.objects = doc.objects.filter((object) => !found.includes(object));
+      });
+      Model.select(idsOf(made));
+      msg(`${ROLES[role].label}: ${made.length} from what was selected.`);
+      void ToolTypeRun.offer(made, mark);
+    }
+    function toLines(ids = idsOf(selected())) {
+      change(ids, (object) => {
+        if (object.lineStyle === LineStyle.NONE) object.lineStyle = 0;
+        delete object.service;
+      });
+      msg("Plain lines again.");
+    }
+    const points = () => State.draft ? State.doc.objects.filter((object) => DocView.selection.has(object.id) && object.kind === "loc" && !marked.some((key) => object[key])) : [];
+    function toOutlets() {
+      const found = points();
+      Model.edit(() => {
+        for (const object of found) object.service = record("outlet", { system: "waste", own: {} });
+      });
+      msg("An outlet: its system, size and height are in Properties. Pipes find it wherever the block stands.");
+    }
+    function selectNetwork() {
+      const { partOf, runs, uprights } = ServiceNetwork.read(State.doc), own = new Set(selected().map((object) => partOf((ServiceUprights.main(State.doc, object) || object).id))), ids = State.doc.objects.filter((object) => is(object) && own.has(partOf((ServiceUprights.main(State.doc, object) || object).id))).map(({ id }) => id);
+      Model.select(ids);
+      const long = [...runs.filter(({ id }) => ids.includes(id))].reduce((sum, { length }) => sum + length, 0);
+      msg(
+        `${ids.length} joined together, with ${ServiceChecks.metres(long)} of runs and ${[...uprights.values()].filter(({ object }) => ids.includes(object.id)).length} going through storeys.`
+      );
+    }
+    function reverse(ids = idsOf(selected(({ form }) => form === "run"))) {
+      change(ids, (object) => {
+        if (object.kind === "line") [object.start, object.end] = [object.end, object.start];
+        else object.points = object.points.slice().reverse();
+        if (object.service.ends) put(object, { ends: object.service.ends.slice().reverse() });
+      });
+    }
+    return {
+      canDraw,
+      plan,
+      numberFor,
+      selected,
+      single,
+      add,
+      make,
+      setField,
+      setKind,
+      setSystem,
+      saveKind,
+      saveSystem,
+      copyKind,
+      deleteKind,
+      fromLines,
+      toLines,
+      points,
+      toOutlets,
+      selectNetwork,
+      reverse
+    };
+  })();
+  Object.assign(Act, { service: ServiceEdit });
+
+  // controller/service-tool.js
+  var ServiceTool = (() => {
+    const NOT_HERE = "Services are drawn on the plan.", WAYS = {}, add = (tool, ways) => void (WAYS[tool] = ways);
+    const HAND = 16, AT_WALL = 400, reach = () => (UiState.touchUI ? 1.6 : 1) * (HAND / DocView.camera.z);
+    const way = (tool = UiState.tool) => ({ ...WAYS[tool][ServiceOptions.way(tool)], by: ServiceOptions.by(tool) });
+    function meant(point, trade = ServiceOptions.trade(UiState.tool)) {
+      const { doc } = State, layer = ServiceEdit.plan(trade), near = Input.raw && vecDistance(point, Input.snapped || point) < 1e-6 ? Input.raw : point, port = ServicePorts.near(doc, trade, layer, near, reach());
+      if (port) return { point: [...port.at], words: port.label, port };
+      const standing = ServiceShape.all(doc, (spec) => (spec.form === "upright" || spec.form === "spot") && !spec.onRun).filter((object) => {
+        const main = ServiceUprights.main(doc, object) || object;
+        return ServiceShape.tradeOf(main) === trade && ServicePlace.root(doc, object.layer) === layer;
+      }).map((object) => ({ object, distance: vecDistance(object.position, near) })).sort((a, b) => a.distance - b.distance)[0];
+      if (standing && standing.distance <= reach()) {
+        const main = ServiceUprights.main(doc, standing.object) || standing.object;
+        return { point: [...standing.object.position], words: ServiceCrossings.nameOf(doc, main), object: main };
+      }
+      const run = ServiceShape.all(doc, (spec) => spec.form === "run" && spec.trade === trade).filter((object) => ServicePlace.root(doc, object.layer) === layer).map((object) => ({ object, ...LineMesh.nearest(ServiceShape.points(object), near) })).sort((a, b) => a.distance - b.distance)[0];
+      return run && run.distance <= reach() * 0.6 ? { point: run.point, words: "Joined", object: run.object } : { point, words: "" };
+    }
+    function wallAt(point) {
+      const face = FittedWalls.faceAt(State.doc, ServiceEdit.plan(), point, Math.max(AT_WALL, reach()), true);
+      return face && { at: face.point, dir: face.dir, normal: face.normal, wall: face.wall };
+    }
+    const lineShape = (points) => points.length === 2 ? { kind: "line", start: points[0], end: points[1] } : { kind: "poly", points }, taken = () => {
+      const points = Input.points.map((point) => [...point]);
+      ToolInput.resetPoints();
+      return points;
+    };
+    function finish() {
+      const { by, put } = way(), points = taken();
+      if (points.length >= (by === "area" ? 3 : 2)) put(by === "area" ? { kind: "poly", closed: 1, points } : lineShape(points));
+      showToolHint();
+    }
+    const snaps = () => way().snaps !== false;
+    function click(point) {
+      if (!ServiceEdit.canDraw()) return msg(NOT_HERE);
+      const { by, put, pick, none = "There is nothing here to join." } = way(), { points } = Input;
+      if (by === "pick") {
+        const object = pick ? pick(Input.raw || point) : objectAtPoint(Input.raw || point);
+        return void (object ? put(object, point) : msg(none));
+      }
+      if (by === "point") return void put({ kind: "loc", position: [...point] });
+      if (by === "wall") {
+        const face = wallAt(Input.raw || point);
+        return void put(face || { at: [...point], dir: [1, 0], normal: [0, 1], wall: null });
+      }
+      const isBack = points.length > 2 && vecDistance(point, points[0]) < reach();
+      if (by === "area" && isBack) return finish();
+      const found = by === "line" && snaps() ? meant(point) : { point };
+      if (points.length && vecDistance(points.at(-1), found.point) < 1) return;
+      ToolInput.addPoint([...found.point]);
+      if (by === "line" && Input.points.length > 1 && (found.port || found.object)) finish();
+      showToolHint();
+      redraw();
+    }
+    const holdAt = (point) => {
+      const { drag } = way();
+      return drag && ServiceEdit.canDraw() ? drag.at(point, reach()) : null;
+    };
+    let pull = null;
+    Bus.subscribe("tool:reset", () => pull = null);
+    const PULL = {
+      takes: () => !!holdAt(Input.raw),
+      down: () => void (pull = { from: holdAt(Input.raw), pressed: [...Input.raw] }),
+      active: () => !!pull,
+      drop: () => void (pull = null),
+      up() {
+        const { from, pressed } = pull, { drag } = way();
+        pull = null;
+        if (vecDistance(pressed, Input.raw) * DocView.camera.z < (UiState.touchUI ? 10 : 4)) toolClick(pressed);
+        else {
+          const to = holdAt(Input.raw);
+          if (to) drag.join(from, to);
+          else msg(drag.none);
+        }
+        redraw();
+      }
+    };
+    function pullPreview() {
+      const over = holdAt(Input.raw), ends = [pull && pull.from, over].filter(Boolean), radius = 10 / DocView.camera.z;
+      return [
+        ...pull ? [{ kind: "poly", points: [pull.from.at, over ? over.at : Input.raw] }] : [],
+        ...ends.map(({ at }) => ({ kind: "circle", centre: at, radius }))
+      ];
+    }
+    function preview() {
+      if (!ServiceEdit.canDraw() || !Input.snapped) return [];
+      const { by, preview: own, drag } = way(), { points, snapped } = Input;
+      if (drag) return pullPreview();
+      if (own) return own(Input.raw || snapped);
+      if (by !== "line" && by !== "area") return [];
+      const { point, words } = by === "line" && snaps() ? meant(snapped) : { point: snapped, words: "" }, ring = words ? [{ kind: "circle", centre: point, radius: 8 / DocView.camera.z }] : [];
+      return points.length ? [{ kind: "poly", points: [...points, point] }, ...ring] : ring;
+    }
+    const handler = {
+      click,
+      finish,
+      get isDragged() {
+        return !!way().drag;
+      },
+      finger: (point) => !!holdAt(point) && "hold",
+      showsLoupe: () => !!pull,
+      cancel() {
+        if (pull) {
+          pull = null;
+          return true;
+        }
+        if (!Input.points.length) return false;
+        ToolInput.resetPoints();
+        showToolHint();
+        return true;
+      }
+    };
+    function hint(tool) {
+      const { by, hint: own } = way(tool), { length } = Input.points;
+      if (by === "point" || by === "pick" || by === "wall") return own || (by === "wall" ? "Click beside a wall" : "Click where it goes");
+      if (!length) return own || "First point";
+      return by === "area" ? "Next point (click the first point to close; Enter to finish)" : "Next point (it ends where it meets something; Enter or right-click to finish)";
+    }
+    function start(tool) {
+      ToolHandlers.def([tool], handler);
+      addToolHints(Object.defineProperty({}, tool, { enumerable: true, configurable: true, get: () => hint(tool) }));
+    }
+    function placeList(name, point, words = "The list") {
+      const height = textHeightModel();
+      Model.add({ ...LiveTable.make(name, point, height, height * 60), layer: State.doc.currentLayer });
+      msg(`${words} is placed. It follows the drawing; its columns are in Properties.`);
+    }
+    async function askList(trade, point) {
+      const lists = ServiceLists.names(trade), name = await UiServices.askPick("Which list?", "List", lists, { confirmLabel: "Place" });
+      if (name) placeList(name, point, lists.find(([key]) => key === name)[1]);
+    }
+    const show = (ids) => () => {
+      Model.select(ids);
+      zoomSelection();
+    };
+    function check(given, words) {
+      const { doc } = State, count = {}, trades = [].concat(given), label = words || ServiceShape.TRADES[trades[0]].label, more = trades.flatMap((trade) => (ServiceShape.TRADES[trade].findings || (() => []))(doc));
+      UiServices.showFindings(
+        label + ": what to look at",
+        [
+          ...ServiceShape.all(doc, (spec) => trades.includes(spec.trade)).map((object) => {
+            const spec = ServiceShape.specOf(object), own = spec.titleOf ? spec.titleOf(doc, object) : ServiceCrossings.nameOf(doc, object);
+            count[own] = (count[own] || 0) + 1;
+            return { name: spec.nameOf ? own : `${own} ${count[own]}`, texts: ServiceChecks.of(doc, object), run: show([object.id]) };
+          }),
+          ...more.map(({ name, texts, ids }) => ({ name, texts, run: ids ? show(ids) : () => {
+          } }))
+        ].filter(({ texts }) => texts.length),
+        () => Cmd.run("check.figures")
+      );
+    }
+    function clashes() {
+      UiServices.showFindings(
+        "Services that hit each other",
+        ServiceCrossings.clashes(State.doc).map(({ ids, text, layer }, i) => ({
+          name: `Clash ${i + 1}, ${layer}`,
+          texts: [text],
+          run: show(ids)
+        })),
+        () => Cmd.run("check.figures")
+      );
+    }
+    const inViewport = (trade) => ElementVisibility.make(trade, ({ services }) => services === trade, {
+      shown: `${ServiceShape.TRADES[trade].label} is shown in this viewport.`,
+      hidden: `${ServiceShape.TRADES[trade].label} is hidden in this viewport.`
+    }), tradesIn = (viewport) => Object.keys(ServiceShape.TRADES).filter((trade) => inViewport(trade).canShowIn(viewport)), canShowIn = (viewport) => tradesIn(viewport).length > 0;
+    async function askShown(viewport) {
+      const trades = tradesIn(viewport), choices = trades.map((trade2) => [
+        trade2,
+        `${inViewport(trade2).shownIn(viewport) ? "Hide" : "Show"}: ${ServiceShape.TRADES[trade2].label.toLowerCase()}`
+      ]), trade = await UiServices.askPick("Services in this viewport", "Services", choices, { confirmLabel: "OK" });
+      if (trade) inViewport(trade).toggleIn(viewport);
+    }
+    async function editSystems() {
+      const { doc } = State, [first] = ServiceEdit.selected(), trades = Object.keys(ServiceShape.TRADES), own = first ? ServiceShape.tradeOf(first) : ServiceOptions.TOOLS().includes(UiState.tool) ? ServiceOptions.trade(UiState.tool) : null, choices = trades.filter((trade) => !own || trade === own).flatMap((trade) => ServiceSystems.choices(doc, trade)), id = await UiServices.askPick("Which system?", "System", choices, { confirmLabel: "Edit" });
+      if (!id) return;
+      const { trade: _, falls, ...system } = ServiceSystems.of(doc, id);
+      UiServices.editJoineryKind(ServiceSystems.FAMILY, system, ServiceEdit.saveSystem);
+    }
+    async function askLines() {
+      const { doc } = State, runs = Object.entries(ServiceShape.ROLES).filter(([, { form, hasSystem }]) => form === "run" && hasSystem), choices = runs.flatMap(([role2, { trade }]) => ServiceSystems.choices(doc, trade).map(([id, name]) => [role2 + ":" + id, name])), chosen = await UiServices.askPick("What do these lines stand for?", "System", choices, { confirmLabel: "Change" });
+      if (!chosen) return;
+      const [role, system] = chosen.split(":");
+      ServiceEdit.fromLines(role, { system });
+    }
+    return { add, start, PULL, preview, meant, wallAt, askList, placeList, check, clashes, editSystems, askLines, canShowIn, askShown };
+  })();
+
   // controller/ops.js
   function endFree() {
     const points = ToolsSt.freehand;
@@ -71995,7 +72640,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       register: (gesture) => void gestures.push(gesture),
       // the active tool takes this press: true, or false when the tool has no gesture of its own
       down(event, screenPoint) {
-        const gesture = gestures.find((item) => item.tool === UiState.tool && item.down);
+        const gesture = gestures.find((item) => item.tool === UiState.tool && item.down && (!item.takes || item.takes()));
         if (gesture) gesture.down(event, screenPoint);
         return !!gesture;
       },
@@ -72097,6 +72742,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       redraw();
     }
   });
+  for (const tool of ServiceOptions.TOOLS()) ToolGestures.register({ tool, ...ServiceTool.PULL });
   ToolGestures.register({
     tool: "mesh",
     down: (event) => MeshTool.click(event),
@@ -77777,154 +78423,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return OF[role](doc, object, SiteShape.values(doc, object), ground).filter(Boolean);
     }
     return { of };
-  })();
-
-  // model/service-checks.js
-  var ServiceChecks = /* @__PURE__ */ (() => {
-    const metres = (value) => (value / 1e3).toFixed(2) + " m", mm = (value) => Math.round(value) + " mm";
-    function runFacts(doc, run) {
-      const { partOf, runs } = ServiceNetwork.read(doc), own = partOf(run.id), whole = runs.filter(({ id }) => partOf(id) === own), floor = (p) => ServicePlace.floor(doc, run.layer, p).level, height = (end, along) => Math.round(run.invert(along) - floor(ServiceNetwork.endOf(run, end))), out = [
-        `${metres(run.length)} long${whole.length > 1 ? `; ${metres(whole.reduce((sum, { length }) => sum + length, 0))} with all it is joined to` : ""}`
-      ];
-      if (run.system.falls) {
-        const [low, high] = run.down ? [height(1, run.long), height(0, 0)] : [height(0, 0), height(1, run.long)];
-        out.push(`Falls ${mm(run.fall)} on a metre, ${mm(run.fall * run.long / 1e3)} in all`);
-        out.push(`Inside bottom from ${mm(high)} down to ${mm(low)} above the floor`);
-        const end = ServiceNetwork.endOf(run, run.down), below = ServicePlace.below(doc, run.layer, end), bottom = run.z(run.down ? run.long : 0) - run.high / 2, { deck, under } = ServicePlace.floor(doc, run.layer, end);
-        if (run.way !== "above") {
-          out.push(`Needs ${mm(deck - bottom)} under the top of the floor structure, which is ${mm(deck - under)} deep`);
-          if (below && below.ceiling !== null) out.push(`Lowest point ${mm(bottom - below.ceiling)} above the ceiling below`);
-        }
-      } else out.push(`Its middle ${mm(run.z(0) - floor(run.points[0]))} above the floor`);
-      return out;
-    }
-    function uprightFacts(doc, { bottom, top, places, pieces }) {
-      const base = places[0].level;
-      return [
-        `From ${LayerPlace.signed(Math.round(bottom - base))} to ${LayerPlace.signed(Math.round(top - base))} above its lowest floor, ${metres(
-          pieces.reduce((sum, { a, b }) => sum + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 0)
-        )} long`,
-        places.length > 1 ? `Passes ${places.map(({ layer }) => layer).join(", ")}` : ""
-      ].filter(Boolean);
-    }
-    function facts(doc, object) {
-      const spec = ServiceShape.specOf(object), own = spec.facts ? spec.facts(doc, object, ServiceShape.values(doc, object)) : [];
-      if (spec.form === "run") {
-        const run = ServiceNetwork.read(doc).of(object.id);
-        return [...run && !spec.layAll ? runFacts(doc, run) : [], ...own];
-      }
-      if (spec.form === "upright") return [...uprightFacts(doc, ServiceUprights.of(doc).get(object.id)), ...own];
-      return own;
-    }
-    function of(doc, object) {
-      const { checks } = ServiceShape.specOf(object);
-      return checks ? checks(doc, object, ServiceShape.values(doc, object)) : [];
-    }
-    return { of, facts, metres };
-  })();
-
-  // model/service-crossings.js
-  var ServiceCrossings = (() => {
-    const { add, dot } = SolidMath;
-    CheckFigures.add("Services", [
-      { key: "serviceGap", label: "Room between two services", value: 25, unit: "mm", source: "For hands, brackets and insulation" },
-      { key: "serviceHole", label: "Hole larger than what goes through it, all round", value: 10, unit: "mm", source: "For the list of holes" }
-    ]);
-    function pieces(doc) {
-      return ServiceShape.all(doc).flatMap((object) => {
-        const body = ServiceSolid.isSolid(object) && ServiceShape.values(doc, object).state !== "remove" ? ServiceBody.of(doc, object) : null;
-        return body ? body.tubes.map((tube) => ({ ...tube, object, layer: ServicePlace.root(doc, object.layer) })) : [];
-      });
-    }
-    const boxOf = ({ a, b, wide, high }, more) => [0, 1, 2].map((k) => [Math.min(a[k], b[k]) - Math.max(wide, high) / 2 - more, Math.max(a[k], b[k]) + Math.max(wide, high) / 2 + more]);
-    const boxesMeet = (one, other) => one.every(([low, high], k) => low <= other[k][1] && high >= other[k][0]);
-    function closest(p, q) {
-      const d1 = add(p.b, p.a, -1), d2 = add(q.b, q.a, -1), r = add(p.a, q.a, -1), [a, e, f] = [dot(d1, d1), dot(d2, d2), dot(d2, r)], clamp2 = (value) => Math.max(0, Math.min(1, value));
-      if (a < 1e-6 && e < 1e-6) return [p.a, q.a];
-      const c = dot(d1, r), b = dot(d1, d2), den = a * e - b * b;
-      let s = a < 1e-6 ? 0 : den > 1e-6 ? clamp2((b * f - c * e) / den) : 0, t = e < 1e-6 ? 0 : (b * s + f) / e;
-      if (t < 0) [t, s] = [0, a < 1e-6 ? 0 : clamp2(-c / a)];
-      else if (t > 1) [t, s] = [1, a < 1e-6 ? 0 : clamp2((b - c) / a)];
-      return [add(p.a, d1, s), add(q.a, d2, t)];
-    }
-    const nameOf = (doc, object) => {
-      const spec = ServiceShape.specOf(object);
-      return spec.nameOf && spec.nameOf(doc, object) || (spec.hasSystem ? ServiceSystems.of(doc, object.service.system).name : spec.label);
-    };
-    const joinsOf = (doc, object) => {
-      const { joins } = ServiceShape.specOf(object);
-      return joins ? joins(doc, object) : [];
-    }, areJoined = (doc, one, other) => joinsOf(doc, one).includes(other.id) || joinsOf(doc, other).includes(one.id);
-    function clashes(doc) {
-      const all = pieces(doc), gap = CheckFigures.of(doc, "serviceGap"), boxes = all.map((piece) => boxOf(piece, gap)), { partOf } = ServiceNetwork.read(doc), out = [];
-      for (let i = 0; i < all.length; i++)
-        for (let k = i + 1; k < all.length; k++) {
-          const [one, other] = [all[i], all[k]];
-          if (one.object === other.object || !boxesMeet(boxes[i], boxes[k]) || partOf(one.object.id) === partOf(other.object.id)) continue;
-          const [p, q] = closest(one, other), between = add(p, q, -1), apart = SolidMath.size(between), half = ({ wide, high, isRound }) => (isRound || Math.abs(between[2]) < apart / 2 ? wide : high) / 2, by = half(one) + half(other) + gap - apart;
-          if (by <= 0.5 || areJoined(doc, one.object, other.object)) continue;
-          const known = out.find(({ ids }) => ids[0] === one.object.id && ids[1] === other.object.id);
-          if (known && known.by >= by) continue;
-          const made = {
-            ids: [one.object.id, other.object.id],
-            layer: one.layer,
-            at: p,
-            by,
-            text: `${nameOf(doc, one.object)} and ${nameOf(doc, other.object)}: ${by > gap ? `they overlap by ${Math.round(by - gap)} mm` : `${Math.round(gap - by)} mm apart`}`
-          };
-          if (known) Object.assign(known, made);
-          else out.push(made);
-        }
-      return out.sort((a, b) => b.by - a.by);
-    }
-    const hits = ({ a, b }, from, to) => {
-      const met = segmentIntersection(a, b, from, to);
-      return met && met.t > 1e-6 && met.t < 1 - 1e-6 && met.u >= 0 && met.u <= 1 ? met.t : null;
-    };
-    function holes(doc) {
-      const out = [], more = CheckFigures.of(doc, "serviceHole") * 2, storeys = ServicePlace.storeys(doc), walls = new Map(
-        storeys.map(({ layer, level }) => [
-          layer,
-          {
-            level,
-            height: LayerPlace.openings(doc, layer).top,
-            list: doc.objects.filter((object) => Walls.is(object) && object.layer === layer)
-          }
-        ])
-      ), floors = [...FloorPlan.of(doc).values()].filter(({ floor }) => floor.role === "storey"), roofs = RoofSurfaces.of(doc);
-      const put = (piece, given) => {
-        const { wide, high, isRound, object } = piece, size = isRound ? `${Math.round(wide + more)} dia` : `${Math.round(wide + more)} \xD7 ${Math.round(high + more)}`;
-        out.push({ id: object.id, object, size, what: nameOf(doc, object), ...given });
-      };
-      for (const piece of pieces(doc)) {
-        const { a, b } = piece, at = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
-        for (const [layer, { level, height, list }] of walls) {
-          if (Math.max(a[2], b[2]) < level || Math.min(a[2], b[2]) > level + height) continue;
-          for (const wall of list) {
-            const t = hits(piece, wall.start, wall.end);
-            if (t === null) continue;
-            const p = at(t);
-            if (p[2] < level || p[2] > level + height) continue;
-            put(piece, { through: "Wall", where: Walls.kindOf(wall, doc).name, layer, at: p.slice(0, 2), z: p[2] - level });
-          }
-        }
-        const [low, high] = [Math.min(a[2], b[2]), Math.max(a[2], b[2])];
-        if (high - low < 1) continue;
-        for (const { ring, top, bottom, layer, kind } of floors) {
-          const middle = (top + bottom) / 2, p = at((middle - a[2]) / (b[2] - a[2] || 1));
-          if (middle > low && middle < high && SolidMath.inRings([ring], p))
-            put(piece, { through: "Floor", where: kind.name, layer, at: p.slice(0, 2), z: 0 });
-        }
-        for (const { ring, surface, name } of roofs) {
-          const z = CeilingHeights.at(surface, a);
-          if (!SolidMath.inRings([ring], a) || z <= low || z >= high) continue;
-          const storey = storeys.findLast(({ level }) => level < z) || { layer: piece.layer, level: 0 };
-          put(piece, { through: "Roof", where: name, layer: storey.layer, at: a.slice(0, 2), z: z - storey.level });
-        }
-      }
-      return out;
-    }
-    return { clashes, holes, nameOf };
   })();
 
   // model/service-clear.js
@@ -83868,7 +84366,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       );
       return out.sort((a, b) => a.long - b.long);
     }
-    return { free, options };
+    return { free, options, suits };
   })();
 
   // model/pipe-fields.js
@@ -85502,463 +86000,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       );
     }
     return { preview, longSection, track, sight, askShapes, askList, check, editKinds };
-  })();
-
-  // model/service-lists.js
-  var ServiceLists = (() => {
-    const NAMES = [], metres = (mm) => (mm / 1e3).toFixed(2), STATES = Object.fromEntries(ServiceSystems.STATES);
-    function add(trade, name, label, items, cols, hasCount) {
-      NAMES.push([trade, name, label]);
-      LiveTable.add(name, {
-        label,
-        title: label.toUpperCase(),
-        none: "Nothing of this yet",
-        start: Object.keys(cols),
-        cols,
-        settings: [],
-        items: () => items(State.doc),
-        ...hasCount ? { count: (list) => list.reduce((sum, { count }) => sum + count, 0) } : {},
-        cell: (item, col) => item[col]
-      });
-    }
-    function gathered(rows, sums) {
-      const out = /* @__PURE__ */ new Map();
-      for (const row of rows) {
-        const key = JSON.stringify(Object.entries(row).filter(([name]) => !sums.includes(name))), known = out.get(key);
-        if (known) for (const name of sums) known[name] += row[name];
-        else out.set(key, { ...row });
-      }
-      return [...out.values()];
-    }
-    const kindName = (doc, object) => (ServiceShape.kindOf(doc, object) || { name: "" }).name;
-    const isCounted = (doc, object) => ServiceShape.values(doc, object).state !== "existing";
-    const strandsOf = (strands, system, size) => strands ? strands.map((each) => ({ system: each.system, size: String(each.size), lag: each.lag })) : [{ system, size: String(size), lag: 0 }];
-    function lines(doc, trade) {
-      const network = ServiceNetwork.read(doc), long = (pieces) => pieces.reduce((sum, { a, b }) => sum + SolidMath.size(SolidMath.add(b, a, -1)), 0);
-      return [
-        ...network.runs.flatMap(
-          (run) => strandsOf(run.strands, run.system, run.sizeName || Math.round(run.size)).map((strand) => ({
-            object: run.object,
-            trade: run.trade,
-            ...strand,
-            long: run.length
-          }))
-        ),
-        ...[...network.uprights.values()].flatMap(({ object, system, values, pieces }) => {
-          const { strands } = ServiceShape.specOf(object);
-          return strandsOf(strands && strands(doc, object, values), system, values.size).map((strand) => ({
-            object,
-            trade: ServiceShape.tradeOf(object),
-            ...strand,
-            long: long(pieces)
-          }));
-        })
-      ].filter((each) => each.trade === trade);
-    }
-    const lengths = (trade, name, label, hasLag, of = trade) => add(
-      trade,
-      name,
-      label,
-      (doc) => {
-        const rows = gathered(
-          lines(doc, of).map(({ object, system, size, lag, long }) => ({
-            kind: kindName(doc, object) || ServiceShape.specOf(object).label,
-            system: system.id ? system.name : "",
-            size,
-            ...hasLag ? { lag: lag ? String(lag) : "None" } : {},
-            state: STATES[ServiceShape.values(doc, object).state] || "",
-            sum: long
-          })),
-          ["sum"]
-        );
-        return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.system.localeCompare(b.system) || parseFloat(a.size) - parseFloat(b.size)).map((row) => ({ ...row, long: metres(row.sum) }));
-      },
-      {
-        kind: "Type",
-        system: "System",
-        size: "Size (mm)",
-        ...hasLag ? { lag: "Insulation (mm)" } : {},
-        state: "State",
-        long: "Length (m)"
-      }
-    );
-    function fittingsOf(doc, trade) {
-      const { runs, joints } = ServiceNetwork.read(doc), out = [], put = (run, what, size = run.size) => {
-        const sizes = run.strands && run.strands.length > 1 ? run.strands.map((strand) => strand.size) : [size];
-        for (const own of sizes) out.push({ kind: kindName(doc, run.object), what, size: String(own), count: 1 });
-      };
-      for (const run of runs) {
-        if (run.trade !== trade || !isCounted(doc, run.object)) continue;
-        const { points, legs, touches } = run;
-        for (let i = 1; i < points.length - 1; i++) {
-          const turn = toDegrees(
-            Math.acos(Math.max(-1, Math.min(1, vecDot(vecUnit(vecSub(points[i], points[i - 1])), vecUnit(vecSub(points[i + 1], points[i]))))))
-          );
-          if (turn > 5) put(run, `Bend ${Math.round(turn / 7.5) * 7.5}\xB0`);
-        }
-        for (const { z0, z1 } of legs) if (Math.abs(z1 - z0) > run.wide / 2) put(run, "Bend 90\xB0");
-        touches.forEach((met, end) => {
-          for (const { what, run: other, along } of met) {
-            if (what !== "run") continue;
-            const isEnd = along < 5 || along > other.long - 5;
-            if (!isEnd) put(run, "Branch", `${other.size} \xD7 ${run.size}`);
-            else if (other.size !== run.size && other.id < run.id)
-              put(run, "Reducer", `${Math.max(other.size, run.size)} \xD7 ${Math.min(other.size, run.size)}`);
-          }
-          if (run.spec.endFitting) for (const words of run.spec.endFitting(run, end)) put(run, words);
-        });
-      }
-      for (const { upright, run } of joints)
-        if (run.trade === trade && isCounted(doc, run.object)) put(run, "Branch into an upright", `${upright.size} \xD7 ${run.size}`);
-      return gathered(out, ["count"]).sort((a, b) => a.what.localeCompare(b.what) || parseFloat(a.size) - parseFloat(b.size));
-    }
-    const fittings = (trade, name, label, of = trade) => add(trade, name, label, (doc) => fittingsOf(doc, of), { what: "Fitting", size: "Size (mm)", kind: "Type", count: "Number" }, true);
-    add(
-      null,
-      "serviceHoles",
-      "Holes for services",
-      (doc) => ServiceCrossings.holes(doc).map(({ through, where, layer, what, size, z, at }, i) => ({
-        number: i + 1,
-        through,
-        where,
-        layer,
-        what,
-        size,
-        height: through === "Floor" ? "" : String(Math.round(z)),
-        place: placeOf(doc, layer, at)
-      })),
-      {
-        number: "No.",
-        through: "Through",
-        where: "Of",
-        layer: "Storey",
-        what: "For",
-        size: "Size (mm)",
-        height: "Above the floor (mm)",
-        place: "From the walls (mm)"
-      }
-    );
-    function placeOf(doc, layer, at) {
-      const near = FittedWalls.facesOn(doc, layer).map(({ at: from, dir, normal, len }) => ({ normal, off: vecDot(vecSub(at, from), normal), along: vecDot(vecSub(at, from), dir), len })).filter(({ off, along, len }) => off > 1 && along > -1 && along < len + 1).sort((a, b) => a.off - b.off), other = near.find(({ normal }) => Math.abs(vecDot(normal, near[0].normal)) < 0.3);
-      return [near[0], other].filter(Boolean).map(({ off }) => Math.round(off)).join(" and ");
-    }
-    const names = (trade) => NAMES.filter(([own]) => own === trade || own === null).map(([, name, label]) => [name, label]);
-    return { add, lengths, fittings, gathered, kindName, names };
-  })();
-
-  // controller/service-edit.js
-  var ServiceEdit = (() => {
-    const { ROLES, TRADES, is, record } = ServiceShape, canDraw = () => !State.draft && !activeSheet() && !!State.doc.currentLayer && LayerPlace.drawing(State.doc, State.doc.currentLayer) === "", plan = (trade) => homeOf(State.doc, trade, ServicePlace.root(State.doc, State.doc.currentLayer)), homeOf = (doc, trade, name) => trade && TRADES[trade].planOf && TRADES[trade].planOf(doc) || name, selected = (test) => State.doc.objects.filter(
-      (object) => DocView.selection.has(object.id) && is(object) && (!test || test(ServiceShape.specOf(object), object.service.role))
-    ), idsOf = (objects) => objects.map(({ id }) => id);
-    function single(role) {
-      if (DocView.selection.size !== 1) return null;
-      const [object] = selected(role ? (_, own) => own === role : null);
-      return object || null;
-    }
-    const layerFor = (doc, role, name) => LayerPlace.drawOn(doc, ROLES[role].onPlan ? name : homeOf(doc, ROLES[role].trade, name));
-    function numberFor(doc, role, system) {
-      const taken = ServiceShape.all(doc, role).filter(({ service }) => service.system === system).map(({ service }) => service.number || 0);
-      return Math.max(0, ...taken) + 1;
-    }
-    function add(doc, { role, shape, system, kind, own = {}, plan: name = plan(), more = {} }) {
-      const { trade, kinds, hasSystem, look, usual = {}, form } = ROLES[role], object = newObj(shape), table = kinds && JoineryKinds.table(kinds);
-      if (table) table.ensure(doc);
-      object.service = record(role, {
-        system: hasSystem ? system || usual.system || ServiceSystems.choices(doc, trade)[0][0] : void 0,
-        kind: table ? table.of(kind, doc).id : void 0,
-        own,
-        ...form === "upright" || ROLES[role].isNumbered ? { number: numberFor(doc, role, hasSystem ? system || usual.system : void 0) } : {},
-        ...more
-      });
-      object.layer = layerFor(doc, role, name);
-      ToolTypes.tag(doc, object);
-      Object.assign(object, look, ServiceLook.of(doc, object));
-      doc.objects.push(object);
-      Changes.wide();
-      return object;
-    }
-    function lockedFor(list) {
-      const { doc } = State;
-      return list.map(({ role, plan: given = plan() }) => LayerPlace.find(doc, layerFor(doc, role, given))).find((layer) => layer && layer.locked);
-    }
-    function make(list, finish) {
-      const locked = lockedFor(list);
-      if (locked) return msg(`The layer \u201C${locked.name}\u201D is locked.`), [];
-      const mark = Model.undoMark();
-      let made = [];
-      Model.edit((doc) => {
-        made = list.map((given) => add(doc, given));
-        if (finish) finish(made, doc);
-      });
-      Model.select(idsOf(made));
-      void ToolTypeRun.offer(made, mark);
-      return made;
-    }
-    function change(ids, fn) {
-      const wanted = new Set(ids);
-      Model.edit((doc) => {
-        const found = doc.objects.filter((object) => wanted.has(object.id) && is(object));
-        found.forEach((object) => fn(object, doc));
-        Changes.touch(found);
-      });
-    }
-    const put = (object, patch) => object.service = { ...object.service, ...patch };
-    const setField = (ids, key, value) => change(ids, (object) => {
-      const { [key]: _, ...rest } = object.service.own;
-      put(object, { own: value === void 0 ? rest : { ...rest, [key]: value } });
-      const { onField } = ServiceShape.specOf(object);
-      if (onField) onField(object, key, value);
-    }), setKind = (ids, kind) => change(ids, (object) => put(object, { kind })), setSystem = (ids, system) => change(
-      ids,
-      (object, doc) => put(object, { system, ...object.service.number ? { number: numberFor(doc, object.service.role, system) } : {} })
-    );
-    function changeKinds(fn) {
-      Model.edit((doc) => {
-        fn(doc);
-        Changes.touch(doc.objects.filter((object) => is(object)));
-      });
-    }
-    const saveKind = (family, kind) => changeKinds((doc) => JoineryKinds.table(family).save(doc, kind)), saveSystem = (system) => changeKinds((doc) => ServiceSystems.save(doc, system));
-    function copyKind(family, id, ids = []) {
-      let made = null;
-      changeKinds((doc) => {
-        made = JoineryKinds.table(family).copy(doc, id);
-        for (const object of doc.objects) if (ids.includes(object.id)) put(object, { kind: made.id });
-      });
-      Opts.set(family + "Kind", made.id);
-      return made;
-    }
-    function deleteKind(family, id) {
-      if (JoineryKinds.table(family).list().length < 2) return msg("A drawing keeps at least one of these types.");
-      changeKinds((doc) => {
-        const heir = JoineryKinds.table(family).remove(doc, id);
-        for (const object of doc.objects)
-          if (is(object) && ServiceShape.specOf(object).kinds === family && object.service.kind === id) put(object, { kind: heir.id });
-      });
-      msg("Type deleted.");
-    }
-    const isPlain = (object) => object.kind === "line" || object.kind === "poly" && !object.closed, marked = ["wall", "site", "fitted", "service", "joinery", "anchor", "callout"], plainLines = () => State.doc.objects.filter((object) => DocView.selection.has(object.id) && isPlain(object) && !marked.some((key) => object[key]));
-    function fromLines(role, given) {
-      const found = plainLines(), list = found.map((object) => ({
-        ...given,
-        role,
-        plan: ServicePlace.root(State.doc, object.layer),
-        shape: object.kind === "line" ? { kind: "line", start: object.start, end: object.end } : { kind: "poly", points: object.points }
-      }));
-      if (!list.length) return msg("Select lines or open polylines first.");
-      const mark = Model.undoMark();
-      let made = [];
-      Model.edit((doc) => {
-        made = list.map((each) => add(doc, each));
-        doc.objects = doc.objects.filter((object) => !found.includes(object));
-      });
-      Model.select(idsOf(made));
-      msg(`${ROLES[role].label}: ${made.length} from what was selected.`);
-      void ToolTypeRun.offer(made, mark);
-    }
-    function toLines(ids = idsOf(selected())) {
-      change(ids, (object) => {
-        if (object.lineStyle === LineStyle.NONE) object.lineStyle = 0;
-        delete object.service;
-      });
-      msg("Plain lines again.");
-    }
-    const points = () => State.draft ? State.doc.objects.filter((object) => DocView.selection.has(object.id) && object.kind === "loc" && !marked.some((key) => object[key])) : [];
-    function toOutlets() {
-      const found = points();
-      Model.edit(() => {
-        for (const object of found) object.service = record("outlet", { system: "waste", own: {} });
-      });
-      msg("An outlet: its system, size and height are in Properties. Pipes find it wherever the block stands.");
-    }
-    function selectNetwork() {
-      const { partOf, runs, uprights } = ServiceNetwork.read(State.doc), own = new Set(selected().map((object) => partOf((ServiceUprights.main(State.doc, object) || object).id))), ids = State.doc.objects.filter((object) => is(object) && own.has(partOf((ServiceUprights.main(State.doc, object) || object).id))).map(({ id }) => id);
-      Model.select(ids);
-      const long = [...runs.filter(({ id }) => ids.includes(id))].reduce((sum, { length }) => sum + length, 0);
-      msg(
-        `${ids.length} joined together, with ${ServiceChecks.metres(long)} of runs and ${[...uprights.values()].filter(({ object }) => ids.includes(object.id)).length} going through storeys.`
-      );
-    }
-    function reverse(ids = idsOf(selected(({ form }) => form === "run"))) {
-      change(ids, (object) => {
-        if (object.kind === "line") [object.start, object.end] = [object.end, object.start];
-        else object.points = object.points.slice().reverse();
-        if (object.service.ends) put(object, { ends: object.service.ends.slice().reverse() });
-      });
-    }
-    return {
-      canDraw,
-      plan,
-      numberFor,
-      selected,
-      single,
-      add,
-      make,
-      setField,
-      setKind,
-      setSystem,
-      saveKind,
-      saveSystem,
-      copyKind,
-      deleteKind,
-      fromLines,
-      toLines,
-      points,
-      toOutlets,
-      selectNetwork,
-      reverse
-    };
-  })();
-  Object.assign(Act, { service: ServiceEdit });
-
-  // controller/service-tool.js
-  var ServiceTool = /* @__PURE__ */ (() => {
-    const NOT_HERE = "Services are drawn on the plan.", WAYS = {}, add = (tool, ways) => void (WAYS[tool] = ways);
-    const HAND = 16, AT_WALL = 400, reach = () => (UiState.touchUI ? 1.6 : 1) * (HAND / DocView.camera.z);
-    const way = (tool = UiState.tool) => ({ ...WAYS[tool][ServiceOptions.way(tool)], by: ServiceOptions.by(tool) });
-    function meant(point, trade = ServiceOptions.trade(UiState.tool)) {
-      const { doc } = State, layer = ServiceEdit.plan(trade), near = Input.raw && vecDistance(point, Input.snapped || point) < 1e-6 ? Input.raw : point, port = ServicePorts.near(doc, trade, layer, near, reach());
-      if (port) return { point: [...port.at], words: port.label, port };
-      const standing = ServiceShape.all(doc, (spec) => (spec.form === "upright" || spec.form === "spot") && !spec.onRun).filter((object) => {
-        const main = ServiceUprights.main(doc, object) || object;
-        return ServiceShape.tradeOf(main) === trade && ServicePlace.root(doc, object.layer) === layer;
-      }).map((object) => ({ object, distance: vecDistance(object.position, near) })).sort((a, b) => a.distance - b.distance)[0];
-      if (standing && standing.distance <= reach()) {
-        const main = ServiceUprights.main(doc, standing.object) || standing.object;
-        return { point: [...standing.object.position], words: ServiceCrossings.nameOf(doc, main), object: main };
-      }
-      const run = ServiceShape.all(doc, (spec) => spec.form === "run" && spec.trade === trade).filter((object) => ServicePlace.root(doc, object.layer) === layer).map((object) => ({ object, ...LineMesh.nearest(ServiceShape.points(object), near) })).sort((a, b) => a.distance - b.distance)[0];
-      return run && run.distance <= reach() * 0.6 ? { point: run.point, words: "Joined", object: run.object } : { point, words: "" };
-    }
-    function wallAt(point) {
-      const face = FittedWalls.faceAt(State.doc, ServiceEdit.plan(), point, Math.max(AT_WALL, reach()), true);
-      return face && { at: face.point, dir: face.dir, normal: face.normal, wall: face.wall };
-    }
-    const lineShape = (points) => points.length === 2 ? { kind: "line", start: points[0], end: points[1] } : { kind: "poly", points }, taken = () => {
-      const points = Input.points.map((point) => [...point]);
-      ToolInput.resetPoints();
-      return points;
-    };
-    function finish() {
-      const { by, put } = way(), points = taken();
-      if (points.length >= (by === "area" ? 3 : 2)) put(by === "area" ? { kind: "poly", closed: 1, points } : lineShape(points));
-      showToolHint();
-    }
-    const snaps = () => way().snaps !== false;
-    function click(point) {
-      if (!ServiceEdit.canDraw()) return msg(NOT_HERE);
-      const { by, put, pick, none = "There is nothing here to join." } = way(), { points } = Input;
-      if (by === "pick") {
-        const object = pick ? pick(Input.raw || point) : objectAtPoint(Input.raw || point);
-        return void (object ? put(object, point) : msg(none));
-      }
-      if (by === "point") return void put({ kind: "loc", position: [...point] });
-      if (by === "wall") {
-        const face = wallAt(Input.raw || point);
-        return void put(face || { at: [...point], dir: [1, 0], normal: [0, 1], wall: null });
-      }
-      const isBack = points.length > 2 && vecDistance(point, points[0]) < reach();
-      if (by === "area" && isBack) return finish();
-      const found = by === "line" && snaps() ? meant(point) : { point };
-      if (points.length && vecDistance(points.at(-1), found.point) < 1) return;
-      ToolInput.addPoint([...found.point]);
-      if (by === "line" && Input.points.length > 1 && (found.port || found.object)) finish();
-      showToolHint();
-      redraw();
-    }
-    function preview() {
-      if (!ServiceEdit.canDraw() || !Input.snapped) return [];
-      const { by, preview: own } = way(), { points, snapped } = Input;
-      if (own) return own(Input.raw || snapped);
-      if (by !== "line" && by !== "area") return [];
-      const { point, words } = by === "line" && snaps() ? meant(snapped) : { point: snapped, words: "" }, ring = words ? [{ kind: "circle", centre: point, radius: 8 / DocView.camera.z }] : [];
-      return points.length ? [{ kind: "poly", points: [...points, point] }, ...ring] : ring;
-    }
-    const handler = {
-      click,
-      finish,
-      cancel() {
-        if (!Input.points.length) return false;
-        ToolInput.resetPoints();
-        showToolHint();
-        return true;
-      }
-    };
-    function hint(tool) {
-      const { by, hint: own } = way(tool), { length } = Input.points;
-      if (by === "point" || by === "pick" || by === "wall") return own || (by === "wall" ? "Click beside a wall" : "Click where it goes");
-      if (!length) return own || "First point";
-      return by === "area" ? "Next point (click the first point to close; Enter to finish)" : "Next point (it ends where it meets something; Enter or right-click to finish)";
-    }
-    function start(tool) {
-      ToolHandlers.def([tool], handler);
-      addToolHints(Object.defineProperty({}, tool, { enumerable: true, configurable: true, get: () => hint(tool) }));
-    }
-    function placeList(name, point, words = "The list") {
-      const height = textHeightModel();
-      Model.add({ ...LiveTable.make(name, point, height, height * 60), layer: State.doc.currentLayer });
-      msg(`${words} is placed. It follows the drawing; its columns are in Properties.`);
-    }
-    async function askList(trade, point) {
-      const lists = ServiceLists.names(trade), name = await UiServices.askPick("Which list?", "List", lists, { confirmLabel: "Place" });
-      if (name) placeList(name, point, lists.find(([key]) => key === name)[1]);
-    }
-    const show = (ids) => () => {
-      Model.select(ids);
-      zoomSelection();
-    };
-    function check(given, words) {
-      const { doc } = State, count = {}, trades = [].concat(given), label = words || ServiceShape.TRADES[trades[0]].label, more = trades.flatMap((trade) => (ServiceShape.TRADES[trade].findings || (() => []))(doc));
-      UiServices.showFindings(
-        label + ": what to look at",
-        [
-          ...ServiceShape.all(doc, (spec) => trades.includes(spec.trade)).map((object) => {
-            const spec = ServiceShape.specOf(object), own = spec.titleOf ? spec.titleOf(doc, object) : ServiceCrossings.nameOf(doc, object);
-            count[own] = (count[own] || 0) + 1;
-            return { name: spec.nameOf ? own : `${own} ${count[own]}`, texts: ServiceChecks.of(doc, object), run: show([object.id]) };
-          }),
-          ...more.map(({ name, texts, ids }) => ({ name, texts, run: ids ? show(ids) : () => {
-          } }))
-        ].filter(({ texts }) => texts.length),
-        () => Cmd.run("check.figures")
-      );
-    }
-    function clashes() {
-      UiServices.showFindings(
-        "Services that hit each other",
-        ServiceCrossings.clashes(State.doc).map(({ ids, text, layer }, i) => ({
-          name: `Clash ${i + 1}, ${layer}`,
-          texts: [text],
-          run: show(ids)
-        })),
-        () => Cmd.run("check.figures")
-      );
-    }
-    const inViewport = (trade) => ElementVisibility.make(trade, ({ services }) => services === trade, {
-      shown: `${ServiceShape.TRADES[trade].label} is shown in this viewport.`,
-      hidden: `${ServiceShape.TRADES[trade].label} is hidden in this viewport.`
-    }), tradesIn = (viewport) => Object.keys(ServiceShape.TRADES).filter((trade) => inViewport(trade).canShowIn(viewport)), canShowIn = (viewport) => tradesIn(viewport).length > 0;
-    async function askShown(viewport) {
-      const trades = tradesIn(viewport), choices = trades.map((trade2) => [
-        trade2,
-        `${inViewport(trade2).shownIn(viewport) ? "Hide" : "Show"}: ${ServiceShape.TRADES[trade2].label.toLowerCase()}`
-      ]), trade = await UiServices.askPick("Services in this viewport", "Services", choices, { confirmLabel: "OK" });
-      if (trade) inViewport(trade).toggleIn(viewport);
-    }
-    async function editSystems() {
-      const { doc } = State, [first] = ServiceEdit.selected(), trades = Object.keys(ServiceShape.TRADES), own = first ? ServiceShape.tradeOf(first) : ServiceOptions.TOOLS().includes(UiState.tool) ? ServiceOptions.trade(UiState.tool) : null, choices = trades.filter((trade) => !own || trade === own).flatMap((trade) => ServiceSystems.choices(doc, trade)), id = await UiServices.askPick("Which system?", "System", choices, { confirmLabel: "Edit" });
-      if (!id) return;
-      const { trade: _, falls, ...system } = ServiceSystems.of(doc, id);
-      UiServices.editJoineryKind(ServiceSystems.FAMILY, system, ServiceEdit.saveSystem);
-    }
-    async function askLines() {
-      const { doc } = State, runs = Object.entries(ServiceShape.ROLES).filter(([, { form, hasSystem }]) => form === "run" && hasSystem), choices = runs.flatMap(([role2, { trade }]) => ServiceSystems.choices(doc, trade).map(([id, name]) => [role2 + ":" + id, name])), chosen = await UiServices.askPick("What do these lines stand for?", "System", choices, { confirmLabel: "Change" });
-      if (!chosen) return;
-      const [role, system] = chosen.split(":");
-      ServiceEdit.fromLines(role, { system });
-    }
-    return { add, start, preview, meant, wallAt, askList, placeList, check, clashes, editSystems, askLines, canShowIn, askShown };
   })();
 
   // controller/section-run.js
@@ -106094,6 +106135,42 @@ line 0,D/2, W,D/2`;
       );
       return node && node.kind !== "free" ? node : store || [...drains.values()].some(({ points }) => LineMesh.nearest(points, p).distance <= MEET) ? { kind: "other" } : null;
     }
+    function thingAt(p, reach) {
+      const { doc } = State, { nodes, drains } = DrainLevels.of(doc), nearest = (list, limit) => list.filter((each) => each.distance <= limit(each)).sort((a, b) => a.distance - b.distance)[0], node = nearest(
+        nodes.filter(({ kind }) => kind !== "store").map((each) => ({ at: each.at, node: each, distance: vecDistance(each.at, p) })),
+        ({ node: { kind, object } }) => kind === "chamber" ? Math.max(reach, DrainChamber.of(doc, object).type.width / 2) : reach
+      );
+      if (node) return node;
+      const drain = nearest(
+        [...drains.values()].map((each) => ({ drain: each, ...LineMesh.nearest(each.points, p) })),
+        () => reach * 0.6
+      );
+      if (drain) return { at: drain.point, drain: drain.drain };
+      const store = nodes.filter(({ kind }) => kind === "store").map((each) => {
+        const ring = ServiceShape.ring(each.object);
+        return { node: each, at: LineMesh.nearest([...ring, ring[0]], p).point, isIn: Bool.holds([ring], p) };
+      }).find(({ at, isIn }) => isIn || vecDistance(at, p) <= reach);
+      return store || null;
+    }
+    const systemOf = ({ node, drain }) => drain ? drain.system : node.source ? node.source.system : node.object && node.object.service.system || (node.ends[0] || { drain: {} }).drain.system;
+    function join(from, to) {
+      const ends = [from, to], { drains } = DrainLevels.of(State.doc), isJoined = [...drains.values()].some((drain) => ends.every(({ node, drain: on }) => on === drain || node && drain.ends.includes(node)));
+      if (from.node && from.node === to.node) return;
+      if (isJoined || from.drain && from.drain === to.drain) return msg("A drain joins these two already.");
+      const giver = ends.find(({ node }) => node && node.source) || ends.find(({ node }) => node && node.kind === "inlet") || ends.find(systemOf), system = giver && systemOf(giver) || chosen("drainSystem", DrainUnits.FLOW), taker = systemOf(giver === from ? to : from), nameOf = (id) => ServiceSystems.of(State.doc, id).name.toLowerCase();
+      ServiceEdit.make([
+        {
+          role: "drain",
+          shape: lineShape(ends.map(({ at }) => [...at])),
+          system,
+          kind: Opts.drainPipeKind,
+          own: { size: Math.max(sizeOf(), ...ends.map(({ node }) => node && node.source ? node.source.size : 0)) }
+        }
+      ]);
+      msg(
+        taker && !DrainWays.suits(system, taker) ? `Drawn, but this brings ${nameOf(system)} into ${nameOf(taker)}.` : `Drain drawn: ${(vecDistance(from.at, to.at) / 1e3).toFixed(1)} m.`
+      );
+    }
     function drawDrain(shape) {
       const points = ServiceShape.points(shape), held = points.map(heldAt), from = held.find((node) => node && node.source), gully = held.find((node) => node && node.kind === "inlet"), system = from ? from.source.system : gully ? gully.object.service.system : chosen("drainSystem", DrainUnits.FLOW), size = Math.max(sizeOf(), from ? from.source.size : 0), isPumped = !DrainUnits.falls(system);
       ServiceEdit.make([
@@ -106197,7 +106274,8 @@ line 0,D/2, W,D/2`;
         put: (shape) => void one({ role: "main", shape, system: chosen("drainMain", DrainUnits.OTHER) })
       },
       connect: {
-        hint: "Click a stack, a rainwater pipe or a gully",
+        hint: "Drag from a stack, gully or chamber to the chamber, sewer or drain it runs to; or click a stack for the ways there are",
+        drag: { at: thingAt, join, none: "Let go on a chamber, a sewer, a gully, a stack or a drain." },
         put: (object) => void connect([(ServiceUprights.main(State.doc, object) || object).id])
       }
     });
