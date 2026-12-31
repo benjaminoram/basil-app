@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b680"><meta name="drafter-build" content="b680"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b681"><meta name="drafter-build" content="b681"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-qKC8oLMDaJFnmDjHSVoYkkCc8rUNFDngkGQjpSPU1AE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-EuXxjmLL5FXiFM01gX8eIYYu1H3qZ2roBgCZzh2K8bE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -26424,7 +26424,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/cut-layers.js
   var CutLayers = /* @__PURE__ */ (() => {
     const LOOK_LEFT_OUT = /* @__PURE__ */ new Set(["id", "kind", "points", "closed", "start", "end"]);
-    const pieceLook = (piece) => Object.fromEntries(Object.entries(piece).filter(([key]) => !LOOK_LEFT_OUT.has(key)));
+    const pieceLook = (piece) => ({
+      ...Object.fromEntries(Object.entries(piece).filter(([key]) => !LOOK_LEFT_OUT.has(key))),
+      lineStyleFrom: "object",
+      lineStyle: LineStyle.NONE
+    });
+    const isFilled = (piece) => !!piece.fill || piece.fillFrom === "type";
     function lineOf(view) {
       const a = toRadians(view.azimuth), along = [-Math.sin(a), Math.cos(a)];
       return { along, middle: view.at[0] * along[0] + view.at[1] * along[1], parts: Views3d.parts(view) };
@@ -26447,7 +26452,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         for (const wall of doc.objects) {
           if (!Walls.any(wall) || wall.layer !== item.layer) continue;
           for (const piece of Walls.Geo.prims(wall)) {
-            if (piece.kind !== "poly" || !piece.closed || !piece.points || piece.points.length < 3) continue;
+            if (piece.kind !== "poly" || !piece.closed || !piece.points || piece.points.length < 3 || !isFilled(piece)) continue;
             for (const { from, to, at } of parts)
               for (const [start, end] of SolidMath.spans([piece.points], at, along)) {
                 const s0 = Math.max(start, from - middle), s1 = Math.min(end, to - middle);
@@ -37374,6 +37379,7 @@ paper_v|Vinyl wallpaper
         ({ line, points }) => cutOff({ kind: "poly", points, closed: 1 }).map((part) => ({ line, points: part.points }))
       ), types = BasilTemTags.join(BasilTemWalls.types(doc, objects), ofTags), { file } = FileFmt.toFile({ ...doc, objects, types, sheets: [], blocks: void 0 }, meta), drawing = { objects: file.objects || [] };
       for (const key of FILE_KEYS) if (file[key] !== void 0) drawing[key] = file[key];
+      if (detail) drawing.layers = file.layers.map((layer) => ({ ...layer, visible: 1 }));
       if (openings.length) drawing.openings = openings;
       const own = ({ id }) => (BasilTemWalls.partOf(id) || { wall: id }).wall;
       return { drawing, settings: settingsOf(doc, detail), ids: detail && new Set([...objects, ...lines].map(own)), pieces: objects, file };
