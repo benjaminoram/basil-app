@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b720"><meta name="drafter-build" content="b720"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b721"><meta name="drafter-build" content="b721"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-c5GVw7vrYBerMnGr1ABsrDoB34kemSKbqLxjSTOG2q8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-DlX2BFbjXSylqMW0cSDGD7Rvea2DVwAnlT4r/DNuWIQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -230,6 +230,7 @@ select.opt-store{display:none}
 .opt-pick .opt-val{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .opt-pick svg{flex:none}
 .opt-pick-list .menu-item{display:block;width:100%;text-align:left}
+.opt-pick-list .pick-group.pick-tree,.opt-pick-list .menu-item.pick-tree{display:flex;align-items:center;gap:calc(6*var(--u));padding-left:calc((6 + var(--d,0)*14)*var(--u))}
 .opt-pick-list .menu-item.on{font-weight:600;color:inherit;background:color-mix(in srgb,var(--acc) 20%,transparent)}
 .opt-pick-list .menu-item.on:hover{background:var(--acc);color:var(--on-acc)}
 .opt-pick-list .menu-item.on::before{content:"✓ ";color:var(--acc)}
@@ -2869,7 +2870,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
   var Field = {
     row: (label, control, options = {}) => `<div class="dialog-row"${options.attrs ? " " + options.attrs : ""}><label${options.id ? ` for="${options.id}"` : ""}>${label}</label>${control}${options.info || ""}</div>`,
     check: (label, attributes, options = {}) => `<div class="dialog-row"${options.attrs ? " " + options.attrs : ""}><label class="check-label"><input type="checkbox" ${attributes}>${label}</label>${options.info || ""}</div>`,
-    options: (entries, chosen) => entries.map(([value, label]) => `<option value="${esc(value)}"${String(value) === String(chosen) ? " selected" : ""}>${esc(label)}</option>`).join(""),
+    options: (entries, chosen) => entries.map((entry) => {
+      const { value, label, row, heading, depth, symbol } = Array.isArray(entry) ? { value: entry[0], label: entry[1] } : entry, place = (depth === void 0 ? "" : ` data-depth="${depth}"`) + (symbol ? ` data-symbol="${symbol}"` : "");
+      return heading === void 0 ? `<option value="${esc(value)}"${row === void 0 ? "" : ` data-row="${esc(row)}"`}${place}${String(value) === String(chosen) ? " selected" : ""}>${esc(label)}</option>` : `<option disabled data-heading${place}>${esc(heading)}</option>`;
+    }).join(""),
     // the same with groups: an entry may be [heading, [[value, label]]]
     grouped: (entries, chosen) => entries.map(
       (entry) => Array.isArray(entry[1]) ? `<optgroup label="${esc(entry[0])}">${Field.options(entry[1], chosen)}</optgroup>` : Field.options([entry], chosen)
@@ -25453,7 +25457,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         layers.forEach((item) => {
           if (drawing.layers.length < 2) return;
           const left = new Set(layers.filter((other) => drawing.layers.includes(other)).map((other) => other.name));
-          const i = drawing.layers.indexOf(item), gone = new Set(target ? [] : drawing.objects.filter((object) => object.layer === item.name).map((object) => object.id));
+          const i = drawing.layers.indexOf(item), plane = item.laidOn && LayerPlace.find(drawing, item.laidOn), gone = new Set(target ? [] : drawing.objects.filter((object) => object.layer === item.name).map((object) => object.id));
           if (item.laidOn) Storeys.giveBack(drawing, item);
           LayerPlace.handOver(drawing, item.name, left);
           if (target) NameRefs.rename(drawing, "layer", item.name, target);
@@ -25462,6 +25466,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             drawing.objects = drawing.objects.filter((object) => object.layer !== item.name);
           }
           drawing.layers.splice(i, 1);
+          if (plane) LayerFolders.leaveOwn(drawing, plane);
           if (item.view3d != null) Views3d.remove(drawing, /* @__PURE__ */ new Set([item.view3d]));
           Select.keep((x) => !gone.has(x));
           if (drawing.currentLayer === item.name)
@@ -37144,21 +37149,74 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         { group: group.id, heading: group }
       ]);
     }
+    return { GROUPS, isPlane, labelOf, resultsOn, baseOf, groupOf, inGroup, symbolOf, rows };
+  })();
+
+  // model/layer-choices.js
+  var LayerChoices = /* @__PURE__ */ (() => {
     const SIDES = ["north", "east", "south", "west"];
-    function choices(doc) {
-      const planes = doc.layers.filter(isPlane), height = ({ storey, name }) => storey === void 0 ? Infinity : LayerPlace.level(doc, name), byHeight = (one, two) => height(one) === height(two) ? 0 : height(one) < height(two) ? -1 : 1, viewed = planes.filter(({ view3d }) => view3d != null), sides = (doc.model3d ? SIDES : []).map((side) => ({ side, view: Views3d.all(doc).find(({ standard }) => standard === side) })).filter(({ view }) => !view || !viewed.some(({ view3d }) => view3d === view.id));
-      const found = [
-        ...LayerPlace.plans(doc).sort(byHeight).map((plane) => ({ value: "plan:" + plane.name, label: LayerPlace.titleOf(plane), group: "plans" })),
-        ...viewed.map((layer) => ({ value: "view:" + layer.view3d, label: layer.name, group: groupOf(doc, layer) })),
-        ...sides.map(({ side, view }) => ({
-          value: view ? "view:" + view.id : "new:" + side,
-          label: view ? view.name : Views3d.labelOf(doc, side),
-          group: "elevations"
-        }))
-      ];
-      return GROUPS.flatMap(({ id, label }) => found.filter(({ group }) => group === id).map((choice) => ({ ...choice, group: label })));
+    const levelOf = ({ heading, depth }) => heading ? -1 : depth;
+    function headingOf(doc, { heading, isStorey, storey, path, layer }, kinds) {
+      if (heading) return { heading: heading.label };
+      if (isStorey) return { heading: storey || Storeys.UNASSIGNED, symbol: "storey", storey };
+      if (path) return { heading: LayerFolders.leaf(path) };
+      return layer && layer.storey === void 0 ? { heading: layer.name, symbol: LayerPlanes.symbolOf(doc, layer, kinds) } : null;
     }
-    return { GROUPS, isPlane, labelOf, resultsOn, choices, baseOf, groupOf, inGroup, symbolOf, rows };
+    function arranged(doc, rows, choiceOf, kinds) {
+      const list = [], above = [];
+      for (const row of rows) {
+        while (above.length && levelOf(above.at(-1).row) >= levelOf(row)) above.pop();
+        const choice = choiceOf(row), entry = choice || headingOf(doc, row, kinds);
+        if (!entry) continue;
+        above.push({ row, entry, isListed: false });
+        if (!choice) continue;
+        above.forEach((each, at) => {
+          if (!each.isListed) list.push({ ...each.entry, depth: Math.max(0, at - 1) });
+          each.isListed = true;
+        });
+      }
+      return list;
+    }
+    function joined(list) {
+      const isLone = (at) => {
+        const [storey, plane, next] = list.slice(at, at + 3);
+        return at >= 0 && !!storey.storey && plane.isPlanCut && !(next && next.depth > storey.depth);
+      };
+      return list.flatMap(
+        (entry, at) => isLone(at) ? [] : isLone(at - 1) ? [{ ...entry, row: list[at - 1].heading, depth: list[at - 1].depth }] : [entry]
+      );
+    }
+    function offered(doc, isOffered, describe, others = []) {
+      const kinds = LayerPlace.kinds(doc), rows = [...LayerPlanes.rows(doc)].reverse(), end = rows.findLastIndex(({ group }) => group === "elevations") + 1, choiceOf = ({ layer, choice }) => choice || (layer && isOffered(layer) ? { ...describe(layer), symbol: LayerPlanes.symbolOf(doc, layer, kinds), isPlanCut: layer.storey !== void 0 } : null);
+      rows.splice(end, 0, ...others.map((choice) => ({ choice, group: "elevations", depth: 0 })));
+      return joined(arranged(doc, rows, choiceOf, kinds));
+    }
+    const of = (doc, isOffered, noteOf = () => "") => offered(doc, isOffered, (layer) => {
+      const note = noteOf(layer) && ` (${noteOf(layer)})`;
+      return { value: layer.name, label: layer.name + note, row: LayerPlanes.labelOf(layer) + note };
+    });
+    const forObjects = (doc, isOffered = () => true) => of(
+      doc,
+      (layer) => isOffered(layer) && (layer.storey === void 0 || !Storeys.drawingsOf(doc, layer.storey).some((drawing) => isOffered(drawing)))
+    );
+    const valueOf = ({ name, view3d }) => view3d == null ? "plan:" + name : "view:" + view3d;
+    function planes(doc) {
+      const plans = new Set(LayerPlace.plans(doc)), viewed = new Set(doc.layers.filter((layer) => LayerPlanes.isPlane(layer) && layer.view3d != null).map(({ view3d }) => view3d)), sides = (doc.model3d ? SIDES : []).map((side) => ({ side, view: Views3d.all(doc).find(({ standard }) => standard === side) })).filter(({ view }) => !view || !viewed.has(view.id)).map(({ side, view }) => {
+        const label = view ? view.name : Views3d.labelOf(doc, side);
+        return { value: view ? "view:" + view.id : "new:" + side, label, row: label, symbol: "elevation" };
+      });
+      return offered(
+        doc,
+        (layer) => LayerPlanes.isPlane(layer) && (layer.view3d != null || plans.has(layer)),
+        (layer) => ({ value: valueOf(layer), label: LayerPlace.titleOf(layer), row: LayerPlanes.labelOf(layer) }),
+        sides
+      );
+    }
+    function openPlane(doc) {
+      const open = LayerPlace.root(doc, doc.currentLayer), isShown = !!open && (open.view3d != null || LayerPlace.plans(doc).includes(open)), plane = isShown ? open : LayerPlace.firstPlan(doc);
+      return plane ? valueOf(plane) : "";
+    }
+    return { of, forObjects, planes, openPlane };
   })();
 
   // model/basiltem-walls.js
@@ -40334,7 +40392,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   }
   var SheetActions = {
     // what a viewport shows: the drawing, one plan (controller/plan-sheets.js) or a 3D view (controller/act-views3d.js)
-    // choice: of LayerPlanes.choices
+    // choice: of LayerChoices.planes
     vpShow: (viewport, choice) => choice.startsWith("plan:") ? PlanSheets.show(viewport, choice.slice(5)) : Act.views3d.show(viewport, choice),
     vpView: (viewport, patch) => Act.views3d.set(viewport, patch),
     edit(callback) {
@@ -54672,6 +54730,14 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       select.dispatchEvent(new Event("input", { bubbles: true }));
       select.dispatchEvent(new Event("change", { bubbles: true }));
     }
+    function place(item, option) {
+      const { depth, symbol, row } = option.dataset;
+      item.textContent = row ?? option.label;
+      if (depth === void 0) return;
+      item.classList.add("pick-tree");
+      item.style.setProperty("--d", depth);
+      if (symbol) item.insertAdjacentHTML("afterbegin", LayerIcon.html(symbol));
+    }
     function fill(host, select) {
       host.classList.add("opt-pick-list");
       let group = null;
@@ -54681,13 +54747,20 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         if (parent !== group && parent.tagName === "OPTGROUP")
           host.append(Object.assign(document.createElement("div"), { className: "pick-group", textContent: parent.label }));
         group = parent;
+        if (option.dataset.heading !== void 0) {
+          const heading = document.createElement("div");
+          heading.className = "pick-group";
+          place(heading, option);
+          host.append(heading);
+          continue;
+        }
         const item = document.createElement("button"), chosen = option.index === select.selectedIndex;
         item.type = "button";
         item.className = "menu-item" + (chosen ? " on" : "");
         item.setAttribute("role", "menuitemradio");
         item.setAttribute("aria-checked", String(chosen));
         item.disabled = option.disabled || parent.disabled;
-        item.textContent = option.label;
+        place(item, option);
         item.onclick = (event) => {
           event.stopPropagation();
           PopMenu.closeOwn(host);
@@ -60313,7 +60386,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   var Prompts = { yes: askYes, text: askText, choice: askChoice, pick: askPick, dateTime: askDateTime, colour: askColour };
   UiServices.askYes = (...args) => Prompts.yes(...args);
   UiServices.askChoice = (...args) => Prompts.choice(...args);
-  UiServices.askPick = (message, label, entries, options) => Prompts.pick(message, label, Field.grouped(entries), options);
+  UiServices.askPick = (message, label, entries, options) => Prompts.pick(message, label, Field.grouped(entries, (options || {}).chosen), options);
   UiServices.askText = (...args) => Prompts.text(...args);
   UiServices.askDateTime = (...args) => Prompts.dateTime(...args);
   UiServices.askColour = (...args) => Prompts.colour(...args);
@@ -60383,7 +60456,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         deleteAsk(targets) {
           const count = targets.reduce((total, item) => total + cfg.objects(item), 0);
           if (!count) return Promise.resolve(cfg.remove(targets, null));
-          const names = new Set(targets.map((item) => item.name)), rest = cfg.choices().filter((item) => !names.has(item.n)), options = cfg.ask.options(rest, targets);
+          const options = cfg.ask.options(targets);
           if (options == null) return Promise.resolve();
           const [one, plural] = cfg.nouns, what = targets.length > 1 ? `${targets.length} ${plural}` : `${one} \u201C${targets[0].name}\u201D`, verb = cfg.ask.verbs[count > 1 ? 1 : 0];
           return askPick(
@@ -61331,90 +61404,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
   };
 
-  // view/type-list.js
-  var TYPE_SORT_KEY = "basilTypeSort";
-  var typeSortState = { column: "", direction: 1 };
-  var typeSortNow = () => ({ column: typeSortState.column, direction: typeSortState.direction });
-  var isTypeSort = (value) => ItemList.isSorting(value) && ["", "name", "used", "colour", "visible", "locked"].includes(value.column);
-  {
-    const saved = Store.json(TYPE_SORT_KEY, null) || Store.json("basilClassSort", null);
-    if (isTypeSort(saved)) Object.assign(typeSortState, { column: saved.column, direction: saved.direction });
-  }
-  function typeSortTree(nodes) {
-    const sort = typeSortState;
-    if (!sort.column) return nodes;
-    const cnt = /* @__PURE__ */ new Map();
-    for (const object of State.doc.objects) if (object.type) cnt.set(object.type, (cnt.get(object.type) || 0) + 1);
-    const used = (node) => (node.docType ? cnt.get(node.path) || 0 : 0) + node.kids.reduce((total, item) => total + used(item), 0), share = (node, key) => {
-      const types = TypeTree.all(node);
-      return -types.filter((type) => type[key]).length / types.length;
-    }, val = (node) => sort.column === "used" ? used(node) : sort.column === "colour" ? Accent.place(((node.docType || {}).appearance || {}).colour) : sort.column === "name" ? node.seg.toLowerCase() : share(node, sort.column), rec = (list) => {
-      list.sort((left, right) => {
-        const x = val(left), y = val(right);
-        return (x < y ? -1 : x > y ? 1 : 0) * sort.direction || (left.seg < right.seg ? -1 : 1);
-      });
-      list.forEach((item) => rec(item.kids));
-    };
-    rec(nodes);
-    return nodes;
-  }
-  function typeHead() {
-    const element = queryOne("#typeSortHeader");
-    if (!element) return;
-    element.querySelectorAll("button[data-sort]").forEach((element2) => {
-      const active = typeSortState.column === element2.dataset.sort;
-      element2.classList.toggle("on", active);
-      element2.querySelector("i").textContent = active ? typeSortState.direction > 0 ? "\u25B2" : "\u25BC" : "";
-    });
-  }
-  var keepTypeSort = () => Store.set(TYPE_SORT_KEY, typeSortNow());
-  function takeTypeSort(value) {
-    if (!isTypeSort(value)) return false;
-    Object.assign(typeSortState, { column: value.column, direction: value.direction });
-    keepTypeSort();
-    return true;
-  }
-  function typeSortBy(key) {
-    if (typeSortState.column !== key) Object.assign(typeSortState, { column: key, direction: 1 });
-    else if (typeSortState.direction > 0) typeSortState.direction = -1;
-    else Object.assign(typeSortState, { column: "", direction: 1 });
-    keepTypeSort();
-    PreferenceSync.changed("typeSort");
-  }
-  var ChoiceList = {
-    layers: () => State.doc.layers.map((layer) => ({ n: layer.name, label: layer.name, depth: 0, real: true })),
-    storeys: () => Storeys.rows(State.doc).map(({ name }) => ({ n: name, label: name, depth: 0, real: true })),
-    types() {
-      const out = [], walk = (nodes, depth) => nodes.forEach((node) => {
-        out.push({ n: node.path, label: node.seg, depth, real: !!node.docType });
-        walk(node.kids, depth + 1);
-      });
-      walk(TypeList.tree(State.doc.types), 0);
-      return out;
-    },
-    // <option> markup for a list; `sel` is the chosen name (or null); the value is always the full name
-    options(list, sel) {
-      return list.map((item) => {
-        const indent = "\xA0\xA0\xA0".repeat(item.depth) + (item.depth ? "\u21B3 " : "") + esc(item.label);
-        return item.real ? `<option value="${esc(item.n)}"${item.n === sel ? " selected" : ""} title="${esc(item.n)}">${indent}</option>` : `<option disabled>${indent}</option>`;
-      }).join("");
-    }
-  };
-  var collapsedTypeGroups = /* @__PURE__ */ new Set();
-  var TypeList = {
-    tree: (types) => typeSortTree(TypeTree.build(types || [])),
-    // does this node (or a descendant) match the filter text q (lower case)?
-    keep: (node, query) => !query || node.docType && node.path.toLowerCase().includes(query) || node.kids.some((child) => TypeList.keep(child, query)),
-    // visit the nodes in order: filter applied (collapsing is ignored while filtering); visit(node, depth)
-    walk(types, query, visit, sorted = true) {
-      const walk = (nodes, depth) => nodes.filter((node) => TypeList.keep(node, query)).forEach((node) => {
-        visit(node, depth);
-        if (query || !collapsedTypeGroups.has(node.path)) walk(node.kids, depth + 1);
-      });
-      walk(sorted ? TypeList.tree(types) : TypeTree.build(types || []), 0);
-    }
-  };
-
   // view/layers-panel.js
   var LayersPanelState = {
     layerQ: "",
@@ -61433,15 +61422,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     duplicate: (targets) => Layers.duplicateMany(targets),
     objects: (layer) => PanelData.layerObjCount(layer),
     remove: (targets, into) => Layers.deleteMany(targets, into),
-    choices: () => ChoiceList.layers(),
     ask: {
       verbs: ["is on", "are on"],
       label: "Move the objects to",
       // the next layer down the stack (or up, from the bottom) is offered first
-      options: (rest, targets) => {
-        if (!rest.length) return null;
-        const layers = State.doc.layers, i = layers.indexOf(targets[0]), next = (layers.slice(i + 1).concat(layers.slice(0, i).reverse()).find((item) => !targets.includes(item)) || {}).name;
-        return ChoiceList.options(rest, next) + '<option value="">\u2014 Delete the objects too \u2014</option>';
+      options: (targets) => {
+        const layers = State.doc.layers, choices = LayerChoices.forObjects(State.doc, (layer) => !targets.includes(layer)), offered = new Set(choices.map(({ value }) => value)), i = layers.indexOf(targets[0]), next = layers.slice(i + 1).concat(layers.slice(0, i).reverse()).find(({ name }) => offered.has(name));
+        return next ? Field.options([...choices, { value: "", label: "\u2014 Delete the objects too \u2014" }], next.name) : null;
       }
     }
   });
@@ -61981,6 +61968,89 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     if (selected != null && !list.some(([id]) => id === selected)) list.push([selected, FontBook.label(selected)]);
     return list.map(([id, label]) => `<option value="${esc(id)}"${id === selected ? " selected" : ""}>${esc(label)}</option>`).join("");
   }
+
+  // view/type-list.js
+  var TYPE_SORT_KEY = "basilTypeSort";
+  var typeSortState = { column: "", direction: 1 };
+  var typeSortNow = () => ({ column: typeSortState.column, direction: typeSortState.direction });
+  var isTypeSort = (value) => ItemList.isSorting(value) && ["", "name", "used", "colour", "visible", "locked"].includes(value.column);
+  {
+    const saved = Store.json(TYPE_SORT_KEY, null) || Store.json("basilClassSort", null);
+    if (isTypeSort(saved)) Object.assign(typeSortState, { column: saved.column, direction: saved.direction });
+  }
+  function typeSortTree(nodes) {
+    const sort = typeSortState;
+    if (!sort.column) return nodes;
+    const cnt = /* @__PURE__ */ new Map();
+    for (const object of State.doc.objects) if (object.type) cnt.set(object.type, (cnt.get(object.type) || 0) + 1);
+    const used = (node) => (node.docType ? cnt.get(node.path) || 0 : 0) + node.kids.reduce((total, item) => total + used(item), 0), share = (node, key) => {
+      const types = TypeTree.all(node);
+      return -types.filter((type) => type[key]).length / types.length;
+    }, val = (node) => sort.column === "used" ? used(node) : sort.column === "colour" ? Accent.place(((node.docType || {}).appearance || {}).colour) : sort.column === "name" ? node.seg.toLowerCase() : share(node, sort.column), rec = (list) => {
+      list.sort((left, right) => {
+        const x = val(left), y = val(right);
+        return (x < y ? -1 : x > y ? 1 : 0) * sort.direction || (left.seg < right.seg ? -1 : 1);
+      });
+      list.forEach((item) => rec(item.kids));
+    };
+    rec(nodes);
+    return nodes;
+  }
+  function typeHead() {
+    const element = queryOne("#typeSortHeader");
+    if (!element) return;
+    element.querySelectorAll("button[data-sort]").forEach((element2) => {
+      const active = typeSortState.column === element2.dataset.sort;
+      element2.classList.toggle("on", active);
+      element2.querySelector("i").textContent = active ? typeSortState.direction > 0 ? "\u25B2" : "\u25BC" : "";
+    });
+  }
+  var keepTypeSort = () => Store.set(TYPE_SORT_KEY, typeSortNow());
+  function takeTypeSort(value) {
+    if (!isTypeSort(value)) return false;
+    Object.assign(typeSortState, { column: value.column, direction: value.direction });
+    keepTypeSort();
+    return true;
+  }
+  function typeSortBy(key) {
+    if (typeSortState.column !== key) Object.assign(typeSortState, { column: key, direction: 1 });
+    else if (typeSortState.direction > 0) typeSortState.direction = -1;
+    else Object.assign(typeSortState, { column: "", direction: 1 });
+    keepTypeSort();
+    PreferenceSync.changed("typeSort");
+  }
+  var ChoiceList = {
+    storeys: () => Storeys.rows(State.doc).map(({ name }) => ({ n: name, label: name, depth: 0, real: true })),
+    types() {
+      const out = [], walk = (nodes, depth) => nodes.forEach((node) => {
+        out.push({ n: node.path, label: node.seg, depth, real: !!node.docType });
+        walk(node.kids, depth + 1);
+      });
+      walk(TypeList.tree(State.doc.types), 0);
+      return out;
+    },
+    // <option> markup for a list; `sel` is the chosen name (or null); the value is always the full name
+    options(list, sel) {
+      return list.map((item) => {
+        const indent = "\xA0\xA0\xA0".repeat(item.depth) + (item.depth ? "\u21B3 " : "") + esc(item.label);
+        return item.real ? `<option value="${esc(item.n)}"${item.n === sel ? " selected" : ""} title="${esc(item.n)}">${indent}</option>` : `<option disabled>${indent}</option>`;
+      }).join("");
+    }
+  };
+  var collapsedTypeGroups = /* @__PURE__ */ new Set();
+  var TypeList = {
+    tree: (types) => typeSortTree(TypeTree.build(types || [])),
+    // does this node (or a descendant) match the filter text q (lower case)?
+    keep: (node, query) => !query || node.docType && node.path.toLowerCase().includes(query) || node.kids.some((child) => TypeList.keep(child, query)),
+    // visit the nodes in order: filter applied (collapsing is ignored while filtering); visit(node, depth)
+    walk(types, query, visit, sorted = true) {
+      const walk = (nodes, depth) => nodes.filter((node) => TypeList.keep(node, query)).forEach((node) => {
+        visit(node, depth);
+        if (query || !collapsedTypeGroups.has(node.path)) walk(node.kids, depth + 1);
+      });
+      walk(sorted ? TypeList.tree(types) : TypeTree.build(types || []), 0);
+    }
+  };
 
   // view/dash-editor.js
   var LineStyleUI = {
@@ -63362,11 +63432,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     duplicate: (targets) => Types.duplicateMany(targets),
     objects: (docType) => PanelData.typeObjCount(docType.name),
     remove: (targets, into) => Types.deleteMany(targets, into),
-    choices: () => ChoiceList.types(),
     ask: {
       verbs: ["uses", "use"],
       label: "Give the objects type",
-      options: (rest) => '<option value="__choose" selected disabled>Choose a type\u2026</option><option value="">None (the objects lose their type)</option>' + ChoiceList.options(rest, null),
+      options: (targets) => '<option value="__choose" selected disabled>Choose a type\u2026</option><option value="">None (the objects lose their type)</option>' + ChoiceList.options(
+        ChoiceList.types().filter(({ n }) => !targets.some(({ name }) => name === n)),
+        null
+      ),
       choose: "Not deleted: choose a type for the objects, or None."
     }
   });
@@ -63605,8 +63677,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     // type filter (like AutoCAD's quick-properties list): edits apply to that type only, the selection itself is unchanged
     // the storey of what is built, the layer of the rest
     homeHTML(objects, isSame) {
-      const [{ storey, layer }] = objects, isBuilt = objects.every((object) => object.storey !== void 0), [label, control, names, value] = isBuilt ? ["Storey", "propStorey", ChoiceList.storeys(), storey] : ["Layer", "propLayer", ChoiceList.layers(), layer];
-      return `<div class="row"><label>${label} <select data-control="${control}">${isSame ? "" : SharedField.MIXED}${ChoiceList.options(names, isSame ? value : null)}</select></label></div>`;
+      const [{ storey, layer }] = objects, isBuilt = objects.every((object) => object.storey !== void 0), chosen = isSame ? isBuilt ? storey : layer : null, [label, control, options] = isBuilt ? ["Storey", "propStorey", ChoiceList.options(ChoiceList.storeys(), chosen)] : ["Layer", "propLayer", Field.options(LayerChoices.forObjects(State.doc), chosen)];
+      return `<div class="row"><label>${label} <select data-control="${control}">${isSame ? "" : SharedField.MIXED}${options}</select></label></div>`;
     },
     // sheet annotations: the viewport an object is attached to (it moves with that viewport), or none = loose on the page
     attachHTML(objects, same) {
@@ -68974,10 +69046,9 @@ ${xref}
     // the open tab of the viewport properties (view state)
   };
   function viewportShows(viewport) {
-    const groups = Map.groupBy(LayerPlanes.choices(State.doc), ({ group }) => group), main = LayerPlace.mainPlane(State.doc, viewport), callout = viewport.detail && DetailDrawings.boundaryById(State.doc, viewport.detail.boundary), none = main ? [] : [["", viewport.view3d == null ? "All layers" : "Choose a plane\u2026"]], current = !main ? "" : main.view3d == null ? "plan:" + main.name : "view:" + main.view3d;
-    const options = [...none, ...[...groups].map(([group, choices]) => [group, choices.map(({ value, label }) => [value, label])])];
+    const main = LayerPlace.mainPlane(State.doc, viewport), callout = viewport.detail && DetailDrawings.boundaryById(State.doc, viewport.detail.boundary), none = main ? [] : [["", viewport.view3d == null ? "All layers" : "Choose a plane\u2026"]], current = !main ? "" : main.view3d == null ? "plan:" + main.name : "view:" + main.view3d;
     const isStale = !viewport.detail && PlaneCut.stale(State.doc, main);
-    return `<div class="row"><label>Shows <select data-control="viewportShows">${Field.grouped(options, current)}</select></label></div>` + (isStale ? staleRows("The 3D model changed under what is drawn here", "viewportAcceptPlane") : "") + (callout ? calloutRows(callout) : "");
+    return `<div class="row"><label>Shows <select data-control="viewportShows">${Field.options([...none, ...LayerChoices.planes(State.doc)], current)}</select></label></div>` + (isStale ? staleRows("The 3D model changed under what is drawn here", "viewportAcceptPlane") : "") + (callout ? calloutRows(callout) : "");
   }
   var staleRows = (words, control) => `<div class="row"><b class="detail-stale">${words}</b></div><div class="row"><button data-control="${control}" data-tip="Accept the cut|The drawing is right for the cut as it is now: the dashed lines of the old cut go">Accept the changed cut</button></div>`;
   var calloutRows = (boundary) => (DetailDrawings.stale(State.doc, boundary) ? staleRows("The 3D model changed under this detail", "viewportAccept") : "") + `<div class="row"><button data-control="viewportDraw" data-tip="Draw on it|Open the layer with the notes of this detail">Draw on \u201C${esc(DetailDrawings.nameOf(State.doc, boundary))}\u201D</button></div>`;
@@ -106487,7 +106558,10 @@ line 0,D/2, W,D/2`;
     const fillSources = () => {
       const element = queryOne("#mvpSource");
       if (!element || !State.doc) return;
-      const choices = ModelViewport.choices(State.doc, State.doc.currentLayer), chosen = choices.includes(Opts.mvpSource) ? Opts.mvpSource : choices[0] || "", html = choices.length ? choices.map((name) => option(name, name, chosen)).join("") : option("", "(add another layer)", "");
+      const choices = ModelViewport.choices(State.doc, State.doc.currentLayer), chosen = choices.includes(Opts.mvpSource) ? Opts.mvpSource : choices[0] || "", html = choices.length ? Field.options(
+        LayerChoices.of(State.doc, ({ name }) => choices.includes(name)),
+        chosen
+      ) : option("", "(add another layer)", "");
       if (element.innerHTML !== html) element.innerHTML = html;
       element.value = chosen;
     };
@@ -106521,7 +106595,7 @@ line 0,D/2, W,D/2`;
         return UiServices.askPick(
           `Which layer do the notes of \u201C${name}\u201D go on?`,
           "Layer",
-          [...layers.map((each) => [each.name, `${each.name} (${scaleOf(each)})`]), [NEW, "New detail layer"]],
+          [...LayerChoices.of(State.doc, (each) => layers.includes(each), scaleOf), [NEW, "New detail layer"]],
           { confirmLabel: "Use" }
         );
       return UiServices.askChoice(
@@ -108640,9 +108714,6 @@ line 0,D/2, W,D/2`;
       Place.selectViewport(viewport.id);
       refreshPanels();
       redraw();
-    }, askChoice2 = function(message) {
-      const groups = Map.groupBy(LayerPlanes.choices(State.doc), ({ group }) => group), options = [...groups].map(([group, choices]) => [group, choices.map(({ value, label }) => [value, label])]);
-      return UiServices.askPick(message, "Plane", options, { confirmLabel: "Place" });
     }, linkMarker = function(view, sheet) {
       const anchor = SectionObjects.markerOf(State.doc, view), settings = anchor && anchor.marker || {};
       if (anchor && settings.sheetId == null && !settings.sheet) BlockMarkers.set(anchor, { sheetId: sheet.id });
@@ -108722,6 +108793,10 @@ line 0,D/2, W,D/2`;
       if (!bounds) msg(State.doc.model3d ? "The 3D model has nothing to show yet, or the 3D engine could not be loaded." : EMPTY);
       return bounds;
     }
+    const askChoice2 = (message) => UiServices.askPick(message, "Plane", LayerChoices.planes(State.doc), {
+      confirmLabel: "Place",
+      chosen: LayerChoices.openPlane(State.doc)
+    });
     Object.assign(Act, {
       onSheet: {
         // also for the viewports of BasilTEM details (controller/basiltem-sheets.js), details (controller/detail-actions.js) and plans (controller/plan-sheets.js)
@@ -110716,10 +110791,14 @@ line 0,D/2, W,D/2`;
       const sheet = item.op === "surface" && SolidEngine.surfaceAt(BuildingSession.result, item.id);
       return sheet && dot(sheet.frame.normal, normal) > 1 - 1e-6 && Math.abs(dot(add(sheet.frame.origin, origin, -1), normal)) < 0.1;
     });
+    async function showLayer(on, layers) {
+      const name = await UiServices.askPick("Which layer goes on this face?", "Layer", layers, { confirmLabel: "Show" });
+      if (name) BuildingSheets.add(on, name);
+    }
     function choose(ray) {
       const there = BuildingPointing.placeAt(ray, { work: BuildingPointing.workPlane() });
       if (!there) return BuildingSession.say(BuildingPointing.nowhere(ray));
-      const on = BuildingPointing.seat(ray, there), taken = BuildingSession.list.filter((item) => item.op === "surface").map((item) => item.layer), others = BuildingSession.subject ? [] : State.doc.layers.map((layer) => layer.name).filter((name) => !taken.includes(name));
+      const on = BuildingPointing.seat(ray, there), taken = BuildingSession.list.filter((item) => item.op === "surface").map((item) => item.layer), others = BuildingSession.subject ? [] : LayerChoices.of(State.doc, ({ name }) => !taken.includes(name));
       UiServices.openPopMenu(null, {
         title: "Draw on this face",
         at: ray.page,
@@ -110729,7 +110808,7 @@ line 0,D/2, W,D/2`;
             run: () => SurfaceSession.open(item.id)
           })),
           { title: "New drawing", run: () => BuildingSheets.add(on) },
-          ...others.length ? [{ sep: 1 }, ...others.map((name) => ({ title: `Show layer \u201C${name}\u201D here`, run: () => BuildingSheets.add(on, name) }))] : []
+          ...others.length ? [{ title: "Show a layer here\u2026", run: () => void showLayer(on, others) }] : []
         ]
       });
     }
@@ -113772,11 +113851,11 @@ line 0,D/2, W,D/2`;
       "layer.layOn",
       "Lay on another layer\u2026",
       (given) => {
-        const layers = meant(given), names = LayerPlace.choices(State.doc, layers).map((layer) => layer.name);
+        const layers = meant(given), places = LayerPlace.choices(State.doc, layers);
         UiServices.askPick(
           layers.length > 1 ? `Lay ${layers.length} layers on` : `Lay \u201C${layers[0].name}\u201D on`,
           "Layer",
-          names.map((name) => [name, name]),
+          LayerChoices.of(State.doc, (layer) => places.includes(layer)),
           { confirmLabel: "Lay on" }
         ).then((name) => name && Layers.lay(layers, name));
       },
