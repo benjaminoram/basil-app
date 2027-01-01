@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b707"><meta name="drafter-build" content="b707"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b708"><meta name="drafter-build" content="b708"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-IKhj4QsZxSgrPS1aJrEau7SL9bTRAyUCEOxVkSIN9es=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Z8oqRGuqjXuChOeT3kZVEczK/YY49HHtuPHjl37AhL4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -11958,7 +11958,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
     }
     const byId = (blockId, doc = State.doc) => Object.values(table(false, doc)).find((item) => item.id === blockId) || null;
     const anchors = (name) => State.doc.objects.filter((object) => object.anchor && (name == null || object.blockName === name && !object.joinery));
-    const members = (instance) => State.doc.objects.filter((object) => object.blockInstance === instance);
+    const members = (instance, doc = State.doc) => doc.objects.filter((object) => object.blockInstance === instance);
     const count = (name) => anchors(name).length;
     const nextBg = (doc = State.doc) => doc.nextBlockInstanceId = (doc.nextBlockInstanceId || 0) + 1;
     function ensure(def, key, doc = State.doc) {
@@ -12120,19 +12120,19 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       Walls.Host.hold(State.doc, anchor.blockInstance);
       return new Set(out.map((object) => object.id));
     }
-    function replaceMembers(instance, made) {
-      const { objects } = State.doc, first = objects.findIndex((object) => object.blockInstance === instance), rest = objects.filter((object) => object.blockInstance !== instance);
-      State.doc.objects = [...rest.slice(0, first), ...made, ...rest.slice(first)];
+    function replaceMembers(instance, made, doc = State.doc) {
+      const { objects } = doc, first = objects.findIndex((object) => object.blockInstance === instance), rest = objects.filter((object) => object.blockInstance !== instance);
+      doc.objects = [...rest.slice(0, first), ...made, ...rest.slice(first)];
     }
-    function reparam(anchor, def, overrides) {
+    function reparam(anchor, def, overrides, doc = State.doc) {
       if (!BlockParams.is(def) || !anchor.position) return null;
-      const { p: point, A: matrix } = Geom.fromAnchor(anchor), diff = BlockParams.diff(def, overrides), layerMode = anchor.layerMode || "cur", old = members(anchor.blockInstance), ids = old.filter((item) => !item.anchor).map((object) => object.id), blockProps = anchor.type ? { blockType: anchor.type } : {};
+      const { p: point, A: matrix } = Geom.fromAnchor(anchor), diff = BlockParams.diff(def, overrides), layerMode = anchor.layerMode || "cur", old = members(anchor.blockInstance, doc), ids = old.filter((item) => !item.anchor).map((object) => object.id), blockProps = anchor.type ? { blockType: anchor.type } : {};
       let cursor = 0;
-      const take = () => cursor < ids.length ? ids[cursor++] : State.doc.nextId++, out = Geom.place(BlockParams.objs(def, diff), matrix, point, [0, 0]).map((object) => canon(State.doc, object)).map((object) => ({
+      const nextId = () => cursor < ids.length ? ids[cursor++] : doc.nextId++, out = Geom.place(BlockParams.objs(def, diff), matrix, point, [0, 0]).map((object) => canon(doc, object)).map((object) => ({
         ...blockProps,
-        ...homed(State.doc, def, object, layerMode, anchor),
+        ...homed(doc, def, object, layerMode, anchor),
         ...anchor.attachedViewport !== void 0 ? { attachedViewport: anchor.attachedViewport } : {},
-        id: take(),
+        id: nextId(),
         blockInstance: anchor.blockInstance,
         blockName: def.name
       }));
@@ -12140,7 +12140,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       if (Object.keys(diff).length) copy.paramValues = diff;
       else delete copy.paramValues;
       out.push(copy);
-      replaceMembers(anchor.blockInstance, out);
+      replaceMembers(anchor.blockInstance, out, doc);
       return out;
     }
     function updateAll(name) {
@@ -24471,7 +24471,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const all = (doc) => Array.isArray(doc.views3d) ? doc.views3d : [], saved = (doc) => all(doc).filter(({ ofPlan }) => !ofPlan), find = (doc, id) => all(doc).find((view) => view.id === id) || null, is = (viewport) => !!viewport && viewport.view3d != null, of = (doc, viewport) => is(viewport) ? find(doc, viewport.view3d) : null, pictured = (doc, viewport) => {
       const { under } = LayerPlace.planShown(doc, viewport) || {};
       return is(viewport) || !under ? of(doc, viewport) : find(doc, under.view3d);
-    }, level = (view) => Math.abs(view.height) < 1e-6, trueScale = (view) => view.kind !== "perspective" && (view.kind === "freeform" || !!view.axes || level(view) || Math.abs(Math.abs(view.height) - 90) < 1e-6), cuts = (view) => view.kind !== "perspective" && view.kind !== "plan" && level(view) && !!view.at;
+    }, level = (view) => Math.abs(view.height) < 1e-6, trueScale = (view) => view.kind !== "perspective" && (view.kind === "freeform" || !!view.axes || level(view) || Math.abs(Math.abs(view.height) - 90) < 1e-6), stands = (view) => !!view && ["section", "elevation"].includes(view.kind) && !!view.at, cuts = (view) => view.kind !== "perspective" && view.kind !== "plan" && level(view) && !!view.at;
     function axesOf({ azimuth }) {
       const a = toRadians(azimuth);
       return { along: [-Math.sin(a), Math.cos(a)], ahead: [-Math.cos(a), -Math.sin(a)] };
@@ -24505,24 +24505,30 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function fromMarker(doc, anchor) {
       const kind = markerKind(doc, anchor);
       if (!kind) return null;
-      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], looks = MarkerDirection.vector(anchor, def), azimuth = tidyAngle(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id, steps = kind === "section" && SectionSteps.can(def) ? stepsOf(SectionSteps.parts(values), put2, azimuth) : [];
+      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], looks = MarkerDirection.vector(anchor, def), azimuth = tidyAngle(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id, steps = kind === "section" && SectionSteps.can(def) ? stepsOf(SectionSteps.parts(values), put2, azimuth) : [], span = kind === "section" && values.L > 0 ? spanOf(put2(SectionSteps.parts(values).at(-1).to), azimuth) : null;
       return {
         kind,
         azimuth,
         at: [p[0], p[1]],
+        ...span ? { span } : {},
         ...steps.length ? { steps } : {},
         name: `${kind === "section" ? "Section" : "Elevation"}${id ? " " + id : ""}`
       };
     }
-    function stepsOf(cut, put2, azimuth) {
+    function stepsOf(cut2, put2, azimuth) {
       const { along, ahead } = axesOf({ azimuth }), onto = (v, axis) => v[0] * axis[0] + v[1] * axis[1];
-      return cut.slice(1).map((part, i) => {
-        const before = put2(cut[i].to), after = put2(part.from), jump = onto(after, ahead) - onto(before, ahead), isRight = onto(put2(part.to), along) - onto(after, along) >= 0;
+      return cut2.slice(1).map((part, i) => {
+        const before = put2(cut2[i].to), after = put2(part.from), jump = onto(after, ahead) - onto(before, ahead), isRight = onto(put2(part.to), along) - onto(after, along) >= 0;
         return [+onto(after, along).toFixed(4), +(isRight ? jump : -jump).toFixed(4)];
       }).filter(([, jump]) => Math.abs(jump) > 1e-3).sort((one, two) => one[0] - two[0]);
     }
+    function spanOf([x, y], azimuth) {
+      const { along } = axesOf({ azimuth }), end = +(x * along[0] + y * along[1]).toFixed(4);
+      return [Math.min(0, end), Math.max(0, end)];
+    }
     const sameSteps = (one = [], two = []) => one.length === two.length && one.every((step, i) => step.every((value, k) => Math.abs(value - two[i][k]) < 1e-3));
     const tidyAngle = (angle) => +(((angle + 180) % 360 + 360) % 360 - 180).toFixed(6);
+    const looksTo = ({ azimuth }) => -tidyAngle(-azimuth - 180) || 0;
     function stale(doc) {
       const out = [];
       for (const view of all(doc)) {
@@ -24535,6 +24541,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (Math.abs(view.azimuth - now.azimuth) > 1e-4) patch.azimuth = now.azimuth;
         if (!view.at || Math.hypot(view.at[0] - now.at[0], view.at[1] - now.at[1]) > 1e-3) patch.at = now.at;
         if (!sameSteps(view.steps, now.steps)) patch.steps = now.steps;
+        if (now.span && !(view.span && sameSteps([view.span], [now.span]))) patch.span = now.span;
         if (Object.keys(patch).length) out.push([view, patch]);
       }
       return out;
@@ -24564,20 +24571,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function add(doc, choice, box) {
       const [kind, key] = String(choice).split(":");
       if (kind === "view") return find(doc, +key);
-      if (kind === "marker") {
-        const instance = +key, held2 = all(doc).find((view) => view.marker === instance), anchor = doc.objects.find((object) => object.anchor && object.blockInstance === instance), from = !held2 && anchor && fromMarker(doc, anchor);
-        return held2 || (from ? put(doc, { ...from, height: 0, marker: instance }) : null);
-      }
       if (kind !== "new" || !Object.hasOwn(STANDARD, key)) return null;
       const { label: _, ...own } = STANDARD[key], eye = own.kind === "perspective" && box ? { target: box.middle.slice(), distance: box.radius * 1.12 / Math.sin(toRadians(19)) } : {};
       const held = own.kind !== "perspective" && all(doc).find((view) => view.standard === key);
       return held || put(doc, { name: uniqueName(doc, labelOf(doc, key)), ...own, ...eye, ...own.kind === "perspective" ? {} : { standard: key } });
     }
     function choices(doc) {
-      const held = new Set(all(doc).map((view) => view.marker));
       return [
         ...saved(doc).map((view) => ({ value: "view:" + view.id, label: view.name, group: "3D views of this drawing" })),
-        ...markers(doc).filter((anchor) => !held.has(anchor.blockInstance)).map((anchor) => ({ value: "marker:" + anchor.blockInstance, label: fromMarker(doc, anchor).name, group: "From markers on the plan" })),
         ...Object.entries(STANDARD).filter(([key]) => !all(doc).some((view) => view.standard === key)).map(([key]) => ({ value: "new:" + key, label: labelOf(doc, key), group: "New 3D view" }))
       ];
     }
@@ -24610,22 +24611,36 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const placeOf2 = ({ at, lift = 0 }, origin) => [at[0] - origin[0], at[1] - origin[1], lift];
     function planes(view, origin) {
-      const { back } = frameOf(view);
       if (view.kind === "perspective") {
-        const near = view.distance * 0.97, [x, y, z] = view.target;
+        const { back } = frameOf(view), near = view.distance * 0.97, [x, y, z] = view.target;
         return [{ origin: [x - origin[0] + back[0] * near, y - origin[1] + back[1] * near, z + back[2] * near], normal: back }];
       }
       if (view.kind === "plan") return view.level == null ? [] : [{ origin: [0, 0, view.level], normal: [0, 0, 1] }];
+      const front = cut(view, origin);
+      return front.length ? [...front, ...limits(view, front[0])] : [];
+    }
+    function cut(view, origin) {
       if (!view.at) return [];
-      const o = placeOf2(view, origin), cut = view.steps ? offsets(view) : null, out = [{ origin: o, normal: back, ...cut && { parts: cut.map(({ from, to, forward }) => ({ from, to, back: forward })) } }];
+      const parts2 = view.steps && offsets(view).map(({ from, to, forward }) => ({ from, to, back: forward }));
+      return [{ origin: placeOf2(view, origin), normal: frameOf(view).back, ...parts2 && { parts: parts2 } }];
+    }
+    function limits(view, { origin: o, normal: back, parts: parts2 }) {
+      const { right } = frameOf(view), out = [];
       if (view.depth > 0)
         out.push({
           origin: SolidMath.add(o, back, -view.depth),
           normal: back.map((v) => -v),
           // seen from the other side: right is left, and forward is back
-          ...cut && { parts: cut.map(({ from, to, forward }) => ({ from: -to, to: -from, back: -forward })).reverse() }
+          ...parts2 && { parts: parts2.map((part) => ({ from: -part.to, to: -part.from, back: -part.back })).reverse() }
         });
+      if (view.trims) view.span.forEach((x, i) => out.push({ origin: SolidMath.add(o, right, x), normal: right.map((v) => i ? v : -v) }));
+      if (view.bottom !== void 0) out.push({ origin: [o[0], o[1], view.bottom], normal: [0, 0, -1] });
+      if (view.top !== void 0) out.push({ origin: [o[0], o[1], view.top], normal: [0, 0, 1] });
       return out;
+    }
+    function window2(view) {
+      const { along } = axesOf(view), x = view.trims ? view.at[0] * along[0] + view.at[1] * along[1] : 0, [left, right] = view.trims ? view.span : [-Infinity, Infinity];
+      return [x + left, view.bottom ?? -Infinity, x + right, view.top ?? Infinity];
     }
     function begins(view, origin) {
       if (view.kind === "plan") return view.level == null ? null : () => -view.level;
@@ -24646,6 +24661,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!Array.isArray(view.cutKept) || !view.cutKept.every((line) => point(line, 4))) delete view.cutKept;
       return true;
     }
+    function dropUnreadable(view) {
+      const isStep = (step) => point(step, 2);
+      if (view.at !== void 0 && !point(view.at, 2)) delete view.at;
+      if (view.steps !== void 0 && !(view.at && Array.isArray(view.steps) && view.steps.length && view.steps.every(isStep)))
+        delete view.steps;
+      if (view.span !== void 0 && !(view.at && point(view.span, 2) && view.span[1] > view.span[0])) delete view.span;
+      if (!view.span) delete view.trims;
+      if (view.frame !== void 0 && !(point(view.frame, 2) && view.frame.every((v) => v > 0))) delete view.frame;
+      for (const key of ["depth", "level", "bottom", "top"]) if (view[key] !== void 0 && !number(view[key])) delete view[key];
+    }
     function clean(value) {
       if (!Array.isArray(value)) return null;
       const seen = /* @__PURE__ */ new Set(), list = value.filter((view) => {
@@ -24654,11 +24679,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (view.kind === "perspective" && !(point(view.target, 3) && view.distance > 0 && number(view.distance))) return false;
         if (view.kind === "freeform" && !(point(view.at, 2) && number(view.lift))) return false;
         if (view.kind === "detail" && !cleanDetail(view)) return false;
-        if (view.at !== void 0 && !point(view.at, 2)) delete view.at;
-        if (view.steps !== void 0 && !(view.at && Array.isArray(view.steps) && view.steps.length && view.steps.every((step) => point(step, 2))))
-          delete view.steps;
-        if (view.frame !== void 0 && !(point(view.frame, 2) && view.frame.every((v) => v > 0))) delete view.frame;
-        for (const key of ["depth", "level"]) if (view[key] !== void 0 && !number(view[key])) delete view[key];
+        dropUnreadable(view);
         view.name = String(view.name || "3D view");
         seen.add(view.id);
         return true;
@@ -24678,6 +24699,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       pictured,
       trueScale,
       cuts,
+      stands,
       fromMarker,
       markers,
       stale,
@@ -24685,6 +24707,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       parts,
       frameOf,
       tidyAngle,
+      looksTo,
       uniqueName,
       put,
       add,
@@ -24694,6 +24717,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       seenBy,
       look,
       planes,
+      cut,
+      window: window2,
       isCutAway,
       begins,
       clean
@@ -30714,8 +30739,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const isUpright = (view) => ["section", "elevation", "parallel"].includes(view.kind) && !view.axes && Math.abs(view.height) < 1e-6, fits = (view) => !!view && (LayerPlace.isFreeform(view) || isUpright(view));
     const layerOf2 = (doc, id) => doc.layers.find((layer) => layer.view3d === id) || null;
     function ensure(doc, view) {
-      const held2 = layerOf2(doc, view.id);
-      if (held2 || !fits(view)) return held2;
+      const held = layerOf2(doc, view.id);
+      if (held || !fits(view)) return held;
       const made = { ...newLayer(Layers.freeName(doc, view.name, layerOf2(doc, view.id))), view3d: view.id };
       doc.layers = [...doc.layers, made];
       return made;
@@ -30725,17 +30750,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return ensure(doc, view);
     }
     function unopened(doc) {
-      const viewOf = {
-        view: (id) => Views3d.find(doc, +id),
-        marker: (id) => {
-          const anchor = doc.objects.find((object) => object.anchor && object.blockInstance === +id);
-          return { ...Views3d.fromMarker(doc, anchor), marker: +id };
-        }
-      };
-      return Views3d.choices(doc).filter(({ value }) => !value.startsWith("new:")).map(({ value }) => {
-        const [kind, key] = value.split(":");
-        return { choice: value, view: { height: 0, ...viewOf[kind](key) } };
-      }).filter(({ view }) => fits(view) && !view.standard && (view.id === void 0 || !layerOf2(doc, view.id)));
+      return Views3d.saved(doc).filter((view) => fits(view) && !view.standard && !layerOf2(doc, view.id)).map((view) => ({ choice: "view:" + view.id, view }));
     }
     function sideInUse(doc, layer, view) {
       const isNamed = layer.name.replace(/ \d+$/, "") !== view.name.replace(/ \d+$/, "");
@@ -30842,18 +30857,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function objects3d(doc, name) {
       return [LayerPlace.find(doc, name), ...LayerPlace.laid(doc, name)].filter((layer) => layerShown(layer, doc)).flatMap((layer) => doc.objects.filter((object) => object.layer === layer.name && !PlaneParts.hides(doc, layer, object)));
     }
-    const markerOf = (doc, view) => view.marker == null ? [] : doc.objects.filter((object) => object.blockInstance === view.marker);
-    function held(doc, view) {
-      if (!view.at || view.hasNoPlace)
-        return "This elevation stands before the whole building. Place an elevation marker on the plan for one that can be moved.";
-      return markerOf(doc, view).some((object) => object.locked || (LayerPlace.find(doc, object.layer) || {}).locked) ? `The marker of \u201C${view.name}\u201D is locked on the plan.` : "";
-    }
-    function slide(doc, view, by) {
-      const way = back(view), along = (value, k) => +(value + way[k] * by).toFixed(6), move = (p) => p.map(along);
-      if (markerOf(doc, view).length) BlockDoc.xformGroup(view.marker, move, 1, 1, doc);
-      view.at = move(view.at);
-      if (view.lift !== void 0) view.lift = along(view.lift, 2);
-    }
     function onPart(view, { at }, [x, y], origin) {
       const { right, up, back: to } = Views3d.frameOf(view), off = SolidMath.dot([...at, view.lift || 0], to);
       return [...origin, 0].map((from, k) => right[k] * x + up[k] * y + to[k] * off - from);
@@ -30909,9 +30912,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       reach,
       sheets,
       lines3d,
-      objects3d,
-      held,
-      slide
+      objects3d
     };
   })();
 
@@ -30965,6 +30966,93 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     }
     return { run };
+  })();
+
+  // model/section-objects.js
+  var SectionObjects = /* @__PURE__ */ (() => {
+    const SAME = 1e-3;
+    const markerOf = (doc, view) => view.marker == null ? null : doc.objects.find((object) => object.anchor && object.blockInstance === view.marker) || null, of = (doc, anchor) => Views3d.all(doc).find((view) => view.marker != null && view.marker === anchor.blockInstance) || null;
+    function complete(doc) {
+      const held2 = new Set(Views3d.all(doc).map((view) => view.marker)), without = Views3d.markers(doc).filter((anchor) => !held2.has(anchor.blockInstance));
+      for (const anchor of without) Views3d.put(doc, { ...Views3d.fromMarker(doc, anchor), height: 0, marker: anchor.blockInstance });
+      return without.length > 0;
+    }
+    function upgrade(drawing) {
+      complete(drawing);
+      for (const [view, { span }] of Views3d.stale(drawing)) if (span) view.span = span;
+    }
+    function bring(doc, view, patch) {
+      const was = { ...view };
+      Views3d.bring(view, patch);
+      return SectionLayers.follow(doc, view, was);
+    }
+    function valuesFor(view, def, scale) {
+      const looks = Views3d.looksTo(view);
+      if (view.kind === "elevation") return { A: looks };
+      const [left, right] = view.span, isRight = right > -left, cut = isRight ? looks - 90 : looks + 90, steps = (view.steps || []).map(([x, jump]) => [Math.abs(x), jump]).sort((one, two) => one[0] - two[0]);
+      let offset = 0;
+      const values = { A: Views3d.tidyAngle(cut), L: (right - left) / scale, F: isRight ? 1 : -1 };
+      return SectionSteps.can(def) ? SectionSteps.put(
+        values,
+        steps.map(([x, jump]) => ({ at: x / scale, offset: (offset += jump) / scale }))
+      ) : values;
+    }
+    function draw(doc, view) {
+      const anchor = markerOf(doc, view);
+      if (!anchor) return;
+      const def = doc.blocks[anchor.blockName], { A: matrix } = BlockGeom.fromAnchor(anchor), scale = matrix.a, isLevel = Math.abs(matrix.b) + Math.abs(matrix.c) < SAME && Math.abs(matrix.d - scale) < SAME;
+      if (MarkerDirection.isHeld(def) && isLevel && (view.kind === "elevation" || view.span)) {
+        const { position, xAxis, yAxis } = BlockGeom.anchor(view.at, matrix), values = { ...BlockParams.values(def.parametric.src, anchor.paramValues), ...valuesFor(view, def, scale) };
+        BlockDoc.reparam({ ...anchor, position, xAxis, yAxis }, def, values, doc);
+      } else {
+        const now = Views3d.fromMarker(doc, anchor), by = toRadians(view.azimuth - now.azimuth), [cos, sin] = [Math.cos(by), Math.sin(by)];
+        BlockDoc.xformGroup(
+          view.marker,
+          ([x, y]) => {
+            const [dx, dy] = [x - now.at[0], y - now.at[1]];
+            return [view.at[0] + cos * dx - sin * dy, view.at[1] + sin * dx + cos * dy];
+          },
+          1,
+          1,
+          doc
+        );
+      }
+      Changes.touch(doc.objects.filter((object) => object.blockInstance === view.marker));
+    }
+    function set(doc, view, patch) {
+      const done = bring(doc, view, patch);
+      draw(doc, view);
+      return done;
+    }
+    const lacksMarker = (doc, view) => Views3d.stands(view) && !markerOf(doc, view);
+    function adopt(doc, view, anchor) {
+      view.marker = anchor.blockInstance;
+      draw(doc, view);
+    }
+    function held(doc, view) {
+      if (!view.at || view.hasNoPlace)
+        return "This elevation stands before the whole building. Place an elevation marker on the plan for one that can be moved.";
+      const anchor = markerOf(doc, view);
+      return anchor && (anchor.locked || (LayerPlace.find(doc, anchor.layer) || {}).locked) ? `The marker of \u201C${view.name}\u201D is locked on the plan.` : "";
+    }
+    function slide(doc, view, by) {
+      const { back } = Views3d.frameOf(view), along = (value, k) => +(value + back[k] * by).toFixed(6);
+      if (view.lift !== void 0) view.lift = along(view.lift, 2);
+      view.at = view.at.map(along);
+      draw(doc, view);
+    }
+    function middle({ at, span = [0, 0], ...view }) {
+      const { right } = Views3d.frameOf(view), half = (span[0] + span[1]) / 2;
+      return at.map((value, k) => value + right[k] * half);
+    }
+    function turn(doc, view, degrees) {
+      const [x, y] = middle(view), [dx, dy] = [view.at[0] - x, view.at[1] - y], by = toRadians(degrees - Views3d.looksTo(view)), [cos, sin] = [Math.cos(by), Math.sin(by)];
+      return set(doc, view, {
+        azimuth: Views3d.tidyAngle(degrees + 180),
+        at: [x + cos * dx - sin * dy, y + sin * dx + cos * dy].map((value) => +value.toFixed(6))
+      });
+    }
+    return { complete, upgrade, markerOf, of, bring, set, held, slide, middle, turn, valuesFor, lacksMarker, adopt };
   })();
 
   // model/doc-migrations.js
@@ -31194,6 +31282,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       since: "b702",
       why: "a section or elevation marker has one direction, in its parameters: its block is not turned",
       run: (drawing) => MarkerDirection.upgrade(drawing)
+    },
+    {
+      since: "b708",
+      why: "every section and elevation marker has its object in the 3D model, which knows the length of its cut",
+      run: (drawing) => SectionObjects.upgrade(drawing)
     }
   ];
   function runLoadUpgrades(drawing) {
@@ -40446,24 +40539,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var SectionCuts = (() => {
     const { add, cross, dot, neg, size } = SolidMath, HAIR = 0.01;
     const isSection = (view) => ["section", "freeform"].includes(view.kind) && !!view.at;
-    function list(doc) {
-      const views = Views3d.all(doc), held = new Set(views.map((view) => view.marker));
-      return [
-        ...views.filter(isSection).map((view) => ({ choice: "view:" + view.id, name: view.name, isOn: !!view.cuts3d })),
-        ...Views3d.markers(doc).filter((anchor) => !held.has(anchor.blockInstance)).map((anchor) => ({ choice: "marker:" + anchor.blockInstance, view: Views3d.fromMarker(doc, anchor) })).filter(({ view }) => isSection(view)).map(({ choice, view }) => ({ choice, name: view.name, isOn: false }))
-      ];
-    }
-    function isOn(doc, choice) {
-      const [kind, key] = choice.split(":");
-      return Views3d.all(doc).some((view) => !!view.cuts3d && (kind === "view" ? view.id : view.marker) === +key);
-    }
+    const list = (doc) => Views3d.all(doc).filter(isSection).map((view) => ({ choice: "view:" + view.id, name: view.name, isOn: !!view.cuts3d }));
+    const isOn = (doc, choice) => list(doc).some((section) => section.choice === choice && section.isOn);
     function set(doc, choice, on) {
       const view = Views3d.add(doc, choice, null);
       if (!view) return;
       if (on) view.cuts3d = 1;
       else delete view.cuts3d;
     }
-    const planes = (doc, origin) => Views3d.all(doc).filter((view) => view.cuts3d && isSection(view)).flatMap((view) => Views3d.planes({ ...view, depth: 0 }, origin));
+    const planes = (doc, origin) => Views3d.all(doc).filter((view) => view.cuts3d && isSection(view)).flatMap((view) => Views3d.cut(view, origin));
     function piecesOf({ origin, normal, parts = [{ from: -Infinity, to: Infinity, back: 0 }] }) {
       const level = cross([0, 0, 1], normal), across = add([0, 0, 0], level, 1 / size(level)), start = dot(origin, across), front = dot(origin, normal);
       return parts.map(
@@ -40903,21 +40987,21 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const layer = homeOf(object);
       return layer && layerShown(layer) && !layer.locked && !isTypeHidden(object) && !typeLock(object) && !ObjectLock.is(object) && LayerMode.editable(object) && LayerMode.shown(object);
     };
-    function whole(ids) {
+    function whole(ids, isOpen = open) {
       const wanted = new Set(ids), blocks = new Set(
         State.doc.objects.filter((object) => wanted.has(object.id) && object.anchor && object.blockInstance).map((object) => object.blockInstance)
       );
-      return State.doc.objects.filter((object) => (wanted.has(object.id) || blocks.has(object.blockInstance)) && open(object)).map((object) => object.id);
+      return State.doc.objects.filter((object) => (wanted.has(object.id) || blocks.has(object.blockInstance)) && isOpen(object)).map((object) => object.id);
     }
     function openPlanOf(ids) {
       if (whole(ids).length) return;
       const built = State.doc.objects.find(({ id, storey }) => storey !== void 0 && ids.includes(id)), plan = built && !LayerMode.editable(built) && Storeys.sheetOf(State.doc, built);
       if (plan && !plan.locked) Act.layers.select(plan);
     }
-    function select(ids, { opensPlan = false } = {}) {
+    function select(ids, { opensPlan = false, isOpen = open } = {}) {
       if (activeSheet() || UiState.tool !== "select") return [];
       if (opensPlan) openPlanOf(ids);
-      const found = whole(ids);
+      const found = whole(ids, isOpen);
       Select.set(found);
       selectionChanged();
       return found;
@@ -41044,6 +41128,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (id && isFromPlan(id) && linked.length) parts = sources.filter((drawn) => linked.includes(drawn)).map((drawn) => ({ id, drawn }));
       changed();
     }
+    function chooseMarker(anchor) {
+      Bus.emit("building:chosen");
+      parts = [];
+      linked = BuildingLink.select([anchor.id], { isOpen: (object) => !ObjectLock.is(object) && !homeOf(object).locked });
+      changed();
+      return linked.length > 0;
+    }
     function chooseBox(wedge, cross, how) {
       const { items, limit, result, guides } = BuildingSession, found = BuildingBox.parts(wedge, cross, { items, limit, result, guides }), lost = take(BuildingBox.join(parts, found, how)), count = parts.length;
       BuildingSession.say(
@@ -41077,6 +41168,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       get chosen() {
         return chosen();
       },
+      get standing() {
+        return Views3d.all(State.doc).find((view) => DocView.selection.has(SectionObjects.markerOf(State.doc, view)?.id)) || null;
+      },
       // what is tinted by what it comes from on the plan (linkPatch) is not tinted twice
       get tinted() {
         const on = new Set(linked);
@@ -41089,6 +41183,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return result && !isDraft ? SectionCuts.triangles(result.cuts, BuildingLink.patch(DocView.selection, items, sourceOf, result.view)) : [];
       },
       choose,
+      chooseMarker,
       chooseBox,
       chooseAll: (wanted) => void take(wanted.map(whole)),
       hold(id = null) {
@@ -41629,7 +41724,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!BuildingSession.result) return;
         if (gesture) cancel();
         else if (inHand !== "select") set("select");
-        else if (BuildingSelection.parts.length) BuildingSelection.choose(null);
+        else if (BuildingSelection.parts.length || BuildingSelection.standing) BuildingSelection.choose(null);
         else if (BuildingSession.docked) Bus.emit("building:front", false);
       },
       get tool() {
@@ -60196,30 +60291,86 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           return [-far, far];
         },
         get: fromMiddle,
-        set: (doc, view, value) => SectionLayers.slide(doc, view, value - fromMiddle(doc, view))
+        set: (doc, view, value) => SectionObjects.slide(doc, view, value - fromMiddle(doc, view))
       }
     };
     return { building, make, capture, open, FIELDS };
   })();
 
-  // model/plane-depth.js
-  var PlaneDepth = /* @__PURE__ */ (() => {
-    const LEAST = 100, STEP = 100;
-    const furthest = (doc) => Math.ceil(2 * FreeformCuts.building(doc).radius / 500) * 500;
-    return {
-      FIELD: {
+  // model/plane-extent.js
+  var PlaneExtent = (() => {
+    const LEAST = 100, STEP = 100, ROUND = 500;
+    const furthest = (doc) => Math.ceil(2 * FreeformCuts.building(doc).radius / ROUND) * ROUND;
+    function heights(doc) {
+      const { middle, radius } = FreeformCuts.building(doc);
+      return [Math.floor((middle[2] - radius) / ROUND) * ROUND, Math.ceil((middle[2] + radius) / ROUND) * ROUND];
+    }
+    const isNumber = (value) => typeof value === "number", common = { unit: " mm", step: STEP, isFor: Views3d.stands };
+    const FIELDS = {
+      width: {
+        ...common,
+        label: "Width",
+        title: "How wide the part of the building is that the elevation takes in, with its marker in the middle. At the end: all of it",
+        isFor: (view) => Views3d.stands(view) && view.kind === "elevation",
+        isSet: (view) => !!view.trims,
+        reach: (doc) => [LEAST, furthest(doc)],
+        get: (doc, view) => view.trims ? view.span[1] - view.span[0] : furthest(doc),
+        set(doc, view, value) {
+          if (value >= furthest(doc)) return FIELDS.width.clear(view);
+          const half = Math.max(LEAST, value) / 2;
+          Object.assign(view, { span: [-half, half], trims: 1 });
+        },
+        clear(view) {
+          delete view.span;
+          delete view.trims;
+        }
+      },
+      bottom: {
+        ...common,
+        label: "Bottom",
+        title: "The lowest that is shown, above the ground. At the end: all that is below",
+        isSet: (view) => isNumber(view.bottom),
+        reach: heights,
+        get: (doc, view) => view.bottom ?? heights(doc)[0],
+        set(doc, view, value) {
+          if (value <= heights(doc)[0]) return FIELDS.bottom.clear(view);
+          view.bottom = isNumber(view.top) ? Math.min(value, view.top - LEAST) : value;
+        },
+        clear: (view) => void delete view.bottom
+      },
+      top: {
+        ...common,
+        label: "Top",
+        title: "The highest that is shown, above the ground. At the end: all that is above",
+        isSet: (view) => isNumber(view.top),
+        reach: heights,
+        get: (doc, view) => view.top ?? heights(doc)[1],
+        set(doc, view, value) {
+          if (value >= heights(doc)[1]) return FIELDS.top.clear(view);
+          view.top = isNumber(view.bottom) ? Math.max(value, view.bottom + LEAST) : value;
+        },
+        clear: (view) => void delete view.top
+      },
+      depth: {
+        ...common,
         label: "Depth",
         title: "How far behind the plane the 3D model is shown. At the end: all of it",
-        unit: " mm",
-        step: STEP,
+        isSet: (view) => view.depth > 0,
         reach: (doc) => [LEAST, furthest(doc)],
         get: (doc, { depth }) => depth || furthest(doc),
         set(doc, view, value) {
-          if (value >= furthest(doc)) delete view.depth;
-          else view.depth = Math.max(LEAST, value);
-        }
+          if (value >= furthest(doc)) return FIELDS.depth.clear(view);
+          view.depth = Math.max(LEAST, value);
+        },
+        clear: (view) => void delete view.depth
       }
     };
+    const fieldsOf = (view) => Object.fromEntries(Object.entries(FIELDS).filter(([, field]) => field.isFor(view)));
+    function trim(view, on) {
+      if (on) view.trims = 1;
+      else delete view.trims;
+    }
+    return { FIELDS, fieldsOf, trim };
   })();
 
   // view/plane-menu.js
@@ -60289,12 +60440,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         }
       });
     }
+    const fieldsOf = (view) => view.kind === "freeform" ? FreeformCuts.FIELDS : PlaneExtent.fieldsOf(view);
     function canOpen(plane) {
       const view = Views3d.find(State.doc, plane.view3d);
-      return !!State.doc.model3d && (view ? Views3d.trueScale(view) : plane.storey !== void 0);
+      return !!State.doc.model3d && (view ? Object.keys(fieldsOf(view)).length > 0 : plane.storey !== void 0);
     }
     function open(plane, button) {
-      const view = Views3d.find(State.doc, plane.view3d), fields = view && (view.kind === "freeform" ? FreeformCuts.FIELDS : { depth: PlaneDepth.FIELD }), { left, bottom } = button.getBoundingClientRect();
+      const view = Views3d.find(State.doc, plane.view3d), fields = view && fieldsOf(view), { left, bottom } = button.getBoundingClientRect();
       openAt([left, bottom], plane, (host) => view ? fillFields(host, view, fields) : host.append(cutOf(plane)));
     }
     return { canOpen, open };
@@ -60646,6 +60798,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ...list.some((item) => item.laidOn) ? [{ title: "Lift off", id: "layer.lift" }] : [],
       ...list.length > 1 ? [] : one,
       ...list.length > 1 || !Cmd.can("plane.layOver", given) ? [] : [{ title: layOverTitle(layer), id: "plane.layOver" }],
+      ...list.length > 1 || !Cmd.can("plane.mark", given) ? [] : [{ title: "Put a marker on the plan", id: "plane.mark" }],
       ...list.length > 1 || !Cmd.can("plane.acceptCut", given) ? [] : [{ title: "Accept the changed model", id: "plane.acceptCut" }]
     ].map(({ id, title }) => ({ title, isOn: Cmd.get(id).isOn?.(given), isDisabled: !Cmd.can(id, given), run: () => Cmd.run(id, given) }));
   }
@@ -78207,6 +78360,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         [x0 - margin, y1 + margin]
       ];
     }
+    const within = (corners, [x0, y0, x1, y1]) => {
+      const side = (value, limit) => Number.isFinite(limit) ? limit : value, [low, , high] = corners;
+      const [near, far] = [
+        [side(low[0], x0), side(low[1], y0)],
+        [side(high[0], x1), side(high[1], y1)]
+      ];
+      return [near, [far[0], near[1]], far, [near[0], far[1]]];
+    };
     function drawn(doc) {
       const shown = new Map(doc.layers.map((layer) => [layer.name, layer])), out = /* @__PURE__ */ new Map();
       for (const object of doc.objects) {
@@ -78224,7 +78385,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (!view) return;
         const all = [...points || [], ...bounds.map((p) => SectionLayers.toPicture(view, p, origin))];
         if (!all.length) return;
-        const [low, , high] = round(all);
+        const [low, , high] = within(round(all), Views3d.window(view));
         out.push({
           layer,
           choice,
@@ -78254,7 +78415,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           stand(found, "view:" + found.id, layer.name, points);
           continue;
         }
-        if (layer.view3d != null) continue;
+        if (layer.view3d != null || layer.marks) continue;
         const level = LayerPlace.level(doc, layer.name), reach = points ? points.map((p) => [p[0] - origin[0], p[1] - origin[1]]) : level ? bounds : [];
         if (reach.length) out.push({ layer: layer.name, level, ring: round(reach).map((p) => [...p, level]) });
       }
@@ -91067,7 +91228,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     });
     function open(choice) {
       if (EditStage.active || State.doc.annotationViewport) return;
-      const held = Views3d.all(State.doc).find((view) => "view:" + view.id === choice || "marker:" + view.marker === choice);
+      const held = Views3d.all(State.doc).find((view) => "view:" + view.id === choice);
       let layer = held && SectionLayers.layerOf(State.doc, held.id);
       if (!layer) {
         if (DrawingLock.held) return;
@@ -91096,7 +91257,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function made(anchor) {
       if (State.draft || State.doc.annotationViewport) return "";
-      const view = Views3d.fromMarker(State.doc, anchor) && Views3d.add(State.doc, "marker:" + anchor.blockInstance, null), layer = view && SectionLayers.ensure(State.doc, view);
+      SectionObjects.complete(State.doc);
+      const view = SectionObjects.of(State.doc, anchor), layer = view && SectionLayers.ensure(State.doc, view);
       if (view) MarksPlane.put(State.doc, anchor);
       return layer ? layer.name : "";
     }
@@ -91120,7 +91282,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     Bus.subscribe(
       "section:left",
       (names) => msg(
-        `The marker is gone. ${names.map((name) => `\u201C${name}\u201D`).join(", ")} keeps its place and its drawing: delete the layer if it is not needed.`
+        `The marker is gone. ${names.map((name) => `\u201C${name}\u201D`).join(", ")} keeps its place and its drawing. \u201CPut a marker on the plan\u201D in the \u22EF of its layer draws one again; delete the layer if it is not needed.`
       )
     );
     return { open, openLayer, toPlan, made };
@@ -91202,17 +91364,35 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         (object) => BlockMarkers.live(object) ? { ...object, markerAt: made.point, markerSettings: made.settings, markerArea: made.area } : object
       );
     }
+    function insert(made) {
+      const def = BlockDoc.ensure(made.found.def, made.found.library), anchor = BlockDoc.insert(def, made.point, { ...made.context, paramValues: made.values }).find((object) => object.anchor);
+      if (!anchor) return null;
+      const settings = { ...made.settings };
+      if (made.host && State.doc.objects.includes(made.host)) settings.host = BlockMarkers.linkHost(made.host);
+      BlockMarkers.set(anchor, settings);
+      return anchor;
+    }
+    function forObject(view) {
+      const found = typeFor(view.kind);
+      if (!found) return null;
+      const { context, matrix, scale } = placing(found.def), named = new RegExp(`^${BlockMarkers.KINDS[view.kind]} (.+)$`).exec(view.name);
+      return {
+        found,
+        point: view.at,
+        context,
+        matrix,
+        values: SectionObjects.valuesFor(view, found.def, scale),
+        settings: { id: named ? named[1] : BlockMarkers.nextId(view.kind) },
+        host: null,
+        area: null
+      };
+    }
     function place(made) {
       if (!made) return null;
       Model.undoStep();
-      const def = BlockDoc.ensure(made.found.def, made.found.library), out = BlockDoc.insert(def, made.point, { ...made.context, paramValues: made.values }), anchor = out.find((object) => object.anchor);
-      if (anchor) {
-        const settings = { ...made.settings };
-        if (made.host && State.doc.objects.includes(made.host)) settings.host = BlockMarkers.linkHost(made.host);
-        BlockMarkers.set(anchor, settings);
-      }
+      const anchor = insert(made);
       const layer = anchor ? SectionSession.made(anchor) : "";
-      Select.set(BlockMarkers.wholeCallouts(out.map((object) => object.id)));
+      Select.set(BlockMarkers.wholeCallouts(anchor ? BlockDoc.members(anchor.blockInstance).map((object) => object.id) : []));
       if (layer) {
         refreshPanels();
         msg(`\u201C${layer}\u201D has a layer of its own now. Double-click the marker to draw on it.`);
@@ -91472,6 +91652,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       plan,
       shapes,
       place,
+      insert,
+      forObject,
       overlay: overlay2,
       follow,
       get held() {
@@ -99793,6 +99975,37 @@ line 0,D/2, W,D/2`;
   UiServices.askBlockNameAndLibrary = (...args) => BlockWizard.nameAndLib(...args);
   UiServices.askBlockQuestion = (...args) => BlockWizard.yes(...args);
 
+  // view/extent-rows.js
+  var ExtentRows = /* @__PURE__ */ (() => {
+    const NO_LIMIT = "All", control = (key) => `data-control="extent-${key}"`;
+    function fieldHtml(view, key, { label, title, isSet, get }) {
+      const value = isSet(view) ? +(get(State.doc, view) / unitScale()).toFixed(4) : "";
+      return `<label data-tip="${esc(label)}|${esc(title.replace(" At the end: ", " Empty: "))}">${esc(label)} <input type="number" step="any" placeholder="${NO_LIMIT}" ${control(key)} value="${value}"></label>`;
+    }
+    function html(view) {
+      const fields = Object.entries(PlaneExtent.fieldsOf(view)).map(([key, field]) => fieldHtml(view, key, field)), rows = [];
+      if (!fields.length) return "";
+      while (fields.length) rows.push(fields.splice(0, 2).join(""));
+      if (view.kind === "section")
+        rows.unshift(
+          `<label class="check-label" data-tip="Only as wide as the cut|On: the section ends where its cut ends. Off: it shows the building beside its cut too"><input type="checkbox" ${control("trim")}${view.trims ? " checked" : ""}> Only as wide as the cut</label>`
+        );
+      return `<div class="block-note">Takes in</div>` + rows.map((row) => `<div class="row">${row}</div>`).join("");
+    }
+    function bind(card, view) {
+      const input = (key) => card.querySelector(`[${control(key)}]`), trim = input("trim");
+      if (trim) trim.onchange = () => Cmd.run("section.trim", trim.checked);
+      for (const key of Object.keys(PlaneExtent.fieldsOf(view))) {
+        const field = input(key);
+        field.onchange = () => {
+          const typed = parseFloat(field.value);
+          Cmd.run("section.extent", { key, value: Number.isFinite(typed) ? typed * unitScale() : null });
+        };
+      }
+    }
+    return { html, bind };
+  })();
+
   // view/blocks-palette.js
   var BlockPalette = (() => {
     const utils = BlockUtil, Geom = BlockGeom, panelState = { libraryKey: "doc", sel: null, query: "", view: "grid", hidden: false, folder: "" }, PREFS_KEY = "basilBlocks";
@@ -100292,8 +100505,9 @@ line 0,D/2, W,D/2`;
     }
     function markerCardHtml(def, anchor) {
       const settings = anchor.marker || {}, kinds = BlockMarkers.KINDS, types = BlockMarkers.types(), option = (item) => `<option value="${esc(item.library + "|" + item.def.id)}"${item.def.id === def.id ? " selected" : ""}>${esc(item.def.name)}${item.library === "doc" ? "" : " (" + esc(BlockSource.label(item.library)) + ")"}</option>`, groups = Object.keys(kinds).map((kind2) => [kind2, types.filter((item) => item.kind === kind2)]).filter(([, list]) => list.length).map(([kind2, list]) => `<optgroup label="${kinds[kind2]}">${list.map(option).join("")}</optgroup>`).join(""), kind = BlockMarkers.kindOf(def), head = `<div class="block-note">${esc(kinds[kind])} marker</div><div class="row"><label>Marker <select data-control="markerType">${groups}</select></label></div>`;
-      return head + (kind === "level" || kind === "position" ? measureHtml(settings, anchor, kind) : referenceHtml(def, settings, anchor, kind)) + placeHtml(def, anchor);
+      return head + (kind === "level" || kind === "position" ? measureHtml(settings, anchor, kind) : referenceHtml(def, settings, anchor, kind)) + placeHtml(def, anchor) + ExtentRows.html(SectionObjects.of(State.doc, anchor)) + turnHtml();
     }
+    const turnHtml = () => Cmd.can("section.turn") ? `<div class="row"><button type="button" data-control="markerTurn" data-tip="Turn by hand|Drag the ring round it in the 3D view">Turn in 3D</button></div>` : "";
     function placeHtml(def, anchor) {
       const number = (control, label, value, tip) => `<label${tip ? ` data-tip="${esc(tip)}"` : ""}>${label} <input type="number" step="any" data-control="${control}" value="${value}"></label>`, length = (value) => +(value / unitScale()).toFixed(4), row = (...cells) => `<div class="row">${cells.join("")}</div>`, point = (name, title, at) => row(number(name + "X", title + " X", length(at[0])), number(name + "Y", title + " Y", length(at[1]))), cut = BlockMarkers.cutOf(anchor, def), direction = MarkerDirection.isHeld(def) ? row(
         number(
@@ -100428,6 +100642,8 @@ line 0,D/2, W,D/2`;
         set({ sheetId: sheet ? sheet.id : null });
       });
       bindPlace(card, anchor, def);
+      ExtentRows.bind(card, SectionObjects.of(State.doc, anchor));
+      on("markerTurn", "onclick", () => Cmd.run("section.turn"));
       on("markerFlip", "onclick", () => BlockActions.flipMarker(anchor, def));
       on("markerPickHost", "onclick", () => BlockActions.pickMarkerHost(anchor));
       on("markerOpen", "onclick", () => Cmd.run("views3d.open"));
@@ -105926,7 +106142,11 @@ line 0,D/2, W,D/2`;
         "plane.turn": "Turn the cut\u2026",
         "plane.tilt": "Tilt the cut\u2026",
         "plane.position": "Move the cut\u2026",
+        "plane.width": "Width\u2026",
+        "plane.bottom": "Bottom\u2026",
+        "plane.top": "Top\u2026",
         "plane.depth": "Depth\u2026",
+        "plane.mark": "Put marker on plan",
         "layer.place3d": "Place in 3D\u2026",
         "layer.plan": "Back to plan"
       },
@@ -106204,7 +106424,8 @@ line 0,D/2, W,D/2`;
           for (const id of [...ContextMenu.PARTS, ...JoineryEdit.offers(object.blockName)]) if (Cmd.can(id)) items.push(item(id));
           items.push(item("solid.make"));
           if (Cmd.can("roofLine.set")) items.push(item("roofLine.set"));
-          for (const id of ["views3d.open", "views3d.cut", "views3d.marker", "views3d.detailAccept"]) if (Cmd.can(id)) items.push(item(id));
+          for (const id of ["views3d.open", "views3d.cut", "section.turn", "views3d.marker", "views3d.detailAccept"])
+            if (Cmd.can(id)) items.push(item(id));
           items.push({ sep: 1 });
         }
         const goTo = GoToObject.inModel(object, worldPoint);
@@ -106514,7 +106735,7 @@ line 0,D/2, W,D/2`;
       const detail = DetailDrawings.boundaryOf(State.doc, object);
       if (detail && (DetailDrawings.viewOf(State.doc, detail) || DetailCallouts.layerOf(State.doc, detail.id)))
         return DetailActions.open(detail);
-      if (anchor && Views3d.fromMarker(State.doc, anchor)) return SectionSession.open("marker:" + anchor.blockInstance);
+      if (anchor && SectionObjects.of(State.doc, anchor)) return SectionSession.open("view:" + SectionObjects.of(State.doc, anchor).id);
       const definition = BlockDoc.table()[object.blockName];
       if (definition) BlockEditor.start({ library: "doc", id: definition.id });
     }
@@ -107574,15 +107795,12 @@ line 0,D/2, W,D/2`;
       const groups = Map.groupBy(LayerPlanes.choices(State.doc), ({ group }) => group), options = [...groups].map(([group, choices]) => [group, choices.map(({ value, label }) => [value, label])]);
       return UiServices.askPick(message, "Plane", options, { confirmLabel: "Place" });
     }, linkMarker = function(view, sheet) {
-      if (view.marker == null) return;
-      const anchor = State.doc.objects.find((object) => object.anchor && object.blockInstance === view.marker), settings = anchor && anchor.marker || {};
+      const anchor = SectionObjects.markerOf(State.doc, view), settings = anchor && anchor.marker || {};
       if (anchor && settings.sheetId == null && !settings.sheet) BlockMarkers.set(anchor, { sheetId: sheet.id });
     }, shownFor = function(anchor) {
-      const views = new Set(
-        Views3d.all(State.doc).filter((view) => view.marker != null && view.marker === anchor.blockInstance).map((view) => view.id)
-      );
-      for (const sheet of views.size ? State.doc.sheets : [])
-        for (const viewport of sheet.viewports) if (views.has(viewport.view3d)) return { sheet, viewport };
+      const view = SectionObjects.of(State.doc, anchor);
+      for (const sheet of view ? State.doc.sheets : [])
+        for (const viewport of sheet.viewports) if (viewport.view3d === view.id) return { sheet, viewport };
       return null;
     };
     const QUIET = 120, SHARE = 0.65, ROOM = 1.08, NEW_SHEET = "new", EMPTY = "The 3D model is empty. Open View \u25B8 3D model first, for instance to stand up the walls of the plan.";
@@ -107632,13 +107850,11 @@ line 0,D/2, W,D/2`;
       "views3d",
       35,
       () => {
-        const stale = Views3d.stale(State.doc);
-        if (!stale.length) return markersGone();
+        const isNew = !State.draft && !State.doc.annotationViewport && SectionObjects.complete(State.doc), stale = Views3d.stale(State.doc);
+        if (!stale.length) return markersGone() || (isNew ? "drawing" : void 0);
         const flipped = [];
         for (const [view, patch] of stale) {
-          const was = { ...view };
-          Views3d.bring(view, patch);
-          if (SectionLayers.follow(State.doc, view, was).flipped) flipped.push(view.id);
+          if (SectionObjects.bring(State.doc, view, patch).flipped) flipped.push(view.id);
         }
         if (flipped.length) Bus.emit("section:flipped", flipped);
         return "drawing";
@@ -107760,8 +107976,8 @@ line 0,D/2, W,D/2`;
         },
         async markerToSheet(anchor) {
           if (!State.doc.model3d) return msg(EMPTY);
-          const held2 = Views3d.all(State.doc).find((view) => view.marker === anchor.blockInstance), { name } = Views3d.fromMarker(State.doc, anchor) || {};
-          if (name) return Act.views3d.toSheet(held2 ? "view:" + held2.id : "marker:" + anchor.blockInstance, name);
+          const view = SectionObjects.of(State.doc, anchor);
+          if (view) return Act.views3d.toSheet("view:" + view.id, view.name);
         },
         // choice: a string of Views3d.choices
         async toSheet(choice, name) {
@@ -107824,6 +108040,39 @@ line 0,D/2, W,D/2`;
       }
     });
   }
+
+  // controller/act-section-objects.js
+  Act.sectionObjects = /* @__PURE__ */ (() => {
+    const tellFlipped = ({ flipped }, { id }) => flipped && Bus.emit("section:flipped", [id]);
+    function setExtent(view, key, value) {
+      const field = PlaneExtent.FIELDS[key];
+      Model.edit((doc) => value === null ? field.clear(view) : field.set(doc, view, value));
+    }
+    function turn(view, degrees) {
+      let done = null;
+      Model.edit((doc) => done = SectionObjects.turn(doc, view, degrees));
+      tellFlipped(done, view);
+    }
+    function mark(view) {
+      const made = MarkerTools.forObject(view);
+      if (!made) return msg(`There is no ${view.kind} marker in the drawing or the libraries.`);
+      Model.edit((doc) => {
+        const anchor = MarkerTools.insert(made);
+        SectionObjects.adopt(doc, view, anchor);
+        MarksPlane.put(doc, anchor);
+        if (Views3d.fromMarker(doc, SectionObjects.markerOf(doc, view)).name !== view.name) view.named = 1;
+      });
+      msg(`\u201C${view.name}\u201D has a marker on the plan again.`);
+    }
+    return {
+      setExtent,
+      trim: (view, on) => Model.edit(() => PlaneExtent.trim(view, on)),
+      slide: (view, by) => Model.edit((doc) => SectionObjects.slide(doc, view, by)),
+      turn,
+      mark,
+      remove: ({ marker }) => Model.remove(State.doc.objects.filter((object) => object.blockInstance === marker).map(({ id }) => id))
+    };
+  })();
 
   // controller/building-sheets.js
   var BuildingSheets = (() => {
@@ -108043,6 +108292,7 @@ line 0,D/2, W,D/2`;
 
   // controller/building-planes.js
   var BuildingPlanes = /* @__PURE__ */ (() => {
+    const ARROW = 0.1;
     function colouredLines(objects, place) {
       const out = /* @__PURE__ */ new Map();
       for (const object of objects) {
@@ -108122,11 +108372,20 @@ line 0,D/2, W,D/2`;
     function slide(id, by) {
       const plane = levelOf(id);
       if (plane) return liftLayer(plane, by);
-      const { view } = list().find((plane2) => plane2.id === id), held = DrawingLock.held ? "This drawing cannot be changed here." : SectionLayers.held(State.doc, view);
+      const { view } = list().find((plane2) => plane2.id === id), held = DrawingLock.held ? "This drawing cannot be changed here." : SectionObjects.held(State.doc, view);
       if (held) return BuildingSession.say(held);
-      Model.edit((doc) => SectionLayers.slide(doc, Views3d.add(doc, id, null), by));
-      BuildingSession.say(`\u201C${view.name}\u201D moved.${view.marker == null ? "" : " Its marker on the plan went along."}`);
+      Act.sectionObjects.slide(Views3d.find(State.doc, view.id), by);
+      BuildingSession.say(`\u201C${view.name}\u201D moved.${SectionObjects.markerOf(State.doc, view) ? " Its marker on the plan went along." : ""}`);
       BuildingSession.sync();
+    }
+    const chosen = () => {
+      const { standing } = BuildingSelection;
+      return standing && list().find(({ view }) => view && view.id === standing.id) || null;
+    };
+    function outline({ view, ring, normal }) {
+      const { add } = SolidMath, sides = (corners) => corners.map((corner, i) => [corner, corners[(i + 1) % corners.length]]), edges = sides(ring), [from] = edges[0], middle = ring.reduce((sum, corner) => add(sum, corner, 1 / ring.length), [0, 0, 0]), far = (corner) => add(corner, normal, -view.depth);
+      if (view.depth > 0) return [...edges, ...sides(ring.map(far)), ...ring.map((corner) => [corner, far(corner)])];
+      return [...edges, [middle, add(middle, normal, -ARROW * SolidMath.size(add(ring[1], from, -1)))]];
     }
     function liftLayer({ layer, level }, by) {
       if (DrawingLock.held) return BuildingSession.say("This drawing cannot be changed here.");
@@ -108134,7 +108393,7 @@ line 0,D/2, W,D/2`;
       BuildingSession.say(`\u201C${layer}\u201D is at ${LayerPlace.signed(level + by)} mm now. What stands on it went along.`);
       BuildingSession.sync();
     }
-    return { list, borders: bordersNow, open, capture, slide };
+    return { list, chosen, outline, borders: bordersNow, open, capture, slide };
   })();
 
   // controller/line-tool.js
@@ -108347,13 +108606,21 @@ line 0,D/2, W,D/2`;
       false,
       BuildingPlanes.list().filter(({ view }) => !view || !view.hasNoPlace)
     ));
-    function tell(ray) {
-      const { name, layer, level } = named(ray);
+    function choose(plane) {
+      const anchor = SectionObjects.markerOf(State.doc, plane.view);
+      if (anchor && BuildingSelection.chooseMarker(anchor))
+        return BuildingSession.say(
+          `\u201C${plane.name}\u201D is selected. Move takes it through the building, Properties has the rest. Double-click it to open its drawing.`
+        );
+      BuildingSelection.choose(null);
+      tell(plane);
+    }
+    function tell({ name, layer, level }) {
       BuildingSession.say(
         level === null ? `\u201C${name}\u201D: double-click it to open its drawing. Move takes it to another place in the building.` : `Layer \u201C${layer}\u201D, ${size(level)} mm above the ground: double-click its name to type another height. Move takes it up and down.`
       );
     }
-    const heldBy = ({ view, layer, level }) => level === null ? SectionLayers.held(State.doc, view) : LayerPlace.find(State.doc, layer).locked ? `The layer \u201C${layer}\u201D is locked.` : "";
+    const heldBy = ({ view, layer, level }) => level === null ? SectionObjects.held(State.doc, view) : LayerPlace.find(State.doc, layer).locked ? `The layer \u201C${layer}\u201D is locked.` : "";
     function begin(ray, plane) {
       const refused = heldBy(plane);
       if (refused) return void BuildingSession.say(refused);
@@ -108423,6 +108690,7 @@ line 0,D/2, W,D/2`;
       under,
       named,
       toMove,
+      choose,
       tell,
       begin
     };
@@ -109046,7 +109314,7 @@ line 0,D/2, W,D/2`;
     const isPicked = () => !!picked && picked.on === BuildingSession.result;
     function tap(ray) {
       const { solidAt, edgeAt, tappedFace, planeUnder } = BuildingPointing, named = PlaneTool.named(ray);
-      if (named && named.level === null) return PlaneTool.tell(ray);
+      if (named && named.level === null) return PlaneTool.choose(named);
       const how = BuildingBox.how(ray), near = edgeAt(ray), hit = solidAt(ray), face = tappedFace(ray, hit), plane = planeUnder(ray, hit ? hit.t : Infinity, { shapes: false });
       if (near && near.kind !== "part") {
         BuildingSelection.choose(Building.owner(near.id), null, null, how);
@@ -109055,11 +109323,14 @@ line 0,D/2, W,D/2`;
         BuildingSession.say(PICKED[near.kind]);
       } else if (plane) BuildingSelection.choose(plane.id, null, null, how);
       else if (!hit && named)
-        PlaneTool.tell(ray);
+        PlaneTool.tell(named);
+      else if (!hit && PlaneTool.under(ray)?.level === null) PlaneTool.choose(PlaneTool.under(ray));
       else BuildingSelection.choose(face ? face.key.split("/")[0] : null, face && face.key, face && face.p.slice(0, 2), how);
     }
     function flatPicks() {
       const { result, guides } = BuildingSession, on = new Set(BuildingSelection.ids), lifted = ({ a, b, normal }) => [add(a, normal, 3), add(b, normal, 3)], isOn = (id) => on.has(Building.owner(id));
+      const plane = BuildingPlanes.chosen();
+      if (plane) return { lines: BuildingPlanes.outline(plane) };
       if (!on.size || !result) return {};
       return {
         patch: SolidEngine.openShapes(result).filter(({ shape }) => isOn(shape.id)).flatMap(({ shape, frame }) => BuildingSketch.patch({ rings: [shapeRing(shape).ring], frame })),
@@ -109105,7 +109376,8 @@ line 0,D/2, W,D/2`;
           picked = null;
           return BuildingErase.erase(found);
         }
-        const { parts } = BuildingSelection;
+        const { parts, standing } = BuildingSelection;
+        if (!parts.length && standing) return Act.sectionObjects.remove(standing);
         if (parts.length) BuildingEdit.removeParts(parts);
         else BuildingSession.say("Nothing is selected in the 3D model.");
       }
@@ -109471,6 +109743,14 @@ line 0,D/2, W,D/2`;
     const { toWorld, add } = SolidMath, { pixelAt, onPlane } = BuildingPointing, SIDES = 72, STEP = 5, FULL = 360;
     let eye = null;
     function rings() {
+      const plane = BuildingPlanes.chosen();
+      return plane ? [levelRing(plane)] : drawingRings();
+    }
+    function levelRing({ view, ring: border }) {
+      const { origin } = BuildingSession, [x, y] = SectionObjects.middle(view), height = (border[0][2] + border[2][2]) / 2, centre = [x - origin[0], y - origin[1], height], frame = { origin: centre, x: [1, 0, 0], y: [0, 1, 0], normal: [0, 0, 1] };
+      return { key: "azimuth", frame, r: 110 * (eye ? pixelAt(eye, frame, [0, 0]) : 10) };
+    }
+    function drawingRings() {
       const item = Building.pick(BuildingSession.list, BuildingSelection.chosen), place = item && item.op === "surface" && SolidEngine.surfaceAt(BuildingSession.result, item.id);
       if (!place) return [];
       const { base, pivot, frame } = place, far = BuildingSession.linesOf(item.layer).lines.flat().reduce((most, p) => Math.max(most, Math.hypot(...add(toWorld(frame, p), pivot, -1))), 0), pixel = eye ? pixelAt(eye, { ...base, origin: pivot }, [0, 0]) : 10, r = Math.max(80 * pixel, Math.min(130 * pixel, far * 0.6)), at = [0, 0], { turn } = item, flat = SolidMath.sheet(base, { at, turn }).frame, lean = SolidMath.sheet(base, { at, turn, tilt: [(item.tilt || [0, 0])[0], 0] }).frame, ring = (key, x, y, part) => ({ key, r: r * part, frame: { origin: pivot, x, y, normal: SolidMath.cross(x, y) } });
@@ -109494,13 +109774,47 @@ line 0,D/2, W,D/2`;
         }
       return best;
     }
+    function drawingTurned({ key }) {
+      const { list: before, upto } = BuildingSession, { chosen } = BuildingSelection, turnTo = (list, now) => Building.replace(list, chosen, (item) => Building.write(item, key, now), Building.of(State.doc).origin);
+      return {
+        was: Building.read(Building.pick(before, chosen), key),
+        show(now) {
+          const list = deepClone(before);
+          turnTo(list, now);
+          BuildingSession.preview(list, upto);
+          return [];
+        },
+        put: (now) => BuildingSession.change((list) => turnTo(list, now))
+      };
+    }
+    function planeTurned() {
+      const plane = BuildingPlanes.chosen(), { view } = plane, { origin } = levelRing(plane).frame, outline = BuildingPlanes.outline(plane);
+      return {
+        was: Views3d.looksTo(view),
+        show(now) {
+          const by = toRadians(now - Views3d.looksTo(view)), [cos, sin] = [Math.cos(by), Math.sin(by)];
+          return outline.map(
+            (line) => line.map((p) => {
+              const [x, y, z] = add(p, origin, -1);
+              return add([cos * x - sin * y, sin * x + cos * y, z], origin);
+            })
+          );
+        },
+        put(now) {
+          const held = DrawingLock.held ? "This drawing cannot be changed here." : SectionObjects.held(State.doc, view);
+          if (held) return BuildingSession.say(held);
+          Act.sectionObjects.turn(Views3d.find(State.doc, view.id), now);
+          BuildingSession.sync();
+        }
+      };
+    }
     function begin(ray) {
       const ring = ringAt(ray), from = ring && angleAt(ray, ring);
-      if (from === null) return BuildingSession.say("Drag one of the rings round the drawing.");
-      const { list: before, upto } = BuildingSession, { chosen } = BuildingSelection, was = Building.read(Building.pick(before, chosen), ring.key), turnTo = (list) => Building.replace(list, chosen, (item) => Building.write(item, ring.key, now), Building.of(State.doc).origin);
-      let now = was;
+      if (from === null) return BuildingSession.say("Drag one of the rings.");
+      const { was, show: showTurned, put } = ring.key === "azimuth" ? planeTurned() : drawingTurned(ring);
+      let now = was, turned = [];
       const show = () => BuildingTools.show({
-        lines: [...linesOf(ring), [ring.frame.origin, pointOn(ring, now)]],
+        lines: [...linesOf(ring), ...turned, [ring.frame.origin, pointOn(ring, now)]],
         label: `${Math.round(now * 100) / 100}\xB0`
       });
       show();
@@ -109508,23 +109822,21 @@ line 0,D/2, W,D/2`;
         move(next) {
           const to = angleAt(next, ring);
           if (to === null) return;
-          const turned = Math.round((was + to - from) / STEP) * STEP, wrapped = ((turned + FULL / 2) % FULL + FULL) % FULL - FULL / 2;
+          const reached = Math.round((was + to - from) / STEP) * STEP, wrapped = ((reached + FULL / 2) % FULL + FULL) % FULL - FULL / 2;
           if (wrapped === now) return;
           now = wrapped;
-          const list = deepClone(before);
-          turnTo(list);
-          BuildingSession.preview(list, upto);
+          turned = showTurned(now);
           show();
         },
         release() {
           BuildingTools.cancel();
-          if (now !== was) BuildingSession.change(turnTo);
+          if (now !== was) put(now);
         },
         drop: () => BuildingSession.preview(null)
       };
     }
     BuildingTools.add("turn", {
-      help: "Drag a ring: the large one turns the drawing in its face, the others lean and swing it out. It goes by 5 degrees; type any angle in the list.",
+      help: "Drag a ring. Round a section or an elevation there is one; round a drawing the large one turns the drawing in its face, the others lean and swing it out. It goes by 5 degrees; type any angle in the list.",
       begin,
       overlay: (shown, isBusy) => isBusy ? shown : { ...shown, lines: rings().flatMap(linesOf) }
     });
@@ -110453,11 +110765,10 @@ line 0,D/2, W,D/2`;
     def("views.edit", "Edit saved views\u2026", () => Act.savedViews.edit());
     const selectedMarker2 = () => {
       const current = !inSheet() && hasSel() && BlockInstances.current();
-      return current && current.anchor && Views3d.fromMarker(State.doc, current.anchor) ? current.anchor : null;
+      return current && current.anchor && SectionObjects.of(State.doc, current.anchor) ? current.anchor : null;
     };
     const drawable = () => {
-      if (!inSheet()) return selectedMarker2() ? "marker:" + selectedMarker2().blockInstance : "";
-      const view = Views3d.of(State.doc, theViewport());
+      const marker = selectedMarker2(), view = inSheet() ? Views3d.of(State.doc, theViewport()) : marker && SectionObjects.of(State.doc, marker);
       return SectionLayers.fits(view) ? "view:" + view.id : "";
     };
     def(
@@ -110489,9 +110800,15 @@ line 0,D/2, W,D/2`;
       }
     );
     const sectionChosen = () => {
-      const marker = selectedMarker2();
-      return marker && Views3d.fromMarker(State.doc, marker).kind === "section" ? "marker:" + marker.blockInstance : "";
+      const marker = selectedMarker2(), view = marker && SectionObjects.of(State.doc, marker);
+      return view && view.kind === "section" ? "view:" + view.id : "";
     };
+    const objectChosen = () => selectedMarker2() && SectionObjects.of(State.doc, selectedMarker2()), noObject = { isDisabled: () => !objectChosen() };
+    def("section.extent", "", ({ key, value }) => Act.sectionObjects.setExtent(objectChosen(), key, value), noObject);
+    def("section.trim", "", (isOn) => Act.sectionObjects.trim(objectChosen(), isOn), noObject);
+    def("section.turn", "Turn in 3D", () => BuildingTools.set("turn"), {
+      isDisabled: () => !BuildingSession.shown || !BuildingPlanes.chosen()
+    });
     def(
       "views3d.cut",
       "Cut the 3D model here",
@@ -112761,7 +113078,18 @@ line 0,D/2, W,D/2`;
     );
     for (const [key, field] of Object.entries(FreeformCuts.FIELDS))
       defField(key, field, `Freeform cut: ${field.label.toLowerCase()}\u2026`, FreeformCuts.open);
-    defField("depth", PlaneDepth.FIELD, "Depth of the section or elevation\u2026", () => FreeformCuts.open() ? null : SectionLayers.viewNow());
+    for (const [key, field] of Object.entries(PlaneExtent.FIELDS))
+      defField(key, field, `${field.label} of the section or elevation\u2026`, () => {
+        const view = SectionLayers.viewNow();
+        return field.isFor(view) ? view : null;
+      });
+    const unmarked = (given) => {
+      const plane = planeCut(given), view = plane && Views3d.find(State.doc, plane.view3d);
+      return view && SectionObjects.lacksMarker(State.doc, view) ? view : null;
+    };
+    def("plane.mark", "Put a marker on the plan", (given) => Act.sectionObjects.mark(unmarked(given)), {
+      isDisabled: (given) => noPlaces() || !unmarked(given)
+    });
     def(
       "type.new",
       "New type\u2026",
@@ -113357,6 +113685,7 @@ line 0,D/2, W,D/2`;
         submenu("Depth fade in 3D", "view.solidFade.off", "view.solidFade.soft", "view.solidFade.strong"),
         "views3d.open",
         "views3d.cut",
+        "section.turn",
         "views3d.marker",
         "views3d.markerGo",
         "views3d.detailAccept",
@@ -113698,7 +114027,11 @@ line 0,D/2, W,D/2`;
           "plane.turn",
           "plane.tilt",
           "plane.position",
+          "plane.width",
+          "plane.bottom",
+          "plane.top",
           "plane.depth",
+          "plane.mark",
           "layer.place3d",
           "-",
           "layer.plan"
