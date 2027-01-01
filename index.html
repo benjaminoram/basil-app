@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b719"><meta name="drafter-build" content="b719"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b720"><meta name="drafter-build" content="b720"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-nucXkmVVUDuy9AQEufbsTtUsv6kIPVfHCVcHm0qs9Jk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-c5GVw7vrYBerMnGr1ABsrDoB34kemSKbqLxjSTOG2q8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2246,7 +2246,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       (State.draft || State.drawing).redo = steps;
     }
   };
-  var DOC_SCHEMA_VERSION = 13;
+  var DOC_SCHEMA_VERSION = 14;
   var DEFAULT_INK = "#222222";
   var newLayer = (name, colour = DEFAULT_INK) => ({ name, colour, visible: 1, locked: 0 });
   var newType = (name, appearance = {}) => ({ name, visible: 1, locked: 0, appearance });
@@ -2266,7 +2266,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     schemaVersion: DOC_SCHEMA_VERSION,
     // The shape of the working document has one number, DOC_SCHEMA_VERSION (model/doc-migrations.js lists each step). keyVersion is written beside it with
     // the same value for builds before b490, which read it; this build reads it only for drawings whose two numbers disagree (see migrateDoc).
-    // Its old meaning: 1 = the compact keys of builds up to b207, 2 = readable keys, 3 to 9 = the key renames of migrations 3 to 9, 10 = storeys, 11 = the parts of planes, 13 = the plan cut planes.
+    // Its old meaning: 1 = the compact keys of builds up to b207, 2 = readable keys, 3 to 9 = the key renames of migrations 3 to 9, 10 = storeys, 11 = the parts of planes, 13 = the plan cut planes, 14 = the looks that Basil gives.
     keyVersion: DOC_SCHEMA_VERSION
   });
   State.doc = newDoc();
@@ -3808,10 +3808,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     "fillBatt",
     "fillMesh"
   ];
+  var LOOK_BUILT = "built";
   function effectiveObject(object, doc = State.doc) {
     const docType = objTypeOf(object, doc), outer = blockTypeRec(object, doc);
     if (!docType && !outer && !object.lineStyleFrom && !object.fillFrom) return Paint.noFills && object.fill ? { ...object, fill: "" } : object;
-    const override = docType && Paint.apSet && Paint.apSet.overrides[docType.name] && !Paint.apSet.overrides[docType.name].passThrough && Paint.apSet.overrides[docType.name], appearance = docType && (override ? { ...docType.appearance, ...override } : docType.appearance) || {}, outerLook = outer && outer.appearance || {}, result = { ...object }, sourcesFor = (from) => from === "object" ? [object] : from === "type" || from === "layer" ? [appearance, outerLook] : [object, appearance, outerLook];
+    const override = docType && Paint.apSet && Paint.apSet.overrides[docType.name] && !Paint.apSet.overrides[docType.name].passThrough && Paint.apSet.overrides[docType.name], appearance = docType && (override ? { ...docType.appearance, ...override } : docType.appearance) || {}, outerLook = outer && outer.appearance || {}, result = { ...object }, ofTypes = [appearance, outerLook], sourcesFor = (from) => from === "object" ? [object] : from === "type" || from === "layer" ? ofTypes : from === LOOK_BUILT ? [...ofTypes, object] : [object, ...ofTypes], hasFill = ofTypes.some(({ fill }) => fill !== void 0);
     const pick = (keys, objects) => keys.forEach((item) => {
       let value;
       for (const src of objects) {
@@ -3824,16 +3825,26 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       else result[item] = value;
     });
     pick(LOOK_KEYS, sourcesFor(object.lineStyleFrom));
-    pick(FILL_KEYS, sourcesFor(object.fillFrom));
+    if (object.lineStyleFrom === LOOK_BUILT && object.lineStyle) result.lineStyle = object.lineStyle;
+    pick(FILL_KEYS, object.fillFrom === LOOK_BUILT ? hasFill ? ofTypes : [object] : sourcesFor(object.fillFrom));
     if (Paint.noFills) result.fill = "";
     return result;
   }
-  var patternScaleOf = (object) => {
-    const own = objTypeOf(object), outer = blockTypeRec(object);
+  var patternScaleOf = (object, doc = State.doc) => {
+    const own = objTypeOf(object, doc), outer = blockTypeRec(object, doc);
     return own && own.appearance.renderScale || outer && outer.appearance.renderScale || 1;
   };
-  var lineLookSourceOf = (object) => (object.lineStyleFrom === "layer" ? "type" : object.lineStyleFrom) || (object.colour !== void 0 || object.weight !== void 0 || object.lineStyle !== void 0 || object.startCap !== void 0 || object.endCap !== void 0 || object.capSize !== void 0 ? "object" : "type");
-  var fillLookSourceOf = (object) => (object.fillFrom === "layer" ? "type" : object.fillFrom) || (object.fill !== void 0 ? "object" : "type");
+  var lookSaid = (object, doc = State.doc) => {
+    const { type, blockType, lineStyleFrom } = object;
+    return effectiveObject(lineStyleFrom === LOOK_BUILT ? { type, blockType, lineStyleFrom: "type", fillFrom: "type" } : object, doc);
+  };
+  var lookGiven = (object, look) => {
+    const sourceOf = (key) => LOOK_KEYS.includes(key) ? "lineStyleFrom" : FILL_KEYS.includes(key) ? "fillFrom" : key, isOwn = (key) => object[sourceOf(key)] === "object";
+    return Object.fromEntries(Object.entries(look).filter(([key]) => !isOwn(key)));
+  };
+  var sourceShown = (from) => from === "layer" || from === LOOK_BUILT ? "type" : from;
+  var lineLookSourceOf = (object) => sourceShown(object.lineStyleFrom) || (object.colour !== void 0 || object.weight !== void 0 || object.lineStyle !== void 0 || object.startCap !== void 0 || object.endCap !== void 0 || object.capSize !== void 0 ? "object" : "type");
+  var fillLookSourceOf = (object) => sourceShown(object.fillFrom) || (object.fill !== void 0 ? "object" : "type");
   function setLookSource(x, key, value) {
     const effective = effectiveObject(x);
     if (value === "object")
@@ -15201,8 +15212,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const text = LineStyle.BUILTIN;
       return [...text.slice(0, 5), ...LineStyle.custom(), text[5]];
     },
-    get: (styleId) => LineStyle.BUILTIN.find((item) => item.id === +styleId) || LineStyle.custom().find((item) => item.id === +styleId) || LineStyle.BUILTIN[0],
-    dash: (styleId) => LineStyle.get(styleId).dash,
+    get: (styleId, doc = State.doc) => LineStyle.BUILTIN.find((item) => item.id === +styleId) || LineStyle.custom(doc).find((item) => item.id === +styleId) || LineStyle.BUILTIN[0],
+    dash: (styleId, doc = State.doc) => LineStyle.get(styleId, doc).dash,
     isNone: (styleId) => +styleId === LineStyle.NONE,
     // is v a line-style number that may be stored (used on values that come from a file)
     sane: (value) => Number.isInteger(+value) && value !== null && value !== "" && (+value >= 0 && +value <= 5 || +value >= 10 && +value < 1e3),
@@ -15343,8 +15354,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         objects.push({
           layer: "0",
           ...map ? moved(object, map) : object,
+          lineStyleFrom: LOOK_BUILT,
+          ...object.closed && fill ? { fillFrom: LOOK_BUILT, fill, fillMode } : {},
           ...line,
-          ...object.closed && fill ? { fill, fillMode } : {},
           drawnAt: levels
         });
       };
@@ -15814,9 +15826,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const DASHED = 1;
     function look(object, doc) {
       const { role } = object.floor;
-      if (role !== "finish") return { fill: "", lineStyle: role === "part" ? 0 : DASHED };
+      if (role !== "finish") return lookGiven(object, { fill: "", lineStyle: role === "part" ? 0 : DASHED });
       const { lineStyle, lineStyleFrom, ...fill } = Walls.Geo.layerFill(FloorKinds.of(object, doc).layers[0]) || { fill: "" };
-      return { ...fill, lineStyle: 0 };
+      return lookGiven(object, { ...fill, lineStyle: 0 });
     }
     function marks(doc, object) {
       const entry = of(doc).get(object.id);
@@ -16959,6 +16971,492 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { of, crossing, startAt };
   })();
 
+  // model/drawing-snapshot.js
+  var authorEmail = () => BASIL_CLOUD.user && BASIL_CLOUD.user.email || "";
+  var KeepText = { max: 32e6 };
+  var SnapCache = { text: null, epoch: -1, doc: null, author: "", objects: null, count: -1, shell: "", fonts: void 0, pdfs: void 0 };
+  var snapShell = (doc) => JSON.stringify({ ...doc, objects: 0, fonts: 0, pdfs: 0 });
+  Bus.subscribe("doc:before", () => void (SnapCache.text = null));
+  var snapCurrent = () => SnapCache.text !== null && SnapCache.epoch === geometryEpoch() && SnapCache.doc === State.drawing.doc && SnapCache.author === authorEmail() && !drawingRepaintPending() && SnapCache.objects === State.drawing.doc.objects && SnapCache.count === State.drawing.doc.objects.length && SnapCache.fonts === State.drawing.doc.fonts && SnapCache.pdfs === State.drawing.doc.pdfs && SnapCache.shell === snapShell(State.drawing.doc);
+  var recordSnapCurrent = () => snapCurrent();
+  var keepSnap = (text, epoch, doc, author) => {
+    if (text.length > KeepText.max) SnapCache.text = null;
+    else if (epoch === geometryEpoch() && doc === State.drawing.doc && !drawingRepaintPending())
+      Object.assign(SnapCache, {
+        text,
+        epoch,
+        doc,
+        author,
+        objects: doc.objects,
+        count: doc.objects.length,
+        shell: snapShell(doc),
+        fonts: doc.fonts,
+        pdfs: doc.pdfs
+      });
+    return text;
+  };
+  var RecordOffload = /* @__PURE__ */ (() => {
+    const tokens = /* @__PURE__ */ new WeakMap();
+    let send = null, lastToken = 0, sent = { token: 0, objects: /* @__PURE__ */ new Map(), copies: null, at: 0 };
+    const tokenOf = (doc) => tokens.get(doc) || (tokens.set(doc, ++lastToken), lastToken);
+    const forget = () => void (sent = { token: 0, objects: /* @__PURE__ */ new Map(), copies: null, at: 0 });
+    function changes(list, fresh) {
+      const order = new Array(list.length), objects = /* @__PURE__ */ new Map(), copies = Changes.strict ? /* @__PURE__ */ new Map() : null, changed = [], ids = [];
+      for (let i = 0; i < list.length; i++) {
+        const object = list[i];
+        if (!object || typeof object !== "object") {
+          order[i] = null;
+          continue;
+        }
+        const id = object.id;
+        if (id === void 0 || id === null || Array.isArray(object) || objects.has(id)) return null;
+        order[i] = id;
+        objects.set(id, object);
+        const before = !fresh && sent.objects.get(id), same = before && skippable(object, before, sent.at) && (!sent.copies || keptCopy(object, sent.copies.get(id), "saving worker"));
+        if (copies) copies.set(id, same ? sent.copies.get(id) : snapshotCopy(object));
+        if (!same) {
+          changed.push(object);
+          ids.push(id);
+        }
+      }
+      return { order, objects, copies, changed, ids };
+    }
+    return {
+      use(transport) {
+        send = transport;
+        forget();
+      },
+      get ready() {
+        return !!send;
+      },
+      async make(doc, author) {
+        const began = performance.now(), token = tokenOf(doc), now = Math.floor(Date.now() / 1e3) * 1e3, fresh = sent.token !== token, shell = FileEncode.recordShell(doc, author, now), found = changes(doc.objects || [], fresh);
+        if (!found) return null;
+        const payload = { token, fresh, shell, order: found.order, changed: JSON.stringify(found.changed), ids: found.ids, now };
+        sent = { token, objects: found.objects, copies: found.copies, at: Changes.stamp() };
+        const busy = performance.now() - began;
+        let reply;
+        try {
+          reply = await send(payload);
+        } catch (error) {
+          forget();
+          throw error;
+        }
+        for (const [id, at] of reply.stamps) {
+          const object = found.objects.get(id);
+          if (object && object.modified !== at) {
+            Changes.touch([object]);
+            object.modified = at;
+          }
+        }
+        return { text: reply.text, busy, whole: true };
+      }
+    };
+  })();
+  async function recordSnapSliced(stop) {
+    if (snapCurrent()) return { text: SnapCache.text, busy: 0 };
+    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
+    let made = null;
+    if (RecordOffload.ready)
+      try {
+        made = await RecordOffload.make(doc, author);
+      } catch (error) {
+        console.warn("saving worker failed; saving on the page", error);
+      }
+    if (!made) made = await FileEncode.recordJSONSliced(doc, author, stop);
+    if (made && !stop()) keepSnap(made.text, epoch, doc, author);
+    return made;
+  }
+  async function recordSnapOffloaded() {
+    if (snapCurrent()) return SnapCache.text;
+    if (!RecordOffload.ready) return null;
+    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
+    try {
+      const made = await RecordOffload.make(doc, author);
+      return made && keepSnap(made.text, epoch, doc, author);
+    } catch (error) {
+      console.warn("saving worker failed; saving on the page", error);
+      return null;
+    }
+  }
+  var recordSnap = () => {
+    if (snapCurrent()) return SnapCache.text;
+    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
+    FileEncode.prepare(doc, author);
+    return keepSnap(FileEncode.recordJSON(doc), epoch, doc, author);
+  };
+  var modelCamera = () => {
+    const cam = State.doc.annotationViewport && annotationPreviousCamera() || (activeSheet() || State.doc.annotationViewport ? DocView.modelCamera : DocView.camera);
+    return cam.r ? { x: cam.x, y: cam.y, z: cam.z, r: cam.r } : { x: cam.x, y: cam.y, z: cam.z };
+  };
+  var currentSheetId = () => DocView.sheetId || State.doc.annotationViewport && State.doc.annotationSheet || null;
+  var drawingPlace = () => State.draft ? State.draft.place : { modelView: modelCamera(), currentSheet: currentSheetId(), selection: [...DocView.selection] };
+
+  // model/persistence.js
+  var UiPrefs = {
+    interfaceScale: 100,
+    toolGridScale: 100,
+    toolGridColumns: 3,
+    groupTools: {},
+    // the tool each group of the Tools palette shows, by the group's name (view/tool-groups.js)
+    theme: "auto",
+    accent: "",
+    // '#rrggbb'; empty: the default green
+    touchControls: "auto",
+    snapAperture: 10,
+    acquireDelay: 450,
+    dynamicInput: 1,
+    autosave: 1,
+    dockSensitivity: 44,
+    syncSettings: 1,
+    darkCanvas: 0,
+    deleteSmoke: 1,
+    paletteAutoCollapse: 1,
+    viewportFixedWeights: 0,
+    layerBorders: 1,
+    // the 3D view shows the border of each layer (model/layer-borders.js)
+    solidFade: 2,
+    // the 3D view fades with the distance: 0 not, 1 soft, 2 strong (view/building-scene.js)
+    allSheets: 0,
+    // the All sheets view is on (model/sheet-desk.js) ...
+    sheetLayout: "grid",
+    // ... with its pages in a 'grid', as 'facing' pages or in one 'column'
+    weightSteps: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2]
+  };
+  var STORED_OPTIONS = [
+    "unit",
+    "gridSpacing",
+    "textHeight",
+    "wallWidth",
+    "doubleLineShape",
+    "doubleLineAlign",
+    "wallKind",
+    "wallAlign",
+    "ceilingKind",
+    "ceilingHeight",
+    "floorKind",
+    "floorFinish",
+    "floorLevel",
+    "floorStep",
+    "floorSteps",
+    "floorDepth",
+    "doorKind",
+    "doorFrom",
+    "windowKind",
+    "stairDraw",
+    "stairKind",
+    "stairTurn",
+    "stairSide",
+    "stairOpening",
+    "fittedKind",
+    "fittedLayout",
+    "groundHeight",
+    "groundStep",
+    "siteRoadKind",
+    "sitePavingKind",
+    "siteBarrierKind",
+    "plantCrown",
+    "parkingAngle",
+    "wastePipeKind",
+    "wasteSize",
+    "serviceSetsOut",
+    "pipeTypeKind",
+    "pipeSize",
+    "pipeHeight",
+    "pipeSpacing",
+    "electricGangs",
+    "electricRows",
+    "electricColumns",
+    "roomSetKind",
+    "containmentTypeKind",
+    "trayHeight",
+    "ductTypeKind",
+    "airWidth",
+    "airDeep",
+    "airHeight",
+    "airArea",
+    "dwellingKind",
+    "drainLevel",
+    "drainPipeKind",
+    "drainSize",
+    "drainChamberKind",
+    "windowFrom",
+    "windowStep",
+    "rooflightForm",
+    "rooflightSize",
+    "nodeKind",
+    "cornerRadius",
+    "filletRadius",
+    "chamferDistance",
+    "offsetDistance",
+    "polygonSides",
+    "spiralTurns",
+    "cloudBillow",
+    "cloudStyle",
+    "gapAutoClose",
+    "gapSize",
+    "visibilityTarget",
+    "visibilityInViewport",
+    "similarKind",
+    "similarLayer",
+    "similarType",
+    "similarColour",
+    "similarWeight",
+    "similarLineStyle",
+    "similarFill",
+    "alignTo",
+    "dimDirection",
+    "mvpSource",
+    "traceOutput",
+    "traceColour",
+    "traceTones",
+    "traceThreshold",
+    "traceSpeckle",
+    "traceSimplify",
+    "traceCurves",
+    "traceResolution",
+    "traceWeights",
+    "ocrAdd",
+    "ocrReaders",
+    "ocrDoubt",
+    "ocrMissedInk",
+    "ocrResult",
+    "ocrMatchHeight",
+    "snapStep",
+    "textHeightPaper"
+  ];
+  var storedPrefs = Store.json("basilUI", {});
+  var OLD_PREF_KEYS = {
+    interfaceScale: "scale",
+    toolGridScale: "toolScale",
+    toolGridColumns: "toolCols",
+    touchControls: "touch",
+    snapAperture: "ap",
+    acquireDelay: "acqMs",
+    dynamicInput: "dynOn",
+    dockSensitivity: "dockThr",
+    syncSettings: "syncUI",
+    darkCanvas: "darkCv",
+    weightSteps: "wts"
+  };
+  var savedInterface = storedPrefs.interface || storedPrefs.ui;
+  if (savedInterface)
+    for (const key in UiPrefs) {
+      const value = savedInterface[key] !== void 0 ? savedInterface[key] : savedInterface[OLD_PREF_KEYS[key]];
+      if (value !== void 0 && typeof value === typeof UiPrefs[key]) UiPrefs[key] = value;
+    }
+  UiPrefs.interfaceScale = Math.max(70, Math.min(200, UiPrefs.interfaceScale));
+  UiPrefs.toolGridScale = Math.max(50, Math.min(220, UiPrefs.toolGridScale));
+  if (!Accent.valid(UiPrefs.accent)) UiPrefs.accent = "";
+  UiPrefs.toolGridColumns = Math.max(1, Math.min(4, Math.round(UiPrefs.toolGridColumns)));
+  var PersistenceState = {
+    json: null,
+    jsonEp: -1,
+    jsonDoc: null,
+    lastSavedJson: null,
+    cost: 0,
+    job: 0,
+    aborts: 0,
+    beforeN: 0,
+    saveTimer: 0,
+    saveReady: false,
+    lastSaveKey: "",
+    prefLast: "",
+    lastSave: { t: 0, n: 0, err: "" },
+    bootSession: null
+  };
+  function prefsRecord() {
+    const set = {};
+    STORED_OPTIONS.forEach((i) => {
+      const value = Opts.byId(i);
+      if (value != null) set[i] = value;
+    });
+    return { interface: UiPrefs, set, setVersion: 2 };
+  }
+  function savePrefs() {
+    const json = JSON.stringify(prefsRecord());
+    if (json !== PersistenceState.prefLast) {
+      PersistenceState.prefLast = json;
+      Store.setText("basilUI", json);
+    }
+  }
+  function scheduleSave() {
+    clearTimeout(PersistenceState.saveTimer);
+    PersistenceState.saveTimer = setTimeout(() => saveNow(), Math.min(15e3, 700 + 4 * PersistenceState.cost));
+  }
+  ["doc:before", "ui:render", "view:paint", "opts:changed"].forEach((eventName) => Bus.subscribe(eventName, () => scheduleSave()));
+  Bus.subscribe("doc:before", () => (PersistenceState.jsonEp = -1, PersistenceState.beforeN++));
+  var SaveHooks = {
+    guards: [],
+    after: []
+  };
+  var draftOnly = () => !!State.draft && State.draft.saved === State.drawing.doc;
+  function saveNow(...args) {
+    if (SaveHooks.guards.some((guard) => guard())) return;
+    if (!args[1] && draftOnly()) return savePrefs();
+    saveCore(...args);
+    SaveHooks.after.forEach((callback) => callback());
+  }
+  var SLICE_MIN = 2e3;
+  function savingReady() {
+    PersistenceState.saveReady = true;
+    PersistenceState.lastSaveKey = "";
+  }
+  function saveCore(sync, force) {
+    clearTimeout(PersistenceState.saveTimer);
+    if (!PersistenceState.saveReady) return;
+    savePrefs();
+    if (!UiPrefs.autosave && !force) return;
+    let json = PersistenceState.json;
+    if (!force && !json && PersistenceState.jsonEp === geometryEpoch() && PersistenceState.jsonDoc === State.drawing.doc) return;
+    if (force || !json || PersistenceState.jsonEp !== geometryEpoch() || PersistenceState.jsonDoc !== State.drawing.doc) {
+      if (!sync && !force && !State.draft && (State.drawing.doc.objects || []).length >= SLICE_MIN && PersistenceState.aborts < 3) {
+        sliceSave();
+        return;
+      }
+      const began = performance.now();
+      json = recordSnap();
+      PersistenceState.cost = performance.now() - began;
+      PersistenceState.json = json;
+      PersistenceState.jsonEp = geometryEpoch();
+      PersistenceState.jsonDoc = State.drawing.doc;
+      PersistenceState.aborts = 0;
+    }
+    if (State.draft) State.draft.saved = State.drawing.doc;
+    writeRecord(json, sync, force);
+  }
+  async function sliceSave() {
+    if (PersistenceState.job) return;
+    const doc = State.drawing.doc, epoch = geometryEpoch(), before = PersistenceState.beforeN;
+    PersistenceState.job = 1;
+    let made = null;
+    try {
+      made = await recordSnapSliced(() => geometryEpoch() !== epoch || State.drawing.doc !== doc || PersistenceState.beforeN !== before);
+    } catch (err) {
+      console.warn("sliced save failed", err);
+    }
+    PersistenceState.job = 0;
+    if (draftOnly()) return;
+    const moved = PersistenceState.beforeN !== before || geometryEpoch() !== epoch;
+    if (!made || State.drawing.doc !== doc || moved && !made.whole) {
+      PersistenceState.aborts++;
+      scheduleSave();
+      return;
+    }
+    if (SaveHooks.guards.some((guard) => guard())) return;
+    PersistenceState.aborts = 0;
+    PersistenceState.cost = made.busy;
+    PersistenceState.json = made.text;
+    PersistenceState.jsonEp = epoch;
+    PersistenceState.jsonDoc = doc;
+    if (moved) PersistenceState.jsonEp = -1;
+    writeRecord(made.text, false, false);
+    if (moved) scheduleSave();
+  }
+  function writeRecord(json, sync, force) {
+    const place = drawingPlace();
+    const key = JSON.stringify(place.modelView) + place.currentSheet + JSON.stringify(activeSheet() ? activeSheet().view : 0) + place.selection.join();
+    if (key === PersistenceState.lastSaveKey && json === PersistenceState.lastSavedJson && !force) return;
+    PersistenceState.lastSavedJson = json.length > KeepText.max ? null : json;
+    if (json.length > KeepText.max && PersistenceState.json === json) PersistenceState.json = null;
+    const rec = {
+      drawing: json,
+      ...place,
+      savedAt: Date.now(),
+      drawingId: BASIL_CLOUD.currentId || ""
+    };
+    PersistenceState.lastSaveKey = key;
+    if (sync && json.length < 15e5) Store.set("basilDocBak", rec);
+    keyValueStore.set("doc", rec).then((saved) => {
+      PersistenceState.lastSave = {
+        t: Date.now(),
+        n: json.length,
+        err: saved ? "" : "Browser storage is full or unavailable, so the drawing was not saved."
+      };
+      if (!saved) {
+        PersistenceState.lastSaveKey = "";
+        msg(PersistenceState.lastSave.err);
+      }
+      Bus.emit("save:done");
+    });
+  }
+
+  // model/line-weights.js
+  var LineWeight = {
+    MM_PER_WEIGHT: 0.18,
+    DEFAULT: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2],
+    toW: (millimetres) => Math.round(millimetres / LineWeight.MM_PER_WEIGHT * 1e3) / 1e3,
+    toMm: (weight) => Math.round(weight * LineWeight.MM_PER_WEIGHT * 1e3) / 1e3,
+    fmt: (millimetres) => Number.isInteger(millimetres) ? millimetres.toFixed(1) : String(+millimetres.toFixed(3)),
+    // a clean ascending list of 1-24 positive mm values
+    clean(list) {
+      const text = [
+        ...new Set(
+          (Array.isArray(list) ? list : []).map(Number).filter((value) => isFinite(value) && value >= 0.01 && value <= 50).map((item) => +item.toFixed(3))
+        )
+      ].sort((x, y) => x - y);
+      return text.slice(0, 24);
+    },
+    list() {
+      const clean = LineWeight.clean(UiPrefs.weightSteps);
+      return clean.length ? clean : LineWeight.DEFAULT.slice();
+    },
+    // "0.25, 0.5 1.0" -> [0.25, 0.5, 1] (null when nothing usable)
+    parse(text) {
+      const clean = LineWeight.clean(
+        String(text || "").split(/[\s,;|]+/).filter(Boolean)
+      );
+      return clean.length ? clean : null;
+    }
+  };
+
+  // model/plan-pen.js
+  var PlanPen = /* @__PURE__ */ (() => {
+    const WARN = "#d4262c", DASH_STEP = 0.2;
+    const round = (centre, radius, count = 36) => Array.from(
+      { length: count },
+      (_, i) => vecAdd(centre, [radius * Math.cos(i * 2 * Math.PI / count), radius * Math.sin(i * 2 * Math.PI / count)])
+    );
+    function of(object, doc = State.doc) {
+      const unit2 = paperMm(object, doc), said = lookSaid(object, doc), ink = said.colour || object.colour || homeOf(object, doc)?.colour || DEFAULT_INK, inkFor = (colour) => colour === WARN ? WARN : said.colour || colour, penWidth = said.weight === void 0 ? null : LineWeight.toMm(said.weight), dashes = LineStyle.dash(said.lineStyle || 0, doc).map((step) => step * DASH_STEP * patternScaleOf(object, doc) * unit2), hasSolidFill = !!said.fill && (said.fillMode || "solid") === "solid", size = (mm) => mm * unit2, fill = (points, colour) => ({ kind: "poly", points, colour, fill: 1, closed: 1 }), stroke = (points, { isDashed, colour = ink, width = 0.15 } = {}) => ({
+        kind: "stroke",
+        points,
+        colour: inkFor(colour),
+        width: (colour === WARN ? width : penWidth ?? width) * unit2,
+        dash: isDashed ? [1.5 * unit2] : dashes
+      }), write = (text, [x, y], { align = "c", colour, angle, size: height = 2 } = {}) => ({
+        kind: "text",
+        text,
+        x,
+        y: angle ? y : y - height * unit2 * 0.35,
+        height: height * unit2,
+        align,
+        font: "sans",
+        ...colour ? { colour: inkFor(colour) } : {},
+        ...angle ? { angle } : {}
+      });
+      return {
+        WARN,
+        ink,
+        size,
+        stroke,
+        write,
+        fill,
+        surface: (points, colour) => fill(points, hasSolidFill ? said.fill : colour),
+        solid: (points, colour = ink) => fill(points, inkFor(colour)),
+        dot: (centre, radius, colour = ink) => fill(round(centre, radius, 10), inkFor(colour)),
+        arrow(from, to, more) {
+          const dir = vecUnit(vecSub(to, from)), side = [-dir[1], dir[0]], back = vecSub(to, vecScale(dir, size(1.6)));
+          return [
+            stroke([from, to], more),
+            stroke([vecAdd(back, vecScale(side, size(0.7))), to, vecSub(back, vecScale(side, size(0.7)))], more)
+          ];
+        }
+      };
+    }
+    return { of, round, WARN };
+  })();
+
   // model/ceiling-plan.js
   var CeilingPlan = (() => {
     const { area, inRings, innerPoint, toSegment } = SolidMath, HEADROOM = [1500, 2300];
@@ -17074,22 +17572,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function marks(doc, object) {
       const entry = of(doc).get(object.id);
-      if (!entry || entry.object !== object) return [];
-      const { ceiling } = object, unit2 = paperMm(object, doc), size = 2.5 * unit2, line = ([start, end]) => ({ kind: "line", start, end }), fine = (points, dash) => ({
-        kind: "stroke",
-        points,
-        colour: object.colour || homeOf(object, doc).colour || DEFAULT_INK,
-        width: 0.13 * unit2,
-        dash
-      }), isCurved = ceiling.form === "barrel" || ceiling.form === "dome", tiles = tilesOf(entry), text = (words, x, y, height) => ({ kind: "text", text: words, x, y, height, align: "c", font: "sans" });
+      if (!entry || entry.object.ceiling !== object.ceiling) return [];
+      const { ceiling } = object, size = 2.5 * paperMm(object, doc), line = ([start, end]) => ({ kind: "line", start, end }), pen = PlanPen.of(object, doc), fine = (points, isDashed) => pen.stroke(points, { isDashed, width: 0.13 }), isCurved = ceiling.form === "barrel" || ceiling.form === "dome", tiles = tilesOf(entry), text = (words, x, y, height) => ({ kind: "text", text: words, x, y, height, align: "c", font: "sans" });
       if (ceiling.role === "opening") return OpeningShape.cross(object);
       const free = clearSpot(entry.ring, entry.taken), rings = [entry.ring, ...entry.holes], name = { lower: "Lower ", raised: "Raised ", raft: "Raft " }[ceiling.role] || "CH ";
       return [
-        ...tiles ? tiles.lines.map((points) => fine(points)) : [],
+        ...tiles ? tiles.lines.map((points) => fine(points, false)) : [],
         ...isCurved ? [] : visible(CeilingHeights.creases(entry.below, entry.cells, entry.ring), rings).map(line),
-        ...entry.level === null ? HEADROOM.flatMap(
-          (z) => visible(CeilingHeights.contour(entry.cells, entry.floor + z), rings).map((points) => fine(points, 1.5 * unit2))
-        ) : [],
+        ...entry.level === null ? HEADROOM.flatMap((z) => visible(CeilingHeights.contour(entry.cells, entry.floor + z), rings).map((points) => fine(points, true))) : [],
         ...entry.cuts.flatMap((ring) => ring.map((p, i) => line([p, ring[(i + 1) % ring.length]]))),
         ...isCurved ? [] : arrows(entry, size).map(line),
         ...ceiling.plain ? [] : [text(name + label(entry), free[0], free[1] - size * 0.35 - (entry.level === null ? size * 1.6 : 0), size)]
@@ -17364,51 +17854,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       };
     }
     return { of, locator, nearest };
-  })();
-
-  // model/plan-pen.js
-  var PlanPen = /* @__PURE__ */ (() => {
-    const WARN = "#d4262c";
-    const round = (centre, radius, count = 36) => Array.from(
-      { length: count },
-      (_, i) => vecAdd(centre, [radius * Math.cos(i * 2 * Math.PI / count), radius * Math.sin(i * 2 * Math.PI / count)])
-    );
-    function of(object, doc = State.doc) {
-      const unit2 = paperMm(object, doc), ink = object.colour || homeOf(object, doc)?.colour || DEFAULT_INK, size = (mm) => mm * unit2, stroke = (points, { isDashed, colour = ink, width = 0.15 } = {}) => ({
-        kind: "stroke",
-        points,
-        colour,
-        width: width * unit2,
-        dash: isDashed ? 1.5 * unit2 : 0
-      }), write = (text, [x, y], { align = "c", colour, angle, size: height = 2 } = {}) => ({
-        kind: "text",
-        text,
-        x,
-        y: angle ? y : y - height * unit2 * 0.35,
-        height: height * unit2,
-        align,
-        font: "sans",
-        ...colour ? { colour } : {},
-        ...angle ? { angle } : {}
-      });
-      return {
-        WARN,
-        ink,
-        size,
-        stroke,
-        write,
-        fill: (points, colour) => ({ kind: "poly", points, colour, fill: 1, closed: 1 }),
-        dot: (centre, radius, colour) => ({ kind: "poly", points: round(centre, radius, 10), colour: colour || ink, fill: 1, closed: 1 }),
-        arrow(from, to, more) {
-          const dir = vecUnit(vecSub(to, from)), side = [-dir[1], dir[0]], back = vecSub(to, vecScale(dir, size(1.6)));
-          return [
-            stroke([from, to], more),
-            stroke([vecAdd(back, vecScale(side, size(0.7))), to, vecSub(back, vecScale(side, size(0.7)))], more)
-          ];
-        }
-      };
-    }
-    return { of, round, WARN };
   })();
 
   // model/site-fields.js
@@ -17921,7 +18366,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/site-shape.js
   var SiteShape = (() => {
-    const GROUND = { lineStyleFrom: "object", colourFrom: "object" }, role = (label, family, takes, look, hasKind) => ({ label, family, takes, look: { ...GROUND, ...look }, hasKind }), ROLES = {
+    const GROUND = { lineStyleFrom: LOOK_BUILT }, role = (label, family, takes, look, hasKind) => ({ label, family, takes, look: { ...GROUND, ...look }, hasKind }), ROLES = {
       level: role("Level", "siteLevel", "point", { colour: "#8a5a2b" }),
       contour: role("Contour", "siteContour", "line", { colour: "#8a5a2b" }),
       breakline: role("Break line", "siteBreak", "line", { colour: "#8a5a2b", lineStyle: 1 }),
@@ -19732,7 +20177,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/site-road-plan.js
   var SiteRoadPlan = /* @__PURE__ */ (() => {
     const LANES = [2e3, 4e3];
-    const fills = (rings, colour, pen) => BooleanShapes.bridgeHoles(rings).map((ring) => pen.fill(ring, colour));
+    const fills = (rings, colour, pen) => BooleanShapes.bridgeHoles(rings).map((ring) => pen.surface(ring, colour));
     function streets(doc, ground, pen) {
       const { network, regions } = ground;
       return [
@@ -19781,7 +20226,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const half = values.width / 2, { outer } = ground.network, rings = BooleanShapes.areaOf(
         [region.rings[0], ...outer],
         ([isPath, ...streetsHere]) => isPath && streetsHere.filter(Boolean).length % 2 === 0
-      ), across = (along) => [SiteRoad.place(line, along, half), SiteRoad.place(line, along, -half)], colour = SiteFields.colourOf(region.surface.colour), out = rings.flatMap((ring) => [pen.fill(ring, colour), pen.stroke([...ring, ring[0]])]);
+      ), across = (along) => [SiteRoad.place(line, along, half), SiteRoad.place(line, along, -half)], colour = SiteFields.colourOf(region.surface.colour), out = rings.flatMap((ring) => [pen.surface(ring, colour), pen.stroke([...ring, ring[0]])]);
       if (values.edging !== "none")
         out.push(
           ...rings.map((ring) => polylineOffset(SolidMath.area(ring) < 0 ? ring.slice().reverse() : ring, 100, true)).map((ring) => pen.stroke([...ring, ring[0]]))
@@ -19911,7 +20356,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (values.shows === "after" || values.shows === "both") {
         const isChanged = ground.z.some((z, i) => Math.abs(z - ground.was[i]) > 1);
         if (values.shows === "after" || isChanged) out.push(...contourMarks(ground, values, ground.z, false, isShown, pen));
-        else out.forEach((prim) => prim.dash && (prim.dash = 0));
+        else out.forEach((prim) => prim.dash && (prim.dash = []));
         out.push(...bankMarks(ground, pen, isShown));
       }
       if (values.marksFalls) {
@@ -19991,7 +20436,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       crossing: (doc, object, values, pen) => SiteRoadPlan.crossing(doc, object, pen),
       barrier: (doc, object, values, pen) => barrierMarks(SiteBarrier.read(doc, object), pen),
       steps(doc, object, values, pen) {
-        const op = SiteGround.has(doc) && SiteGround.read(doc).ops.find((each) => each.object && each.object.id === object.id), points = SiteShape.points(object), read = op ? op.read : SiteFlight.read(values, points, () => 0), { ring, line, count, going, landings, first, last, long } = read, half = values.width / 2, across = (along) => [SiteRoad.place(line, along, half), SiteRoad.place(line, along, -half)], ends = last >= first ? [0, long] : [long, 0], out = [pen.fill(ring, SiteFields.colourOf(values.colour)), pen.stroke(ringed(ring))];
+        const op = SiteGround.has(doc) && SiteGround.read(doc).ops.find((each) => each.object && each.object.id === object.id), points = SiteShape.points(object), read = op ? op.read : SiteFlight.read(values, points, () => 0), { ring, line, count, going, landings, first, last, long } = read, half = values.width / 2, across = (along) => [SiteRoad.place(line, along, half), SiteRoad.place(line, along, -half)], ends = last >= first ? [0, long] : [long, 0], out = [pen.surface(ring, SiteFields.colourOf(values.colour)), pen.stroke(ringed(ring))];
         for (let k = 1; k < count - 1; k++) out.push(pen.stroke(across(k * going)));
         out.push(...landings.flatMap((stops) => stops.map((along) => pen.stroke(across(along)))));
         out.push(...pen.arrow(SiteRoad.place(line, ends[0]), SiteRoad.place(line, ends[1])));
@@ -20142,7 +20587,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       for (const { from, to, ring } of stretches)
         if (values.is === "fence" || values.is === "railing") out.push(pen.stroke(SiteRoad.stretch(line, from, to), { width: 0.25 }));
         else {
-          out.push(pen.fill(ring, colour), pen.stroke(ringed(ring), { width: 0.25 }));
+          out.push(pen.surface(ring, colour), pen.stroke(ringed(ring), { width: 0.25 }));
           if (values.is === "hedge")
             for (let along = from + values.thick / 2; along < to; along += values.thick)
               out.push(pen.stroke(ringed(round(SiteRoad.place(line, along), values.thick * 0.42, 14)), { colour: "#4d7a3a" }));
@@ -21010,8 +21455,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   })();
 
   // model/fitted-plan.js
-  var FittedPlan = /* @__PURE__ */ (() => {
-    const WARN = "#d4262c", TURN = 750;
+  var FittedPlan = (() => {
+    const { WARN } = PlanPen, TURN = 750;
     const closed = (ring) => ring.map((p, i) => ({ kind: "line", start: p, end: ring[(i + 1) % ring.length] })), rect = (leg, [x0, x1, y0, y1]) => [
       [x0, y0],
       [x1, y0],
@@ -21057,16 +21502,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const dashed = (ring) => ({ kind: "stroke", points: [...ring, ring[0]], isDashed: true });
     const LETTERS = { dishwasher: "DW", washer: "WM", dryer: "TD", cooler: "F", fridge: "FF", fridgefree: "FF", tower: "OV", boiler: "B" };
     function penOf(doc, object) {
-      const unit2 = paperMm(object, doc), ink = object.colour || homeOf(object, doc)?.colour || DEFAULT_INK;
+      const pen = PlanPen.of(object, doc);
       return {
         line: ([start, end]) => ({ kind: "line", start, end }),
-        stroke: ({ points, isDashed }, colour = ink) => ({
-          kind: "stroke",
-          points,
-          colour,
-          width: 0.13 * unit2,
-          dash: isDashed ? 1.5 * unit2 : 0
-        }),
+        stroke: ({ points, isDashed }, colour) => pen.stroke(points, { isDashed, colour, width: 0.13 }),
         write: (text, [x, y], size, more) => ({ kind: "text", text, x, y: y - size * 0.35, height: size, align: "c", font: "sans", ...more }),
         middleOf: ({ leg, x0, x1, y0, y1 }, share = 0.5) => FittedRun.at(leg, (x0 + x1) / 2, Math.max(0, y0) + (y1 - Math.max(0, y0)) * share)
       };
@@ -21896,12 +22335,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/service-look.js
   var ServiceLook = /* @__PURE__ */ (() => {
     const GREY = "#8a8f94", WHITE = "#e9ecee", LAGGING = "#d9d4c5", LINES = { solid: 0, dashed: 1, centre: 2, hidden: 3 };
-    const OWN = { lineStyleFrom: "object", colourFrom: "object" };
+    const OWN = { lineStyleFrom: LOOK_BUILT };
     function colour(doc, object) {
       const { hasSystem, tint } = ServiceShape.specOf(object);
       return hasSystem ? ServiceSystems.of(doc, object.service.system).colour : tint || WHITE;
     }
-    function of(doc, object) {
+    const of = (doc, object) => lookGiven(object, givenTo(doc, object) || {});
+    function givenTo(doc, object) {
       const { hasSystem, form, look } = ServiceShape.specOf(object), { state } = ServiceShape.values(doc, object), isGone = ["remove", "assumed", "abandoned"].includes(state);
       if (form === "run" && hasSystem) {
         const system = ServiceSystems.of(doc, object.service.system), { strands } = ServiceShape.specOf(object);
@@ -22241,7 +22681,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           return `<line x1="${fixed(pointA[0])}" y1="${fixed(pointA[1])}" x2="${fixed(pointB[0])}" y2="${fixed(pointB[1])}" ${text} fill="none"/>`;
         }
         if (prim.kind === "stroke")
-          return `<polyline points="${prim.points.map(project).join(" ")}" fill="none" stroke="${safeColor(prim.colour, colorFn)}" stroke-width="${fixed(prim.width * keyColor)}"${prim.dash ? ` stroke-dasharray="${fixed(prim.dash * keyColor)}"` : ""} stroke-linejoin="round"/>`;
+          return `<polyline points="${prim.points.map(project).join(" ")}" fill="none" stroke="${safeColor(prim.colour, colorFn)}" stroke-width="${fixed(prim.width * keyColor)}"${prim.dash?.length ? ` stroke-dasharray="${prim.dash.map((step) => fixed(step * keyColor)).join(" ")}"` : ""} stroke-linejoin="round"/>`;
         if (prim.kind === "poly" && prim.colour)
           return `<polygon points="${prim.points.map(project).join(" ")}" fill="${safeColor(prim.colour, colorFn)}" stroke="none"/>`;
         if (prim.kind === "poly")
@@ -25656,8 +26096,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const darker = (colour, share) => "#" + [1, 3, 5].map(
       (i) => Math.round(parseInt(colour.slice(i, i + 2), 16) * share).toString(16).padStart(2, "0")
     ).join("");
-    const PLAIN = { fillFrom: "object", fillMode: "solid", fillOpacity: 1 };
-    function of(doc, object) {
+    const PLAIN = { fillFrom: LOOK_BUILT, fillMode: "solid", fillOpacity: 1 };
+    const of = (doc, object) => lookGiven(object, surfaceOf(doc, object));
+    function surfaceOf(doc, object) {
       const values = SiteShape.values(doc, object);
       switch (object.site.role) {
         case "paving": {
@@ -28136,8 +28577,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       },
       line: (object, x) => x.segmentSvg([object.start, object.end]) + x.ann(),
       poly(object, x) {
-        const points = object.kind === "rect" ? rectCorners(object) : strokePoints(object), tag = object.closed || object.kind === "rect" ? "polygon" : "polyline";
-        return (object.callout && object.callout.noLeader ? "" : SvgObject.fills(object, x.attributes, x.context).map((fill) => `<${tag} points="${points.map(x.xy).join(" ")}" ${fill}/>`).join("")) + (object.kind === "poly" ? x.ann() : "");
+        const points = object.kind === "rect" ? rectCorners(object) : strokePoints(object), isClosed = object.closed || object.kind === "rect", tag = isClosed ? "polygon" : "polyline", drawn = isClosed ? object : { ...object, fill: "" };
+        return (object.callout && object.callout.noLeader ? "" : SvgObject.fills(drawn, x.attributes, x.context).map((fill) => `<${tag} points="${points.map(x.xy).join(" ")}" ${fill}/>`).join("")) + (object.kind === "poly" ? x.ann() : "");
       },
       cdim: (object, x) => SvgObject.kinds.dimX(object, x),
       adim: (object, x) => SvgObject.kinds.dimX(object, x),
@@ -31225,6 +31666,34 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { run };
   })();
 
+  // model/look-convert.js
+  var LookConvert = /* @__PURE__ */ (() => {
+    const SOURCES = ["lineStyleFrom", "fillFrom"], PLAIN_WEIGHT = 1;
+    function markOwn(object) {
+      for (const key of SOURCES) if (object[key] === "object") object[key] = LOOK_BUILT;
+      delete object.colourFrom;
+    }
+    function markSurface(object) {
+      if (object.lineStyleFrom === void 0 && object.colour === void 0 && object.weight === PLAIN_WEIGHT)
+        object.lineStyleFrom = LOOK_BUILT;
+      if (object.floor && (object.fillFrom === "object" || object.fillFrom === void 0 && !object.fill)) object.fillFrom = LOOK_BUILT;
+    }
+    function markPiece(object) {
+      if (object.joineryTag) return;
+      if (object.lineStyleFrom === void 0) object.lineStyleFrom = LOOK_BUILT;
+      if (object.fill && object.fillFrom === void 0) object.fillFrom = LOOK_BUILT;
+    }
+    function run(drawing) {
+      const objects = (drawing.objects || []).filter(Boolean), joinery = new Set(objects.filter((object) => object.anchor && object.joinery).map(({ blockInstance }) => blockInstance));
+      for (const object of objects) {
+        if (object.service || object.site) markOwn(object);
+        else if (object.stair || object.floor || object.ceiling) markSurface(object);
+        else if (!object.anchor && joinery.has(object.blockInstance)) markPiece(object);
+      }
+    }
+    return { run };
+  })();
+
   // model/plan-convert.js
   var PlanConvert = /* @__PURE__ */ (() => {
     const viewportsOf = (doc) => (doc.sheets || []).flatMap((sheet) => [...sheet.viewports || [], sheet.paperViewport]).filter(Boolean), savedViewsOf = (doc) => Array.isArray(doc.savedViews) ? doc.savedViews.filter(Boolean) : [], has = (holder, key, name) => (holder[key] || []).includes(name);
@@ -31470,6 +31939,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       to: 13,
       why: "b712: a storey has one plan cut plane, and all that is drawn in it lies on drawings on that plane",
       run: (drawing) => PlanConvert.run(drawing)
+    },
+    {
+      to: 14,
+      why: "b720: the type of a building element comes before the look that Basil gives it (LOOK_BUILT)",
+      run: (drawing) => LookConvert.run(drawing)
     }
   ];
   if (MIGRATIONS.length !== DOC_SCHEMA_VERSION) throw Error("SCHEMA must equal the number of MIGRATIONS");
@@ -35497,416 +35971,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { GRID, lines, pick, onLine, cueOf, isDrawn, isOrtho };
   })();
 
-  // model/drawing-snapshot.js
-  var authorEmail = () => BASIL_CLOUD.user && BASIL_CLOUD.user.email || "";
-  var KeepText = { max: 32e6 };
-  var SnapCache = { text: null, epoch: -1, doc: null, author: "", objects: null, count: -1, shell: "", fonts: void 0, pdfs: void 0 };
-  var snapShell = (doc) => JSON.stringify({ ...doc, objects: 0, fonts: 0, pdfs: 0 });
-  Bus.subscribe("doc:before", () => void (SnapCache.text = null));
-  var snapCurrent = () => SnapCache.text !== null && SnapCache.epoch === geometryEpoch() && SnapCache.doc === State.drawing.doc && SnapCache.author === authorEmail() && !drawingRepaintPending() && SnapCache.objects === State.drawing.doc.objects && SnapCache.count === State.drawing.doc.objects.length && SnapCache.fonts === State.drawing.doc.fonts && SnapCache.pdfs === State.drawing.doc.pdfs && SnapCache.shell === snapShell(State.drawing.doc);
-  var recordSnapCurrent = () => snapCurrent();
-  var keepSnap = (text, epoch, doc, author) => {
-    if (text.length > KeepText.max) SnapCache.text = null;
-    else if (epoch === geometryEpoch() && doc === State.drawing.doc && !drawingRepaintPending())
-      Object.assign(SnapCache, {
-        text,
-        epoch,
-        doc,
-        author,
-        objects: doc.objects,
-        count: doc.objects.length,
-        shell: snapShell(doc),
-        fonts: doc.fonts,
-        pdfs: doc.pdfs
-      });
-    return text;
-  };
-  var RecordOffload = /* @__PURE__ */ (() => {
-    const tokens = /* @__PURE__ */ new WeakMap();
-    let send = null, lastToken = 0, sent = { token: 0, objects: /* @__PURE__ */ new Map(), copies: null, at: 0 };
-    const tokenOf = (doc) => tokens.get(doc) || (tokens.set(doc, ++lastToken), lastToken);
-    const forget = () => void (sent = { token: 0, objects: /* @__PURE__ */ new Map(), copies: null, at: 0 });
-    function changes(list, fresh) {
-      const order = new Array(list.length), objects = /* @__PURE__ */ new Map(), copies = Changes.strict ? /* @__PURE__ */ new Map() : null, changed = [], ids = [];
-      for (let i = 0; i < list.length; i++) {
-        const object = list[i];
-        if (!object || typeof object !== "object") {
-          order[i] = null;
-          continue;
-        }
-        const id = object.id;
-        if (id === void 0 || id === null || Array.isArray(object) || objects.has(id)) return null;
-        order[i] = id;
-        objects.set(id, object);
-        const before = !fresh && sent.objects.get(id), same = before && skippable(object, before, sent.at) && (!sent.copies || keptCopy(object, sent.copies.get(id), "saving worker"));
-        if (copies) copies.set(id, same ? sent.copies.get(id) : snapshotCopy(object));
-        if (!same) {
-          changed.push(object);
-          ids.push(id);
-        }
-      }
-      return { order, objects, copies, changed, ids };
-    }
-    return {
-      use(transport) {
-        send = transport;
-        forget();
-      },
-      get ready() {
-        return !!send;
-      },
-      async make(doc, author) {
-        const began = performance.now(), token = tokenOf(doc), now = Math.floor(Date.now() / 1e3) * 1e3, fresh = sent.token !== token, shell = FileEncode.recordShell(doc, author, now), found = changes(doc.objects || [], fresh);
-        if (!found) return null;
-        const payload = { token, fresh, shell, order: found.order, changed: JSON.stringify(found.changed), ids: found.ids, now };
-        sent = { token, objects: found.objects, copies: found.copies, at: Changes.stamp() };
-        const busy = performance.now() - began;
-        let reply;
-        try {
-          reply = await send(payload);
-        } catch (error) {
-          forget();
-          throw error;
-        }
-        for (const [id, at] of reply.stamps) {
-          const object = found.objects.get(id);
-          if (object && object.modified !== at) {
-            Changes.touch([object]);
-            object.modified = at;
-          }
-        }
-        return { text: reply.text, busy, whole: true };
-      }
-    };
-  })();
-  async function recordSnapSliced(stop) {
-    if (snapCurrent()) return { text: SnapCache.text, busy: 0 };
-    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
-    let made = null;
-    if (RecordOffload.ready)
-      try {
-        made = await RecordOffload.make(doc, author);
-      } catch (error) {
-        console.warn("saving worker failed; saving on the page", error);
-      }
-    if (!made) made = await FileEncode.recordJSONSliced(doc, author, stop);
-    if (made && !stop()) keepSnap(made.text, epoch, doc, author);
-    return made;
-  }
-  async function recordSnapOffloaded() {
-    if (snapCurrent()) return SnapCache.text;
-    if (!RecordOffload.ready) return null;
-    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
-    try {
-      const made = await RecordOffload.make(doc, author);
-      return made && keepSnap(made.text, epoch, doc, author);
-    } catch (error) {
-      console.warn("saving worker failed; saving on the page", error);
-      return null;
-    }
-  }
-  var recordSnap = () => {
-    if (snapCurrent()) return SnapCache.text;
-    const epoch = geometryEpoch(), doc = State.drawing.doc, author = authorEmail();
-    FileEncode.prepare(doc, author);
-    return keepSnap(FileEncode.recordJSON(doc), epoch, doc, author);
-  };
-  var modelCamera = () => {
-    const cam = State.doc.annotationViewport && annotationPreviousCamera() || (activeSheet() || State.doc.annotationViewport ? DocView.modelCamera : DocView.camera);
-    return cam.r ? { x: cam.x, y: cam.y, z: cam.z, r: cam.r } : { x: cam.x, y: cam.y, z: cam.z };
-  };
-  var currentSheetId = () => DocView.sheetId || State.doc.annotationViewport && State.doc.annotationSheet || null;
-  var drawingPlace = () => State.draft ? State.draft.place : { modelView: modelCamera(), currentSheet: currentSheetId(), selection: [...DocView.selection] };
-
-  // model/persistence.js
-  var UiPrefs = {
-    interfaceScale: 100,
-    toolGridScale: 100,
-    toolGridColumns: 3,
-    groupTools: {},
-    // the tool each group of the Tools palette shows, by the group's name (view/tool-groups.js)
-    theme: "auto",
-    accent: "",
-    // '#rrggbb'; empty: the default green
-    touchControls: "auto",
-    snapAperture: 10,
-    acquireDelay: 450,
-    dynamicInput: 1,
-    autosave: 1,
-    dockSensitivity: 44,
-    syncSettings: 1,
-    darkCanvas: 0,
-    deleteSmoke: 1,
-    paletteAutoCollapse: 1,
-    viewportFixedWeights: 0,
-    layerBorders: 1,
-    // the 3D view shows the border of each layer (model/layer-borders.js)
-    solidFade: 2,
-    // the 3D view fades with the distance: 0 not, 1 soft, 2 strong (view/building-scene.js)
-    allSheets: 0,
-    // the All sheets view is on (model/sheet-desk.js) ...
-    sheetLayout: "grid",
-    // ... with its pages in a 'grid', as 'facing' pages or in one 'column'
-    weightSteps: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2]
-  };
-  var STORED_OPTIONS = [
-    "unit",
-    "gridSpacing",
-    "textHeight",
-    "wallWidth",
-    "doubleLineShape",
-    "doubleLineAlign",
-    "wallKind",
-    "wallAlign",
-    "ceilingKind",
-    "ceilingHeight",
-    "floorKind",
-    "floorFinish",
-    "floorLevel",
-    "floorStep",
-    "floorSteps",
-    "floorDepth",
-    "doorKind",
-    "doorFrom",
-    "windowKind",
-    "stairDraw",
-    "stairKind",
-    "stairTurn",
-    "stairSide",
-    "stairOpening",
-    "fittedKind",
-    "fittedLayout",
-    "groundHeight",
-    "groundStep",
-    "siteRoadKind",
-    "sitePavingKind",
-    "siteBarrierKind",
-    "plantCrown",
-    "parkingAngle",
-    "wastePipeKind",
-    "wasteSize",
-    "serviceSetsOut",
-    "pipeTypeKind",
-    "pipeSize",
-    "pipeHeight",
-    "pipeSpacing",
-    "electricGangs",
-    "electricRows",
-    "electricColumns",
-    "roomSetKind",
-    "containmentTypeKind",
-    "trayHeight",
-    "ductTypeKind",
-    "airWidth",
-    "airDeep",
-    "airHeight",
-    "airArea",
-    "dwellingKind",
-    "drainLevel",
-    "drainPipeKind",
-    "drainSize",
-    "drainChamberKind",
-    "windowFrom",
-    "windowStep",
-    "rooflightForm",
-    "rooflightSize",
-    "nodeKind",
-    "cornerRadius",
-    "filletRadius",
-    "chamferDistance",
-    "offsetDistance",
-    "polygonSides",
-    "spiralTurns",
-    "cloudBillow",
-    "cloudStyle",
-    "gapAutoClose",
-    "gapSize",
-    "visibilityTarget",
-    "visibilityInViewport",
-    "similarKind",
-    "similarLayer",
-    "similarType",
-    "similarColour",
-    "similarWeight",
-    "similarLineStyle",
-    "similarFill",
-    "alignTo",
-    "dimDirection",
-    "mvpSource",
-    "traceOutput",
-    "traceColour",
-    "traceTones",
-    "traceThreshold",
-    "traceSpeckle",
-    "traceSimplify",
-    "traceCurves",
-    "traceResolution",
-    "traceWeights",
-    "ocrAdd",
-    "ocrReaders",
-    "ocrDoubt",
-    "ocrMissedInk",
-    "ocrResult",
-    "ocrMatchHeight",
-    "snapStep",
-    "textHeightPaper"
-  ];
-  var storedPrefs = Store.json("basilUI", {});
-  var OLD_PREF_KEYS = {
-    interfaceScale: "scale",
-    toolGridScale: "toolScale",
-    toolGridColumns: "toolCols",
-    touchControls: "touch",
-    snapAperture: "ap",
-    acquireDelay: "acqMs",
-    dynamicInput: "dynOn",
-    dockSensitivity: "dockThr",
-    syncSettings: "syncUI",
-    darkCanvas: "darkCv",
-    weightSteps: "wts"
-  };
-  var savedInterface = storedPrefs.interface || storedPrefs.ui;
-  if (savedInterface)
-    for (const key in UiPrefs) {
-      const value = savedInterface[key] !== void 0 ? savedInterface[key] : savedInterface[OLD_PREF_KEYS[key]];
-      if (value !== void 0 && typeof value === typeof UiPrefs[key]) UiPrefs[key] = value;
-    }
-  UiPrefs.interfaceScale = Math.max(70, Math.min(200, UiPrefs.interfaceScale));
-  UiPrefs.toolGridScale = Math.max(50, Math.min(220, UiPrefs.toolGridScale));
-  if (!Accent.valid(UiPrefs.accent)) UiPrefs.accent = "";
-  UiPrefs.toolGridColumns = Math.max(1, Math.min(4, Math.round(UiPrefs.toolGridColumns)));
-  var PersistenceState = {
-    json: null,
-    jsonEp: -1,
-    jsonDoc: null,
-    lastSavedJson: null,
-    cost: 0,
-    job: 0,
-    aborts: 0,
-    beforeN: 0,
-    saveTimer: 0,
-    saveReady: false,
-    lastSaveKey: "",
-    prefLast: "",
-    lastSave: { t: 0, n: 0, err: "" },
-    bootSession: null
-  };
-  function prefsRecord() {
-    const set = {};
-    STORED_OPTIONS.forEach((i) => {
-      const value = Opts.byId(i);
-      if (value != null) set[i] = value;
-    });
-    return { interface: UiPrefs, set, setVersion: 2 };
-  }
-  function savePrefs() {
-    const json = JSON.stringify(prefsRecord());
-    if (json !== PersistenceState.prefLast) {
-      PersistenceState.prefLast = json;
-      Store.setText("basilUI", json);
-    }
-  }
-  function scheduleSave() {
-    clearTimeout(PersistenceState.saveTimer);
-    PersistenceState.saveTimer = setTimeout(() => saveNow(), Math.min(15e3, 700 + 4 * PersistenceState.cost));
-  }
-  ["doc:before", "ui:render", "view:paint", "opts:changed"].forEach((eventName) => Bus.subscribe(eventName, () => scheduleSave()));
-  Bus.subscribe("doc:before", () => (PersistenceState.jsonEp = -1, PersistenceState.beforeN++));
-  var SaveHooks = {
-    guards: [],
-    after: []
-  };
-  var draftOnly = () => !!State.draft && State.draft.saved === State.drawing.doc;
-  function saveNow(...args) {
-    if (SaveHooks.guards.some((guard) => guard())) return;
-    if (!args[1] && draftOnly()) return savePrefs();
-    saveCore(...args);
-    SaveHooks.after.forEach((callback) => callback());
-  }
-  var SLICE_MIN = 2e3;
-  function savingReady() {
-    PersistenceState.saveReady = true;
-    PersistenceState.lastSaveKey = "";
-  }
-  function saveCore(sync, force) {
-    clearTimeout(PersistenceState.saveTimer);
-    if (!PersistenceState.saveReady) return;
-    savePrefs();
-    if (!UiPrefs.autosave && !force) return;
-    let json = PersistenceState.json;
-    if (!force && !json && PersistenceState.jsonEp === geometryEpoch() && PersistenceState.jsonDoc === State.drawing.doc) return;
-    if (force || !json || PersistenceState.jsonEp !== geometryEpoch() || PersistenceState.jsonDoc !== State.drawing.doc) {
-      if (!sync && !force && !State.draft && (State.drawing.doc.objects || []).length >= SLICE_MIN && PersistenceState.aborts < 3) {
-        sliceSave();
-        return;
-      }
-      const began = performance.now();
-      json = recordSnap();
-      PersistenceState.cost = performance.now() - began;
-      PersistenceState.json = json;
-      PersistenceState.jsonEp = geometryEpoch();
-      PersistenceState.jsonDoc = State.drawing.doc;
-      PersistenceState.aborts = 0;
-    }
-    if (State.draft) State.draft.saved = State.drawing.doc;
-    writeRecord(json, sync, force);
-  }
-  async function sliceSave() {
-    if (PersistenceState.job) return;
-    const doc = State.drawing.doc, epoch = geometryEpoch(), before = PersistenceState.beforeN;
-    PersistenceState.job = 1;
-    let made = null;
-    try {
-      made = await recordSnapSliced(() => geometryEpoch() !== epoch || State.drawing.doc !== doc || PersistenceState.beforeN !== before);
-    } catch (err) {
-      console.warn("sliced save failed", err);
-    }
-    PersistenceState.job = 0;
-    if (draftOnly()) return;
-    const moved = PersistenceState.beforeN !== before || geometryEpoch() !== epoch;
-    if (!made || State.drawing.doc !== doc || moved && !made.whole) {
-      PersistenceState.aborts++;
-      scheduleSave();
-      return;
-    }
-    if (SaveHooks.guards.some((guard) => guard())) return;
-    PersistenceState.aborts = 0;
-    PersistenceState.cost = made.busy;
-    PersistenceState.json = made.text;
-    PersistenceState.jsonEp = epoch;
-    PersistenceState.jsonDoc = doc;
-    if (moved) PersistenceState.jsonEp = -1;
-    writeRecord(made.text, false, false);
-    if (moved) scheduleSave();
-  }
-  function writeRecord(json, sync, force) {
-    const place = drawingPlace();
-    const key = JSON.stringify(place.modelView) + place.currentSheet + JSON.stringify(activeSheet() ? activeSheet().view : 0) + place.selection.join();
-    if (key === PersistenceState.lastSaveKey && json === PersistenceState.lastSavedJson && !force) return;
-    PersistenceState.lastSavedJson = json.length > KeepText.max ? null : json;
-    if (json.length > KeepText.max && PersistenceState.json === json) PersistenceState.json = null;
-    const rec = {
-      drawing: json,
-      ...place,
-      savedAt: Date.now(),
-      drawingId: BASIL_CLOUD.currentId || ""
-    };
-    PersistenceState.lastSaveKey = key;
-    if (sync && json.length < 15e5) Store.set("basilDocBak", rec);
-    keyValueStore.set("doc", rec).then((saved) => {
-      PersistenceState.lastSave = {
-        t: Date.now(),
-        n: json.length,
-        err: saved ? "" : "Browser storage is full or unavailable, so the drawing was not saved."
-      };
-      if (!saved) {
-        PersistenceState.lastSaveKey = "";
-        msg(PersistenceState.lastSave.err);
-      }
-      Bus.emit("save:done");
-    });
-  }
-
   // controller/snap-basic.js
   var snapAperturePx = () => UiState.touchUI ? Math.max(18, UiPrefs.snapAperture * 1.8) : UiPrefs.snapAperture;
   function basicSnap(worldPoint, shift) {
@@ -37643,7 +37707,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ],
         colour
       );
-      pen.stroke = (points, colour, thick = THIN, dash = false) => pen.prims.push({ kind: "stroke", points, colour: tone(colour), width: thick * height, ...dash ? { dash: height * 0.5 } : {} });
+      pen.stroke = (points, colour, thick = THIN, dash = false) => pen.prims.push({ kind: "stroke", points, colour: tone(colour), width: thick * height, ...dash ? { dash: [height * 0.5] } : {} });
       pen.rule = (y) => pen.stroke(
         [
           [left, y],
@@ -39896,35 +39960,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const block = TitleBlock.items(sheet);
     return [...block.list, ...SheetRevisions.tableItems(sheet, block.x, block.y + block.h, block.w)];
   }
-
-  // model/line-weights.js
-  var LineWeight = {
-    MM_PER_WEIGHT: 0.18,
-    DEFAULT: [0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2],
-    toW: (millimetres) => Math.round(millimetres / LineWeight.MM_PER_WEIGHT * 1e3) / 1e3,
-    toMm: (weight) => Math.round(weight * LineWeight.MM_PER_WEIGHT * 1e3) / 1e3,
-    fmt: (millimetres) => Number.isInteger(millimetres) ? millimetres.toFixed(1) : String(+millimetres.toFixed(3)),
-    // a clean ascending list of 1-24 positive mm values
-    clean(list) {
-      const text = [
-        ...new Set(
-          (Array.isArray(list) ? list : []).map(Number).filter((value) => isFinite(value) && value >= 0.01 && value <= 50).map((item) => +item.toFixed(3))
-        )
-      ].sort((x, y) => x - y);
-      return text.slice(0, 24);
-    },
-    list() {
-      const clean = LineWeight.clean(UiPrefs.weightSteps);
-      return clean.length ? clean : LineWeight.DEFAULT.slice();
-    },
-    // "0.25, 0.5 1.0" -> [0.25, 0.5, 1] (null when nothing usable)
-    parse(text) {
-      const clean = LineWeight.clean(
-        String(text || "").split(/[\s,;|]+/).filter(Boolean)
-      );
-      return clean.length ? clean : null;
-    }
-  };
 
   // controller/panel-actions.js
   var PanelData = {
@@ -42885,7 +42920,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Model.edit((doc) => {
         kinds.ensure(doc);
         for (const { points, room: room2 } of outlines) {
-          const object = newObject({ kind: "poly", closed: 1, points: rounded(points), weight: 1, ceiling: recordOf(role) });
+          const object = newObject({
+            kind: "poly",
+            closed: 1,
+            points: rounded(points),
+            weight: 1,
+            lineStyleFrom: LOOK_BUILT,
+            ceiling: recordOf(role)
+          });
           if (room2) object.ceiling.room = pointsPrint(object.points);
           ToolTypes.tag(doc, object);
           doc.objects.push(object);
@@ -42999,6 +43041,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           closed: 1,
           points: rounded(ring),
           weight: 1,
+          lineStyleFrom: LOOK_BUILT,
           ceiling: fresh("lower", { kind: ceiling.ceiling.kind, height: -by })
         });
         StoreyHomes.standOn(made, ceiling.storey);
@@ -43129,7 +43172,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const solids = PlanSolids.keep("floors", (object) => is(object) && !byHand(object.floor.role), Building.floorsOf);
     function shape(doc, object, { points, record, follows }) {
       FloorKinds.ensure(doc);
-      Object.assign(object, { kind: "poly", closed: 1, points: rounded(points), floor: record });
+      Object.assign(object, {
+        kind: "poly",
+        closed: 1,
+        points: rounded(points),
+        floor: record,
+        lineStyleFrom: LOOK_BUILT,
+        fillFrom: LOOK_BUILT
+      });
       if (follows) object.floor.follows = pointsPrint(object.points);
       ToolTypes.tag(doc, object);
       Object.assign(object, FloorPlan.look(object, doc));
@@ -78063,14 +78113,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     ];
     const lineLook = (layer, wall) => layer.lineFrom === "type" ? { type: layer.type || wall.type, lineStyleFrom: "type" } : {
       ...layer.type || wall.type ? { type: layer.type || wall.type } : {},
-      lineStyleFrom: "object",
+      lineStyleFrom: LOOK_BUILT,
       colour: layer.colour || DEFAULT_INK,
       weight: +layer.weight || 1,
       lineStyle: +layer.lineStyle || 0
     };
     const FILL_COPY = ["fill", "fillMode", "hatchPattern", "hatchAngle", "hatchSpacing", "fill2", "gradientAngle", "fillOpacity"];
     const fillLook = (layer) => layer.fillFrom === "type" ? { fillFrom: "type" } : {
-      fillFrom: "object",
+      fillFrom: LOOK_BUILT,
       ...Object.fromEntries(FILL_COPY.filter((key) => layer[key] !== void 0 && layer[key] !== "").map((key) => [key, layer[key]]))
     };
     function pieces(info) {
@@ -83452,7 +83502,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }))
     );
     extend("casing", {
-      look: { lineStyleFrom: "object", fillFrom: "object", fill: null },
+      look: { lineStyleFrom: LOOK_BUILT, fillFrom: LOOK_BUILT, fill: null },
       marks: (doc, object, values, pen) => [pen.stroke(ringOf(WasteCasing.inner(doc, object, values)), { width: 0.18 })],
       solid(doc, object, values) {
         const ring = ServiceShape.ring(object), middle = SolidMath.innerPoint(ring), { level } = ServicePlace.floor(doc, object.storey, middle), { ceiling, under } = ServicePlace.above(doc, object.storey, middle), height = values.height || (ceiling ?? under) - level;
@@ -83687,7 +83737,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       form: "edge",
       family: "serviceGutter",
       tint: "#5b6166",
-      look: { lineStyleFrom: "object", lineStyle: LineStyle.NONE }
+      look: { lineStyleFrom: LOOK_BUILT, lineStyle: LineStyle.NONE }
     });
     add("rainpipe", { ...own, label: "Rainwater pipe", form: "upright", family: "serviceRainpipe", tint: "#5b6166" });
     add("roofOutlet", { ...own, label: "Roof outlet", form: "spot", family: "serviceRoofOutlet", tint: "#5b6166" });
@@ -84437,7 +84487,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // model/electric-roles.js
   var ElectricRoles = (() => {
-    const { add, extend, trade, resize } = ServiceShape, POINTS = ["powerPoint", "lightPoint", "signalPoint"], NONE = { lineStyleFrom: "object", lineStyle: LineStyle.NONE };
+    const { add, extend, trade, resize } = ServiceShape, POINTS = ["powerPoint", "lightPoint", "signalPoint"], NONE = { lineStyleFrom: LOOK_BUILT, lineStyle: LineStyle.NONE };
     trade("power", { label: "Power", type: "Power", tool: "electrical" });
     trade("lighting", { label: "Lighting", type: "Lighting", tool: "electrical" });
     trade("data", { label: "Data, alarms and controls", type: "Data", tool: "electrical" });
@@ -84473,7 +84523,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const { strokes, fills, words } = ElectricPoints.symbol(what, { gangs, isTwoWay: twoWay });
       return [
         ...strokes.map((line) => pen.stroke(line.map(to), { colour, width: 0.25 })),
-        ...fills.map((ring) => pen.fill(ring.map(to), colour)),
+        ...fills.map((ring) => pen.solid(ring.map(to), colour)),
         ...words.map(({ text, at, size }) => pen.write(text, to(at), { size, colour }))
       ];
     }
@@ -84575,7 +84625,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           [-w / 2, d]
         ].map(to);
         return [
-          pen.fill([corners[0], corners[1], corners[2]], ServiceSystems.of(doc, "power").colour),
+          pen.solid([corners[0], corners[1], corners[2]], ServiceSystems.of(doc, "power").colour),
           pen.write(nameOf(doc, object), to([0, d + pen.size(1.8)]), { size: 1.8 }),
           ...values.clear ? ServiceClear.marks(ServiceClear.of(doc, object, { ...values, back: 0 }), pen) : []
         ];
@@ -86236,7 +86286,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       form: "device",
       family: "serviceAirPoint",
       tint: "#eef0f1",
-      look: { lineStyleFrom: "object", lineStyle: LineStyle.NONE }
+      look: { lineStyleFrom: LOOK_BUILT, lineStyle: LineStyle.NONE }
     });
     add("airUnit", {
       ...own,
@@ -86507,7 +86557,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           host.stops.findIndex((stop) => stop > along - 1e-6)
         ) : 0, x = host ? vecUnit(vecSub(host.points[i], host.points[i - 1])) : [1, 0], y = [-x[1], x[0]], half = host ? host.wide / 2 + pen.size(0.6) : pen.size(1.5), deep = pen.size(values.what === "silencer" ? 4 : 0.7), colour = host ? host.system.colour : pen.WARN, to = (u, v) => vecAdd(object.position, vecAdd(vecScale(x, u), vecScale(y, v))), box = [to(-deep, -half), to(deep, -half), to(deep, half), to(-deep, half)];
         return [
-          ...values.what === "fireDamper" ? [pen.fill(box, colour)] : [],
+          ...values.what === "fireDamper" ? [pen.solid(box, colour)] : [],
           pen.stroke([...box, box[0]], { colour, width: 0.25 }),
           ...values.what === "damper" ? [pen.stroke([to(-deep, -half), to(deep, half)], { colour, width: 0.25 })] : [],
           pen.write(nameOf(doc, object), to(0, half + pen.size(1.4)), { size: 1.6, colour })
@@ -87631,7 +87681,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
 
   // model/drain-roles.js
   var DrainRoles = (() => {
-    const { add, extend, trade } = ServiceShape, { round } = PlanPen, own = { trade: "drains" }, NONE = { lineStyleFrom: "object", lineStyle: LineStyle.NONE }, LID = 60, SHELL = 100, level = SiteShape.metres, ringed = (ring) => [...ring, ring[0]];
+    const { add, extend, trade } = ServiceShape, { round } = PlanPen, own = { trade: "drains" }, NONE = { lineStyleFrom: LOOK_BUILT, lineStyle: LineStyle.NONE }, LID = 60, SHELL = 100, level = SiteShape.metres, ringed = (ring) => [...ring, ring[0]];
     trade("drains", { label: "Drains in the ground", type: "Drains", tool: "drain", storeyOf: DrainPlace.storey });
     add("drain", { ...own, label: "Drain", form: "run", family: "serviceDrain", kinds: "drainPipe", hasSystem: true });
     add("main", { ...own, label: "Other service in the ground", form: "run", family: "serviceMain", hasSystem: true });
@@ -87663,7 +87713,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       form: "area",
       family: "serviceDrainArea",
       tint: "#1c6fb0",
-      look: { lineStyleFrom: "object", lineStyle: 1 }
+      look: { lineStyleFrom: LOOK_BUILT, lineStyle: 1 }
     });
     const ratio = (fall) => fall > 1e-5 ? `1:${+(1 / fall).toFixed(1 / fall > 100 ? 0 : 1)}` : fall < -1e-5 ? "uphill" : "level", drainOf = (doc, object) => DrainLevels.of(doc).drains.get(object.id), nodeOf = (doc, object) => DrainLevels.of(doc).nodeOf(object.id);
     function nameOf(doc, object) {
@@ -89300,7 +89350,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       label: "Heated floor",
       form: "area",
       family: "serviceLoop",
-      look: { fillOpacity: 0, lineStyleFrom: "object", lineStyle: LineStyle.NONE },
+      look: { fillOpacity: 0, lineStyleFrom: LOOK_BUILT, lineStyle: LineStyle.NONE },
       marks(doc, object, values, pen) {
         const { loops } = of(doc, object), flow = ServiceSystems.of(doc, "flow").colour;
         return loops.flatMap(({ points, lead, long }, i) => [
@@ -91039,7 +91089,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function toShapes(ids = idsOf(selected())) {
       change(ids, (object) => {
         if (object.lineStyle === LineStyle.NONE) object.lineStyle = 0;
-        if (object.fillFrom === "object") object.fill = null;
+        if (object.fillFrom === LOOK_BUILT) object.fill = null;
         delete object.fillTile;
         delete object.site;
       });
@@ -91483,7 +91533,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return { ...object, stair: StairFields.withLine(recordOf(doc, object, kindNow(doc), own), line) };
     }
     function add(doc, points, own, line) {
-      const storey = StoreyHomes.forDrawing(doc), object = newObject({ ...made(doc, points, own, line), weight: 1 });
+      const storey = StoreyHomes.forDrawing(doc), object = newObject({ ...made(doc, points, own, line), weight: 1, lineStyleFrom: LOOK_BUILT });
       StoreyHomes.standOn(object, storey);
       table().ensure(doc);
       doc.objects.push(object);
@@ -97857,7 +97907,7 @@ const passes = (value, test, wanted) => {
           stroke(
             ends.map(([px, , pz]) => at([px, pz])),
             PALE,
-            { dash: 6 * line }
+            { dash: [6 * line] }
           );
       return { prims, width: 2 * half * scale };
     }
@@ -104491,7 +104541,7 @@ line 0,D/2, W,D/2`;
         canvasContext.strokeStyle = context.colour;
         canvasContext.lineWidth = Math.max(0.3, context.width * z);
         canvasContext.lineJoin = "round";
-        canvasContext.setLineDash(context.dash ? [context.dash * z] : []);
+        canvasContext.setLineDash((context.dash || []).map((step) => step * z));
         canvasContext.beginPath();
         context.points.forEach((point, i) => i ? canvasContext.lineTo(...w2v(point)) : canvasContext.moveTo(...w2v(point)));
         canvasContext.stroke();
