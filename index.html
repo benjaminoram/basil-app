@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b727"><meta name="drafter-build" content="b727"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b728"><meta name="drafter-build" content="b728"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-rOXHgIB47npTw/QcYl4C1uV15sXAleXqJQFk8VkXLEs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-RGQbkYwHR15QAG7MXVwBMSAWFoDOeY91rp/MiS6Mq48=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2250,7 +2250,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       (State.draft || State.drawing).redo = steps;
     }
   };
-  var DOC_SCHEMA_VERSION = 14;
+  var DOC_SCHEMA_VERSION = 15;
   var DEFAULT_INK = "#222222";
   var newLayer = (name, colour = DEFAULT_INK) => ({ name, colour, visible: 1, locked: 0 });
   var newType = (name, appearance = {}) => ({ name, visible: 1, locked: 0, appearance });
@@ -3763,6 +3763,36 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
   };
   var optionInUnits = (optionId) => (+Opts.byId(optionId) || 0) * unitScale();
 
+  // model/storey-versions.js
+  var StoreyVersions = (() => {
+    const LIST = [
+      { id: "existing", name: "Existing", says: /existing|extg/i },
+      { id: "proposed", name: "Proposed", says: /proposed/i },
+      { id: void 0, name: "Existing and proposed" }
+    ], NAMED = LIST.filter(({ says }) => says);
+    const of = (doc, name) => ((doc.storeys || []).find((storey) => storey.name === name) || {}).version;
+    const nameOf = (doc, name) => LIST.find(({ id }) => id === of(doc, name)).name;
+    function isWith(doc, a, b) {
+      const [one, other] = [of(doc, a), of(doc, b)];
+      return one === void 0 || other === void 0 || one === other;
+    }
+    function byName(name) {
+      const said = NAMED.filter(({ says }) => says.test(name));
+      return said.length === 1 ? said[0].id : void 0;
+    }
+    function give(storey, id) {
+      if (id === void 0) delete storey.version;
+      else storey.version = id;
+    }
+    function adopt(doc) {
+      const found = (doc.storeys || []).map((storey) => ({ storey, id: byName(storey.name) }));
+      if (!NAMED.every(({ id }) => found.some((each) => each.id === id))) return;
+      for (const { storey, id } of found) give(storey, id);
+    }
+    const isKnown = (id) => LIST.some((each) => each.id === id);
+    return { LIST, of, nameOf, isWith, byName, give, adopt, isKnown };
+  })();
+
   // model/detail-level.js
   var DetailLevel = /* @__PURE__ */ (() => {
     const LEVELS = [
@@ -4294,7 +4324,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
 
   // model/storeys.js
   var Storeys = /* @__PURE__ */ (() => {
-    const UNASSIGNED = "Without a storey", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SPLIT = 1500;
+    const UNASSIGNED = "Without a storey", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SAME = 1, SPLIT = 1500;
     const all = (doc) => doc.storeys || [], find = (doc, name) => all(doc).find((storey) => storey.name === name) || null, listOf = (doc) => doc.model3d ? doc.model3d.list : [], wallsOf = (doc, name) => listOf(doc).find((item) => item.op === "plan" && item.storey === name);
     const newOne = (name, given = {}) => ({ name, visible: 1, locked: 0, ...given });
     const isPlanCut = ({ storey, looksUp }) => storey !== void 0 && !looksUp;
@@ -4333,11 +4363,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       return new Set(doc.layers.filter((layer) => planes.has(layer.name) || planes.has(layer.laidOn)).map((layer) => layer.name));
     }
     const kindOf = (object) => ElementFamilies.of(object) || "block";
-    function shows(doc, { only, omits = [], looksUp }, object) {
-      if (looksUp) return ElementFamilies.isInCeiling(doc, object);
-      return only ? only.includes(kindOf(object)) : !omits.includes(kindOf(object));
+    const layerCalled = (doc, name) => doc.layers.find((layer) => layer.name === name) || null, isSheet = (doc, layer, storey) => layer.storey === storey || !!layer.only && !!layer.laidOn && (layerCalled(doc, layer.laidOn) || {}).storey === storey;
+    function sheetsFor(doc, object) {
+      const kind = kindOf(object), sheets = doc.layers.filter((layer) => isSheet(doc, layer, object.storey)), isApart = sheets.some(({ only, looksUp }) => only ? only.includes(kind) : looksUp && kind === "ceiling");
+      return sheets.filter(({ only, looksUp }) => only ? only.includes(kind) : looksUp ? ElementFamilies.isInCeiling(doc, object) : !isApart);
     }
-    const layerCalled = (doc, name) => doc.layers.find((layer) => layer.name === name) || null, isSheet = (doc, layer, storey) => layer.storey === storey || !!layer.only && !!layer.laidOn && (layerCalled(doc, layer.laidOn) || {}).storey === storey, sheetsFor = (doc, object) => doc.layers.filter((layer) => isSheet(doc, layer, object.storey) && shows(doc, layer, object));
     function sheetOf(doc, object) {
       if (object.storey === void 0) return layerCalled(doc, object.layer);
       const sheets = sheetsFor(doc, object), withBase = sheets.filter((sheet) => PlaneParts.isShown(sheet, "base")), isOpenOne = ({ name }) => name === doc.currentLayer;
@@ -4353,13 +4383,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       return sheetsFor(doc, object).some((sheet) => sheet.name === doc.currentLayer || sheet === open && PlaneParts.isShown(sheet, "base"));
     };
     const isOn = (doc, object, names) => object.storey === void 0 ? names.has(object.layer) : sheetsFor(doc, object).some(({ name }) => names.has(name));
-    function giveBack(doc, drawing) {
-      const kinds = drawing.only, plane = planLayer(doc, drawing.name);
-      delete drawing.only;
-      if (!kinds || !plane.omits) return;
-      const isApart = (kind) => drawingsOf(doc, plane.storey).some(({ only }) => only && only.includes(kind));
-      plane.omits = plane.omits.filter((kind) => !kinds.includes(kind) || isApart(kind));
-    }
     const asLayers = (doc, objects) => objects.flatMap((object) => {
       if (object.storey === void 0) return [object];
       const { storey, ...rest } = object, sheet = sheetOf(doc, object);
@@ -4375,13 +4398,27 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       const walls = wallsOf(doc, name);
       return (walls ? walls.base : (find(doc, name) || {}).level) || 0;
     }
+    const levels = (doc, beside) => all(doc).filter(({ name }) => StoreyVersions.isWith(doc, name, beside)).map(({ name }) => ({ storey: name, level: level(doc, name) })).sort((a, b) => a.level - b.level);
+    const isLevel = (doc, a, b) => Math.abs(level(doc, a) - level(doc, b)) < SAME;
+    function closest(doc, names, beside) {
+      const own = StoreyVersions.of(doc, beside), there = all(doc).filter(({ name }) => names.includes(name)), ofOwn = there.filter(({ version }) => version === own), found = ofOwn.length ? ofOwn : there;
+      return (found.find(({ flat }) => !flat) || found[0] || { name: null }).name;
+    }
+    function above(doc, name) {
+      const own = level(doc, name), over = levels(doc, name).filter((each) => each.level > own + SAME), next = over.filter((each) => each.level < over[0].level + SAME);
+      return closest(
+        doc,
+        next.map(({ storey }) => storey),
+        name
+      );
+    }
     function openings(doc, name) {
       const storey = find(doc, name) || {}, { sill = storey.sill ?? SILL, head = storey.head ?? HEAD, height: top = TOP } = wallsOf(doc, name) || {};
       return { sill, head, top };
     }
     function rise(doc, name) {
-      const own = level(doc, name), above = all(doc).map((storey) => level(doc, storey.name) - own).filter((height) => height >= SPLIT);
-      return above.length ? Math.min(...above) : Math.max(ROOM, Math.ceil(openings(doc, name).top / 500) * 500);
+      const own = level(doc, name), above2 = levels(doc, name).map((each) => each.level - own).filter((height) => height >= SPLIT);
+      return above2.length ? Math.min(...above2) : Math.max(ROOM, Math.ceil(openings(doc, name).top / 500) * 500);
     }
     function setOpenings(doc, name, { sill, head }) {
       const walls = wallsOf(doc, name);
@@ -4402,7 +4439,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       besides,
       drawingsOf,
       withPlane,
-      giveBack,
       layersOf,
       rows,
       ofLayer,
@@ -4418,6 +4454,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       isOn,
       asLayers,
       level,
+      levels,
+      above,
+      isLevel,
+      closest,
       openings,
       rise,
       setOpenings,
@@ -5525,11 +5565,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       if (!going.length || !choices(doc, going).some((layer) => layer.name === name)) return false;
       const now = level(doc, name), group = new Set(going.flatMap((layer) => [layer, ...laid(doc, layer.name)])), left2 = going.filter((layer) => layer.laidOn).map((layer) => root(doc, layer.name));
       for (const layer of going) {
-        if (layer.laidOn) Storeys.giveBack(doc, layer);
-        else if (levels(doc, name)) moveBy(doc, [layer, ...laid(doc, layer.name)], now - level(doc, layer.name));
+        if (!layer.laidOn && levels(doc, name)) moveBy(doc, [layer, ...laid(doc, layer.name)], now - level(doc, layer.name));
         if (!PlaneParts.isShown(layer, "drawing")) layer.visible = 0;
         showInstead(doc, layer.name, find(doc, name));
-        for (const key of ["level", "hidesBase", "hidesDrawing", "folder", "ownFolder"]) delete layer[key];
+        for (const key of ["only", "level", "hidesBase", "hidesDrawing", "folder", "ownFolder"]) delete layer[key];
         for (const each of [layer, ...laid(doc, layer.name)]) each.laidOn = name;
       }
       left2.forEach((plane) => LayerFolders.leaveOwn(doc, plane));
@@ -5541,7 +5580,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       for (const layer of layers) {
         if (!layer.laidOn) continue;
         const plane = root(doc, layer.name), folder = LayerFolders.outer(doc, layer);
-        Storeys.giveBack(doc, layer);
+        delete layer.only;
         delete layer.laidOn;
         LayerFolders.leaveOwn(doc, plane);
         if (folder) layer.folder = folder;
@@ -14852,11 +14891,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const work = (doc) => (doc.model3d ? doc.model3d.list : []).filter((item) => !item.off && RoofLayout.isRoof(item)).map((item) => roofOf(doc, doc.model3d.list, item)).filter(Boolean);
     const of = keptWhileSame(work);
+    const beside = (doc, storey) => of(doc).filter((roof) => StoreyVersions.isWith(doc, roof.item.storey, storey));
     function over(doc, storey, point) {
       const floor = Storeys.level(doc, storey);
-      return of(doc).find((roof) => (roof.storey ? roof.storey === storey : roof.top > floor + 1e3) && inRings([roof.ring], point)) || null;
+      return beside(doc, storey).find((roof) => (roof.storey ? roof.storey === storey : roof.top > floor + 1e3) && inRings([roof.ring], point)) || null;
     }
-    return { of, over };
+    return { of, beside, over };
   })();
 
   // model/rooflight.js
@@ -16742,13 +16782,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var StairLevels = /* @__PURE__ */ (() => {
     const SAME = 0.5, LEAST = 2;
     const walkedAt = (doc, storey, point) => FloorPlan.levelAt(doc, storey, point) ?? Storeys.level(doc, storey);
-    function storeyAbove(doc, storey) {
-      const own = Storeys.level(doc, storey);
-      return Storeys.rows(doc).findLast(({ name }) => Storeys.level(doc, name) > own + 1) || null;
-    }
     function of(doc, object) {
-      const values = StairFields.values(doc, object), [below, beyond] = StairLayout.ends(StairShape.points(object), values), foot = walkedAt(doc, object.storey, below), above = values.arrives === "storey" ? storeyAbove(doc, object.storey) : null, head = above ? walkedAt(doc, above.name, beyond) : foot + values.height;
-      return { foot, head, total: head - foot, above: above ? above.name : "" };
+      const values = StairFields.values(doc, object), [below, beyond] = StairLayout.ends(StairShape.points(object), values), foot = walkedAt(doc, object.storey, below), above = values.arrives === "storey" ? Storeys.above(doc, object.storey) : null, head = above ? walkedAt(doc, above, beyond) : foot + values.height;
+      return { foot, head, total: head - foot, above: above || "" };
     }
     function changed(doc, object) {
       const { total } = of(doc, object);
@@ -16859,13 +16895,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const all = floors(doc, list).filter(({ isPlan, plain }) => isPlan || plain).map((floor) => ({ ...floor, rings: floor.isPlan ? null : outlinesOf(doc, list, floor) }));
       return (point) => all.flatMap(({ id, name, storey, isPlan, bottom, rings }) => {
         const under = isPlan ? FloorSolid.under(doc, storey, point) : !rings || rings.some((ring) => SolidMath.inRings([ring], point)) ? { z: bottom } : null;
-        return under ? [{ z: under.z, name, id }] : [];
+        return under ? [{ z: under.z, name, id, storey }] : [];
       });
     }
-    const over = (doc, list, point, above) => overhead(
+    const over = (doc, list, storey, point, above) => overhead(
       doc,
       list
-    )(point).filter(({ z }) => z >= above).sort((a, b) => a.z - b.z)[0] || null;
+    )(point).filter((floor) => floor.z >= above && StoreyVersions.isWith(doc, floor.storey, storey)).sort((a, b) => a.z - b.z)[0] || null;
     const canFollow = (item) => !!item && item.op === "object" && (item.kind === "stair" || item.kind === "ramp") && !item.via && !item.cut && isLevel(item);
     const stairs = (doc, list, ids) => list.filter((item) => canFollow(item) && (item.from || []).some((id) => ids.has(id)));
     const drawnById = (doc, id) => doc.objects.find((object) => object.id === id && StairShape.is(object)) || null, drawnStair = (doc, { opening: { stair } }) => stair && stair.of !== void 0 ? drawnById(doc, stair.of) : null;
@@ -16904,12 +16940,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const reaches = (floor, { foot, head, storey }) => floor.plain && !floor.own && floor.top > foot + 10 && floor.bottom < head && (storey === void 0 || floor.storey !== storey);
     function cutIn(doc, all, list, object) {
       const { cuts, stair } = object.opening, open = all.filter((floor) => !floor.own || floor.layer === object.layer);
-      if (cuts === "all") return open.filter((floor) => floor.plain);
       const named = Array.isArray(cuts) ? open.filter((floor) => cuts.includes(floor.id)) : [];
       if (named.length) return named;
+      const inVersion = open.filter((floor) => StoreyVersions.isWith(doc, floor.storey, object.storey));
+      if (cuts === "all") return inVersion.filter((floor) => floor.plain);
       const climb = stair && climbOf(doc, list, stair);
-      if (climb) return open.filter((floor) => reaches(floor, climb));
-      return open.filter((floor) => floor.plain && (floor.own || floor.storey === object.storey));
+      if (climb) {
+        const reached = inVersion.filter((floor) => reaches(floor, climb)), isOwn = ({ storey }) => storey === object.storey, isBeside = (floor) => !!floor.storey && !isOwn(floor) && Storeys.isLevel(doc, floor.storey, object.storey);
+        return reached.some(isOwn) ? reached.filter((floor) => !isBeside(floor)) : reached;
+      }
+      return inVersion.filter((floor) => floor.plain && (floor.own || floor.storey === object.storey));
     }
     const cutBy = (doc, list, object) => cutIn(doc, floors(doc, list), list, object);
     function holes(doc, { list, origin }) {
@@ -16960,7 +17000,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (of === void 0 || object.kind !== "poly") return null;
       const taken = new Set(doc.objects.flatMap(({ opening }) => opening && opening.stair ? [opening.stair.of] : []));
       for (const stair of StairShape.all(doc)) {
-        if (taken.has(stair.id)) continue;
+        if (taken.has(stair.id) || !StoreyVersions.isWith(doc, stair.storey, object.storey)) continue;
         const opening = { ...object.opening, stair: { of: stair.id, ...rest } }, { points } = outlineFor(doc, list, drawnClimb(doc, stair), { ...object, opening });
         if (points && alike(points, object.points)) return tied({ opening }, object.points);
       }
@@ -17624,7 +17664,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return capped(CeilingHeights.shape(ring, ceiling, z));
     }
     function read(doc, object, around) {
-      const storey = object.storey, ring = turned(CeilingShape.outline(object)), middle = innerPoint(ring), kind = CeilingShape.kinds.of(object.ceiling.kind, doc), floor = Storeys.level(doc, storey), walls = around.list.find((item) => item.op === "plan" && item.storey === storey), roof = RoofSurfaces.over(doc, storey, middle), slab = FloorOpenings.over(doc, around.list, middle, floor + 1e3), top = walls && { z: (walls.base || 0) + walls.height, name: walls.name, id: null };
+      const storey = object.storey, ring = turned(CeilingShape.outline(object)), middle = innerPoint(ring), kind = CeilingShape.kinds.of(object.ceiling.kind, doc), floor = Storeys.level(doc, storey), walls = around.list.find((item) => item.op === "plan" && item.storey === storey), roof = RoofSurfaces.over(doc, storey, middle), slab = FloorOpenings.over(doc, around.list, storey, middle, floor + 1e3), top = walls && { z: (walls.base || 0) + walls.height, name: walls.name, id: null };
       return {
         object,
         ring,
@@ -22029,27 +22069,26 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return slab ? { level, deck: slab.top, under: slab.bottom } : { level, deck: level, under: level - THICK };
     }
     function above(doc, storey, p) {
-      const { level } = floor(doc, storey, p), list = doc.model3d ? doc.model3d.list : [], own = [...CeilingPlan.of(doc).values()].find((entry) => entry.storey === storey && !entry.parent && inRings([entry.ring], p)), part = own && own.parts.find((entry) => inRings([entry.ring], p)), ceiling = part || own || null, over = FloorOpenings.over(doc, list, p, level + 1e3);
+      const { level } = floor(doc, storey, p), list = doc.model3d ? doc.model3d.list : [], own = [...CeilingPlan.of(doc).values()].find((entry) => entry.storey === storey && !entry.parent && inRings([entry.ring], p)), part = own && own.parts.find((entry) => inRings([entry.ring], p)), ceiling = part || own || null, over = FloorOpenings.over(doc, list, storey, p, level + 1e3);
       return {
         ceiling: ceiling ? CeilingHeights.at(ceiling.below, p) : null,
         back: ceiling ? CeilingHeights.at(ceiling.above, p) : null,
         under: over ? over.z : level + Storeys.openings(doc, storey).top
       };
     }
-    const storeys = (doc) => (doc.storeys || []).map(({ name }) => ({ storey: name, level: Storeys.level(doc, name) })).sort((a, b) => a.level - b.level);
     function below(doc, storey, p) {
-      const { level } = floor(doc, storey, p), found = storeys(doc).findLast((each) => each.level < level - 1e3 && passes(doc, each, p));
+      const { level } = floor(doc, storey, p), found = Storeys.levels(doc, storey).findLast((each) => each.level < level - 1e3 && passes(doc, each, p));
       return found ? { ...found, name: found.storey, ceiling: above(doc, found.storey, p).ceiling } : null;
     }
     function lowest(doc, storey, p) {
-      const found = storeys(doc).find((each) => each.storey === storey || passes(doc, each, p));
+      const found = Storeys.levels(doc, storey).find((each) => each.storey === storey || passes(doc, each, p));
       return found ? found.storey : storey;
     }
     const passes = (doc, { storey }, p) => RoomOutline.outsides(doc, storey).some(
       (ring) => inRings([ring], p) || ring.some((a, i) => toSegment(p, a, ring[(i + 1) % ring.length]) < BESIDE)
     );
     function rise(doc, storey, at, { foot, storeys: count, topAt }) {
-      const { level } = floor(doc, storey, at), over = storeys(doc).filter((each) => each.level > level + 1e3 && passes(doc, each, at)), highest = (count > 0 ? over[Math.min(over.length, count) - 1] : over.at(-1)) || { level }, bottom = level + foot;
+      const { level } = floor(doc, storey, at), over = Storeys.levels(doc, storey).filter((each) => each.level > level + 1e3 && passes(doc, each, at)), highest = (count > 0 ? over[Math.min(over.length, count) - 1] : over.at(-1)) || { level }, bottom = level + foot;
       return { bottom, top: Math.max(bottom + 1, highest.level + topAt) };
     }
     function zAt(doc, storey, p, from, value) {
@@ -22059,7 +22098,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const { ceiling, under } = above(doc, storey, p);
       return (from === "ceiling" ? ceiling ?? under : under) - value;
     }
-    return { FROM, floor, above, below, storeys, lowest, passes, rise, zAt };
+    return { FROM, floor, above, below, lowest, passes, rise, zAt };
   })();
 
   // model/service-uprights.js
@@ -22075,8 +22114,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const isUpright = (spec) => spec.form === "upright", spanOf = (doc, object, values) => ServiceShape.specOf(object).span(doc, object, values, object.position);
     function wanted(doc, object) {
       const values = ServiceShape.values(doc, object), { bottom, top } = spanOf(doc, object, values), own = object.storey;
-      return ServicePlace.storeys(doc).filter(
-        (each) => each.storey !== own && each.level > bottom - 1 && each.level < top - 100 && ServicePlace.passes(doc, each, object.position)
+      return Storeys.levels(doc, own).filter(
+        (each) => !Storeys.isLevel(doc, each.storey, own) && each.level > bottom - 1 && each.level < top - 100 && ServicePlace.passes(doc, each, object.position)
       );
     }
     function work(doc) {
@@ -25611,7 +25650,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           if (drawing.layers.length < 2) return;
           const left = new Set(layers.filter((other) => drawing.layers.includes(other)).map((other) => other.name));
           const i = drawing.layers.indexOf(item), plane = item.laidOn && LayerPlace.find(drawing, item.laidOn), gone = new Set(target ? [] : drawing.objects.filter((object) => object.layer === item.name).map((object) => object.id));
-          if (item.laidOn) Storeys.giveBack(drawing, item);
           LayerPlace.handOver(drawing, item.name, left);
           if (target) NameRefs.rename(drawing, "layer", item.name, target);
           else {
@@ -27860,7 +27898,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const isOff = ({ name: name2 }) => hiddenLayers.includes(name2);
         return !hasCeilings || isOff(cut) || hiddenBases.includes(cut.name) || drawings.length > 0 && drawings.every(isOff);
       });
-      cut.omits = [.../* @__PURE__ */ new Set([...cut.omits || [], "ceiling"])];
       LayerPlace.tidy(doc);
       return plan;
     }
@@ -27926,12 +27963,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function show(doc, object) {
       const plane = planOf(doc, doc.currentLayer), sheets = Storeys.sheetsFor(doc, object);
-      if (!plane || plane.storey !== object.storey || sheets.some((sheet) => sheet === plane || sheet.visible)) return;
-      if (sheets.length) sheets[0].visible = 1;
-      else {
-        const cut = Storeys.planeOf(doc, object.storey);
-        cut.omits = cut.omits.filter((kind) => kind !== Storeys.kindOf(object));
-      }
+      if (!plane || plane.storey !== object.storey || !sheets.length || sheets.some((sheet) => sheet === plane || sheet.visible)) return;
+      sheets[0].visible = 1;
     }
     function move(doc, object, built) {
       if (built === (object.storey !== void 0)) return false;
@@ -27986,13 +28019,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function makeOnly(doc, plane) {
       const others = Storeys.planesOf(doc, plane.storey).filter((other) => other !== plane && other.looksUp === plane.looksUp);
-      for (const other of others) for (const key of ["storey", "looksUp", "omits"]) delete other[key];
+      for (const other of others) for (const key of ["storey", "looksUp"]) delete other[key];
       if (others.length) LayerPlace.lay(doc, others, plane.name);
     }
     function cleanLayer(layer, known) {
       if (layer.storey !== void 0 && (layer.laidOn || !known.has(layer.storey))) delete layer.storey;
       if (layer.looksUp !== void 0 && (layer.storey === void 0 || layer.looksUp !== 1)) delete layer.looksUp;
-      if (layer.omits !== void 0 && (layer.storey === void 0 || !Array.isArray(layer.omits))) delete layer.omits;
       if (layer.only !== void 0 && (!layer.laidOn || !Array.isArray(layer.only))) delete layer.only;
     }
     function clean(doc) {
@@ -28000,6 +28032,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       doc.storeys = (Array.isArray(doc.storeys) ? doc.storeys : []).filter(isNamed);
       for (const storey of doc.storeys)
         for (const key of ["level", "sill", "head"]) if (storey[key] !== void 0 && !Number.isFinite(storey[key])) delete storey[key];
+      for (const storey of doc.storeys) if (!StoreyVersions.isKnown(storey.version)) StoreyVersions.give(storey, void 0);
       const known = new Set(doc.storeys.map(({ name }) => name));
       for (const layer of doc.layers) cleanLayer(layer, known);
       for (const storey of doc.storeys) {
@@ -31262,15 +31295,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return (item.op === "object" ? item.base : item.lift) || 0;
     }
     function storeyAt(doc, height) {
-      const levels = doc.storeys.map(({ name, flat }) => ({ name, flat, level: Storeys.level(doc, name) })), under = levels.filter(({ level: level2 }) => level2 <= height + SLACK), level = under.length ? Math.max(...under.map((each) => each.level)) : Math.min(...levels.map((each) => each.level)), there = levels.filter((each) => Math.abs(each.level - level) < SLACK);
-      return (there.find(({ name }) => name === Storeys.current(doc)) || there.find(({ flat }) => !flat) || there[0]).name;
+      const drawnOn = Storeys.current(doc), levels = Storeys.levels(doc, drawnOn), under = levels.filter(({ level: level2 }) => level2 <= height + SLACK), level = under.length ? Math.max(...under.map((each) => each.level)) : Math.min(...levels.map((each) => each.level)), there = levels.filter((each) => Math.abs(each.level - level) < SLACK).map(({ storey }) => storey);
+      return there.includes(drawnOn) ? drawnOn : Storeys.closest(doc, there, drawnOn);
     }
     function settled(doc, list) {
       if (!doc.storeys || !doc.storeys.length) return list;
       const found = /* @__PURE__ */ new Map(), isKnown = (name) => !!name && !!Storeys.find(doc, name);
-      function overWalls({ base = 0, height }) {
+      function overWalls({ base = 0, height, storey }) {
         const top = base + height;
-        return doc.storeys.find(({ name, flat }) => !flat && Math.abs(Storeys.level(doc, name) - top) < SLACK);
+        return doc.storeys.find(
+          ({ name, flat }) => !flat && StoreyVersions.isWith(doc, name, storey) && Math.abs(Storeys.level(doc, name) - top) < SLACK
+        );
       }
       function storeyOf(item) {
         if (isKnown(item.storey)) return item.storey;
@@ -31334,7 +31369,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       for (const plane of outside) setHeight(doc, plane, height(doc, plane));
       return needing.length + outside.length > 0;
     }
-    const isElsewhere = (item, { storey }) => item.storey !== void 0 && item.storey !== storey, isBelow = (doc, item, plan) => isElsewhere(item, plan) && PartStoreys.isOwn(item) && Storeys.level(doc, plan.storey) - Storeys.level(doc, item.storey) >= Storeys.rise(doc, item.storey), isMore = (doc, item, plan) => !item.off && !DRAWN.has(item.op) && (!isElsewhere(item, plan) || isBelow(doc, item, plan));
+    const isElsewhere = (item, { storey }) => item.storey !== void 0 && item.storey !== storey, isBelow = (doc, item, plan) => isElsewhere(item, plan) && PartStoreys.isOwn(item) && StoreyVersions.isWith(doc, item.storey, plan.storey) && Storeys.level(doc, plan.storey) - Storeys.level(doc, item.storey) >= Storeys.rise(doc, item.storey), isMore = (doc, item, plan) => !item.off && !DRAWN.has(item.op) && (!isElsewhere(item, plan) || isBelow(doc, item, plan));
     const reach = (doc, { storey }) => [EDGE, Math.max(2 * EDGE, Storeys.rise(doc, storey) - EDGE)], within = (doc, layer, value) => Math.min(Math.max(value, reach(doc, layer)[0]), reach(doc, layer)[1]);
     function height(doc, layer) {
       const cut = view(doc, layer);
@@ -32182,6 +32217,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       to: 14,
       why: "b720: the type of a building element comes before the look that Basil gives it (LOOK_BUILT)",
       run: (drawing) => LookConvert.run(drawing)
+    },
+    {
+      to: 15,
+      why: "b728: storeys are of the existing building, the proposed one or both, and what a plan cut leaves out follows from the drawings that show it apart (layer.omits goes)",
+      run: (drawing) => {
+        StoreyVersions.adopt(drawing);
+        for (const layer of drawing.layers || []) delete layer.omits;
+      }
     }
   ];
   if (MIGRATIONS.length !== DOC_SCHEMA_VERSION) throw Error("SCHEMA must equal the number of MIGRATIONS");
@@ -32781,6 +32824,66 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { MAX_DATA, clean, find, of, trim, encode, bytes, record, put, prune, arrange, scaleIn, pagesIn, pagesText, scaleOf };
   })();
 
+  // model/id-links.js
+  var IdLinks = /* @__PURE__ */ (() => {
+    const FIELDS = [
+      ["viewportId"],
+      ["attachedViewport"],
+      ["legend", "vp"],
+      ["callout", "legendId"],
+      ["wall"],
+      ["fitted", "walls", "legs"],
+      ["fitted", "walls", "ends"],
+      ["fitted", "run"],
+      ["opening", "stair", "of"],
+      ["site", "of"],
+      ["service", "ends", "to"],
+      ["service", "on", "wall"],
+      ["service", "of"],
+      ["service", "with"],
+      ["view3d"],
+      ["basiltem", "detailId"],
+      ["results", "detailId"],
+      ["detailOf"],
+      ["detail", "boundary"],
+      ["detail", "view3d"],
+      ["path", "from"],
+      ["revCloud", "vp"],
+      ["revCloud", "ids"],
+      ["revHidden", "ids"]
+    ];
+    const isRecord = (value) => !!value && typeof value === "object" && !Array.isArray(value), listOf = (value) => value === void 0 ? [] : [].concat(value);
+    const along = (record, keys) => keys.reduce((found, key) => found.flatMap((each) => listOf(each[key])).filter(isRecord), [record]);
+    const idsIn = (record) => FIELDS.flatMap(
+      (path) => along(record, path.slice(0, -1)).flatMap((holder) => listOf(holder[path.at(-1)])).filter((id) => !isRecord(id))
+    );
+    function renumber(value, numbers) {
+      const now = (id) => numbers.has(id) ? numbers.get(id) : id;
+      let count = 0;
+      function relink(holder, key) {
+        const held = holder[key];
+        if (!listOf(held).some((id) => numbers.has(id))) return;
+        holder[key] = Array.isArray(held) ? held.map(now) : now(held);
+        count++;
+      }
+      function relinkDoors({ floor }) {
+        if (!isRecord(floor) || !isRecord(floor.doors) || !Object.keys(floor.doors).some((id) => numbers.has(+id))) return;
+        floor.doors = Object.fromEntries(Object.entries(floor.doors).map(([id, choice]) => [now(+id), choice]));
+        count++;
+      }
+      function visit(node) {
+        if (Array.isArray(node)) return node.forEach(visit);
+        if (!isRecord(node)) return;
+        for (const path of FIELDS) for (const holder of along(node, path.slice(0, -1))) relink(holder, path.at(-1));
+        relinkDoors(node);
+        for (const key in node) if (key !== "repaired") visit(node[key]);
+      }
+      visit(value);
+      return count;
+    }
+    return { idsIn, renumber };
+  })();
+
   // model/doc-merge.js
   var DocMerge = (() => {
     const PERSONAL = /* @__PURE__ */ new Set(["currentLayer", "currentType"]);
@@ -32859,42 +32962,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return 1;
     }
-    const REFS = [
-      ["viewportId"],
-      ["attachedViewport"],
-      ["legend", "vp"],
-      ["callout", "legendId"],
-      ["wall"],
-      ["fitted", "walls", "legs"],
-      ["fitted", "walls", "ends"],
-      ["fitted", "run"],
-      ["opening", "stair", "of"],
-      ["site", "of"],
-      ["service", "ends", "to"],
-      ["service", "on", "wall"],
-      ["service", "of"],
-      ["service", "with"],
-      ["view3d"],
-      ["basiltem", "detailId"],
-      ["results", "detailId"],
-      ["detailOf"],
-      ["detail", "boundary"],
-      ["detail", "view3d"],
-      ["path", "from"],
-      ["revCloud", "vp"],
-      ["revCloud", "ids"],
-      ["revHidden", "ids"]
-    ], TOP_REFS = ["annotationViewport", "annotationSheet"];
-    function refIds(value) {
-      const out = [];
-      for (const path of REFS) {
-        let targets = [value];
-        for (const key of path)
-          targets = targets.flatMap((target) => isObj(target) && target[key] !== void 0 ? [].concat(target[key]) : []);
-        for (const id of targets) if (!isObj(id)) out.push(id);
-      }
-      return out;
-    }
+    const TOP_REFS = ["annotationViewport", "annotationSheet"];
     const idsOf = (doc) => {
       const out = /* @__PURE__ */ new Map();
       const walk = (node) => {
@@ -32934,41 +33002,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         map.set(nodeId, nextId++);
       }
       if (!map.size) return { renumbered: 0, relinked: 0, nextId: mine.nextId };
-      let relinked = 0;
       for (const [nodeId, node] of theirIds) if (map.has(nodeId)) node.id = map.get(nodeId);
-      const fix = (value) => {
-        if (Array.isArray(value)) return value.forEach(fix);
-        if (!isObj(value)) return;
-        for (const path of REFS) {
-          let targets = [value];
-          for (const key of path.slice(0, -1))
-            targets = targets.flatMap((target) => isObj(target) ? [].concat(target[key] === void 0 ? [] : target[key]) : []);
-          const last = path[path.length - 1];
-          for (const target of targets) {
-            if (!isObj(target)) continue;
-            const held = target[last];
-            if (Array.isArray(held)) {
-              if (held.some((id) => map.has(id))) {
-                target[last] = held.map((id) => map.has(id) ? map.get(id) : id);
-                relinked++;
-              }
-            } else if (map.has(held)) {
-              target[last] = map.get(held);
-              relinked++;
-            }
-          }
-        }
-        if (isObj(value.floor) && isObj(value.floor.doors)) {
-          const moved = Object.fromEntries(
-            Object.entries(value.floor.doors).map(([id, choice]) => [map.has(+id) ? map.get(+id) : id, choice])
-          );
-          if (!same(moved, value.floor.doors)) relinked++;
-          value.floor.doors = moved;
-        }
-        for (const key in value) if (key !== "repaired") fix(value[key]);
-      };
-      fix(theirs);
-      relinked += renumberModel(theirs, map);
+      let relinked = IdLinks.renumber(theirs, map) + renumberModel(theirs, map);
       for (const key of TOP_REFS)
         if (map.has(theirs[key])) {
           theirs[key] = map.get(theirs[key]);
@@ -33112,7 +33147,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return !inside;
     }
     const inLane = (nextId, userId) => nextId >= laneBase(userId) && nextId < laneBase(userId) + LANE;
-    return { merge, same, lane, laneBase, enterLane, inLane, repairIds, refIds };
+    return { merge, same, lane, laneBase, enterLane, inLane, repairIds };
   })();
 
   // model/plane-overlay.js
@@ -34957,7 +34992,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (work.removed.size) {
         for (const list of work.lists.values())
           for (const object of list)
-            if (!object.revCloud && DocMerge.refIds(object).some((id) => work.removed.has(id) && !here.has(id))) return "used";
+            if (!object.revCloud && IdLinks.idsIn(object).some((id) => work.removed.has(id) && !here.has(id))) return "used";
       }
       const doc = work.doc, hasHome = homesOf(doc), types = new Set((doc.types || []).map((type) => type.name));
       for (const object of work.added) {
@@ -34965,7 +35000,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!hasHome(object)) return "needs";
         if (object.type && !types.has(object.type)) return "needs";
         if (object.blockName && !(doc.blocks && doc.blocks[object.blockName]) && !Joinery.isName(object.blockName)) return "needs";
-        if (DocMerge.refIds(object).some((id) => id !== "auto" && !here.has(id) && !work.known.has(String(id)))) return "needs";
+        if (IdLinks.idsIn(object).some((id) => id !== "auto" && !here.has(id) && !work.known.has(String(id)))) return "needs";
       }
       return "";
     }
@@ -61023,6 +61058,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       let made = null;
       Undo.edit(() => {
         made = StoreyHomes.add(State.doc, name, nextLevel(State.doc));
+        StoreyVersions.give(made.storey, StoreyVersions.byName(name));
         State.doc.currentLayer = made.drawing.name;
       });
       return made.storey;
@@ -61045,7 +61081,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       Undo.edit(() => {
         const isOpen = LayerPlace.root(doc, doc.currentLayer) === plan;
         doc.layers = doc.layers.filter((layer) => layer !== plan && layer.laidOn !== plan.name);
-        cut.omits = (cut.omits || []).filter((kind) => kind !== "ceiling");
         LayerPlace.showInstead(doc, plan.name, cut);
         if (plan.visible) cut.visible = 1;
         if (isOpen) doc.currentLayer = StoreyHomes.drawingIn(doc, cut).name;
@@ -61067,14 +61102,31 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (level !== Storeys.level(State.doc, name)) Undo.edit(() => LayerPlace.setStoreyLevel(State.doc, name, level));
     }
     const setOpenings = ({ name }, heights) => Undo.edit(() => Storeys.setOpenings(State.doc, name, heights));
-    function copyTo(source, level, isFlat) {
+    function freeOpening({ cuts, stair, ...rest }, { isNamed, isFollowed }) {
+      const kept = Array.isArray(cuts) ? cuts.filter(isNamed) : cuts;
+      return { ...rest, ...kept && kept.length ? { cuts: kept } : {}, ...stair && isFollowed(stair) ? { stair } : {} };
+    }
+    function copiesFor(source, name, isInPlace) {
+      const doc = State.doc, numbers = /* @__PURE__ */ new Map(), copies = built(doc, source).map((object) => {
+        const copy = { ...deepClone(object), storey: name, id: doc.nextId++ };
+        numbers.set(object.id, copy.id);
+        return copy;
+      }), floorsElsewhere = new Set(
+        FloorOpenings.floors(doc, Building.of(doc).list).filter(({ storey }) => storey !== source).map(({ id }) => id)
+      ), links = { isNamed: (id) => isInPlace && floorsElsewhere.has(id), isFollowed: ({ of }) => isInPlace || numbers.has(of) };
+      for (const copy of copies) if (copy.opening) copy.opening = freeOpening(copy.opening, links);
+      IdLinks.renumber(copies, numbers);
+      BlockInstances.regroup(copies);
+      return copies;
+    }
+    function copyTo(source, level, isInPlace) {
       const doc = State.doc;
       let copy = null;
       Undo.edit(() => {
-        const { sill, head } = Storeys.openings(doc, source.name), { storey, drawing } = StoreyHomes.add(doc, source.name + " copy", level), copies = built(doc, source.name).map((object) => ({ ...deepClone(object), storey: storey.name, id: doc.nextId++ }));
-        Object.assign(storey, { sill, head }, isFlat ? { flat: 1 } : {});
-        BlockInstances.regroup(copies);
-        pushAll(doc.objects, copies);
+        const { sill, head } = Storeys.openings(doc, source.name), { storey, drawing } = StoreyHomes.add(doc, source.name + " copy", level);
+        Object.assign(storey, { sill, head }, isInPlace ? { flat: 1 } : {});
+        StoreyVersions.give(storey, source.version);
+        pushAll(doc.objects, copiesFor(source.name, storey.name, isInPlace));
         doc.currentLayer = drawing.name;
         copy = storey;
       });
@@ -61105,6 +61157,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const moving = layers.filter((layer) => layer.storey === void 0 && Storeys.ofLayer(State.doc, layer.name) !== name);
       if (moving.length) Undo.edit(() => StoreyHomes.assign(State.doc, moving, name));
     }
+    const setVersion = (storey, id) => storey.version !== id && Undo.edit(() => StoreyVersions.give(storey, id));
     const toggleLock = (storey) => Undo.edit(() => storey.locked = storey.locked ? 0 : 1);
     const stand = ({ name }, on) => Undo.edit(() => on ? StoreySolids.stand(State.doc, name, () => "i" + State.doc.nextId++) : StoreySolids.lay(State.doc, name));
     return {
@@ -61122,6 +61175,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       remove,
       within,
       moveDrawings,
+      setVersion,
       toggleLock,
       stand
     };
@@ -61141,6 +61195,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         item("Sills and heads\u2026", "storey.openings"),
         { ...item("Stands in 3D", "storey.stand"), isOn: !storey.flat },
         { sep: 1 },
+        ...StoreyVersions.LIST.map((version) => ({
+          ...item(version.name, `storey.version.${version.id || "both"}`),
+          isOn: storey.version === version.id
+        })),
+        { sep: 1 },
         item("Ceiling plan", "storey.ceilingPlan"),
         item("New drawing", "storey.newDrawing"),
         item("Duplicate", "storey.duplicate"),
@@ -61152,7 +61211,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     function element(storey, { depth, isClosed, fold }) {
       const { name, locked } = storey, sight = LayerSight.of(storey), row = ItemList.row({
         name,
-        title: name,
+        title: `${name} (${StoreyVersions.nameOf(State.doc, name).toLowerCase()})`,
         keepsEnd: true,
         depth,
         data: { storey: name, group: "plans" },
@@ -75423,7 +75482,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return met && met.t > 1e-6 && met.t < 1 - 1e-6 && met.u >= 0 && met.u <= 1 ? met.t : null;
     };
     function holes(doc) {
-      const out = [], more = CheckFigures.of(doc, "serviceHole") * 2, storeys = ServicePlace.storeys(doc), walls = new Map(
+      const out = [], more = CheckFigures.of(doc, "serviceHole") * 2, storeys = Storeys.levels(doc), walls = new Map(
         storeys.map(({ storey, level }) => [
           storey,
           {
@@ -75432,15 +75491,15 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
             list: doc.objects.filter((object) => Walls.is(object) && object.storey === storey)
           }
         ])
-      ), floors = [...FloorPlan.of(doc).values()].filter(({ floor }) => floor.role === "storey"), roofs = RoofSurfaces.of(doc);
+      ), isBeside = (storey, object) => StoreyVersions.isWith(doc, storey, object.storey), floors = [...FloorPlan.of(doc).values()].filter(({ floor }) => floor.role === "storey");
       const put = (piece, given) => {
         const { wide, high, isRound, object } = piece, size = isRound ? `${Math.round(wide + more)} dia` : `${Math.round(wide + more)} \xD7 ${Math.round(high + more)}`;
         out.push({ id: object.id, object, size, what: nameOf(doc, object), ...given });
       };
       for (const piece of pieces(doc)) {
-        const { a, b } = piece, at = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
+        const { a, b, object } = piece, at = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
         for (const [storey, { level, height, list }] of walls) {
-          if (Math.max(a[2], b[2]) < level || Math.min(a[2], b[2]) > level + height) continue;
+          if (!isBeside(storey, object) || Math.max(a[2], b[2]) < level || Math.min(a[2], b[2]) > level + height) continue;
           for (const wall of list) {
             const t = hits(piece, wall.start, wall.end);
             if (t === null) continue;
@@ -75453,13 +75512,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (high - low < 1) continue;
         for (const { ring, top, bottom, storey, kind } of floors) {
           const middle = (top + bottom) / 2, p = at((middle - a[2]) / (b[2] - a[2] || 1));
-          if (middle > low && middle < high && SolidMath.inRings([ring], p))
+          if (isBeside(storey, object) && middle > low && middle < high && SolidMath.inRings([ring], p))
             put(piece, { through: "Floor", where: kind.name, storey, at: p.slice(0, 2), z: 0 });
         }
-        for (const { ring, surface, name } of roofs) {
+        for (const { ring, surface, name } of RoofSurfaces.beside(doc, object.storey)) {
           const z = CeilingHeights.at(surface, a);
           if (!SolidMath.inRings([ring], a) || z <= low || z >= high) continue;
-          const under = storeys.findLast(({ level }) => level < z) || { storey: piece.storey, level: 0 };
+          const under = storeys.findLast(({ storey, level }) => level < z && isBeside(storey, object)) || { storey: piece.storey, level: 0 };
           put(piece, { through: "Roof", where: name, storey: under.storey, at: a.slice(0, 2), z: z - under.level });
         }
       }
@@ -82611,19 +82670,18 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         floors: FloorOpenings.overhead(doc, list),
         holes: FloorOpenings.holes(doc, { list, origin: [0, 0] }),
         ceilings: [...CeilingPlan.of(doc).values()],
-        roofs: RoofSurfaces.of(doc),
         stairs: StairShape.all(doc).map((object) => ({ object, found: StairSteps.read(doc, object) })).filter(({ found }) => !found.error)
       };
     }
     const around = keptWhileSame(surroundings);
     const isOpen = (holes, point) => holes.some(({ ring }) => inRings([ring], point));
-    function above(doc, point, foot, level) {
-      const { floors, holes, ceilings, roofs, stairs } = around(doc), isOver = ({ z }) => z > foot + CLEAR;
+    function above(doc, storey, point, foot, level) {
+      const { floors, holes, ceilings, stairs } = around(doc), isOver = ({ z }) => z > foot + CLEAR, isBeside = (each) => StoreyVersions.isWith(doc, each.storey, storey);
       return [
-        ...floors(point).filter(({ id }) => !isOpen(holes.get(id) || [], point)),
-        ...ceilings.filter(({ ring, holes: open }) => inRings([ring], point) && !open.some((hole) => inRings([hole], point))).map(({ below, kind }) => ({ z: CeilingHeights.at(below, point), name: `the ceiling (${kind.name})` })),
-        ...roofs.filter(({ ring }) => inRings([ring], point)).map(({ surface, name }) => ({ z: CeilingHeights.at(surface, point), name })),
-        ...stairs.flatMap(
+        ...floors(point).filter((floor) => isBeside(floor) && !isOpen(holes.get(floor.id) || [], point)),
+        ...ceilings.filter(isBeside).filter(({ ring, holes: open }) => inRings([ring], point) && !open.some((hole) => inRings([hole], point))).map(({ below, kind }) => ({ z: CeilingHeights.at(below, point), name: `the ceiling (${kind.name})` })),
+        ...RoofSurfaces.beside(doc, storey).filter(({ ring }) => inRings([ring], point)).map(({ surface, name }) => ({ z: CeilingHeights.at(surface, point), name })),
+        ...stairs.filter(({ object }) => isBeside(object)).flatMap(
           ({ object, found }) => found.steps.filter((step) => found.foot + step.level > level + PILED && inRings([step.ring], point)).map((step) => ({ z: found.foot + StairParts.underside(found, step), name: `stair ${object.stair.number || ""}`.trim() }))
         )
       ].filter(isOver);
@@ -82638,7 +82696,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function work(doc, object) {
       const { steps, lines, foot } = StairSteps.read(doc, object), rooms = steps.map(
-        (step, i) => places(step, lines[i]).flatMap(({ at, z }) => above(doc, at, foot, foot + z).map(({ z: under, name }) => ({ room: under - foot - z, name }))).reduce((best, found) => found.room < best.room ? found : best, { room: Infinity, name: "" })
+        (step, i) => places(step, lines[i]).flatMap(({ at, z }) => above(doc, object.storey, at, foot, foot + z).map(({ z: under, name }) => ({ room: under - foot - z, name }))).reduce((best, found) => found.room < best.room ? found : best, { room: Infinity, name: "" })
       ), least = rooms.map((found, i) => ({ ...found, n: i + 1 })).reduce((best, found) => found.room < best.room ? found : best);
       return { steps: rooms, least: least.room < Infinity ? least : null };
     }
@@ -83773,19 +83831,21 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         return out;
       }
     });
-    const roofAt = (doc, p) => {
-      const over = RoofSurfaces.of(doc).flatMap(({ ring, surface }) => SolidMath.inRings([ring], p) ? [CeilingHeights.at(surface, p)] : []);
+    const roofAt = (doc, storey, p) => {
+      const over = RoofSurfaces.beside(doc, storey).flatMap(
+        ({ ring, surface }) => SolidMath.inRings([ring], p) ? [CeilingHeights.at(surface, p)] : []
+      );
       return over.length ? Math.max(...over) : null;
     };
     function spanOf(doc, object, values, at) {
-      const floor = ServicePlace.floor(doc, object.storey, at).level, over = ServicePlace.storeys(doc).filter((storey) => storey.level > floor + 1e3 && ServicePlace.passes(doc, storey, at)), bottom = floor - values.depth;
+      const floor = ServicePlace.floor(doc, object.storey, at).level, over = Storeys.levels(doc, object.storey).filter((storey) => storey.level > floor + 1e3 && ServicePlace.passes(doc, storey, at)), bottom = floor - values.depth;
       if (values.top === "stub") return { bottom, top: floor + values.topAt };
       const highest = (values.top !== "roof" && values.storeys > 0 ? over[Math.min(over.length, values.storeys) - 1] : over.at(-1)) || {
         storey: object.storey,
         level: floor
       };
       if (values.top !== "roof") return { bottom, top: Math.max(bottom + 1, highest.level + values.topAt) };
-      const roof = roofAt(doc, at) ?? highest.level + Storeys.openings(doc, highest.storey).top;
+      const roof = roofAt(doc, object.storey, at) ?? highest.level + Storeys.openings(doc, highest.storey).top;
       return { bottom, top: roof + values.over };
     }
     const LETTERS = { soil: "SVP", waste: "WS", vent: "VP", rain: "RWP" };
@@ -84102,7 +84162,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       openTopLow({ doc, upright, values, at, figure }) {
         const least = figure("wasteOpen");
         if (values.top !== "roof" || !least) return null;
-        const near = ServicePlace.storeys(doc).flatMap(
+        const near = Storeys.levels(doc, upright.storey).flatMap(
           ({ storey, level }) => SolidPlan.resolve(doc, { storey }).cuts.filter((cut) => vecDistance(vecAdd(cut.at, vecScale(cut.dir, cut.width / 2)), at) < 3e3).map((cut) => level + cut.head)
         );
         const over = upright.top - Math.max(...near);
@@ -84309,7 +84369,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       outside: (doc, object, { size }) => [size, size],
       marks: WasteRoles.uprightMarks,
       span(doc, object, values) {
-        const from = pipe(doc, object), storeys = ServicePlace.storeys(doc), floor = ServicePlace.floor(doc, object.storey, object.position).level, neck = from ? vecDistance(from.at, object.position) : 0, foot = values.foot === "roof" ? floor : Math.min(floor, storeys.length ? storeys[0].level : floor);
+        const from = pipe(doc, object), storeys = Storeys.levels(doc, object.storey), floor = ServicePlace.floor(doc, object.storey, object.position).level, neck = from ? vecDistance(from.at, object.position) : 0, foot = values.foot === "roof" ? floor : Math.min(floor, storeys.length ? storeys[0].level : floor);
         return {
           bottom: foot + values.footAt,
           top: from ? Math.max(foot + values.footAt + 1, from.z - neck) : (storeys.at(-1) || { level: floor }).level + Storeys.openings(doc, (storeys.at(-1) || { storey: object.storey }).storey).top
@@ -84351,7 +84411,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       const upright = stackOf(doc, object), [x0, y0, x1, y1] = boxOfPoints(ServiceShape.points(object)), text = pen.size(TEXT);
       if (!upright) return [pen.write("The stack of this diagram is gone", [(x0 + x1) / 2, (y0 + y1) / 2])];
       const network = ServiceNetwork.read(doc), joints = network.joints.filter((joint) => joint.upright === upright), { bottom, top } = upright, foot = y0 + text * 4, scale = Math.max(1e-6, (y1 - text * 3 - foot) / (top - bottom)), x = (x0 + x1) / 2, at = (z) => foot + (z - bottom) * scale, colour = ServiceLook.colour(doc, upright.object), half = pen.size(0.9), side = { left: 0, right: 0 }, out = [];
-      for (const { storey, level } of ServicePlace.storeys(doc)) {
+      for (const { storey, level } of Storeys.levels(doc, upright.storey)) {
         if (level < bottom - 1 || level > top) continue;
         out.push(
           pen.stroke(
@@ -85414,7 +85474,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     const sizeOfKey = (doc, storey, unit2) => [WIDE * unit2, (12 + ROW * Math.max(2, key(doc, storey).length)) * unit2];
     function storeysOf(doc) {
       const boards = ElectricRoles.boards(doc);
-      return ServicePlace.storeys(doc).map(({ storey, level }) => ({ storey, level, boards: boards.filter((board) => board.storey === storey) })).filter(({ boards: list }) => list.length);
+      return Storeys.levels(doc).map(({ storey, level }) => ({ storey, level, boards: boards.filter((board) => board.storey === storey) })).filter(({ boards: list }) => list.length);
     }
     function riserMarks(doc, object, values, pen) {
       const [x0, y0, x1, y1] = boxOf(object), storeys = storeysOf(doc), out = [pen.write("RISER DIAGRAM", [(x0 + x1) / 2, y1 - pen.size(4)], { size: 2.5 })], places = /* @__PURE__ */ new Map(), { colour } = ServiceSystems.of(doc, "power"), { circuits } = CableRoutes.of(doc);
@@ -85652,7 +85712,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           texts: [`${loose === 1 ? "One point has" : loose + " points have"} no circuit yet.`],
           ids: points.filter((object) => ServiceShape.kindOf(doc, object).id === "ci-none").map(({ id }) => id)
         });
-      for (const { storey } of ServicePlace.storeys(doc)) {
+      for (const { storey } of Storeys.levels(doc)) {
         const own = points.filter((object) => object.storey === storey).map((object) => ({ object, what: ElectricRoles.whatOf(doc, object), p: at(object) }));
         if (!own.length) continue;
         const smoke = own.filter(({ what }) => what === "smoke");
@@ -85925,7 +85985,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       })), table = ElementKinds.table("dwelling"), hoods = FittedRun.all(doc).flatMap(
         (object) => FittedPoints.of(doc, object).filter(({ kind }) => kind === "duct").map(({ leg, x }) => ({ storey: object.storey, at: FittedRun.at(leg, x, 200) }))
       );
-      const rooms = ServicePlace.storeys(doc).flatMap(
+      const rooms = Storeys.levels(doc).flatMap(
         ({ storey }) => PlanRooms.of(doc, storey).map((room) => {
           const isIn = (each) => each.storey === storey && SolidMath.inRings([room.ring], each.at || ServiceShape.at(each.object)), spot = (spots.find(isIn) || { object: null }).object, values = spot ? ServiceShape.values(doc, spot) : ElementFields.values("serviceRoomAir", null, {}), middle = SolidMath.innerPoint(room.ring), { ceiling, under } = ServicePlace.above(doc, storey, middle), area = Math.abs(SolidMath.area(room.ring)) / 1e6, use = values.use === "auto" ? room.name ? useOf(room.name) : "pass" : values.use;
           return {
@@ -86289,7 +86349,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       span(doc, object, values, at) {
         const span = ServicePlace.rise(doc, object.storey, at, values);
         if (values.cap === "none") return span;
-        const highest = ServicePlace.storeys(doc).findLast((storey) => ServicePlace.passes(doc, storey, at));
+        const highest = Storeys.levels(doc, object.storey).findLast((storey) => ServicePlace.passes(doc, storey, at));
         return highest ? { ...span, top: Math.max(span.bottom + 1, ServicePlace.above(doc, highest.storey, at).under + values.topAt) } : span;
       },
       solid(doc, object) {
@@ -87513,7 +87573,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   var DrainPlace = /* @__PURE__ */ (() => {
     const STEP = 150, OVER = 1200, hasCover = (object) => object.service && object.service.own.coverFixed;
     function storey(doc) {
-      const [held] = ServiceShape.all(doc, ({ trade, onPlan }) => trade === "drains" && !onPlan), [edge2] = SiteShape.all(doc, "edge"), [base] = ServicePlace.storeys(doc);
+      const [held] = ServiceShape.all(doc, ({ trade, onPlan }) => trade === "drains" && !onPlan), [edge2] = SiteShape.all(doc, "edge"), [base] = Storeys.levels(doc);
       return held ? held.storey : edge2 && Storeys.ofLayer(doc, edge2.layer) || (base ? base.storey : null);
     }
     const lowest = (doc) => {
@@ -89952,7 +90012,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         risers: [...uprights.values()].filter(
           ({ object }) => ServiceShape.is(object, "riser") && ids.some((id) => PipeBundle.has(doc, object, id))
         ),
-        storeys: ServicePlace.storeys(doc).map(({ storey, level }) => {
+        storeys: Storeys.levels(doc).map(({ storey, level }) => {
           const here = ports.filter((port) => port.storey === storey), units = [...new Set(here.map(({ to }) => to))].map((id) => {
             const object = doc.objects.find((each) => each.id === id), list = here.filter(({ to }) => to === id);
             return {
@@ -107469,7 +107529,10 @@ line 0,D/2, W,D/2`;
         "storey.delete": "Delete\u2026",
         "storey.level": "Level\u2026",
         "storey.openings": "Sills and heads\u2026",
-        "storey.stand": "Stands in 3D"
+        "storey.stand": "Stands in 3D",
+        "storey.version.existing": "Existing",
+        "storey.version.proposed": "Proposed",
+        "storey.version.both": "Existing and proposed"
       },
       Layers: {
         "layer.up": "Layer up",
@@ -112896,7 +112959,7 @@ line 0,D/2, W,D/2`;
       zoomSelection();
     }
     function gutters() {
-      const { doc } = State, free = Rainwater.unserved(doc), storeys = ServicePlace.storeys(doc);
+      const { doc } = State, free = Rainwater.unserved(doc), storeys = Storeys.levels(doc);
       if (!free.length)
         return msg(Rainwater.eaves(doc).length ? "Every eaves has its gutter." : "There is no pitched roof in the 3D model yet.");
       const storeyOf = ({ roof }) => roof.storey || (storeys.at(-1) || { storey: ServiceEdit.storey() }).storey;
@@ -113397,7 +113460,7 @@ line 0,D/2, W,D/2`;
       riser: {
         hint: "Click where it goes up through the building",
         put(shape) {
-          const { doc } = State, storey = ServiceEdit.storey(), system = systemOwn(), { level } = ServicePlace.floor(doc, storey, shape.position), isTop = !ServicePlace.storeys(doc).some(
+          const { doc } = State, storey = ServiceEdit.storey(), system = systemOwn(), { level } = ServicePlace.floor(doc, storey, shape.position), isTop = !Storeys.levels(doc, storey).some(
             (storey2) => storey2.level > level + 1e3 && ServicePlace.passes(doc, storey2, shape.position)
           ), cap = Opts.airCap === "none" && isTop ? ["supply", "intake"].includes(system) ? "in" : "out" : Opts.airCap;
           one({
@@ -114700,6 +114763,16 @@ line 0,D/2, W,D/2`;
       },
       { isDisabled: (given) => isIdle(given) || State.doc.storeys.length < 2 }
     );
+    for (const { id, name } of StoreyVersions.LIST)
+      def(
+        `storey.version.${id || "both"}`,
+        `Storey is in the building: ${name.toLowerCase()}`,
+        (given) => StoreyEdits.setVersion(meant(given), id),
+        {
+          ...onStorey,
+          isOn: (given) => !!meant(given) && meant(given).version === id
+        }
+      );
     const stands = (given) => !!meant(given) && !meant(given).flat;
     def("storey.stand", "Storey stands in 3D", (given) => StoreyEdits.stand(meant(given), !stands(given)), { ...onStorey, isOn: stands });
   }
@@ -115419,7 +115492,11 @@ line 0,D/2, W,D/2`;
           "-",
           "storey.level",
           "storey.openings",
-          "storey.stand"
+          "storey.stand",
+          "-",
+          "storey.version.existing",
+          "storey.version.proposed",
+          "storey.version.both"
         ),
         submenu(
           "Layers",
@@ -118561,6 +118638,12 @@ line 0,D/2, W,D/2`;
         suffix: " before plan cuts",
         says: "has one plan cut plane in each storey now",
         did: (was) => (was.storeys || []).length > 0
+      },
+      {
+        schema: 15,
+        suffix: " before versions",
+        says: "has its storeys in an existing and a proposed building now, by their names. The \u22EF of a storey changes that",
+        did: (was, doc) => doc.storeys.some(({ version }) => version !== void 0)
       }
     ];
     const nameOfCopy = (name, suffix) => name.slice(0, LONGEST_NAME - suffix.length).trim() + suffix;
