@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b684"><meta name="drafter-build" content="b684"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b685"><meta name="drafter-build" content="b685"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-JcX1H853YI01X+zQxoXXdbob/aCkMa7sNrNDRxuSAe8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-2IGxEeRjbeRm+5pBqNidsxUyBp4M1YKu3wVHL94risQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1141,22 +1141,21 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .group-row .row-lead{color:var(--ink)}
 .group-row .row-lead path{fill:color-mix(in srgb,var(--ink) 28%,transparent)}
 .list-row.row-hidden .row-name{color:var(--mute)}
-.list-row .row-lead button,.row-toggles button,.row-menu,.row-add{flex:none;min-width:calc(26*var(--u));min-height:calc(20*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
+.list-row .row-lead button,.row-toggles button,.row-menu{flex:none;min-width:calc(26*var(--u));min-height:calc(20*var(--u));padding:0 calc(5*var(--u));background:transparent;border-color:transparent;box-shadow:none}
 .row-menu{font-weight:700;letter-spacing:1px}
 /* every row of every list is as tall as a row of the Types palette (22.4), so what stands in a row is at most 20 tall, with a finger too */
 .item-list .list-row :is(button,select,input:not([type=checkbox],[type=color])){min-height:0;height:calc(20*var(--u));padding-top:0;padding-bottom:0}
 .item-list .list-row .check-label{min-height:0;height:calc(20*var(--u))}
-.list-row .row-lead button:hover,.row-toggles button:hover,.row-menu:hover,.row-add:hover,.row-menu[aria-expanded=true]{background:rgba(127,127,127,.22)}
+.list-row .row-lead button:hover,.row-toggles button:hover,.row-menu:hover,.row-menu[aria-expanded=true]{background:rgba(127,127,127,.22)}
 .list-row input[type=color]{width:calc(24*var(--u));height:calc(20*var(--u));padding:0;border:0;background:none}
 .row-name input[type=text]:not(.num-expr){width:100%;box-sizing:border-box;min-width:0}
 .list-row i.swatch{display:inline-block;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:calc(2*var(--u));border:1px solid var(--line)}
 
 .names-first .row-toggles button{min-width:calc(24*var(--u));padding:0 calc(4*var(--u))}
-.names-first :is(.row-menu,.row-add){min-width:calc(22*var(--u));padding:0 calc(2*var(--u))}
-/* under the list of layers: where the open plane cuts the 3D model */
-.plane-bar{padding:calc(4*var(--u)) calc(6*var(--u));border-top:1px solid var(--line)}
-.plane-bar[hidden]{display:none}
-.plane-bar output{cursor:pointer;text-decoration:underline dotted}
+.names-first .row-menu{min-width:calc(22*var(--u));padding:0 calc(2*var(--u))}
+/* the sliders of a plane that cuts the 3D model (view/plane-menu.js) */
+.plane-sliders{margin-top:calc(12*var(--u))} /* clear of the close button, as large as a finger */
+.plane-sliders output{cursor:pointer;text-decoration:underline dotted}
 
 /* the blocks palette in list view: its rows are list rows, not tiles */
 .block-grid.list{display:flex;flex-direction:column;gap:calc(1*var(--u))}.block-grid.list .list-row{flex-direction:row;align-items:center;gap:calc(6*var(--u));padding:0 calc(4*var(--u));border:0;border-radius:calc(5*var(--u));background:transparent;font-weight:inherit}.block-grid.list .list-row:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.block-grid.list .group-row .row-name{font-weight:600}
@@ -60456,7 +60455,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     function openPlan({ name }) {
       const plans = Storeys.plansOf(State.doc, name), plan = plans.find(({ visible }) => visible) || plans[0];
       if (plan) Act.layerSelect(plan);
-      else msg(`\u201C${name}\u201D has no plan. Its + makes one.`);
+      else msg(`\u201C${name}\u201D has no plan. New plan in its \u22EF menu makes one.`);
     }
     function menu(button, storey) {
       const { name } = storey, given = { storey: name }, item = (title, id) => ({ title, isDisabled: !Cmd.can(id, given), run: () => Cmd.run(id, given) });
@@ -60472,15 +60471,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         item("Delete\u2026", "storey.delete")
       ]);
     }
-    function addButton({ name }) {
-      const button = ItemList.button({
-        title: `New plan of \u201C${name}\u201D`,
-        icon: ActionIcon.add(16),
-        onClick: (event) => (event.stopPropagation(), Cmd.run("storey.newPlan", { storey: name }))
-      });
-      button.classList.add("row-add");
-      return button;
-    }
     function element(storey, { depth, isClosed, fold }) {
       const { name, visible, locked } = storey, row = ItemList.row({
         name,
@@ -60491,7 +60481,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         twisty: { open: !isClosed, title: "Show / hide the plans of the storey", toggle: fold },
         lead: { html: LayerIcon.html("storey") },
         toggles: visibilityToggles(visible ? 1 : 0, locked ? 1 : 0, " (all that is built on it)"),
-        tools: addButton(storey),
         meta: LayerPlace.signed(Storeys.level(State.doc, name)),
         menuLabel: "Storey menu",
         menu: (button) => menu(button, storey)
@@ -60631,14 +60620,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     return { make, open, FIELDS };
   })();
 
-  // view/plane-bar.js
-  var PlaneBar = (() => {
-    const bar = document.createElement("div");
-    bar.className = "plane-bar";
-    bar.dataset.noPick = "1";
-    bar.hidden = true;
-    queryOne("#layerPal > .list-info").before(bar);
-    function slider({ control, label, title, value, reach, step, unit: unit2, set, ask }) {
+  // view/plane-menu.js
+  var PlaneMenu = /* @__PURE__ */ (() => {
+    function slider({ control, label, title, value, reach, step, unit: unit2, set, ask, moved }) {
       const [min, max] = reach, field = Slider.field({
         label,
         title,
@@ -60649,17 +60633,21 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         unit: unit2,
         data: { control },
         onInput: (given) => PlaneMove.by((doc) => set(doc, +given)),
-        onChange: () => PlaneMove.done()
+        onChange: () => {
+          PlaneMove.done();
+          if (moved) moved();
+        }
       });
       field.querySelector("output").onclick = (event) => {
         event.preventDefault();
+        PopMenu.close();
         ask();
       };
       return field;
     }
     const cutOf = (plan) => slider({
       control: "planCutHeight",
-      label: `\u201C${plan.name}\u201D cut at`,
+      label: "Cut height",
       title: "How far above its level the plan cuts the 3D model",
       value: PlanCut.height(State.doc, plan),
       reach: PlanCut.reach(State.doc, plan),
@@ -60668,25 +60656,60 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       set: (doc, value) => PlanCut.setHeight(doc, plan, value),
       ask: () => Cmd.run("layer.cutHeight", { layers: [plan] })
     });
-    const freeformOf = (view) => Object.entries(FreeformCuts.FIELDS).map(
-      ([key, { label, title, unit: unit2, step, reach, get, set }]) => slider({
-        control: "freeform-" + key,
-        label,
-        title,
-        value: get(State.doc, view),
-        reach: reach(State.doc),
-        step,
-        unit: unit2,
-        set: (doc, value) => set(doc, view, value),
-        ask: () => Cmd.run("plane." + key)
-      })
-    );
-    function show() {
-      const plan = PlanCut.open(), freeform = FreeformCuts.open();
-      bar.hidden = !plan && !freeform;
-      bar.replaceChildren(...plan ? [cutOf(plan)] : freeform ? freeformOf(freeform) : []);
+    function fillPlan(host, plan) {
+      const isCut = !!PlanCut.view(State.doc, plan);
+      host.innerHTML = Field.check("Show 3D model", `data-control="planShowModel"${isCut ? " checked" : ""}`);
+      host.querySelector("input").onchange = () => {
+        Cmd.run("layer.showModel", { layers: [plan] });
+        fillPlan(host, plan);
+      };
+      if (isCut) host.append(cutOf(plan));
     }
-    return { show };
+    function fillFreeform(host) {
+      const view = FreeformCuts.open();
+      if (!view) return;
+      host.replaceChildren(
+        ...Object.entries(FreeformCuts.FIELDS).map(
+          ([key, { label, title, unit: unit2, step, reach, get, set }]) => slider({
+            control: "freeform-" + key,
+            label,
+            title,
+            value: get(State.doc, view),
+            reach: reach(State.doc),
+            step,
+            unit: unit2,
+            set: (doc, value) => set(doc, view, value),
+            ask: () => Cmd.run("plane." + key),
+            moved: () => fillFreeform(host)
+          })
+        )
+      );
+    }
+    function openAt(at, plane, fill) {
+      if (LayerPlace.root(State.doc, State.doc.currentLayer) !== plane) Act.layerSelect(plane);
+      PopMenu.open(null, {
+        at,
+        title: plane.name,
+        body: (host) => {
+          const sliders = document.createElement("div");
+          sliders.className = "plane-sliders";
+          host.append(sliders);
+          fill(sliders);
+        }
+      });
+    }
+    function item(layer, button) {
+      const plane = LayerPlace.root(State.doc, layer.name), view = Views3d.find(State.doc, plane.view3d), isFreeform = !!view && view.kind === "freeform";
+      if (!isFreeform && !LayerPlace.plans(State.doc).includes(plane)) return null;
+      const { left, bottom } = button.getBoundingClientRect(), fill = isFreeform ? fillFreeform : (host) => fillPlan(host, plane), hasCut = !isFreeform && !!PlanCut.view(State.doc, plane);
+      return {
+        title: isFreeform ? "Turn, tilt and move\u2026" : hasCut ? `Cut height: ${Math.round(PlanCut.height(State.doc, plane))} mm\u2026` : "Cut height\u2026",
+        isDisabled: !Cmd.can("layer.showModel", { layers: [plane] }),
+        // without a 3D model there is nothing to cut
+        run: () => openAt([left, bottom], plane, fill)
+      };
+    }
+    return { item };
   })();
 
   // view/look-set.js
@@ -61025,23 +61048,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     ItemList.toggleColumn("visible", "Visible", eyeIcon(1), 0),
     ItemList.toggleColumn("locked", "Locked", lockIcon(1), 1)
   ];
-  function layerChildButton(layer) {
-    const button = ItemList.button({
-      title: `New layer on \u201C${layer.name}\u201D\u2026`,
-      icon: ActionIcon.add(16),
-      onClick: (event) => (event.stopPropagation(), Cmd.run("layer.newLaid", { layers: [layer] }))
-    });
-    button.classList.add("row-add");
-    return button;
-  }
-  function layerPlaceItems(list, layer) {
-    const given = { layers: list, layer: layer.name }, height = LayerPlace.levels(State.doc, layer.name) ? `Height (z): ${LayerPlace.signed(LayerPlace.level(State.doc, layer.name))} mm\u2026` : "Height (z)\u2026", one = [
-      {
-        title: "Show 3D model here",
-        id: "layer.showModel",
-        isOn: SectionLayers.showsModel(State.doc, LayerPlace.root(State.doc, layer.name))
-      },
-      { title: "Cut height\u2026", id: "layer.cutHeight" },
+  function layerPlaceItems(list, layer, button) {
+    const given = { layers: list, layer: layer.name }, height = LayerPlace.levels(State.doc, layer.name) ? `Height (z): ${LayerPlace.signed(LayerPlace.level(State.doc, layer.name))} mm\u2026` : "Height (z)\u2026", plane = LayerPlace.root(State.doc, layer.name), showModel = { title: "Show 3D model here", id: "layer.showModel", isOn: SectionLayers.showsModel(State.doc, plane) }, one = [
+      ...LayerPlace.plans(State.doc).includes(plane) ? [] : [showModel],
+      ...[PlaneMenu.item(layer, button)].filter(Boolean),
       { title: "Put on a sheet\u2026", id: "layer.planToSheet" },
       { title: height, id: "layer.level" },
       { title: "Place in 3D\u2026", id: "layer.place3d" }
@@ -61052,7 +61062,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       { title: "Move to a folder\u2026", id: "layer.toFolder" },
       ...list.some((item) => item.laidOn) ? [{ title: "Lift off", id: "layer.lift" }] : [],
       ...list.length > 1 ? [] : one
-    ].map(({ title, id, isOn: on }) => ({ title, isOn: on, isDisabled: !Cmd.can(id, given), run: () => Cmd.run(id, given) }));
+    ].map(({ id, ...entry }) => id ? { ...entry, isDisabled: !Cmd.can(id, given), run: () => Cmd.run(id, given) } : entry);
   }
   function layersView() {
     const element = queryOne("#layers");
@@ -61074,7 +61084,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         twisty: hasChildren ? { open: isOpen, title: "Show / hide the layers laid on it", toggle: () => (layerFolderFold(foldKey), layersView()) } : "leaf",
         lead: { html: LayerIcon.html(LayerPlanes.symbolOf(State.doc, layer, kinds)) },
         toggles: visibilityToggles(layer.visible ? 1 : 0, layer.locked ? 1 : 0),
-        tools: LayerPlanes.isPlane(layer) && !State.doc.annotationViewport ? layerChildButton(layer) : null,
         name: layer.name,
         depth,
         meta: LayerPlace.note(State.doc, layer.name),
@@ -61095,7 +61104,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
             delDis: State.doc.layers.length <= list.length && many ? false : State.doc.layers.length < 2
           },
           null,
-          layerPlaceItems(list, layer)
+          layerPlaceItems(list, layer, moreButton)
         );
       }
       wireVis(visibleButton, "layer", layer, "visible");
@@ -61121,7 +61130,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ownOrder: "stacking order",
       parentsLast: true
     });
-    PlaneBar.show();
     LayerTable.order = [...element.querySelectorAll(":scope > .list-row[data-name]")].map((row) => row.dataset.name);
     const head = ListMenu.frontOf(element).previousElementSibling;
     if (head && head.classList.contains("list-sort"))
@@ -109056,7 +109064,7 @@ line 0,D/2, W,D/2`;
         let layer = null;
         Model.edit((doc) => layer = FreeformCuts.make(doc));
         SectionRun.openLayer(layer);
-        msg(`\u201C${layer.name}\u201D cuts through the middle of the building. Turn, tilt and move it under the list of the Layers palette.`);
+        msg(`\u201C${layer.name}\u201D cuts through the middle of the building. Turn, tilt and move it from the \u22EF of its layer.`);
       },
       { isDisabled: noPlaces }
     );
