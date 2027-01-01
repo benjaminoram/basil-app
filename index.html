@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b691"><meta name="drafter-build" content="b691"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b692"><meta name="drafter-build" content="b692"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mT+YdxhKqXwQxhq9xpWLVtflHHGQzxVetB94tSBc/jw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-mvgHmny55Ws+mwalzbPncuyOLdCaybvPGblrnK5+BJI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -16610,7 +16610,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const isSpiral = (values) => values.form === "spiral", cross = (u, v) => u[0] * v[1] - u[1] * v[0], left = ([x, y]) => [-y, x], at = ({ start, dir }, x, off) => vecAdd(start, vecAdd(vecScale(dir, x), vecScale(left(dir), off)));
     const legsOf = (points) => points.slice(1).flatMap((end, i) => {
       const len = vecDistance(points[i], end);
-      return len < NEAR ? [] : [{ start: points[i], dir: vecScale(vecSub(end, points[i]), 1 / len), len }];
+      return len < NEAR ? [] : [{ i, start: points[i], dir: vecScale(vecSub(end, points[i]), 1 / len), len }];
     });
     function turnAt(legs, i, values) {
       const angle = Math.atan2(cross(legs[i - 1].dir, legs[i].dir), vecDot(legs[i - 1].dir, legs[i].dir)), size = Math.abs(angle), half = values.width / 2, corner = half * Math.tan(size / 2), turn = { from: i - 1, to: i, angle, count: 1 };
@@ -16732,6 +16732,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         flights: flights.map(({ leg, from, to }, i) => ({
           start: at(legs[leg], risersAt[i][0], 0),
           dir: legs[leg].dir,
+          leg: legs[leg].i,
           first: 1 + counts.slice(0, i).reduce((sum, count) => sum + count, 0) + turns.slice(0, i).reduce((sum, { count }) => sum + count, 0),
           count: counts[i],
           slack: to - from - counts[i] * (going || 0)
@@ -20790,6 +20791,41 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { is, points, all, at, local, startsRight, fronts, legs, backOf, taken, read, ringOf, placeAt, clean };
   })();
 
+  // model/leg-lines.js
+  var LegLines = /* @__PURE__ */ (() => {
+    const SHORTEST = 100, STRAIGHT = 1e-3;
+    const turnOf = (u, v) => u[0] * v[1] - u[1] * v[0], dirsOf = (points) => points.slice(1).map((end, i) => vecUnit(vecSub(end, points[i])));
+    function meet(a, b) {
+      const den = turnOf(a.dir, b.dir);
+      if (Math.abs(den) < 1e-6) return null;
+      return vecAdd(a.at, vecScale(a.dir, turnOf(vecSub(b.at, a.at), b.dir) / den));
+    }
+    function handles(points) {
+      const dirs = dirsOf(points), last = dirs.length;
+      return [
+        ...dirs.map(([x, y], i) => ({ name: "leg:" + i, point: vecMid(points[i], points[i + 1]), look: "leg", along: [-y, x] })),
+        ...points.map((point, i) => ({ name: "corner:" + i, point, look: i && i < last ? "corner" : "end", along: dirs[Math.max(0, i - 1)] }))
+      ];
+    }
+    function moved(points, what, at, place) {
+      const last = points.length - 1, dirs = dirsOf(points), goesOn = (i) => i > 0 && i < last && Math.abs(turnOf(dirs[i - 1], dirs[i])) < STRAIGHT && vecDot(dirs[i - 1], dirs[i]) > 0, slides = what === "corner" && (at === 0 || at === last || goesOn(at)), touched = new Set(slides ? [] : what === "leg" ? [at] : [at - 1, at]);
+      for (let i = 1; i < last; i++) if (goesOn(i) && touched.has(i - 1)) touched.add(i);
+      for (let i = last - 1; i > 0; i--) if (goesOn(i) && touched.has(i)) touched.add(i - 1);
+      const lines = dirs.map((dir, i) => ({ at: touched.has(i) ? place : points[i], dir })), onto = (line, point) => vecAdd(line.at, vecScale(line.dir, vecDot(vecSub(point, line.at), line.dir)));
+      return points.map((point, i) => {
+        const own = slides && i === at ? place : point;
+        if (i === 0) return onto(lines[0], own);
+        if (i === last) return onto(lines[last - 1], own);
+        return !goesOn(i) && meet(lines[i - 1], lines[i]) || onto(lines[i], own);
+      });
+    }
+    function isLong(points, before) {
+      const dirs = dirsOf(before);
+      return points.slice(1).every((end, i) => vecDot(vecSub(end, points[i]), dirs[i]) >= SHORTEST);
+    }
+    return { handles, moved, isLong, meet };
+  })();
+
   // model/fitted-walls.js
   var FittedWalls = /* @__PURE__ */ (() => {
     const NEAR = 5, LOW = 400, BEHIND = 300;
@@ -20841,12 +20877,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ] : [null, null]
       };
     }
-    const meet = (a, b) => {
-      const den = a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0];
-      if (Math.abs(den) < 1e-6) return null;
-      const off = vecSub(b.at, a.at);
-      return vecAdd(a.at, vecScale(a.dir, (off[0] * b.dir[1] - off[1] * b.dir[0]) / den));
-    };
     function wanted(doc, object) {
       const { walls, side } = object.fitted, points = FittedRun.points(object);
       const faces = facesOn(doc, object.storey), faceOn = (id, normal, point) => nearest(
@@ -20857,12 +20887,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return faceOn(id, [-dir[1] * side, dir[0] * side], vecMid(points[i], points[i + 1])) || { at: points[i], dir };
       }), onLine = (line, point) => vecAdd(line.at, vecScale(line.dir, vecDot(vecSub(point, line.at), line.dir))), endOn = (id, line, point, inward) => {
         const face = id !== null && faceOn(id, inward, point);
-        return face && meet(line, face) || onLine(line, point);
+        return face && LegLines.meet(line, face) || onLine(line, point);
       }, last = points.length - 1;
       return points.map((point, i) => {
         if (i === 0) return endOn(walls.ends[0], lines[0], point, vecUnit(vecSub(points[1], point)));
         if (i === last) return endOn(walls.ends[1], lines[last - 1], point, vecUnit(vecSub(points[last - 1], point)));
-        return meet(lines[i - 1], lines[i]) || point;
+        return LegLines.meet(lines[i - 1], lines[i]) || point;
       });
     }
     const isAt = (points, at) => points.length === at.length && points.every((point, i) => vecDistance(point, at[i]) < 0.05);
@@ -20919,7 +20949,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ).reduce((sum, { len }) => sum + len, 0), turn = parts.slice(1).reduce((sum, { dir }, i) => sum + parts[i].dir[0] * dir[1] - parts[i].dir[1] * dir[0], 0);
       return (backed(1) - backed(-1) || turn) < 0 ? -1 : 1;
     }
-    return { find, stale, openings, faceAt, facesOn, facesBeside, endsAtWall, sideFor, meet };
+    return { find, stale, openings, faceAt, facesOn, facesBeside, endsAtWall, sideFor };
   })();
 
   // model/fitted-top.js
@@ -33247,6 +33277,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return Input.points.length > 0;
     }
   };
+  var exactPlace = (point) => SnapState.isHeld ? point : Input.raw.map(Math.round);
   var AIM_REACH = 5;
   var SNAP_LABELS = {
     endpoint: "Endpoint",
@@ -36845,23 +36876,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/fitted-handles.js
   var FittedHandles = /* @__PURE__ */ (() => {
-    const LEAST_PX = 22, SHORTEST = 100;
-    const directionOf = (a, b) => vecUnit(vecSub(b, a));
-    function lineHandles(object) {
-      const points = FittedRun.points(object), last = points.length - 1;
-      return [
-        ...points.slice(1).map((end, i) => {
-          const [x, y] = directionOf(points[i], end);
-          return { name: "leg:" + i, point: vecMid(points[i], end), look: "leg", along: [-y, x] };
-        }),
-        ...points.map((point, i) => ({
-          name: "corner:" + i,
-          point,
-          look: i && i < last ? "corner" : "end",
-          along: i ? directionOf(points[i - 1], point) : directionOf(point, points[1])
-        }))
-      ];
-    }
+    const LEAST_PX = 22;
     function unitHandles(object) {
       const { places } = FittedRun.read(State.doc, object), chosen = FittedEdit.chosen(), chosenId = chosen ? chosen.unit.id : null, own = places.filter(({ tier }) => tier !== "wall"), isWide = ({ x0, x1 }) => (x1 - x0) * DocView.camera.z >= LEAST_PX, isTrim = (unit2) => FittedUnits.of(unit2).item || unit2.type === "end" || unit2.type === "gap";
       return own.flatMap((place, i) => {
@@ -36881,30 +36896,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ];
       });
     }
-    const of = (object) => [...unitHandles(object), ...lineHandles(object)];
-    function moved(points, what, at, place, isShift) {
-      const last = points.length - 1;
-      if (what === "corner" && isShift) return points.map((point, i) => i === at ? place : point);
-      const isTouched = (i) => i === at || what === "corner" && i === at - 1, isEnd = what === "corner" && (at === 0 || at === last), lines = points.slice(1).map((end, i) => ({ at: isTouched(i) && !isEnd ? place : points[i], dir: vecUnit(vecSub(end, points[i])) })), onto = (line, point) => vecAdd(line.at, vecScale(line.dir, vecDot(vecSub(point, line.at), line.dir)));
-      return points.map((point, i) => {
-        const own = isEnd && i === at ? place : point;
-        if (i === 0) return onto(lines[0], own);
-        if (i === last) return onto(lines[last - 1], own);
-        return FittedWalls.meet(lines[i - 1], lines[i]) || onto(lines[i], own);
-      });
-    }
-    const isLong = (points, before) => points.slice(1).every((end, i) => vecDot(vecSub(end, points[i]), vecUnit(vecSub(before[i + 1], before[i]))) >= SHORTEST);
-    const exactly = (point) => SnapState.isHeld ? point : Input.raw.map(Math.round);
+    const of = (object) => [...unitHandles(object), ...LegLines.handles(FittedRun.points(object))];
     const partsOf = (name) => {
       const [what, id] = name.split(":");
       return [what, +id];
     };
     function drag(id, name, point, isShift) {
-      const [what, which] = partsOf(name), run = State.doc.objects.find((object) => object.id === id), own = { ...run, fitted: { ...run.fitted } }, place = exactly(point);
+      const [what, which] = partsOf(name), run = State.doc.objects.find((object) => object.id === id), own = { ...run, fitted: { ...run.fitted } }, place = exactPlace(point);
       Model.setObjs(State.doc.objects.map((object) => object === run ? own : object));
       if (what === "corner" || what === "leg") {
-        const before = FittedRun.points(run), points = moved(before, what, which, place, isShift);
-        if (isLong(points, before) || isShift) FittedEdit.reline(own, points);
+        const before = FittedRun.points(run), turns = what === "corner" && isShift, points = turns ? before.map((each, i) => i === which ? place : each) : LegLines.moved(before, what, which, place);
+        if (turns || LegLines.isLong(points, before)) FittedEdit.reline(own, points);
       } else {
         const { leg } = FittedRun.read(State.doc, own).places.find(({ unit: unit2 }) => unit2.id === which);
         if (what === "joint") FittedEdit.shiftJoint(own, which, FittedRun.local(leg, place)[0], isShift);
@@ -37690,7 +37692,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (DocView.selection.size !== 1) return null;
       return selected()[0] || null;
     }
-    const put = (object, points) => Object.assign(object, object.kind === "line" ? { start: points[0], end: points[1] } : { points });
+    const lineOf = ({ kind }, points) => kind === "line" ? { start: points[0], end: points[1] } : { points }, put = (object, points) => Object.assign(object, lineOf(object, points)), along = (object, points) => ({ ...object, ...lineOf(object, points) });
     function recordOf(doc, object, kind, own) {
       const draft = { ...object, stair: { kind, own } }, { total } = StairLevels.of(doc, draft), height = total > 0 ? total : StairFields.values(doc, draft).height;
       return { kind, own, total: height, risers: StairLevels.risersFor(height, StairFields.values(doc, draft)) };
@@ -37850,6 +37852,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return {
       selected,
       single,
+      along,
       made,
       add,
       canConvert,
@@ -37875,19 +37878,110 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/stair-handles.js
   var StairHandles = /* @__PURE__ */ (() => {
-    const find = (id) => State.doc.objects.find((object) => object.id === id), indexOf = (name) => +name.split(":")[1], selected = () => UiState.tool === "select" ? StairEdit.single() : null;
-    const of = (object) => StairShape.points(object).map((point, i) => ({ name: "corner:" + i, point, isSquare: true })), asks = (id, name) => ({ from: pointsBeside(StairShape.points(find(id)), indexOf(name)) });
-    function drag(id, name, point) {
-      const stair = { ...find(id) }, points = StairShape.points(stair), at = indexOf(name), takesAll = !at && StairFields.values(State.doc, stair).form === "spiral", by = vecSub(point, points[at]), moved = points.map((each, i) => takesAll || i === at ? vecAdd(each, by) : each);
-      Object.assign(stair, stair.kind === "line" ? { start: moved[0], end: moved[1] } : { points: moved });
-      Model.setObjs(State.doc.objects.map((each) => each.id === id ? stair : each));
-      Changes.touch([stair]);
+    const APART_PX = 22, LEAST_WIDTH = 300, ROUND = { least: 30, most: 1080, step: 15 }, TRIES = 7;
+    const find = (id) => State.doc.objects.find((object) => object.id === id), selected = () => UiState.tool === "select" ? StairEdit.single() : null, isSpiral = (object) => StairFields.values(State.doc, object).form === "spiral", leftOf = ([x, y]) => [-y, x], flightAt = (flight, along, off) => vecAdd(flight.start, vecAdd(vecScale(flight.dir, along), vecScale(leftOf(flight.dir), off)));
+    function partsOf(name) {
+      const [what, n] = name.split(":");
+      return [what, +n];
+    }
+    const longest = (flights) => flights.reduce((best, flight) => flight.count > best.count ? flight : best);
+    const sideHandles = ({ flights, going, half }) => [1, -1].map((side) => {
+      const flight = longest(flights);
+      return {
+        name: "side:" + side,
+        point: flightAt(flight, flight.count * (going || 0) / 2, side * half),
+        look: "leg",
+        along: leftOf(flight.dir)
+      };
+    });
+    const jointHandles = ({ flights, going }) => going ? flights.slice(0, -1).map((flight, i) => ({ name: "joint:" + i, point: flightAt(flight, flight.count * going, 0), look: "joint", along: flight.dir })) : [];
+    function spiralHandles([centre, foot], { lines, values, error }) {
+      const along = vecUnit(vecSub(foot, centre)), ends = [
+        { name: "corner:0", point: centre, look: "corner", along },
+        { name: "corner:1", point: foot, look: "end", along }
+      ];
+      if (error) return ends;
+      const top = lines.at(-1)[values.clockwise ? 0 : 1];
+      return [...ends, { name: "round:0", point: top, look: "leg", along: leftOf(vecUnit(vecSub(top, centre))) }];
+    }
+    function of(object) {
+      const found = StairSteps.read(State.doc, object), points = StairShape.points(object);
+      if (isSpiral(object)) return spiralHandles(points, found);
+      const isRoomy = !found.error && found.half * DocView.camera.z >= APART_PX;
+      return [...LegLines.handles(points), ...isRoomy ? [...sideHandles(found), ...jointHandles(found)] : []];
+    }
+    const withOwn = (object, key, value) => ({ ...object, stair: StairFields.withOwn(object.stair, key, value) });
+    function lineMoved(object, what, n, place, isShift) {
+      const points = StairShape.points(object);
+      if (isSpiral(object)) {
+        if (n === 0)
+          return StairEdit.along(
+            object,
+            points.map((point) => vecAdd(point, vecSub(place, points[0])))
+          );
+        const along = vecUnit(vecSub(points[1], points[0])), radius = Math.max(1, vecDot(vecSub(place, points[0]), along));
+        return StairEdit.along(object, [points[0], isShift ? place : vecAdd(points[0], vecScale(along, radius))]);
+      }
+      if (what === "corner" && isShift)
+        return StairEdit.along(
+          object,
+          points.map((point, i) => i === n ? place : point)
+        );
+      const moved = LegLines.moved(points, what, n, place);
+      return LegLines.isLong(moved, points) ? StairEdit.along(object, moved) : null;
+    }
+    function widened(object, side, place) {
+      const { flights, half } = StairSteps.read(State.doc, object), { start, dir } = longest(flights), width = Math.max(LEAST_WIDTH, Math.round(side * vecDot(vecSub(place, start), leftOf(dir)) + half)), points = polylineOffset(StairShape.points(object), side * (width / 2 - half), false);
+      return StairEdit.along(withOwn(object, "width", width), points);
+    }
+    function shared(object, n, place) {
+      const { flights, going } = StairSteps.read(State.doc, object), [before, after] = [flights[n], flights[n + 1]], dragged = Math.round(vecDot(vecSub(place, flightAt(before, before.count * going, 0)), before.dir) / going), steps = Math.max(-before.count, Math.min(after.count, dragged)), turnBy = vecScale(before.dir, steps * going), endBy = vecSub(turnBy, vecScale(after.dir, steps * going)), points = StairShape.points(object).map((point, i) => i <= before.leg ? point : vecAdd(point, i <= after.leg ? turnBy : endBy)), wanted = flights.map(({ count }, i) => count + (i === n ? steps : i === n + 1 ? -steps : 0)), free = StairEdit.along(withOwn(object, "perFlight", void 0), points), { flights: now = [] } = StairSteps.read(State.doc, free);
+      return now.length !== wanted.length || now.every(({ count }, i) => count === wanted[i]) ? free : withOwn(free, "perFlight", wanted.map((count) => count + 1).join(", "));
+    }
+    function turned(object, place, isShift) {
+      const [centre, foot] = StairShape.points(object), { round, clockwise } = StairFields.values(State.doc, object), angleOf = (point) => toDegrees(Math.atan2(point[1] - centre[1], point[0] - centre[0])), angle = (angleOf(place) - angleOf(foot)) * (clockwise ? -1 : 1), near = angle + 360 * Math.round((round - angle) / 360), step = isShift ? ROUND.step : 1;
+      return withOwn(object, "round", Math.max(ROUND.least, Math.min(ROUND.most, Math.round(near / step) * step)));
+    }
+    const MOVES = {
+      corner: (object, n, place, isShift) => lineMoved(object, "corner", n, place, isShift),
+      leg: (object, n, place) => lineMoved(object, "leg", n, place),
+      side: widened,
+      joint: shared,
+      round: (object, n, place, isShift) => turned(object, place, isShift)
+    };
+    function reached(object, name, place, isShift) {
+      const [what, n] = partsOf(name), wasRight = !StairSteps.read(State.doc, object).error, tryAt = (at) => {
+        const made = MOVES[what](object, n, at, isShift);
+        return made && !(wasRight && StairSteps.read(State.doc, made).error) ? made : null;
+      }, whole = tryAt(place);
+      if (whole) return whole;
+      const { point: from } = of(object).find((handle) => handle.name === name);
+      let [low, high, best] = [0, 1, object];
+      for (let i = 0; i < TRIES; i++) {
+        const part = (low + high) / 2, made = tryAt(vecAdd(from, vecScale(vecSub(place, from), part)));
+        if (made) [low, best] = [part, made];
+        else high = part;
+      }
+      return best;
+    }
+    function drag(id, name, point, isShift) {
+      const stair = find(id), made = { ...reached(stair, name, exactPlace(point), isShift) };
+      Model.setObjs(State.doc.objects.map((each) => each === stair ? made : each));
+      Changes.touch([made]);
+    }
+    function asks(id, name) {
+      const [what, n] = partsOf(name), turns = what === "corner" && Input.grip.shift;
+      return { from: turns ? pointsBeside(StairShape.points(find(id)), n) : [], ownsShift: true };
     }
     const tap = () => {
     };
-    function wordsOf(id) {
-      const { error, risers, rise, going } = StairSteps.read(State.doc, find(id));
-      return error || `${risers} risers of ${Math.round(rise)}, going ${Math.round(going)}`;
+    function wordsOf(id, name) {
+      const [what, n] = partsOf(name), { error, risers, rise, going, half, flights, values } = StairSteps.read(State.doc, find(id));
+      if (error) return error;
+      if (what === "side") return `Width ${Math.round(half * 2)}`;
+      if (what === "joint") return `${flights[n].count + 1} and ${flights[n + 1].count + 1} risers`;
+      if (what === "round") return `Turns ${values.round}\xB0, going ${Math.round(going)}`;
+      return `${risers} risers of ${Math.round(rise)}, going ${Math.round(going)}`;
     }
     return { selected, of, asks, drag, tap, wordsOf };
   })();
@@ -112111,8 +112205,8 @@ line 0,D/2, W,D/2`;
     canvasContext.fillText(words, x, top + high / 2);
   }
 
-  // view/render-fitted.js
-  var FITTED_INK = { unit: "#e0148c", line: "#2f6fed", paper: "#fff" };
+  // view/render-handles.js
+  var HANDLE_INK = { unit: "#e0148c", line: "#2f6fed", paper: "#fff" };
   function drawWordTag([x, y], words, ink, paper) {
     const HIGH = 20, PAD = 8;
     canvasContext.font = "600 11px system-ui, sans-serif";
@@ -112143,7 +112237,7 @@ line 0,D/2, W,D/2`;
     canvasContext.lineCap = "round";
     for (const [width, ink] of [
       [7, canvasContext.strokeStyle],
-      [4, FITTED_INK.paper]
+      [4, HANDLE_INK.paper]
     ]) {
       canvasContext.save();
       canvasContext.strokeStyle = ink;
@@ -112155,19 +112249,19 @@ line 0,D/2, W,D/2`;
       canvasContext.restore();
     }
   }
-  function drawFittedHandle({ point, look, words, along }) {
-    const at = w2s(point), way = vecUnit(vecSub(w2s(vecAdd(point, vecScale(along, 1e3))), at)), ink = look === "unit" || look === "joint" ? FITTED_INK.unit : FITTED_INK.line;
+  function drawHandle({ point, look, words, along }) {
+    const at = w2s(point), way = vecUnit(vecSub(w2s(vecAdd(point, vecScale(along, 1e3))), at)), ink = look === "unit" || look === "joint" ? HANDLE_INK.unit : HANDLE_INK.line;
     canvasContext.save();
     canvasContext.setLineDash([]);
     canvasContext.strokeStyle = ink;
     canvasContext.lineWidth = 1.5;
-    if (look === "unit") drawWordTag(at, words, ink, FITTED_INK.paper);
+    if (look === "unit") drawWordTag(at, words, ink, HANDLE_INK.paper);
     else {
       canvasContext.fillStyle = ink;
       if (look !== "corner") drawArrowHeads(at, way, look === "end" ? 9 : 6);
       if (look === "leg" || look === "joint") drawBar(at, way, look === "leg" ? 11 : 7);
       else {
-        canvasContext.fillStyle = FITTED_INK.paper;
+        canvasContext.fillStyle = HANDLE_INK.paper;
         canvasContext.lineWidth = 2.5;
         canvasContext.beginPath();
         canvasContext.rect(at[0] - 5.5, at[1] - 5.5, 11, 11);
@@ -112178,7 +112272,7 @@ line 0,D/2, W,D/2`;
     canvasContext.restore();
   }
   function drawHandleInHand(held, triangle) {
-    const isUnit = /^(unit|joint):/.test(held.name), ink = isUnit ? FITTED_INK.unit : FITTED_INK.line, corners = held.name.startsWith("unit:") && triangle, [x, y] = w2s(held.point);
+    const isUnit = /^(unit|joint):/.test(held.name), ink = isUnit ? HANDLE_INK.unit : HANDLE_INK.line, corners = held.name.startsWith("unit:") && triangle, [x, y] = w2s(held.point);
     canvasContext.save();
     canvasContext.strokeStyle = ink;
     canvasContext.lineWidth = 1.5;
@@ -112190,7 +112284,7 @@ line 0,D/2, W,D/2`;
       canvasContext.stroke();
       canvasContext.setLineDash([]);
     }
-    drawWordTag([x, y - 44], held.words, FITTED_INK.paper, ink);
+    drawWordTag([x, y - 44], held.words, HANDLE_INK.paper, ink);
     canvasContext.restore();
   }
 
@@ -112981,7 +113075,7 @@ line 0,D/2, W,D/2`;
     for (const each of Preview.markerHandles()) {
       const { point: handle, turns, isSquare, look } = each, point = w2s(handle);
       if (look) {
-        drawFittedHandle(each);
+        drawHandle(each);
         continue;
       }
       if (turns) {
