@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b718"><meta name="drafter-build" content="b718"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b719"><meta name="drafter-build" content="b719"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-O1rti5SnwRY7T16iDdgxxYxJIEkDGNhT3bdL1zUCyjk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-nucXkmVVUDuy9AQEufbsTtUsv6kIPVfHCVcHm0qs9Jk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1125,7 +1125,7 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .row-meta{flex:none;font-size:calc(11*var(--u));color:var(--mute);white-space:nowrap}
 .row-tools{flex:none;display:inline-flex;align-items:center;gap:calc(4*var(--u))}
 .row-toggles{flex:none;display:inline-flex;align-items:center}
-.row-toggles button[aria-pressed=false] svg,.eye-idle .row-toggles button:first-child svg{opacity:.45}
+.row-toggles button[aria-pressed=false] svg{opacity:.45}
 .row-kind{display:inline-flex;color:var(--mute)}
 /* the lists of layers and types: [twisty] [symbol, folder or colour] [name] ... [eye] [lock] [⋯], so that the buttons stand in one column at every depth */
 .names-first .list-row{gap:calc(4*var(--u))}
@@ -5329,7 +5329,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       if (!layer.laidOn) return "";
       return standing(doc).has(layer.laidOn) ? layer.laidOn : "";
     }
-    const isInSight = (doc, plane) => !!plane.visible || plane.name === (root(doc, doc.currentLayer) || {}).name;
+    const HELD = { name: "", count: 0 };
+    let left = HELD;
+    const isHeld = (doc) => doc.currentLayer !== left.name || doc.objects.length > left.count, hold = () => left = HELD, letGo = (doc) => left = { name: doc.currentLayer, count: doc.objects.length };
+    const isStoreyOff = (doc, { storey }) => !!doc.storeys?.some(({ name, visible }) => name === storey && !visible), isOn = (doc, plane) => !!plane.visible && !isStoreyOff(doc, plane), isInSight = (doc, plane) => isOn(doc, plane) || isHeld(doc) && root(doc, doc.currentLayer)?.name === plane.name;
     function seen(object) {
       if (State.draft) return true;
       const now = root(State.doc, State.doc.currentLayer);
@@ -5467,7 +5470,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     function lay(doc, layers, name) {
       const going = layers.filter((layer) => layer.laidOn !== name);
       if (!going.length || !choices(doc, going).some((layer) => layer.name === name)) return false;
-      const now = level(doc, name), group = new Set(going.flatMap((layer) => [layer, ...laid(doc, layer.name)])), left = going.filter((layer) => layer.laidOn).map((layer) => root(doc, layer.name));
+      const now = level(doc, name), group = new Set(going.flatMap((layer) => [layer, ...laid(doc, layer.name)])), left2 = going.filter((layer) => layer.laidOn).map((layer) => root(doc, layer.name));
       for (const layer of going) {
         if (layer.laidOn) Storeys.giveBack(doc, layer);
         else if (levels(doc, name)) moveBy(doc, [layer, ...laid(doc, layer.name)], now - level(doc, layer.name));
@@ -5476,7 +5479,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
         for (const key of ["level", "hidesBase", "hidesDrawing", "folder", "ownFolder"]) delete layer[key];
         for (const each of [layer, ...laid(doc, layer.name)]) each.laidOn = name;
       }
-      left.forEach((plane) => LayerFolders.leaveOwn(doc, plane));
+      left2.forEach((plane) => LayerFolders.leaveOwn(doc, plane));
       doc.layers = [...doc.layers.filter((layer) => !group.has(layer)), ...group];
       tidy(doc);
       return true;
@@ -5493,7 +5496,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       tidy(doc);
     }
     function handOver(doc, name, gone = /* @__PURE__ */ new Set([name])) {
-      const layer = find(doc, name), left = laid(doc, name).filter((each) => !gone.has(each.name)), heir = left[0];
+      const layer = find(doc, name), left2 = laid(doc, name).filter((each) => !gone.has(each.name)), heir = left2[0];
       if (!heir) return;
       delete heir.laidOn;
       showInstead(doc, name, heir);
@@ -5505,7 +5508,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
           heir[key] = layer[key];
           delete layer[key];
         }
-      for (const each of left.slice(1)) each.laidOn = heir.name;
+      for (const each of left2.slice(1)) each.laidOn = heir.name;
       if (standing(doc).has(name))
         doc.model3d = {
           ...doc.model3d,
@@ -5549,6 +5552,9 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       drawing,
       seen,
       isInSight,
+      isHeld,
+      hold,
+      letGo,
       inViewport,
       planShown,
       mainPlane,
@@ -5575,7 +5581,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
   })();
   function layerShown(layer, doc = State.doc) {
     if (layer.isOff) return false;
-    if (layer.name === doc.currentLayer) return true;
+    if (layer.name === doc.currentLayer && LayerPlace.isHeld(doc)) return true;
     const plane = layer.laidOn ? LayerPlace.root(doc, layer.name) : layer;
     return LayerPlace.isInSight(doc, plane) && (plane === layer || !!layer.visible);
   }
@@ -25064,10 +25070,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         LayerPlace.tidy(State.doc);
       });
     },
-    // prop 'visible' or 'locked' of all these layers (a folder, a group of planes): on unless all of them have it
-    setAll(layers, prop) {
-      const value = layers.every((layer) => layer[prop]) ? 0 : 1;
-      if (layers.length) Undo.edit(() => layers.forEach((layer) => layer[prop] = value));
+    // locks all these layers (a folder, a group of planes), or frees them when all of them are
+    lockAll(layers) {
+      const value = layers.every((layer) => layer.locked) ? 0 : 1;
+      if (layers.length) Undo.edit(() => layers.forEach((layer) => layer.locked = value));
     },
     // the eye of a part of a plane (model/plane-parts.js)
     togglePart(plane, part) {
@@ -27539,10 +27545,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/layer-mode.js
   var LayerMode = (() => {
     const MODES = ["active", "show", "snap", "modify"], KEY = "basilLayerMode";
-    let mode = "snap", gray = true, veiled = () => false, solo = "";
+    let mode = "snap", gray = true, veiled = () => false, others = "snap", solo = "";
     const j = Store.json(KEY);
     if (j) {
       if (MODES.includes(j.mode)) mode = j.mode;
+      if (mode !== "active") others = mode;
       if (typeof j.gray === "boolean") gray = j.gray;
     }
     const cur = (object) => object.storey === void 0 ? object.layer === State.doc.currentLayer : Storeys.isOpen(State.doc, object);
@@ -27551,6 +27558,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function isShown(object) {
       if (State.doc.annotatingPaper) return cur(object);
       return !veiled(object) && (cur(object) || here(object) && (mode !== "active" || !!State.doc.annotationViewport));
+    }
+    function leavesOut({ name }) {
+      const { doc } = State, open = LayerPlace.root(doc, doc.currentLayer);
+      if (mode !== "active" || solo || doc.annotationViewport || !open) return false;
+      return name !== doc.currentLayer && name !== open.name && LayerPlace.drawing(doc, name) === LayerPlace.drawing(doc, open.name);
     }
     const reaches = () => !State.doc.annotatingPaper && (mode === "snap" || mode === "modify" || !!State.doc.annotationViewport);
     return {
@@ -27565,6 +27577,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (key === "mode") {
           if (!MODES.includes(value) || value === mode) return;
           mode = value;
+          if (mode !== "active") others = mode;
         } else if (key === "gray") {
           value = !!value;
           if (value === gray) return;
@@ -27580,6 +27593,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         veiled = isVeiled;
       },
       shown: isShown,
+      leavesOut,
+      showOthers() {
+        this.set("mode", others);
+      },
       // a ghost (the lines of the model under a section, model/section-layers.js) is made to be snapped to, whatever is open
       snappable: (object) => !!object.ghost || !veiled(object) && (cur(object) || reaches() && here(object)),
       editable: (object) => cur(object) || !State.doc.annotationViewport && mode !== "active" && (mode === "modify" || isMark(object)) && here(object),
@@ -35210,10 +35227,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         BlockDraft.begin(State.doc, definition);
       },
       showAllLayers() {
-        State.doc.layers.forEach((layer) => layer.visible = 1);
+        [...State.doc.layers, ...State.doc.storeys || []].forEach((each) => each.visible = 1);
       },
       setCur(name) {
         State.doc.currentLayer = name;
+        LayerPlace.hold();
       },
       setCurK(name) {
         State.doc.currentType = name;
@@ -37042,12 +37060,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (plane.storey === void 0) return { note: "No height", isEmpty: true, hasEye: false };
       return { note: "Walls and 3D model", isEmpty: false, hasEye: true };
     }
-    function isPartSeen(doc, plane, part) {
-      const isOn = PlaneParts.isShown(plane, part), isOpen = plane === LayerPlace.root(doc, doc.currentLayer);
-      if (part === "drawing") return plane.name === doc.currentLayer || isOn && LayerPlace.isInSight(doc, plane);
-      const storey = Storeys.find(doc, plane.storey);
-      return isOn && (isOpen || !!plane.visible && (!storey || !!storey.visible));
-    }
     const storeysOf = (doc) => doc.blockEdit || doc.tileEdit ? [] : Storeys.rows(doc).reverse();
     function rows(doc, { hasParts = false } = {}) {
       const flat = LayerPlace.rows(doc), groups = new Map(doc.layers.map((layer) => [layer, groupOf(doc, layer)])), storeys = storeysOf(doc), addContents = (list) => PlaneParts.has(doc) ? withContents(doc, list, hasParts) : list;
@@ -37082,7 +37094,1052 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ];
       return GROUPS.flatMap(({ id, label }) => found.filter(({ group }) => group === id).map((choice) => ({ ...choice, group: label })));
     }
-    return { GROUPS, isPlane, labelOf, resultsOn, choices, baseOf, isPartSeen, groupOf, inGroup, symbolOf, rows };
+    return { GROUPS, isPlane, labelOf, resultsOn, choices, baseOf, groupOf, inGroup, symbolOf, rows };
+  })();
+
+  // model/basiltem-walls.js
+  var BasilTemWalls = /* @__PURE__ */ (() => {
+    const PART = /^(\d+):(\d+):(.+)$/, PLAIN_NAME = /^(layer \d+)?$/i, LAMBDA = /(λ|lambda)\s*=?\s*[\d.,]+/i, held = /* @__PURE__ */ new WeakMap();
+    const isMembrane = (layer) => !!(layer.basiltem && layer.basiltem.membrane);
+    function saysMaterial(doc, name) {
+      const type = (doc.types || []).find((item) => item.name === name);
+      return !!name && (!!(type && type[BasilTemMaterials.NOTE]) || LAMBDA.test(name) || !!BasilTemMaterials.named(name));
+    }
+    function typeOf(doc, wall, kind, index) {
+      const layer = kind.layers[index], name = String(layer.name || "").trim(), own = layer.type || (kind.layers.length === 1 ? wall.type : "");
+      if (layer.basiltem) return BasilTemMaterials.typeName(layer.basiltem);
+      if (saysMaterial(doc, own)) return own;
+      const known = BasilTemMaterials.named(name);
+      if (known) return BasilTemMaterials.typeName(known);
+      const around = own || (saysMaterial(doc, wall.type) ? "" : wall.type);
+      return [around, PLAIN_NAME.test(name) ? "" : name].filter(Boolean).join(" \xB7 ") || name || kind.name;
+    }
+    function bandsOf(kind, edges) {
+      const bands = [];
+      let spare = null;
+      kind.layers.forEach((layer, index) => {
+        const [from, to] = [edges[index], edges[index + 1]];
+        if (Math.abs(to - from) < NEAR_ZERO) return;
+        if (!isMembrane(layer)) {
+          bands.push({ index, from: spare === null ? from : spare, to });
+          spare = null;
+        } else if (bands.length) bands[bands.length - 1].to = to;
+        else if (spare === null) spare = from;
+      });
+      return bands;
+    }
+    function piecesOfLine(doc, wall) {
+      const kind = Walls.kindOf(wall, doc), edges = Walls.edges(wall, kind), piece = (index, points, closed) => ({
+        id: wall.id + ":" + index + ":" + kind.id,
+        kind: "poly",
+        ...Storeys.homeKey(wall),
+        type: typeOf(doc, wall, kind, index),
+        points,
+        closed
+      });
+      return [
+        ...bandsOf(kind, edges).flatMap(
+          ({ index, from, to }) => Walls.Geo.groundOf(wall, Math.min(from, to), Math.max(from, to)).map((points) => piece(index, points, 1))
+        ),
+        ...kind.layers.flatMap(
+          (layer, index) => isMembrane(layer) ? Walls.Geo.linesAt(wall, (edges[index] + edges[index + 1]) / 2).map((points) => piece(index, points, 0)) : []
+        )
+      ];
+    }
+    function solidBeside(kind, index) {
+      const solid = kind.layers.map((layer, i) => i).filter((i) => !isMembrane(kind.layers[i]));
+      return solid.length ? solid.reduce((best, i) => Math.abs(i - index) < Math.abs(best - index) ? i : best) : index;
+    }
+    function piecesOfShape(doc, wall) {
+      return Walls.Geo.shapeGround(wall).flatMap(({ kind: kindId, index: at, rings }) => {
+        const kind = kindId && Walls.kindById(kindId, doc), index = kind ? solidBeside(kind, at) : -1, type = kind ? typeOf(doc, wall, kind, index) : wall.type;
+        return rings.map((points) => ({
+          id: kind ? wall.id + ":" + index + ":" + kind.id : wall.id,
+          kind: "poly",
+          ...Storeys.homeKey(wall),
+          ...type ? { type } : {},
+          ...!kind && wall.tags ? { tags: wall.tags } : {},
+          points,
+          closed: 1
+        }));
+      });
+    }
+    function openingsOf(wall) {
+      const { frame: whole } = Walls.Geo.infoOf(wall), cuts = Walls.Geo.openings(wall).map((cut) => Walls.isShape(wall) ? cut : { leg: { frame: whole }, from: cut[0], to: cut[1] });
+      return cuts.map(({ leg: { frame }, from, to }) => {
+        const at = (along, across) => Walls.at(frame, along, across), middle = (frame.lo + frame.hi) / 2;
+        return {
+          line: [at(from, middle), at(to, middle)],
+          points: [at(from, frame.lo), at(to, frame.lo), at(to, frame.hi), at(from, frame.hi)]
+        };
+      });
+    }
+    function readWall(doc, wall) {
+      if (doc !== State.doc && held.has(wall)) return held.get(wall);
+      const reading = { pieces: Walls.isShape(wall) ? piecesOfShape(doc, wall) : piecesOfLine(doc, wall), openings: openingsOf(wall) };
+      held.set(wall, reading);
+      return reading;
+    }
+    const flat = (doc, objects) => objects.flatMap((object) => Walls.any(object) ? readWall(doc, object).pieces : [object]);
+    function openings(doc, objects) {
+      const found = objects.filter(Walls.any).flatMap((wall) => readWall(doc, wall).openings);
+      return [...new Map(found.map((opening) => [opening.points.join(), opening])).values()];
+    }
+    function partOf(id) {
+      const found = PART.exec(String(id));
+      return found && { wall: +found[1], index: +found[2], kind: found[3] };
+    }
+    function types(doc, objects) {
+      const known = new Set((doc.types || []).map((type) => type.name)), made = [];
+      for (const { id, type } of objects) {
+        const part = !known.has(type) && partOf(id);
+        if (!part) continue;
+        const layer = Walls.kindById(part.kind, doc).layers[part.index], material = layer.basiltem || BasilTemMaterials.named(type);
+        known.add(type);
+        made.push(material ? BasilTemMaterials.type(material) : { name: type, visible: 1, locked: 0 });
+      }
+      return [...doc.types || [], ...made];
+    }
+    function layersNamed(objects, name) {
+      const found = /* @__PURE__ */ new Map();
+      for (const { id, type } of objects) {
+        const part = type === name && partOf(id);
+        if (part) found.set(part.kind + ":" + part.index, { kind: part.kind, index: part.index });
+      }
+      return [...found.values()];
+    }
+    function setMaterial(doc, layers, material) {
+      const names = /* @__PURE__ */ new Set();
+      Walls.ensure(doc);
+      for (const { kind: id, index } of layers) {
+        const kind = Walls.kindById(id, doc), layer = kind && kind.layers[index];
+        if (!layer) continue;
+        layer.basiltem = { ...material };
+        names.add(kind.name);
+      }
+      return [...names];
+    }
+    return { flat, openings, types, partOf, layersNamed, setMaterial };
+  })();
+
+  // model/basiltem-cut.js
+  var BasilTemCut = /* @__PURE__ */ (() => {
+    const SLIVER = 1, holds = ([a0, b0, a1, b1], [x0, y0, x1, y1]) => a0 >= x0 && a1 <= x1 && b0 >= y0 && b1 <= y1;
+    function cutLine(object, bounds) {
+      const points = object.kind === "line" ? [object.start, object.end] : object.points, runs = [];
+      points.slice(1).forEach((to, i) => {
+        const part = Details.clipLine([...points[i], ...to], bounds);
+        if (!part) return;
+        const [start, end] = [part.slice(0, 2), part.slice(2)], last = runs[runs.length - 1];
+        if (vecDistance(start, end) < COINCIDENT) return;
+        if (last && vecDistance(last[last.length - 1], start) < COINCIDENT) last.push(end);
+        else runs.push([start, end]);
+      });
+      return runs;
+    }
+    function of(object, bounds) {
+      const found = BasilTemDetail.extent(object);
+      if (!found || !BasilTemDetail.meets(found, bounds)) return [];
+      if (holds(found, bounds) || object.kind === "circle") return [object];
+      const { id, layer, type } = object, closed = objectArea(object) !== null, [x0, y0, x1, y1] = bounds, frame = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ], rings = closed ? BooleanShapes.areaOf(
+        [object.kind === "rect" ? rectCorners(object) : object.points, frame],
+        ([own, within]) => own && within
+      ).filter((ring) => Math.abs(ringArea(ring)) > SLIVER) : cutLine(object, bounds);
+      return rings.map((points) => ({ id, kind: "poly", layer, ...type ? { type } : {}, points, closed: closed ? 1 : 0 }));
+    }
+    return { of };
+  })();
+
+  // model/basiltem-tags.js
+  var BasilTemTags = (() => {
+    const { NOTE } = BasilTemMaterials, LOOKS = { lineStyleFrom: LOOK_KEYS, fillFrom: FILL_KEYS };
+    const of = (object) => object.tags && object.tags.material || null;
+    function takes(object) {
+      if (object.callout || BasilTemDetail.is(object)) return "";
+      if (Walls.any(object)) return Walls.isShape(object) && !object.wall.kind ? "solid" : "";
+      if (objectArea(object) !== null) return "solid";
+      return object.kind === "line" || object.kind === "poly" ? "membrane" : "";
+    }
+    const isStandIn = (type) => !!(type && type[NOTE] && type[NOTE].label === type.name);
+    function release(object, { appearance: look = {} }) {
+      for (const [source, keys] of Object.entries(LOOKS)) {
+        const isByType = object[source] === "type";
+        for (const key of keys) {
+          if (!isByType && object[key] !== void 0) continue;
+          if (look[key] === void 0) delete object[key];
+          else object[key] = deepClone(look[key]);
+        }
+        object[source] = "object";
+      }
+      delete object.type;
+      delete object.typeId;
+    }
+    const put = (object, material) => object.tags = { ...object.tags, material: { ...material } };
+    function set(doc, object, material) {
+      if (material) {
+        const type = (doc.types || []).find((item) => item.name === object.type);
+        if (isStandIn(type)) release(object, type);
+        return void put(object, material);
+      }
+      if (!of(object)) return;
+      const { material: gone, ...others } = object.tags;
+      if (Object.keys(others).length) object.tags = others;
+      else delete object.tags;
+    }
+    function materialOfType(type) {
+      if (isStandIn(type)) return BasilTemMaterials.fromNote(type[NOTE]);
+      const entry = BasilTemMaterials.named(type.name);
+      return entry && !entry.cat ? BasilTemMaterials.valueOf(entry) : null;
+    }
+    const standIns = (doc) => (doc.types || []).filter(materialOfType);
+    function withSettings(doc) {
+      const names = new Set(
+        (doc.types || []).filter((type) => !type.visible || type.locked || (type.appearance || {}).renderScale).map((type) => type.name)
+      ), { currentType, objectDefaults, ...rest } = doc;
+      NameRefs.each(rest, "type", (name) => names.add(name), { objects: false, blocks: false });
+      return names;
+    }
+    function usedTypes(doc) {
+      const names = /* @__PURE__ */ new Set(), { currentType, objectDefaults, ...rest } = doc;
+      NameRefs.each(rest, "type", (name) => names.add(name));
+      for (const kind of KindTable.layered(doc)) for (const layer of kind.layers || []) if (layer.type) names.add(layer.type);
+      return names;
+    }
+    function convert(doc) {
+      const old = standIns(doc), kept = withSettings(doc), byName = new Map(old.filter((type) => !kept.has(type.name)).map((type) => [type.name, type])), objects = doc.objects.filter((object) => byName.has(object.type) && object.blockInstance == null && takes(object));
+      RevisionClouds.restate(doc, objects, () => {
+        for (const object of objects) {
+          const type = byName.get(object.type);
+          release(object, type);
+          if (!of(object)) put(object, materialOfType(type));
+        }
+      });
+      const used = usedTypes(doc), gone = new Set([...byName.keys()].filter((name) => !used.has(name)));
+      doc.types = doc.types.filter((type) => !gone.has(type.name));
+      if (gone.has(doc.currentType)) doc.currentType = null;
+      if (doc.objectDefaults && gone.has(doc.objectDefaults.type)) delete doc.objectDefaults.type;
+      return { types: gone.size, elements: objects.length, left: old.length - gone.size };
+    }
+    function fromTypes(file) {
+      if (!Array.isArray(file.types) || !Array.isArray(file.objects)) return;
+      const byKey = new Map(file.types.filter(isStandIn).flatMap((type) => [type.name, type.id].filter(Boolean).map((key) => [key, type])));
+      for (const object of file.objects) {
+        const type = object && byKey.get(object.typeId || object.type);
+        if (!type) continue;
+        release(object, type);
+        put(object, BasilTemMaterials.fromNote(type[NOTE]));
+      }
+      file.types = file.types.filter((type) => !isStandIn(type));
+    }
+    function asTypes(objects) {
+      const types = /* @__PURE__ */ new Map();
+      return {
+        objects: objects.map((object) => {
+          const material = of(object);
+          if (!material) return object;
+          const { tags, ...rest } = object, type = BasilTemMaterials.type(material);
+          types.set(type.name, type);
+          return { ...rest, type: type.name };
+        }),
+        types: [...types.values()]
+      };
+    }
+    function join(types, more) {
+      const known = new Set(types.map((type) => type.name));
+      return [...types, ...more.filter((type) => !known.has(type.name))];
+    }
+    return { of, takes, set, asTypes, join, standIns, convert, fromTypes };
+  })();
+
+  // model/basiltem-content.js
+  var BasilTemContent = /* @__PURE__ */ (() => {
+    const FILE_KEYS = ["format", "version", "generator", "units", "layers", "types"];
+    const markerOf = (doc, anchor) => {
+      const def = anchor && anchor.anchor && BlockDoc.table(false, doc)[anchor.blockName];
+      return def && BlockMarkers.is(def) ? def : null;
+    };
+    const isBubble = (doc, anchor) => {
+      const def = markerOf(doc, anchor);
+      return !!def && BlockMarkers.kindOf(def) === "detail";
+    };
+    const isLine = (object) => (object.kind === "line" || object.kind === "poly") && !object.wall && !object.callout && objectArea(object) === null;
+    function materials(doc) {
+      const hosts = /* @__PURE__ */ new Set(), markers = /* @__PURE__ */ new Set();
+      for (const object of doc.objects)
+        if (markerOf(doc, object)) {
+          markers.add(object.blockInstance);
+          if (object.marker && object.marker.host != null && isBubble(doc, object)) hosts.add(object.marker.host);
+        }
+      return doc.objects.filter(
+        (object) => object.layer !== ANN_LAYER_NAME && !BasilTemDetail.is(object) && !(object.blockInstance != null && markers.has(object.blockInstance)) && !(object.markerHost != null && hosts.has(object.markerHost)) && (objectArea(object) !== null || object.wall || (object.type || BasilTemTags.of(object)) && isLine(object))
+      );
+    }
+    const materialsIn = (doc, detail) => {
+      const known = new Set(materials(doc));
+      return BasilTemDetail.inside(doc, detail).filter((object) => known.has(object));
+    };
+    function sent(doc, detail, meta) {
+      const all = detail ? materials(doc).filter(BasilTemDetail.sameLayer(doc, detail)) : materials(doc), lines = detail ? BasilTemDetail.inside(doc, detail).filter(isLine) : [], { objects: whole, types: ofTags } = BasilTemTags.asTypes(BasilTemWalls.flat(doc, all)), cutOff = (object) => detail ? BasilTemCut.of(object, BasilTemDetail.box(detail)) : [object], objects = whole.flatMap(cutOff), openings = BasilTemWalls.openings(doc, all).flatMap(
+        ({ line, points }) => cutOff({ kind: "poly", points, closed: 1 }).map((part) => ({ line, points: part.points }))
+      ), types = BasilTemTags.join(BasilTemWalls.types(doc, objects), ofTags), { file } = FileFormat.toFile({ ...doc, objects: Storeys.asLayers(doc, objects), types, sheets: [], blocks: void 0 }, meta), drawing = { objects: file.objects || [] };
+      for (const key of FILE_KEYS) if (file[key] !== void 0) drawing[key] = file[key];
+      if (detail) drawing.layers = file.layers.map((layer) => ({ ...layer, visible: 1 }));
+      if (openings.length) drawing.openings = openings;
+      const own = ({ id }) => (BasilTemWalls.partOf(id) || { wall: id }).wall;
+      return {
+        drawing,
+        settings: BasilTemSettings.of(doc, detail),
+        ids: detail && new Set([...objects, ...lines].map(own)),
+        pieces: objects,
+        file
+      };
+    }
+    return { FILE_KEYS, isLine, materials, materialsIn, sent };
+  })();
+
+  // model/basiltem-results.js
+  var BasilTemResults = (() => {
+    const KEPT = 40, NOTES = {
+      wait: "Calculating in BasilTEM\u2026",
+      old: "The detail has changed. Updating\u2026",
+      empty: "Nothing with a material lies in this detail on its layer"
+    };
+    const kept = /* @__PURE__ */ new Map(), last = /* @__PURE__ */ new Map(), failures = /* @__PURE__ */ new Map();
+    let wanted = /* @__PURE__ */ new Map(), asked = { epoch: -1, doc: null, by: /* @__PURE__ */ new Map() }, waiting = [], broken = null, version = 0;
+    function hash(text) {
+      let a = 2166136261, b = 5381;
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        a = Math.imul(a ^ code, 16777619);
+        b = Math.imul(b, 33) + code | 0;
+      }
+      return (a >>> 0).toString(36) + (b >>> 0).toString(36) + text.length.toString(36);
+    }
+    function whatCounts({ objects, types = [], openings }) {
+      const typeOf = new Map(types.map((type) => [type.id, type])), used = new Set(objects.map((object) => object.typeId));
+      return [
+        objects.map(({ typeId, layerId, modified, modifiedBy, ...object }) => [object, (typeOf.get(typeId) || {}).name]),
+        types.filter((type) => used.has(type.id)).map(({ id, appearance, visible, locked, ...type }) => type),
+        ...openings ? [openings] : []
+      ];
+    }
+    function requestOf(detail) {
+      const { doc } = State.drawing, epoch = geometryEpoch();
+      if (asked.epoch !== epoch || asked.doc !== doc) asked = { epoch, doc, by: /* @__PURE__ */ new Map() };
+      let made = asked.by.get(detail.id);
+      if (!made) {
+        const { drawing, settings } = BasilTemContent.sent(doc, detail), text = JSON.stringify([whatCounts(drawing), settings, BasilTemDetail.box(detail)]);
+        asked.by.set(detail.id, made = { print: hash(text), id: detail.id, drawing, settings, isEmpty: !drawing.objects.length });
+      }
+      return made;
+    }
+    const has = (request, moisture) => {
+      const found = kept.get(request.print);
+      return !!found && (!moisture || found.moisture);
+    };
+    function failureOf({ print }, moisture) {
+      const own = failures.get(print);
+      if (own && (moisture || !own.moisture)) return own;
+      return broken;
+    }
+    function want(request, moisture) {
+      const before = wanted.get(request.print);
+      wanted.set(request.print, { ...request, moisture: moisture || !!(before && before.moisture) });
+      Bus.emit("basiltem:wanted", { isNew: !before || moisture && !before.moisture });
+    }
+    function of(detail, moisture = false) {
+      const request = requestOf(detail);
+      if (request.isEmpty) return { report: null, note: NOTES.empty, isOld: true, print: request.print };
+      const own = kept.get(request.print), failure = failureOf(request, moisture);
+      if (own) last.set(detail.id, request.print);
+      if (!has(request, moisture) && !failure) want(request, moisture);
+      const found = own || kept.get(last.get(detail.id));
+      return {
+        report: found ? found.report : null,
+        note: failure ? failure.words : has(request, moisture) ? "" : found && !own ? NOTES.old : NOTES.wait,
+        isOld: !own,
+        print: request.print
+      };
+    }
+    const isNow = (detail, moisture = false) => {
+      const request = requestOf(detail);
+      return request.isEmpty || has(request, moisture);
+    };
+    function held(detail, moisture = false) {
+      const print = last.get(detail.id), found = kept.get(print);
+      return found && (!moisture || found.moisture) ? { report: found.report, print } : null;
+    }
+    function settle() {
+      waiting = waiting.filter(({ needs, done }) => {
+        const open = needs.filter(({ request, moisture }) => !has(request, moisture)), failure = open.map(({ request, moisture }) => failureOf(request, moisture)).find(Boolean);
+        if (open.length && !failure) return true;
+        done(failure ? failure.words + "." : "");
+        return false;
+      });
+    }
+    function ready(list2) {
+      const needs = list2.map(({ detail, moisture }) => ({ request: requestOf(detail), moisture })).filter(({ request }) => !request.isEmpty), open = needs.filter(({ request, moisture }) => !has(request, moisture));
+      if (!open.length) return Promise.resolve("");
+      broken = null;
+      return new Promise((done) => {
+        waiting.push({ needs, done });
+        for (const { request, moisture } of open) {
+          failures.delete(request.print);
+          want(request, moisture);
+        }
+      });
+    }
+    function next() {
+      for (const [print, item] of wanted) {
+        if (!has(item, item.moisture) && !failureOf(item, item.moisture)) return item;
+        wanted.delete(print);
+      }
+      return null;
+    }
+    const isText = (value) => typeof value === "string", words = (value, most = 300) => isText(value) ? value.slice(0, most) : "", colour = (value) => /^#[0-9a-f]{6}$/i.test(value) ? value : "#888888", numbers = (value, count) => Array.isArray(value) && value.length === count && value.every(Number.isFinite) ? value : null;
+    const STATUS = { ok: "Pass", warn: "Caution", fail: "Fail", info: "Note" }, list = (value, most) => (Array.isArray(value) ? value : []).slice(0, most).filter((item) => item && typeof item === "object");
+    function linesOf(text, box) {
+      const out = [];
+      if (!isText(text)) return out;
+      for (const [, ...ends] of text.matchAll(/M(-?[\d.]+) (-?[\d.]+)L(-?[\d.]+) (-?[\d.]+)/g)) {
+        const line = Details.clipLine(ends.map(Number), box);
+        if (line) out.push(line);
+      }
+      return out;
+    }
+    function pictureOf(given) {
+      const box = given && numbers(given.box, 4);
+      if (!box || !(box[2] > box[0]) || !(box[3] > box[1]) || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(given.image)) return null;
+      return {
+        box,
+        image: given.image,
+        edges: linesOf(given.edges, box),
+        isotherms: linesOf(given.isotherms, box),
+        step: Number(given.step) || 2,
+        coldest: numbers(given.coldest, 2),
+        colours: (Array.isArray(given.colours) ? given.colours : []).slice(0, 3).map(colour),
+        outside: Number(given.outside) || 0,
+        inside: Number(given.inside) || 0
+      };
+    }
+    function tableOf(given) {
+      const columns = (Array.isArray(given.columns) ? given.columns : []).slice(0, 12).map(({ name, right, mark }) => ({ name: words(name, 80), right: !!right, mark: !!mark })), rows = (Array.isArray(given.rows) ? given.rows : []).slice(0, 200).map((cells) => columns.map((_, i) => words(cells[i])));
+      return {
+        title: words(given.title, 120),
+        columns,
+        rows,
+        note: words(given.note, 600),
+        status: STATUS[given.status] || "",
+        headline: words(given.headline),
+        figures: list(given.figures, 4).map((pair) => [words(pair[0], 40), words(pair[1], 40)])
+      };
+    }
+    const finite = (value, count) => numbers(value, count) || null, axis = (given) => {
+      const { low, high, ticks } = given || {};
+      return Number.isFinite(low) && high > low ? {
+        low,
+        high,
+        ticks: list(ticks, 24).filter((tick) => Array.isArray(tick) && tick[0] >= low && tick[0] <= high).map(([value, text]) => [value, words(text, 20)])
+      } : null;
+    }, lineOf = ({ colour: own, points }) => ({
+      colour: colour(own),
+      points: Array.isArray(points) && points.length < 2e3 && points.length % 2 === 0 && points.every(Number.isFinite) ? points : []
+    });
+    function cleanPanel(given) {
+      const { title, value, bands, lines, bars, rings, limit } = given, x = axis(given.x), y = axis(given.y);
+      if (!x || !y) return null;
+      return {
+        title: words(title, 40),
+        value: words(value, 40),
+        x,
+        y,
+        bands: list(bands, 40).filter((band) => finite(band.slice(0, 2), 2)).map(([from, to, own]) => [from, to, colour(own)]),
+        lines: list(lines, 12).map(lineOf).filter((line) => line.points.length),
+        bars: list(bars, 60).filter((bar) => finite(bar, 3)),
+        rings: list(rings, 40).filter((ring) => finite(ring, 2)),
+        limit: limit && Number.isFinite(limit.value) && limit.value <= y.high ? { value: limit.value, text: words(limit.text, 40) } : null
+      };
+    }
+    const graphOf = (given) => ({
+      title: words(given.title, 120),
+      note: words(given.note, 600),
+      groups: list(given.groups, 12).map(({ title, note, key, columns, panels }) => ({
+        title: words(title, 200),
+        note: words(note, 300),
+        key: list(key, 12).map(({ name, colour: own, ring }) => ({ name: words(name, 120), colour: colour(own), ring: !!ring })),
+        columns: Number(columns) || 1,
+        panels: list(panels, 12).map(cleanPanel).filter(Boolean)
+      }))
+    });
+    function checked(report) {
+      const { problem, tables, graphs } = report, each = (given, of2) => Object.entries(!problem && given || {}).map(([key, one]) => [key, of2(one || {})]);
+      return {
+        problem: problem ? { title: words(problem.title, 120), text: words(problem.text) } : null,
+        picture: problem ? null : pictureOf(report.picture),
+        parts: Object.fromEntries([...each(tables, tableOf), ...each(graphs, graphOf)])
+        // by the key of the report, model/basiltem-tables.js
+      };
+    }
+    function take({ print, id, moisture }, report, done) {
+      const item = wanted.get(print);
+      kept.delete(print);
+      kept.set(print, { report: checked(report), moisture: done && (moisture || !!report.problem) });
+      last.set(id, print);
+      if (done && item && (moisture || !item.moisture)) wanted.delete(print);
+      if (kept.size > KEPT) kept.delete(kept.keys().next().value);
+      version++;
+      settle();
+    }
+    function fail(text, print) {
+      const item = wanted.get(print);
+      if (item) failures.set(print, { words: text, moisture: kept.has(print) });
+      else broken = { words: text };
+      if (item) wanted.delete(print);
+      else wanted = /* @__PURE__ */ new Map();
+      version++;
+      settle();
+    }
+    Bus.subscribe("doc:changed", () => broken = null);
+    Bus.subscribe("doc:adopted", () => (last.clear(), failures.clear()));
+    return { of, isNow, held, ready, next, take, fail, version: () => version };
+  })();
+
+  // model/basiltem-draw.js
+  var BasilTemDraw = /* @__PURE__ */ (() => {
+    const INK = "#12262b", MUTED = "#56686c", RULE = "#d3dbda", BAD = "#dc3c3d", MARKS = { Pass: "#0b7f1b", Caution: "#fbb315", Fail: "#c92f30", Note: MUTED }, PAD = 1, GAP = 1.4, THIN = 0.07, SMALL = 0.85;
+    const channels = (colour) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)), hex = (values) => "#" + values.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("");
+    function faded(colour) {
+      const [r, g, b] = channels(colour), gray = 0.3 * r + 0.59 * g + 0.11 * b;
+      return hex([1, 1, 1].map(() => gray * 0.4 + 255 * 0.6));
+    }
+    function penFor(object, isOld) {
+      const { height, frame } = object, style = { height, font: object.font || "sans" }, left = frame[0] + PAD * height, width = Math.max(height * 12, frame[2] - frame[0] - 2 * PAD * height), tone = isOld ? faded : (colour) => colour, pen = { height, left, width, lines: [], prims: [], y: frame[3] - PAD * height };
+      const styled = ({ size = 1, bold = false }) => ({ ...style, height: height * size, bold });
+      pen.measure = (text, how = {}) => TextWidth.measure(text, styled(how));
+      pen.wrap = (text, room, how = {}) => TextWidth.wrap(String(text), styled(how), room);
+      pen.write = (text, x, y, { size = 1, bold = false, colour = INK, align = "l" } = {}) => {
+        if (text)
+          pen.lines.push({ text, x, y, width: pen.measure(text, { size, bold }), height: height * size, bold, align, colour: tone(colour) });
+      };
+      pen.paragraph = (text, { x = left, room = width, ...how } = {}) => {
+        const { size = 1 } = how;
+        for (const line of pen.wrap(text, room, how)) {
+          pen.write(line, x, pen.y - height * size * 0.85, how);
+          pen.y -= height * size * TextWidth.LINE_HEIGHT;
+        }
+      };
+      pen.area = (points, colour) => pen.prims.push({ kind: "poly", points, fill: 1, closed: 1, colour: tone(colour) });
+      pen.box = (x0, y0, x1, y1, colour) => pen.area(
+        [
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1]
+        ],
+        colour
+      );
+      pen.stroke = (points, colour, thick = THIN, dash = false) => pen.prims.push({ kind: "stroke", points, colour: tone(colour), width: thick * height, ...dash ? { dash: height * 0.5 } : {} });
+      pen.rule = (y) => pen.stroke(
+        [
+          [left, y],
+          [left + width, y]
+        ],
+        RULE
+      );
+      return pen;
+    }
+    const circle = (x, y, radius) => Array.from({ length: 25 }, (_, i) => [x + radius * Math.cos(i * Math.PI / 12), y + radius * Math.sin(i * Math.PI / 12)]);
+    function mark(pen, verdict, x, y) {
+      const colour = MARKS[verdict];
+      if (!colour) return pen.write(verdict, x, y);
+      const size = pen.height * 0.62, middle = [x + size, y + pen.height * 0.36], at = (points) => points.map(([dx, dy]) => [middle[0] + dx * size, middle[1] + dy * size]), isRound = verdict === "Pass" || verdict === "Note", ink = verdict === "Caution" ? "#241a00" : "#ffffff", draw = (points) => pen.stroke(at(points), ink, 0.17);
+      if (isRound) pen.area(circle(...middle, size), colour);
+      else pen.box(middle[0] - size, middle[1] - size, middle[0] + size, middle[1] + size, colour);
+      if (verdict === "Pass")
+        draw([
+          [-0.45, 0.02],
+          [-0.12, -0.36],
+          [0.48, 0.4]
+        ]);
+      else if (verdict === "Fail")
+        for (const way of [1, -1])
+          draw([
+            [-0.42, -0.42 * way],
+            [0.42, 0.42 * way]
+          ]);
+      else {
+        const up = verdict === "Caution" ? 1 : -1;
+        draw([
+          [0, 0.55 * up],
+          [0, -0.12 * up]
+        ]);
+        draw([
+          [0, -0.42 * up],
+          [0, -0.56 * up]
+        ]);
+      }
+    }
+    function figures(pen, list) {
+      const { height } = pen, each = pen.width / list.length;
+      list.forEach(([value, name], i) => {
+        const x = pen.left + i * each;
+        pen.write(value, x, pen.y - height * 1.35, { size: 1.6, bold: true });
+        pen.write(name, x, pen.y - height * 2.55, { size: SMALL, colour: MUTED });
+      });
+      pen.y -= height * 3.2;
+    }
+    function widthsOf(natural, room) {
+      if (natural.reduce((sum, width) => sum + width, 0) <= room) return natural;
+      const order = natural.map((width, i) => [width, i]).sort((a, b) => a[0] - b[0]), out = natural.slice();
+      let left = room;
+      order.forEach(([width, i], n) => {
+        out[i] = Math.min(width, left / (order.length - n));
+        left -= out[i];
+      });
+      return out;
+    }
+    function table(pen, { columns, rows, status, headline, figures: main, note }) {
+      const { height } = pen, head = { size: SMALL, colour: MUTED }, gap = GAP * height, lineHeight = height * TextWidth.LINE_HEIGHT;
+      if (headline) {
+        const x2 = pen.left + (status ? height * 1.9 : 0);
+        if (status) mark(pen, status, pen.left, pen.y - height * 0.95);
+        pen.y -= height * 0.1;
+        pen.paragraph(headline, { bold: true, x: x2, room: pen.width - (x2 - pen.left) });
+        pen.y -= height * 0.3;
+      }
+      if (main.length) figures(pen, main);
+      const names = columns.map((column) => column.mark ? "" : column.name), natural = columns.map(
+        (column, i) => column.mark ? height * 1.3 : Math.max(pen.measure(names[i], head), ...rows.map((row2) => pen.measure(row2[i]))) * 1.01
+      ), widths = widthsOf(natural, pen.width - gap * Math.max(0, columns.length - 1)), spare = Math.max(0, pen.width - gap * (columns.length - 1) - widths.reduce((sum, width) => sum + width, 0)), starts = [];
+      const first = columns.findIndex((column) => column.right);
+      let x = pen.left;
+      widths.forEach((width, i) => {
+        if (i === first) x += spare;
+        starts.push(x);
+        x += width + gap;
+      });
+      const row = (cells, how, before) => {
+        const wrapped = cells.map(
+          (cell, i) => columns[i].mark ? [cell] : i === 0 && before && before[0] === cell ? [] : pen.wrap(cell, widths[i], how)
+        ), base = pen.y - height * 0.95;
+        wrapped.forEach(
+          (lines, i) => lines.forEach((line, k) => {
+            const { right } = columns[i];
+            if (columns[i].mark && before !== void 0) mark(pen, line, starts[i], base);
+            else pen.write(line, right ? starts[i] + widths[i] : starts[i], base - k * lineHeight, { ...how, align: right ? "r" : "l" });
+          })
+        );
+        pen.y -= Math.max(1, ...wrapped.map((lines) => lines.length)) * lineHeight + height * 0.25;
+        pen.rule(pen.y);
+        pen.y -= height * 0.15;
+      };
+      row(names, head);
+      rows.forEach((cells, n) => row(cells, {}, rows[n - 1] || null));
+      if (note) {
+        pen.y -= height * 0.35;
+        pen.paragraph(note, { size: SMALL, colour: MUTED });
+      }
+    }
+    function panel(pen, { title, value, x: across, y: up, bands, lines, bars, rings, limit }, x, top, width, high) {
+      const { height } = pen, small = { size: 0.75, colour: MUTED }, above = title ? 1.7 : 0.6, inner = {
+        x0: x + height * 2.5,
+        x1: x + width - height * 0.6,
+        y1: top - height * above,
+        y0: top - high + height * (across.ticks.length ? 1.5 : 0.6)
+      }, atX = (v) => inner.x0 + (v - across.low) / (across.high - across.low) * (inner.x1 - inner.x0), atY = (v) => inner.y0 + (v - up.low) / (up.high - up.low) * (inner.y1 - inner.y0), level = (v) => [
+        [inner.x0, atY(v)],
+        [inner.x1, atY(v)]
+      ];
+      if (title) {
+        pen.stroke(
+          [
+            [x, top],
+            [x + width, top],
+            [x + width, top - high],
+            [x, top - high],
+            [x, top]
+          ],
+          RULE
+        );
+        pen.write(title, x + height * 0.5, top - height * 1.15, { bold: true });
+        pen.write(value, x + width - height * 0.5, top - height * 1.15, { align: "r", size: SMALL });
+      }
+      for (const [from, to, colour] of bands) pen.box(atX(from), inner.y0, atX(to), inner.y1, colour);
+      for (const [v, text] of up.ticks) {
+        pen.stroke(level(v), RULE);
+        pen.write(text, inner.x0 - height * 0.4, atY(v) - height * 0.27, { ...small, align: "r" });
+      }
+      for (const [v, text] of across.ticks) pen.write(text, atX(v), top - high + height * 0.4, { ...small, align: bars.length ? "c" : "l" });
+      for (const [from, to, v] of bars) if (v > 0) pen.box(atX(from), inner.y0, atX(to), atY(Math.min(v, up.high)), "#257de0");
+      const paths = lines.map(({ colour, points }) => ({
+        colour,
+        path: Array.from({ length: points.length / 2 }, (_, i) => [atX(points[2 * i]), atY(points[2 * i + 1])])
+      }));
+      if (bands.length) for (const { path } of paths) pen.stroke(path, "#ffffff", 0.4);
+      for (const { path, colour } of paths) pen.stroke(path, colour, 0.18);
+      for (const [px, py] of rings) {
+        pen.stroke(circle(atX(px), atY(py), height * 0.6), "#ffffff", 0.5);
+        pen.stroke(circle(atX(px), atY(py), height * 0.6), BAD, 0.28);
+      }
+      if (limit) {
+        pen.stroke(level(limit.value), BAD, 0.12, true);
+        pen.write(limit.text, inner.x1, atY(limit.value) + height * 0.3, { size: 0.75, align: "r" });
+      }
+    }
+    function keyOf(pen, list) {
+      const { height } = pen;
+      let x = pen.left;
+      for (const { name, colour, ring } of list) {
+        const room = height * 2 + pen.measure(name, { size: SMALL });
+        if (x > pen.left && x + room > pen.left + pen.width) {
+          x = pen.left;
+          pen.y -= height * 1.5;
+        }
+        const middle = pen.y - height * 0.6;
+        if (ring) pen.stroke(circle(x + height * 0.6, middle, height * 0.45), colour, 0.25);
+        else pen.box(x, middle - height * 0.15, x + height * 1.2, middle + height * 0.15, colour);
+        pen.write(name, x + height * 1.6, pen.y - height * 0.9, { size: SMALL });
+        x += room + height;
+      }
+      if (list.length) pen.y -= height * 1.8;
+    }
+    function graphs(pen, { groups, note }) {
+      const { height, width, left } = pen, gap = height * 0.6;
+      if (note) pen.paragraph(note, { size: SMALL, colour: MUTED });
+      for (const group of groups) {
+        pen.y -= height * 0.5;
+        pen.paragraph(group.title, { bold: true });
+        if (group.note) pen.paragraph(group.note, { size: SMALL, colour: MUTED });
+        pen.y -= height * 0.2;
+        keyOf(pen, group.key);
+        const columns = Math.max(1, Math.min(group.columns, Math.floor(width / (height * 9)))), each = (width - gap * (columns - 1)) / columns, high = columns > 1 ? Math.max(height * 6.5, each * 0.7) : Math.max(height * 9, each * 0.34);
+        group.panels.forEach((one, i) => {
+          const column = i % columns;
+          panel(pen, one, left + column * (each + gap), pen.y, each, high);
+          if (column === columns - 1 || i === group.panels.length - 1) pen.y -= high + gap;
+        });
+      }
+    }
+    function layout(object, { title, data, note, isOld }) {
+      const pen = penFor(object, isOld), { height } = pen, [x0, y0, x1, y1] = object.frame;
+      pen.paragraph(title, { bold: true, size: 1.2 });
+      pen.y -= height * 0.3;
+      if (data) (data.groups ? graphs : table)(pen, data);
+      if (note) {
+        pen.y -= height * 0.3;
+        pen.paragraph(note, { colour: MUTED });
+      }
+      const right = Math.max(x1, x0 + pen.width + 2 * PAD * height), bottom = Math.min(y0, pen.y - PAD * height * 0.6), box = [x0, bottom, right, y1];
+      pen.stroke(
+        [
+          [x0, bottom],
+          [right, bottom],
+          [right, y1],
+          [x0, y1],
+          [x0, bottom]
+        ],
+        RULE,
+        THIN * 1.5
+      );
+      return {
+        lines: pen.lines,
+        prims: pen.prims,
+        box,
+        backdrop: box,
+        align: "l",
+        style: { height, font: object.font || "sans" },
+        rows: []
+      };
+    }
+    return { layout };
+  })();
+
+  // model/basiltem-tables.js
+  var BasilTemTables = (() => {
+    const HEAT = [
+      ["heat", "Heat loss and coldest surface"],
+      ["materials", "Materials"],
+      ["elements", "Plain areas beside the detail"],
+      ["conditions", "Climate and room"]
+    ], MOISTURE = [
+      ["moisture", "Moisture in the conditions tested"],
+      ["checks", "Moisture checks in the worst condition"],
+      ["layers", "Construction and material data"]
+    ], GRAPHS = [
+      ["months", "Temperature and dew point by month"],
+      ["mould", "Mould index"],
+      ["hours", "Hours of condensation by month"],
+      ["water", "Water in the construction"],
+      ["timber", "Timber moisture"]
+    ], NOTHING = { timber: "No timber in the plain walls, roofs and floors of this detail" };
+    const LIST = [
+      ["Heat", HEAT],
+      ["Moisture checks", MOISTURE],
+      ["Moisture graphs", GRAPHS]
+    ];
+    const needsMoisture = (table) => [...MOISTURE, ...GRAPHS].some(([key]) => key === table), nameOf = (table) => (LIST.flatMap(([, list]) => list).find(([key]) => key === table) || ["", "BasilTEM report"])[1], is = (object) => !!object && object.kind === "text" && !!object.basiltem, detailOf = (object) => BasilTemDetail.find(State.drawing.doc, object.basiltem.detailId);
+    function content(object) {
+      const { table, last, of } = object.basiltem, detail = detailOf(object);
+      if (!detail) return { data: last || null, note: "This BasilTEM detail was deleted", isOld: true };
+      const { report, note, isOld, print } = BasilTemResults.of(detail, needsMoisture(table)), data = report && report.parts[table];
+      if (data) return { data, note, isOld };
+      if (report && !isOld && report.problem) return { data: null, note: report.problem.title + " (see BasilTEM live)", isOld };
+      if (note && last) return of === print ? { data: last, note: "", isOld: false } : { data: last, note, isOld: true };
+      if (note) return { data: null, note: needsMoisture(table) && report ? "Checking moisture in BasilTEM\u2026" : note, isOld };
+      return { data: null, note: NOTHING[table] || "No plain wall, roof or floor beside this detail to check", isOld };
+    }
+    function layout(object) {
+      const { data, note, isOld } = content(object);
+      return BasilTemDraw.layout(object, { title: object.text || data && data.title || nameOf(object.basiltem.table), data, note, isOld });
+    }
+    function make(detail, table, frame, height) {
+      return { kind: "text", position: [frame[0], frame[3]], frame, text: "", height, font: "sans", basiltem: { detailId: detail.id, table } };
+    }
+    const onSheet = (sheet, doc) => [...sheet.paperViewport && sheet.paperViewport.annotations || [], ...sheet.id === doc.annotationSheet ? doc.objects : []].filter(
+      is
+    );
+    function stale(doc) {
+      const found = [];
+      for (const object of [
+        ...doc.objects,
+        ...(doc.sheets || []).flatMap((sheet) => sheet.paperViewport && sheet.paperViewport.annotations || [])
+      ]) {
+        const detail = is(object) && detailOf(object);
+        if (!detail) continue;
+        const { table, last, of } = object.basiltem, held = BasilTemResults.held(detail, needsMoisture(table)), now = held && held.report.parts[table];
+        if (now && (held.print !== of || !SameValue.equal(now, last))) found.push([object, { last: now, of: held.print }]);
+      }
+      return found;
+    }
+    const ready = (sheet, doc = State.doc) => BasilTemResults.ready(
+      onSheet(sheet, doc).map((object) => ({ detail: detailOf(object), moisture: needsMoisture(object.basiltem.table) })).filter((need) => need.detail)
+    );
+    TextKinds.register("basiltem", { label: "BasilTEM report", layout });
+    return { LIST, is, isThere: (object) => !!content(object).data, nameOf, needsMoisture, make, stale, ready };
+  })();
+
+  // model/basiltem-views.js
+  var BasilTemViews = (() => {
+    const PENS = { isotherms: 0.13, edges: 0.3, ring: 0.35 }, INK = { isotherms: "#3f4652", edges: "#111111", ring: "#111111" }, RING = 1.4, KEY = { width: 46, height: 17, gap: 2, bar: 3, text: 2.2, steps: 32 };
+    const listOf = (viewport) => viewport.results || [], entryOf = (viewport, id) => listOf(viewport).find(({ detailId }) => detailId === id) || null, planeOf = (doc, { layer }) => LayerPlace.root(doc, layer);
+    function state(viewport, id) {
+      if (!viewport) return (BasilTemDetail.find(State.doc, id) || { basiltemDetail: {} }).basiltemDetail.isResultShown ? 1 : 0;
+      const entry = entryOf(viewport, id);
+      return entry ? entry.isGray ? 2 : 1 : 0;
+    }
+    function setState(doc, viewport, id, next) {
+      if (!viewport) {
+        const detail = BasilTemDetail.find(doc, id), { isResultShown, ...rest } = detail.basiltemDetail;
+        detail.basiltemDetail = next ? { ...rest, isResultShown: 1 } : rest;
+        return;
+      }
+      const { isGray, ...entry } = entryOf(viewport, id) || { detailId: id }, others = listOf(viewport).filter(({ detailId }) => detailId !== id), list = next ? [...others, next === 2 ? { ...entry, isGray: 1 } : entry] : others;
+      if (list.length) viewport.results = list;
+      else delete viewport.results;
+    }
+    function setLook(viewport, id, patch) {
+      viewport.results = listOf(viewport).map((entry) => {
+        if (entry.detailId !== id) return entry;
+        const made = { ...entry, ...patch };
+        for (const key of Object.keys(patch)) if (!made[key]) delete made[key];
+        return made;
+      });
+    }
+    const onInModel = keptWhileSame((doc) => BasilTemDetail.of(doc).filter(({ basiltemDetail }) => basiltemDetail.isResultShown));
+    function shown(viewport) {
+      const { doc } = State;
+      if (viewport)
+        return listOf(viewport).flatMap(({ detailId, ...look }) => {
+          const detail = BasilTemDetail.find(doc, detailId), plane = detail && planeOf(doc, detail), isHere = plane && LayerPlace.inViewport(viewport, plane.name, doc) && ViewportVisibility.get(viewport, "layer", plane.name) !== 0;
+          return isHere ? [{ detail, ...look }] : [];
+        });
+      return onInModel(doc).filter((detail) => LayerMode.shown(detail) && LayerPlace.isInSight(doc, planeOf(doc, detail))).map((detail) => ({ detail }));
+    }
+    const materialOf = keptWhileSame(() => /* @__PURE__ */ new Map());
+    function materialIds(doc, detail) {
+      const known = materialOf(doc);
+      if (!known.has(detail)) known.set(detail, new Set(BasilTemContent.materialsIn(doc, detail).map(({ id }) => id)));
+      return known.get(detail);
+    }
+    function split(viewport, layer, objects) {
+      const results = shown(viewport).filter(({ detail }) => detail.layer === layer);
+      if (!results.length) return objects.length ? [{ objects }] : [];
+      const under = results.map(({ detail }) => materialIds(State.doc, detail)), isUnder = ({ id }) => under.some((ids) => ids.has((BasilTemWalls.partOf(id) || { wall: id }).wall));
+      return [
+        { objects: objects.filter(isUnder) },
+        ...results.map((result) => ({ result })),
+        { objects: objects.filter((object) => !isUnder(object)) }
+      ];
+    }
+    function of(detail) {
+      const { report, note, isOld } = BasilTemResults.of(detail);
+      if (!report) return { picture: null, note };
+      if (report.problem) return { picture: null, note: report.problem.title + " (see BasilTEM live)" };
+      return { picture: report.picture, note: report.picture ? note : "BasilTEM gave no picture", isOld };
+    }
+    const mix = (from, to, share) => "#" + [1, 3, 5].map((i) => {
+      const [a, b] = [from, to].map((text) => parseInt(text.slice(i, i + 2), 16));
+      return Math.round(a + (b - a) * share).toString(16).padStart(2, "0");
+    }).join("");
+    function colourAt(colours, share) {
+      const at = share * (colours.length - 1), i = Math.min(colours.length - 2, Math.floor(at));
+      return mix(colours[i], colours[i + 1], at - i);
+    }
+    function cornerFor(viewport, { box, edges, isotherms }, width, height, taken) {
+      const { gap } = KEY, upright = Viewports.upright(viewport), [left, bottom] = [viewport.x + gap, viewport.y + gap], [right, top] = [viewport.x + viewport.width - gap - width, viewport.y + viewport.height - gap - height], hidden = ([x, y]) => {
+        const [x0, y0, x1, y1] = [...Viewports.toModel(upright, [x, y]), ...Viewports.toModel(upright, [x + width, y + height])], meets = ([ax, ay, bx, by]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(ay, by) > y0 && Math.min(ay, by) < y1;
+        return meets(box) ? 1 + edges.filter(meets).length + isotherms.filter(meets).length : 0;
+      };
+      const corners = [
+        [left, bottom],
+        [right, bottom],
+        [left, top],
+        [right, top]
+      ], free = corners.filter((at) => !taken.includes(String(at)));
+      let best = null;
+      for (const at of free.length ? free : corners) {
+        const count = hidden(at);
+        if (!best || count < best.count) best = { at, count };
+      }
+      taken.push(String(best.at));
+      return best.at;
+    }
+    const degrees = (value) => value.toFixed(1).replace(/\.0$/, "") + " \xB0C";
+    function keyOf(viewport, { noLines, noKey }, picture, taken) {
+      const { colours, outside, inside, step, coldest } = picture, { width, height, gap, bar, text, steps } = KEY, lines = !noLines;
+      if (noKey || colours.length < 2 || viewport.width < width + 2 * gap || viewport.height < 2 * height) return null;
+      const [x, y] = cornerFor(viewport, picture, width, height, taken), inner = width - 2 * gap, boxes = [{ box: [x, y, x + width, y + height], colour: "#ffffff" }], top = y + height - gap;
+      for (let i = 0; i < steps; i++) {
+        const left = x + gap + inner * i / steps;
+        boxes.push({ box: [left, top - bar, left + inner / steps, top], colour: colourAt(colours, (i + 0.5) / steps) });
+      }
+      const under = top - bar - text * 1.3, texts = [
+        { text: degrees(outside), at: [x + gap, under], height: text, align: "l" },
+        { text: degrees(inside), at: [x + width - gap, under], height: text, align: "r" }
+      ], line = under - text * 1.5;
+      if (coldest) texts.push({ text: "Coldest surface", at: [x + gap + 2 * RING + 1, line], height: text, align: "l" });
+      if (lines) texts.push({ text: `Isotherms every ${step} \xB0C`, at: [x + gap, line - text * 1.4], height: text, align: "l" });
+      return { boxes, ring: coldest ? { at: [x + gap + RING, line + text * 0.35], radius: RING * 0.8 } : null, texts };
+    }
+    function keys(viewport) {
+      const taken = [];
+      return new Map(
+        shown(viewport).flatMap((result) => {
+          const { picture, isOld } = of(result.detail), key = picture && !isOld ? keyOf(viewport, result, picture, taken) : null;
+          return key ? [[result.detail.id, key]] : [];
+        })
+      );
+    }
+    function svg(viewport, { detail, isGray, noLines }, context) {
+      const { picture } = of(detail);
+      if (!picture) return "";
+      const fixed = SvgObject.fmt, at = (point) => context.transform(point).map(fixed).join(" "), page = (point) => context.transform(Viewports.toModel(Viewports.upright(viewport), point)), [x0, y0, x1, y1] = picture.box, corner = context.transform([x0, y1]), size = [x1 - x0, y1 - y0].map((value) => fixed(value * context.scale)), path = (lines, kind) => lines.length ? `<path d="${lines.map(([ax, ay, bx, by]) => `M${at([ax, ay])}L${at([bx, by])}`).join("")}" fill="none" stroke="${INK[kind]}" stroke-width="${PENS[kind]}" stroke-linecap="round"/>` : "", ring = (point, radius) => `<circle cx="${fixed(point[0])}" cy="${fixed(point[1])}" r="${fixed(radius)}" fill="none" stroke="${INK.ring}" stroke-width="${PENS.ring}"/>`;
+      let text = `<image transform="translate(${corner.map(fixed).join(",")})" x="0" y="0" width="${size[0]}" height="${size[1]}" preserveAspectRatio="none" href="${picture.image}"/>` + (noLines ? "" : path(picture.isotherms, "isotherms")) + path(picture.edges, "edges") + (picture.coldest ? ring(context.transform(picture.coldest), RING) : "");
+      const own = keys(viewport).get(detail.id);
+      if (own) {
+        for (const { box, colour } of own.boxes) {
+          const [x, y] = page([box[0], box[3]]);
+          text += `<rect x="${fixed(x)}" y="${fixed(y)}" width="${fixed(box[2] - box[0] + (colour === "#ffffff" ? 0 : 0.05))}" height="${fixed(box[3] - box[1])}" fill="${colour}"/>`;
+        }
+        if (own.ring) text += ring(page(own.ring.at), own.ring.radius);
+        for (const { text: words, at: place, height, align } of own.texts) {
+          const [x, y] = page(place);
+          text += `<text x="${fixed(x)}" y="${fixed(y)}" font-size="${height}" font-family="sans-serif" text-anchor="${align === "r" ? "end" : "start"}" fill="#222">${esc(words)}</text>`;
+        }
+      }
+      return isGray ? `<g opacity=".3">${text}</g>` : text;
+    }
+    ViewportContent.provide({
+      isOver: 1,
+      shows: (viewport) => shown(viewport).length > 0,
+      ready: (viewports) => BasilTemResults.ready(viewports.flatMap(shown).map(({ detail }) => ({ detail, moisture: false }))),
+      segments: (viewport) => shown(viewport).flatMap(({ detail }) => {
+        const { picture } = of(detail);
+        return picture ? picture.edges : [];
+      }),
+      version: BasilTemResults.version
+    });
+    return { PENS, INK, RING, state, setState, setLook, shown, split, of, keys, svg };
+  })();
+  var SheetReady = {
+    async of(sheet) {
+      const said = [
+        await ViewportContent.ready(sheet.viewports.flatMap((viewport) => PlaneOverlay.windows(State.doc, viewport))),
+        await BasilTemTables.ready(sheet)
+      ];
+      return [...new Set(said.filter(Boolean))].join(" ");
+    }
+  };
+
+  // model/layer-sight.js
+  var LayerSight = /* @__PURE__ */ (() => {
+    const isStorey = (item) => (State.doc.storeys || []).includes(item), isResult = (item) => item.basiltemDetail !== void 0, planeOf = (item) => LayerPlace.root(State.doc, isResult(item) ? item.layer : item.name), resultIsOn = ({ id }) => BasilTemViews.state(null, id) === 1;
+    const hasItsEyes = (item) => isResult(item) ? resultIsOn(item) && LayerPlace.isInSight(State.doc, planeOf(item)) : layerShown(item, State.doc), layerFor = (item) => isResult(item) ? LayerPlace.find(State.doc, item.layer) : item;
+    function isLeftOut(item) {
+      const shown = isStorey(item) ? Storeys.planeOf(State.doc, item.name) : item;
+      return !!shown && hasItsEyes(shown) && LayerMode.leavesOut(layerFor(shown));
+    }
+    function of(item) {
+      if (!isStorey(item)) return hasItsEyes(item) && !isLeftOut(item) ? 1 : 0;
+      const plane = Storeys.planeOf(State.doc, item.name);
+      return plane && of(plane) ? 1 : item.visible ? 2 : 0;
+    }
+    function ofAll(items) {
+      const seen = items.map((item) => of(item));
+      return seen.length && seen.every((value) => value === 1) ? 1 : seen.some(Boolean) ? 2 : 0;
+    }
+    const ofGroup = (id) => [
+      ...id === "plans" ? State.doc.storeys || [] : [],
+      ...LayerPlanes.inGroup(State.doc, id).filter((layer) => LayerPlanes.isPlane(layer) && layer.storey === void 0)
+    ];
+    const turnResult = ({ id }, isOn) => BasilTemViews.setState(State.doc, null, id, isOn ? 1 : 0);
+    function bringPlane(plane, kept = null) {
+      if (kept && !LayerPlace.isInSight(State.doc, plane)) {
+        for (const layer of LayerPlace.laid(State.doc, plane.name)) if (layer !== kept) layer.visible = 0;
+        for (const detail of LayerPlanes.resultsOn(State.doc, plane)) if (detail !== kept) turnResult(detail, false);
+      }
+      plane.visible = 1;
+      const storey = State.doc.storeys && State.doc.storeys.find(({ name }) => name === plane.storey);
+      if (storey) storey.visible = 1;
+    }
+    function bringContent(plane) {
+      const base = LayerPlanes.baseOf(State.doc, plane), hasBase = base.hasEye && PlaneParts.isShown(plane, "base"), hasDrawing = plane.storey === void 0 && PlaneParts.isShown(plane, "drawing");
+      if (!hasBase && !hasDrawing && !LayerPlace.laid(State.doc, plane.name).some(({ visible }) => visible))
+        PlaneParts.setShown(plane, plane.storey === void 0 ? "drawing" : "base", true);
+    }
+    function bring(item) {
+      const plane = isStorey(item) ? Storeys.planeOf(State.doc, item.name) : planeOf(item);
+      if (!plane || plane === item || isStorey(item)) {
+        item.visible = 1;
+        if (!plane) return;
+        bringPlane(plane);
+        bringContent(plane);
+        return;
+      }
+      bringPlane(plane, item);
+      if (isResult(item)) turnResult(item, true);
+      else item.visible = 1;
+    }
+    function holdsOpen(item) {
+      const open = LayerPlace.root(State.doc, State.doc.currentLayer);
+      return isStorey(item) ? !!open && open.storey === item.name : item === open || item.name === State.doc.currentLayer;
+    }
+    function put(item) {
+      if (isResult(item)) return turnResult(item, false);
+      if (holdsOpen(item)) {
+        const plane = planeOf(item);
+        if (item.laidOn && LayerPlace.isInSight(State.doc, plane)) bringPlane(plane);
+        LayerPlace.letGo(State.doc);
+      }
+      item.visible = 0;
+    }
+    const set = (item, isOn) => (isOn ? bring : put)(item);
+    return { of, ofAll, ofGroup, isLeftOut, set };
   })();
 
   // controller/snap-drag.js
@@ -39153,985 +40210,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   })();
   BlockStore.addBuiltins(1, BlockFolders.builtinTitles);
-
-  // model/basiltem-walls.js
-  var BasilTemWalls = /* @__PURE__ */ (() => {
-    const PART = /^(\d+):(\d+):(.+)$/, PLAIN_NAME = /^(layer \d+)?$/i, LAMBDA = /(λ|lambda)\s*=?\s*[\d.,]+/i, held = /* @__PURE__ */ new WeakMap();
-    const isMembrane = (layer) => !!(layer.basiltem && layer.basiltem.membrane);
-    function saysMaterial(doc, name) {
-      const type = (doc.types || []).find((item) => item.name === name);
-      return !!name && (!!(type && type[BasilTemMaterials.NOTE]) || LAMBDA.test(name) || !!BasilTemMaterials.named(name));
-    }
-    function typeOf(doc, wall, kind, index) {
-      const layer = kind.layers[index], name = String(layer.name || "").trim(), own = layer.type || (kind.layers.length === 1 ? wall.type : "");
-      if (layer.basiltem) return BasilTemMaterials.typeName(layer.basiltem);
-      if (saysMaterial(doc, own)) return own;
-      const known = BasilTemMaterials.named(name);
-      if (known) return BasilTemMaterials.typeName(known);
-      const around = own || (saysMaterial(doc, wall.type) ? "" : wall.type);
-      return [around, PLAIN_NAME.test(name) ? "" : name].filter(Boolean).join(" \xB7 ") || name || kind.name;
-    }
-    function bandsOf(kind, edges) {
-      const bands = [];
-      let spare = null;
-      kind.layers.forEach((layer, index) => {
-        const [from, to] = [edges[index], edges[index + 1]];
-        if (Math.abs(to - from) < NEAR_ZERO) return;
-        if (!isMembrane(layer)) {
-          bands.push({ index, from: spare === null ? from : spare, to });
-          spare = null;
-        } else if (bands.length) bands[bands.length - 1].to = to;
-        else if (spare === null) spare = from;
-      });
-      return bands;
-    }
-    function piecesOfLine(doc, wall) {
-      const kind = Walls.kindOf(wall, doc), edges = Walls.edges(wall, kind), piece = (index, points, closed) => ({
-        id: wall.id + ":" + index + ":" + kind.id,
-        kind: "poly",
-        ...Storeys.homeKey(wall),
-        type: typeOf(doc, wall, kind, index),
-        points,
-        closed
-      });
-      return [
-        ...bandsOf(kind, edges).flatMap(
-          ({ index, from, to }) => Walls.Geo.groundOf(wall, Math.min(from, to), Math.max(from, to)).map((points) => piece(index, points, 1))
-        ),
-        ...kind.layers.flatMap(
-          (layer, index) => isMembrane(layer) ? Walls.Geo.linesAt(wall, (edges[index] + edges[index + 1]) / 2).map((points) => piece(index, points, 0)) : []
-        )
-      ];
-    }
-    function solidBeside(kind, index) {
-      const solid = kind.layers.map((layer, i) => i).filter((i) => !isMembrane(kind.layers[i]));
-      return solid.length ? solid.reduce((best, i) => Math.abs(i - index) < Math.abs(best - index) ? i : best) : index;
-    }
-    function piecesOfShape(doc, wall) {
-      return Walls.Geo.shapeGround(wall).flatMap(({ kind: kindId, index: at, rings }) => {
-        const kind = kindId && Walls.kindById(kindId, doc), index = kind ? solidBeside(kind, at) : -1, type = kind ? typeOf(doc, wall, kind, index) : wall.type;
-        return rings.map((points) => ({
-          id: kind ? wall.id + ":" + index + ":" + kind.id : wall.id,
-          kind: "poly",
-          ...Storeys.homeKey(wall),
-          ...type ? { type } : {},
-          ...!kind && wall.tags ? { tags: wall.tags } : {},
-          points,
-          closed: 1
-        }));
-      });
-    }
-    function openingsOf(wall) {
-      const { frame: whole } = Walls.Geo.infoOf(wall), cuts = Walls.Geo.openings(wall).map((cut) => Walls.isShape(wall) ? cut : { leg: { frame: whole }, from: cut[0], to: cut[1] });
-      return cuts.map(({ leg: { frame }, from, to }) => {
-        const at = (along, across) => Walls.at(frame, along, across), middle = (frame.lo + frame.hi) / 2;
-        return {
-          line: [at(from, middle), at(to, middle)],
-          points: [at(from, frame.lo), at(to, frame.lo), at(to, frame.hi), at(from, frame.hi)]
-        };
-      });
-    }
-    function readWall(doc, wall) {
-      if (doc !== State.doc && held.has(wall)) return held.get(wall);
-      const reading = { pieces: Walls.isShape(wall) ? piecesOfShape(doc, wall) : piecesOfLine(doc, wall), openings: openingsOf(wall) };
-      held.set(wall, reading);
-      return reading;
-    }
-    const flat = (doc, objects) => objects.flatMap((object) => Walls.any(object) ? readWall(doc, object).pieces : [object]);
-    function openings(doc, objects) {
-      const found = objects.filter(Walls.any).flatMap((wall) => readWall(doc, wall).openings);
-      return [...new Map(found.map((opening) => [opening.points.join(), opening])).values()];
-    }
-    function partOf(id) {
-      const found = PART.exec(String(id));
-      return found && { wall: +found[1], index: +found[2], kind: found[3] };
-    }
-    function types(doc, objects) {
-      const known = new Set((doc.types || []).map((type) => type.name)), made = [];
-      for (const { id, type } of objects) {
-        const part = !known.has(type) && partOf(id);
-        if (!part) continue;
-        const layer = Walls.kindById(part.kind, doc).layers[part.index], material = layer.basiltem || BasilTemMaterials.named(type);
-        known.add(type);
-        made.push(material ? BasilTemMaterials.type(material) : { name: type, visible: 1, locked: 0 });
-      }
-      return [...doc.types || [], ...made];
-    }
-    function layersNamed(objects, name) {
-      const found = /* @__PURE__ */ new Map();
-      for (const { id, type } of objects) {
-        const part = type === name && partOf(id);
-        if (part) found.set(part.kind + ":" + part.index, { kind: part.kind, index: part.index });
-      }
-      return [...found.values()];
-    }
-    function setMaterial(doc, layers, material) {
-      const names = /* @__PURE__ */ new Set();
-      Walls.ensure(doc);
-      for (const { kind: id, index } of layers) {
-        const kind = Walls.kindById(id, doc), layer = kind && kind.layers[index];
-        if (!layer) continue;
-        layer.basiltem = { ...material };
-        names.add(kind.name);
-      }
-      return [...names];
-    }
-    return { flat, openings, types, partOf, layersNamed, setMaterial };
-  })();
-
-  // model/basiltem-cut.js
-  var BasilTemCut = /* @__PURE__ */ (() => {
-    const SLIVER = 1, holds = ([a0, b0, a1, b1], [x0, y0, x1, y1]) => a0 >= x0 && a1 <= x1 && b0 >= y0 && b1 <= y1;
-    function cutLine(object, bounds) {
-      const points = object.kind === "line" ? [object.start, object.end] : object.points, runs = [];
-      points.slice(1).forEach((to, i) => {
-        const part = Details.clipLine([...points[i], ...to], bounds);
-        if (!part) return;
-        const [start, end] = [part.slice(0, 2), part.slice(2)], last = runs[runs.length - 1];
-        if (vecDistance(start, end) < COINCIDENT) return;
-        if (last && vecDistance(last[last.length - 1], start) < COINCIDENT) last.push(end);
-        else runs.push([start, end]);
-      });
-      return runs;
-    }
-    function of(object, bounds) {
-      const found = BasilTemDetail.extent(object);
-      if (!found || !BasilTemDetail.meets(found, bounds)) return [];
-      if (holds(found, bounds) || object.kind === "circle") return [object];
-      const { id, layer, type } = object, closed = objectArea(object) !== null, [x0, y0, x1, y1] = bounds, frame = [
-        [x0, y0],
-        [x1, y0],
-        [x1, y1],
-        [x0, y1]
-      ], rings = closed ? BooleanShapes.areaOf(
-        [object.kind === "rect" ? rectCorners(object) : object.points, frame],
-        ([own, within]) => own && within
-      ).filter((ring) => Math.abs(ringArea(ring)) > SLIVER) : cutLine(object, bounds);
-      return rings.map((points) => ({ id, kind: "poly", layer, ...type ? { type } : {}, points, closed: closed ? 1 : 0 }));
-    }
-    return { of };
-  })();
-
-  // model/basiltem-tags.js
-  var BasilTemTags = (() => {
-    const { NOTE } = BasilTemMaterials, LOOKS = { lineStyleFrom: LOOK_KEYS, fillFrom: FILL_KEYS };
-    const of = (object) => object.tags && object.tags.material || null;
-    function takes(object) {
-      if (object.callout || BasilTemDetail.is(object)) return "";
-      if (Walls.any(object)) return Walls.isShape(object) && !object.wall.kind ? "solid" : "";
-      if (objectArea(object) !== null) return "solid";
-      return object.kind === "line" || object.kind === "poly" ? "membrane" : "";
-    }
-    const isStandIn = (type) => !!(type && type[NOTE] && type[NOTE].label === type.name);
-    function release(object, { appearance: look = {} }) {
-      for (const [source, keys] of Object.entries(LOOKS)) {
-        const isByType = object[source] === "type";
-        for (const key of keys) {
-          if (!isByType && object[key] !== void 0) continue;
-          if (look[key] === void 0) delete object[key];
-          else object[key] = deepClone(look[key]);
-        }
-        object[source] = "object";
-      }
-      delete object.type;
-      delete object.typeId;
-    }
-    const put = (object, material) => object.tags = { ...object.tags, material: { ...material } };
-    function set(doc, object, material) {
-      if (material) {
-        const type = (doc.types || []).find((item) => item.name === object.type);
-        if (isStandIn(type)) release(object, type);
-        return void put(object, material);
-      }
-      if (!of(object)) return;
-      const { material: gone, ...others } = object.tags;
-      if (Object.keys(others).length) object.tags = others;
-      else delete object.tags;
-    }
-    function materialOfType(type) {
-      if (isStandIn(type)) return BasilTemMaterials.fromNote(type[NOTE]);
-      const entry = BasilTemMaterials.named(type.name);
-      return entry && !entry.cat ? BasilTemMaterials.valueOf(entry) : null;
-    }
-    const standIns = (doc) => (doc.types || []).filter(materialOfType);
-    function withSettings(doc) {
-      const names = new Set(
-        (doc.types || []).filter((type) => !type.visible || type.locked || (type.appearance || {}).renderScale).map((type) => type.name)
-      ), { currentType, objectDefaults, ...rest } = doc;
-      NameRefs.each(rest, "type", (name) => names.add(name), { objects: false, blocks: false });
-      return names;
-    }
-    function usedTypes(doc) {
-      const names = /* @__PURE__ */ new Set(), { currentType, objectDefaults, ...rest } = doc;
-      NameRefs.each(rest, "type", (name) => names.add(name));
-      for (const kind of KindTable.layered(doc)) for (const layer of kind.layers || []) if (layer.type) names.add(layer.type);
-      return names;
-    }
-    function convert(doc) {
-      const old = standIns(doc), kept = withSettings(doc), byName = new Map(old.filter((type) => !kept.has(type.name)).map((type) => [type.name, type])), objects = doc.objects.filter((object) => byName.has(object.type) && object.blockInstance == null && takes(object));
-      RevisionClouds.restate(doc, objects, () => {
-        for (const object of objects) {
-          const type = byName.get(object.type);
-          release(object, type);
-          if (!of(object)) put(object, materialOfType(type));
-        }
-      });
-      const used = usedTypes(doc), gone = new Set([...byName.keys()].filter((name) => !used.has(name)));
-      doc.types = doc.types.filter((type) => !gone.has(type.name));
-      if (gone.has(doc.currentType)) doc.currentType = null;
-      if (doc.objectDefaults && gone.has(doc.objectDefaults.type)) delete doc.objectDefaults.type;
-      return { types: gone.size, elements: objects.length, left: old.length - gone.size };
-    }
-    function fromTypes(file) {
-      if (!Array.isArray(file.types) || !Array.isArray(file.objects)) return;
-      const byKey = new Map(file.types.filter(isStandIn).flatMap((type) => [type.name, type.id].filter(Boolean).map((key) => [key, type])));
-      for (const object of file.objects) {
-        const type = object && byKey.get(object.typeId || object.type);
-        if (!type) continue;
-        release(object, type);
-        put(object, BasilTemMaterials.fromNote(type[NOTE]));
-      }
-      file.types = file.types.filter((type) => !isStandIn(type));
-    }
-    function asTypes(objects) {
-      const types = /* @__PURE__ */ new Map();
-      return {
-        objects: objects.map((object) => {
-          const material = of(object);
-          if (!material) return object;
-          const { tags, ...rest } = object, type = BasilTemMaterials.type(material);
-          types.set(type.name, type);
-          return { ...rest, type: type.name };
-        }),
-        types: [...types.values()]
-      };
-    }
-    function join(types, more) {
-      const known = new Set(types.map((type) => type.name));
-      return [...types, ...more.filter((type) => !known.has(type.name))];
-    }
-    return { of, takes, set, asTypes, join, standIns, convert, fromTypes };
-  })();
-
-  // model/basiltem-content.js
-  var BasilTemContent = /* @__PURE__ */ (() => {
-    const FILE_KEYS = ["format", "version", "generator", "units", "layers", "types"];
-    const markerOf = (doc, anchor) => {
-      const def = anchor && anchor.anchor && BlockDoc.table(false, doc)[anchor.blockName];
-      return def && BlockMarkers.is(def) ? def : null;
-    };
-    const isBubble = (doc, anchor) => {
-      const def = markerOf(doc, anchor);
-      return !!def && BlockMarkers.kindOf(def) === "detail";
-    };
-    const isLine = (object) => (object.kind === "line" || object.kind === "poly") && !object.wall && !object.callout && objectArea(object) === null;
-    function materials(doc) {
-      const hosts = /* @__PURE__ */ new Set(), markers = /* @__PURE__ */ new Set();
-      for (const object of doc.objects)
-        if (markerOf(doc, object)) {
-          markers.add(object.blockInstance);
-          if (object.marker && object.marker.host != null && isBubble(doc, object)) hosts.add(object.marker.host);
-        }
-      return doc.objects.filter(
-        (object) => object.layer !== ANN_LAYER_NAME && !BasilTemDetail.is(object) && !(object.blockInstance != null && markers.has(object.blockInstance)) && !(object.markerHost != null && hosts.has(object.markerHost)) && (objectArea(object) !== null || object.wall || (object.type || BasilTemTags.of(object)) && isLine(object))
-      );
-    }
-    const materialsIn = (doc, detail) => {
-      const known = new Set(materials(doc));
-      return BasilTemDetail.inside(doc, detail).filter((object) => known.has(object));
-    };
-    function sent(doc, detail, meta) {
-      const all = detail ? materials(doc).filter(BasilTemDetail.sameLayer(doc, detail)) : materials(doc), lines = detail ? BasilTemDetail.inside(doc, detail).filter(isLine) : [], { objects: whole, types: ofTags } = BasilTemTags.asTypes(BasilTemWalls.flat(doc, all)), cutOff = (object) => detail ? BasilTemCut.of(object, BasilTemDetail.box(detail)) : [object], objects = whole.flatMap(cutOff), openings = BasilTemWalls.openings(doc, all).flatMap(
-        ({ line, points }) => cutOff({ kind: "poly", points, closed: 1 }).map((part) => ({ line, points: part.points }))
-      ), types = BasilTemTags.join(BasilTemWalls.types(doc, objects), ofTags), { file } = FileFormat.toFile({ ...doc, objects: Storeys.asLayers(doc, objects), types, sheets: [], blocks: void 0 }, meta), drawing = { objects: file.objects || [] };
-      for (const key of FILE_KEYS) if (file[key] !== void 0) drawing[key] = file[key];
-      if (detail) drawing.layers = file.layers.map((layer) => ({ ...layer, visible: 1 }));
-      if (openings.length) drawing.openings = openings;
-      const own = ({ id }) => (BasilTemWalls.partOf(id) || { wall: id }).wall;
-      return {
-        drawing,
-        settings: BasilTemSettings.of(doc, detail),
-        ids: detail && new Set([...objects, ...lines].map(own)),
-        pieces: objects,
-        file
-      };
-    }
-    return { FILE_KEYS, isLine, materials, materialsIn, sent };
-  })();
-
-  // model/basiltem-results.js
-  var BasilTemResults = (() => {
-    const KEPT = 40, NOTES = {
-      wait: "Calculating in BasilTEM\u2026",
-      old: "The detail has changed. Updating\u2026",
-      empty: "Nothing with a material lies in this detail on its layer"
-    };
-    const kept = /* @__PURE__ */ new Map(), last = /* @__PURE__ */ new Map(), failures = /* @__PURE__ */ new Map();
-    let wanted = /* @__PURE__ */ new Map(), asked = { epoch: -1, doc: null, by: /* @__PURE__ */ new Map() }, waiting = [], broken = null, version = 0;
-    function hash(text) {
-      let a = 2166136261, b = 5381;
-      for (let i = 0; i < text.length; i++) {
-        const code = text.charCodeAt(i);
-        a = Math.imul(a ^ code, 16777619);
-        b = Math.imul(b, 33) + code | 0;
-      }
-      return (a >>> 0).toString(36) + (b >>> 0).toString(36) + text.length.toString(36);
-    }
-    function whatCounts({ objects, types = [], openings }) {
-      const typeOf = new Map(types.map((type) => [type.id, type])), used = new Set(objects.map((object) => object.typeId));
-      return [
-        objects.map(({ typeId, layerId, modified, modifiedBy, ...object }) => [object, (typeOf.get(typeId) || {}).name]),
-        types.filter((type) => used.has(type.id)).map(({ id, appearance, visible, locked, ...type }) => type),
-        ...openings ? [openings] : []
-      ];
-    }
-    function requestOf(detail) {
-      const { doc } = State.drawing, epoch = geometryEpoch();
-      if (asked.epoch !== epoch || asked.doc !== doc) asked = { epoch, doc, by: /* @__PURE__ */ new Map() };
-      let made = asked.by.get(detail.id);
-      if (!made) {
-        const { drawing, settings } = BasilTemContent.sent(doc, detail), text = JSON.stringify([whatCounts(drawing), settings, BasilTemDetail.box(detail)]);
-        asked.by.set(detail.id, made = { print: hash(text), id: detail.id, drawing, settings, isEmpty: !drawing.objects.length });
-      }
-      return made;
-    }
-    const has = (request, moisture) => {
-      const found = kept.get(request.print);
-      return !!found && (!moisture || found.moisture);
-    };
-    function failureOf({ print }, moisture) {
-      const own = failures.get(print);
-      if (own && (moisture || !own.moisture)) return own;
-      return broken;
-    }
-    function want(request, moisture) {
-      const before = wanted.get(request.print);
-      wanted.set(request.print, { ...request, moisture: moisture || !!(before && before.moisture) });
-      Bus.emit("basiltem:wanted", { isNew: !before || moisture && !before.moisture });
-    }
-    function of(detail, moisture = false) {
-      const request = requestOf(detail);
-      if (request.isEmpty) return { report: null, note: NOTES.empty, isOld: true, print: request.print };
-      const own = kept.get(request.print), failure = failureOf(request, moisture);
-      if (own) last.set(detail.id, request.print);
-      if (!has(request, moisture) && !failure) want(request, moisture);
-      const found = own || kept.get(last.get(detail.id));
-      return {
-        report: found ? found.report : null,
-        note: failure ? failure.words : has(request, moisture) ? "" : found && !own ? NOTES.old : NOTES.wait,
-        isOld: !own,
-        print: request.print
-      };
-    }
-    const isNow = (detail, moisture = false) => {
-      const request = requestOf(detail);
-      return request.isEmpty || has(request, moisture);
-    };
-    function held(detail, moisture = false) {
-      const print = last.get(detail.id), found = kept.get(print);
-      return found && (!moisture || found.moisture) ? { report: found.report, print } : null;
-    }
-    function settle() {
-      waiting = waiting.filter(({ needs, done }) => {
-        const open = needs.filter(({ request, moisture }) => !has(request, moisture)), failure = open.map(({ request, moisture }) => failureOf(request, moisture)).find(Boolean);
-        if (open.length && !failure) return true;
-        done(failure ? failure.words + "." : "");
-        return false;
-      });
-    }
-    function ready(list2) {
-      const needs = list2.map(({ detail, moisture }) => ({ request: requestOf(detail), moisture })).filter(({ request }) => !request.isEmpty), open = needs.filter(({ request, moisture }) => !has(request, moisture));
-      if (!open.length) return Promise.resolve("");
-      broken = null;
-      return new Promise((done) => {
-        waiting.push({ needs, done });
-        for (const { request, moisture } of open) {
-          failures.delete(request.print);
-          want(request, moisture);
-        }
-      });
-    }
-    function next() {
-      for (const [print, item] of wanted) {
-        if (!has(item, item.moisture) && !failureOf(item, item.moisture)) return item;
-        wanted.delete(print);
-      }
-      return null;
-    }
-    const isText = (value) => typeof value === "string", words = (value, most = 300) => isText(value) ? value.slice(0, most) : "", colour = (value) => /^#[0-9a-f]{6}$/i.test(value) ? value : "#888888", numbers = (value, count) => Array.isArray(value) && value.length === count && value.every(Number.isFinite) ? value : null;
-    const STATUS = { ok: "Pass", warn: "Caution", fail: "Fail", info: "Note" }, list = (value, most) => (Array.isArray(value) ? value : []).slice(0, most).filter((item) => item && typeof item === "object");
-    function linesOf(text, box) {
-      const out = [];
-      if (!isText(text)) return out;
-      for (const [, ...ends] of text.matchAll(/M(-?[\d.]+) (-?[\d.]+)L(-?[\d.]+) (-?[\d.]+)/g)) {
-        const line = Details.clipLine(ends.map(Number), box);
-        if (line) out.push(line);
-      }
-      return out;
-    }
-    function pictureOf(given) {
-      const box = given && numbers(given.box, 4);
-      if (!box || !(box[2] > box[0]) || !(box[3] > box[1]) || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(given.image)) return null;
-      return {
-        box,
-        image: given.image,
-        edges: linesOf(given.edges, box),
-        isotherms: linesOf(given.isotherms, box),
-        step: Number(given.step) || 2,
-        coldest: numbers(given.coldest, 2),
-        colours: (Array.isArray(given.colours) ? given.colours : []).slice(0, 3).map(colour),
-        outside: Number(given.outside) || 0,
-        inside: Number(given.inside) || 0
-      };
-    }
-    function tableOf(given) {
-      const columns = (Array.isArray(given.columns) ? given.columns : []).slice(0, 12).map(({ name, right, mark }) => ({ name: words(name, 80), right: !!right, mark: !!mark })), rows = (Array.isArray(given.rows) ? given.rows : []).slice(0, 200).map((cells) => columns.map((_, i) => words(cells[i])));
-      return {
-        title: words(given.title, 120),
-        columns,
-        rows,
-        note: words(given.note, 600),
-        status: STATUS[given.status] || "",
-        headline: words(given.headline),
-        figures: list(given.figures, 4).map((pair) => [words(pair[0], 40), words(pair[1], 40)])
-      };
-    }
-    const finite = (value, count) => numbers(value, count) || null, axis = (given) => {
-      const { low, high, ticks } = given || {};
-      return Number.isFinite(low) && high > low ? {
-        low,
-        high,
-        ticks: list(ticks, 24).filter((tick) => Array.isArray(tick) && tick[0] >= low && tick[0] <= high).map(([value, text]) => [value, words(text, 20)])
-      } : null;
-    }, lineOf = ({ colour: own, points }) => ({
-      colour: colour(own),
-      points: Array.isArray(points) && points.length < 2e3 && points.length % 2 === 0 && points.every(Number.isFinite) ? points : []
-    });
-    function cleanPanel(given) {
-      const { title, value, bands, lines, bars, rings, limit } = given, x = axis(given.x), y = axis(given.y);
-      if (!x || !y) return null;
-      return {
-        title: words(title, 40),
-        value: words(value, 40),
-        x,
-        y,
-        bands: list(bands, 40).filter((band) => finite(band.slice(0, 2), 2)).map(([from, to, own]) => [from, to, colour(own)]),
-        lines: list(lines, 12).map(lineOf).filter((line) => line.points.length),
-        bars: list(bars, 60).filter((bar) => finite(bar, 3)),
-        rings: list(rings, 40).filter((ring) => finite(ring, 2)),
-        limit: limit && Number.isFinite(limit.value) && limit.value <= y.high ? { value: limit.value, text: words(limit.text, 40) } : null
-      };
-    }
-    const graphOf = (given) => ({
-      title: words(given.title, 120),
-      note: words(given.note, 600),
-      groups: list(given.groups, 12).map(({ title, note, key, columns, panels }) => ({
-        title: words(title, 200),
-        note: words(note, 300),
-        key: list(key, 12).map(({ name, colour: own, ring }) => ({ name: words(name, 120), colour: colour(own), ring: !!ring })),
-        columns: Number(columns) || 1,
-        panels: list(panels, 12).map(cleanPanel).filter(Boolean)
-      }))
-    });
-    function checked(report) {
-      const { problem, tables, graphs } = report, each = (given, of2) => Object.entries(!problem && given || {}).map(([key, one]) => [key, of2(one || {})]);
-      return {
-        problem: problem ? { title: words(problem.title, 120), text: words(problem.text) } : null,
-        picture: problem ? null : pictureOf(report.picture),
-        parts: Object.fromEntries([...each(tables, tableOf), ...each(graphs, graphOf)])
-        // by the key of the report, model/basiltem-tables.js
-      };
-    }
-    function take({ print, id, moisture }, report, done) {
-      const item = wanted.get(print);
-      kept.delete(print);
-      kept.set(print, { report: checked(report), moisture: done && (moisture || !!report.problem) });
-      last.set(id, print);
-      if (done && item && (moisture || !item.moisture)) wanted.delete(print);
-      if (kept.size > KEPT) kept.delete(kept.keys().next().value);
-      version++;
-      settle();
-    }
-    function fail(text, print) {
-      const item = wanted.get(print);
-      if (item) failures.set(print, { words: text, moisture: kept.has(print) });
-      else broken = { words: text };
-      if (item) wanted.delete(print);
-      else wanted = /* @__PURE__ */ new Map();
-      version++;
-      settle();
-    }
-    Bus.subscribe("doc:changed", () => broken = null);
-    Bus.subscribe("doc:adopted", () => (last.clear(), failures.clear()));
-    return { of, isNow, held, ready, next, take, fail, version: () => version };
-  })();
-
-  // model/basiltem-draw.js
-  var BasilTemDraw = /* @__PURE__ */ (() => {
-    const INK = "#12262b", MUTED = "#56686c", RULE = "#d3dbda", BAD = "#dc3c3d", MARKS = { Pass: "#0b7f1b", Caution: "#fbb315", Fail: "#c92f30", Note: MUTED }, PAD = 1, GAP = 1.4, THIN = 0.07, SMALL = 0.85;
-    const channels = (colour) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)), hex = (values) => "#" + values.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("");
-    function faded(colour) {
-      const [r, g, b] = channels(colour), gray = 0.3 * r + 0.59 * g + 0.11 * b;
-      return hex([1, 1, 1].map(() => gray * 0.4 + 255 * 0.6));
-    }
-    function penFor(object, isOld) {
-      const { height, frame } = object, style = { height, font: object.font || "sans" }, left = frame[0] + PAD * height, width = Math.max(height * 12, frame[2] - frame[0] - 2 * PAD * height), tone = isOld ? faded : (colour) => colour, pen = { height, left, width, lines: [], prims: [], y: frame[3] - PAD * height };
-      const styled = ({ size = 1, bold = false }) => ({ ...style, height: height * size, bold });
-      pen.measure = (text, how = {}) => TextWidth.measure(text, styled(how));
-      pen.wrap = (text, room, how = {}) => TextWidth.wrap(String(text), styled(how), room);
-      pen.write = (text, x, y, { size = 1, bold = false, colour = INK, align = "l" } = {}) => {
-        if (text)
-          pen.lines.push({ text, x, y, width: pen.measure(text, { size, bold }), height: height * size, bold, align, colour: tone(colour) });
-      };
-      pen.paragraph = (text, { x = left, room = width, ...how } = {}) => {
-        const { size = 1 } = how;
-        for (const line of pen.wrap(text, room, how)) {
-          pen.write(line, x, pen.y - height * size * 0.85, how);
-          pen.y -= height * size * TextWidth.LINE_HEIGHT;
-        }
-      };
-      pen.area = (points, colour) => pen.prims.push({ kind: "poly", points, fill: 1, closed: 1, colour: tone(colour) });
-      pen.box = (x0, y0, x1, y1, colour) => pen.area(
-        [
-          [x0, y0],
-          [x1, y0],
-          [x1, y1],
-          [x0, y1]
-        ],
-        colour
-      );
-      pen.stroke = (points, colour, thick = THIN, dash = false) => pen.prims.push({ kind: "stroke", points, colour: tone(colour), width: thick * height, ...dash ? { dash: height * 0.5 } : {} });
-      pen.rule = (y) => pen.stroke(
-        [
-          [left, y],
-          [left + width, y]
-        ],
-        RULE
-      );
-      return pen;
-    }
-    const circle = (x, y, radius) => Array.from({ length: 25 }, (_, i) => [x + radius * Math.cos(i * Math.PI / 12), y + radius * Math.sin(i * Math.PI / 12)]);
-    function mark(pen, verdict, x, y) {
-      const colour = MARKS[verdict];
-      if (!colour) return pen.write(verdict, x, y);
-      const size = pen.height * 0.62, middle = [x + size, y + pen.height * 0.36], at = (points) => points.map(([dx, dy]) => [middle[0] + dx * size, middle[1] + dy * size]), isRound = verdict === "Pass" || verdict === "Note", ink = verdict === "Caution" ? "#241a00" : "#ffffff", draw = (points) => pen.stroke(at(points), ink, 0.17);
-      if (isRound) pen.area(circle(...middle, size), colour);
-      else pen.box(middle[0] - size, middle[1] - size, middle[0] + size, middle[1] + size, colour);
-      if (verdict === "Pass")
-        draw([
-          [-0.45, 0.02],
-          [-0.12, -0.36],
-          [0.48, 0.4]
-        ]);
-      else if (verdict === "Fail")
-        for (const way of [1, -1])
-          draw([
-            [-0.42, -0.42 * way],
-            [0.42, 0.42 * way]
-          ]);
-      else {
-        const up = verdict === "Caution" ? 1 : -1;
-        draw([
-          [0, 0.55 * up],
-          [0, -0.12 * up]
-        ]);
-        draw([
-          [0, -0.42 * up],
-          [0, -0.56 * up]
-        ]);
-      }
-    }
-    function figures(pen, list) {
-      const { height } = pen, each = pen.width / list.length;
-      list.forEach(([value, name], i) => {
-        const x = pen.left + i * each;
-        pen.write(value, x, pen.y - height * 1.35, { size: 1.6, bold: true });
-        pen.write(name, x, pen.y - height * 2.55, { size: SMALL, colour: MUTED });
-      });
-      pen.y -= height * 3.2;
-    }
-    function widthsOf(natural, room) {
-      if (natural.reduce((sum, width) => sum + width, 0) <= room) return natural;
-      const order = natural.map((width, i) => [width, i]).sort((a, b) => a[0] - b[0]), out = natural.slice();
-      let left = room;
-      order.forEach(([width, i], n) => {
-        out[i] = Math.min(width, left / (order.length - n));
-        left -= out[i];
-      });
-      return out;
-    }
-    function table(pen, { columns, rows, status, headline, figures: main, note }) {
-      const { height } = pen, head = { size: SMALL, colour: MUTED }, gap = GAP * height, lineHeight = height * TextWidth.LINE_HEIGHT;
-      if (headline) {
-        const x2 = pen.left + (status ? height * 1.9 : 0);
-        if (status) mark(pen, status, pen.left, pen.y - height * 0.95);
-        pen.y -= height * 0.1;
-        pen.paragraph(headline, { bold: true, x: x2, room: pen.width - (x2 - pen.left) });
-        pen.y -= height * 0.3;
-      }
-      if (main.length) figures(pen, main);
-      const names = columns.map((column) => column.mark ? "" : column.name), natural = columns.map(
-        (column, i) => column.mark ? height * 1.3 : Math.max(pen.measure(names[i], head), ...rows.map((row2) => pen.measure(row2[i]))) * 1.01
-      ), widths = widthsOf(natural, pen.width - gap * Math.max(0, columns.length - 1)), spare = Math.max(0, pen.width - gap * (columns.length - 1) - widths.reduce((sum, width) => sum + width, 0)), starts = [];
-      const first = columns.findIndex((column) => column.right);
-      let x = pen.left;
-      widths.forEach((width, i) => {
-        if (i === first) x += spare;
-        starts.push(x);
-        x += width + gap;
-      });
-      const row = (cells, how, before) => {
-        const wrapped = cells.map(
-          (cell, i) => columns[i].mark ? [cell] : i === 0 && before && before[0] === cell ? [] : pen.wrap(cell, widths[i], how)
-        ), base = pen.y - height * 0.95;
-        wrapped.forEach(
-          (lines, i) => lines.forEach((line, k) => {
-            const { right } = columns[i];
-            if (columns[i].mark && before !== void 0) mark(pen, line, starts[i], base);
-            else pen.write(line, right ? starts[i] + widths[i] : starts[i], base - k * lineHeight, { ...how, align: right ? "r" : "l" });
-          })
-        );
-        pen.y -= Math.max(1, ...wrapped.map((lines) => lines.length)) * lineHeight + height * 0.25;
-        pen.rule(pen.y);
-        pen.y -= height * 0.15;
-      };
-      row(names, head);
-      rows.forEach((cells, n) => row(cells, {}, rows[n - 1] || null));
-      if (note) {
-        pen.y -= height * 0.35;
-        pen.paragraph(note, { size: SMALL, colour: MUTED });
-      }
-    }
-    function panel(pen, { title, value, x: across, y: up, bands, lines, bars, rings, limit }, x, top, width, high) {
-      const { height } = pen, small = { size: 0.75, colour: MUTED }, above = title ? 1.7 : 0.6, inner = {
-        x0: x + height * 2.5,
-        x1: x + width - height * 0.6,
-        y1: top - height * above,
-        y0: top - high + height * (across.ticks.length ? 1.5 : 0.6)
-      }, atX = (v) => inner.x0 + (v - across.low) / (across.high - across.low) * (inner.x1 - inner.x0), atY = (v) => inner.y0 + (v - up.low) / (up.high - up.low) * (inner.y1 - inner.y0), level = (v) => [
-        [inner.x0, atY(v)],
-        [inner.x1, atY(v)]
-      ];
-      if (title) {
-        pen.stroke(
-          [
-            [x, top],
-            [x + width, top],
-            [x + width, top - high],
-            [x, top - high],
-            [x, top]
-          ],
-          RULE
-        );
-        pen.write(title, x + height * 0.5, top - height * 1.15, { bold: true });
-        pen.write(value, x + width - height * 0.5, top - height * 1.15, { align: "r", size: SMALL });
-      }
-      for (const [from, to, colour] of bands) pen.box(atX(from), inner.y0, atX(to), inner.y1, colour);
-      for (const [v, text] of up.ticks) {
-        pen.stroke(level(v), RULE);
-        pen.write(text, inner.x0 - height * 0.4, atY(v) - height * 0.27, { ...small, align: "r" });
-      }
-      for (const [v, text] of across.ticks) pen.write(text, atX(v), top - high + height * 0.4, { ...small, align: bars.length ? "c" : "l" });
-      for (const [from, to, v] of bars) if (v > 0) pen.box(atX(from), inner.y0, atX(to), atY(Math.min(v, up.high)), "#257de0");
-      const paths = lines.map(({ colour, points }) => ({
-        colour,
-        path: Array.from({ length: points.length / 2 }, (_, i) => [atX(points[2 * i]), atY(points[2 * i + 1])])
-      }));
-      if (bands.length) for (const { path } of paths) pen.stroke(path, "#ffffff", 0.4);
-      for (const { path, colour } of paths) pen.stroke(path, colour, 0.18);
-      for (const [px, py] of rings) {
-        pen.stroke(circle(atX(px), atY(py), height * 0.6), "#ffffff", 0.5);
-        pen.stroke(circle(atX(px), atY(py), height * 0.6), BAD, 0.28);
-      }
-      if (limit) {
-        pen.stroke(level(limit.value), BAD, 0.12, true);
-        pen.write(limit.text, inner.x1, atY(limit.value) + height * 0.3, { size: 0.75, align: "r" });
-      }
-    }
-    function keyOf(pen, list) {
-      const { height } = pen;
-      let x = pen.left;
-      for (const { name, colour, ring } of list) {
-        const room = height * 2 + pen.measure(name, { size: SMALL });
-        if (x > pen.left && x + room > pen.left + pen.width) {
-          x = pen.left;
-          pen.y -= height * 1.5;
-        }
-        const middle = pen.y - height * 0.6;
-        if (ring) pen.stroke(circle(x + height * 0.6, middle, height * 0.45), colour, 0.25);
-        else pen.box(x, middle - height * 0.15, x + height * 1.2, middle + height * 0.15, colour);
-        pen.write(name, x + height * 1.6, pen.y - height * 0.9, { size: SMALL });
-        x += room + height;
-      }
-      if (list.length) pen.y -= height * 1.8;
-    }
-    function graphs(pen, { groups, note }) {
-      const { height, width, left } = pen, gap = height * 0.6;
-      if (note) pen.paragraph(note, { size: SMALL, colour: MUTED });
-      for (const group of groups) {
-        pen.y -= height * 0.5;
-        pen.paragraph(group.title, { bold: true });
-        if (group.note) pen.paragraph(group.note, { size: SMALL, colour: MUTED });
-        pen.y -= height * 0.2;
-        keyOf(pen, group.key);
-        const columns = Math.max(1, Math.min(group.columns, Math.floor(width / (height * 9)))), each = (width - gap * (columns - 1)) / columns, high = columns > 1 ? Math.max(height * 6.5, each * 0.7) : Math.max(height * 9, each * 0.34);
-        group.panels.forEach((one, i) => {
-          const column = i % columns;
-          panel(pen, one, left + column * (each + gap), pen.y, each, high);
-          if (column === columns - 1 || i === group.panels.length - 1) pen.y -= high + gap;
-        });
-      }
-    }
-    function layout(object, { title, data, note, isOld }) {
-      const pen = penFor(object, isOld), { height } = pen, [x0, y0, x1, y1] = object.frame;
-      pen.paragraph(title, { bold: true, size: 1.2 });
-      pen.y -= height * 0.3;
-      if (data) (data.groups ? graphs : table)(pen, data);
-      if (note) {
-        pen.y -= height * 0.3;
-        pen.paragraph(note, { colour: MUTED });
-      }
-      const right = Math.max(x1, x0 + pen.width + 2 * PAD * height), bottom = Math.min(y0, pen.y - PAD * height * 0.6), box = [x0, bottom, right, y1];
-      pen.stroke(
-        [
-          [x0, bottom],
-          [right, bottom],
-          [right, y1],
-          [x0, y1],
-          [x0, bottom]
-        ],
-        RULE,
-        THIN * 1.5
-      );
-      return {
-        lines: pen.lines,
-        prims: pen.prims,
-        box,
-        backdrop: box,
-        align: "l",
-        style: { height, font: object.font || "sans" },
-        rows: []
-      };
-    }
-    return { layout };
-  })();
-
-  // model/basiltem-tables.js
-  var BasilTemTables = (() => {
-    const HEAT = [
-      ["heat", "Heat loss and coldest surface"],
-      ["materials", "Materials"],
-      ["elements", "Plain areas beside the detail"],
-      ["conditions", "Climate and room"]
-    ], MOISTURE = [
-      ["moisture", "Moisture in the conditions tested"],
-      ["checks", "Moisture checks in the worst condition"],
-      ["layers", "Construction and material data"]
-    ], GRAPHS = [
-      ["months", "Temperature and dew point by month"],
-      ["mould", "Mould index"],
-      ["hours", "Hours of condensation by month"],
-      ["water", "Water in the construction"],
-      ["timber", "Timber moisture"]
-    ], NOTHING = { timber: "No timber in the plain walls, roofs and floors of this detail" };
-    const LIST = [
-      ["Heat", HEAT],
-      ["Moisture checks", MOISTURE],
-      ["Moisture graphs", GRAPHS]
-    ];
-    const needsMoisture = (table) => [...MOISTURE, ...GRAPHS].some(([key]) => key === table), nameOf = (table) => (LIST.flatMap(([, list]) => list).find(([key]) => key === table) || ["", "BasilTEM report"])[1], is = (object) => !!object && object.kind === "text" && !!object.basiltem, detailOf = (object) => BasilTemDetail.find(State.drawing.doc, object.basiltem.detailId);
-    function content(object) {
-      const { table, last, of } = object.basiltem, detail = detailOf(object);
-      if (!detail) return { data: last || null, note: "This BasilTEM detail was deleted", isOld: true };
-      const { report, note, isOld, print } = BasilTemResults.of(detail, needsMoisture(table)), data = report && report.parts[table];
-      if (data) return { data, note, isOld };
-      if (report && !isOld && report.problem) return { data: null, note: report.problem.title + " (see BasilTEM live)", isOld };
-      if (note && last) return of === print ? { data: last, note: "", isOld: false } : { data: last, note, isOld: true };
-      if (note) return { data: null, note: needsMoisture(table) && report ? "Checking moisture in BasilTEM\u2026" : note, isOld };
-      return { data: null, note: NOTHING[table] || "No plain wall, roof or floor beside this detail to check", isOld };
-    }
-    function layout(object) {
-      const { data, note, isOld } = content(object);
-      return BasilTemDraw.layout(object, { title: object.text || data && data.title || nameOf(object.basiltem.table), data, note, isOld });
-    }
-    function make(detail, table, frame, height) {
-      return { kind: "text", position: [frame[0], frame[3]], frame, text: "", height, font: "sans", basiltem: { detailId: detail.id, table } };
-    }
-    const onSheet = (sheet, doc) => [...sheet.paperViewport && sheet.paperViewport.annotations || [], ...sheet.id === doc.annotationSheet ? doc.objects : []].filter(
-      is
-    );
-    function stale(doc) {
-      const found = [];
-      for (const object of [
-        ...doc.objects,
-        ...(doc.sheets || []).flatMap((sheet) => sheet.paperViewport && sheet.paperViewport.annotations || [])
-      ]) {
-        const detail = is(object) && detailOf(object);
-        if (!detail) continue;
-        const { table, last, of } = object.basiltem, held = BasilTemResults.held(detail, needsMoisture(table)), now = held && held.report.parts[table];
-        if (now && (held.print !== of || !SameValue.equal(now, last))) found.push([object, { last: now, of: held.print }]);
-      }
-      return found;
-    }
-    const ready = (sheet, doc = State.doc) => BasilTemResults.ready(
-      onSheet(sheet, doc).map((object) => ({ detail: detailOf(object), moisture: needsMoisture(object.basiltem.table) })).filter((need) => need.detail)
-    );
-    TextKinds.register("basiltem", { label: "BasilTEM report", layout });
-    return { LIST, is, isThere: (object) => !!content(object).data, nameOf, needsMoisture, make, stale, ready };
-  })();
-
-  // model/basiltem-views.js
-  var BasilTemViews = (() => {
-    const PENS = { isotherms: 0.13, edges: 0.3, ring: 0.35 }, INK = { isotherms: "#3f4652", edges: "#111111", ring: "#111111" }, RING = 1.4, KEY = { width: 46, height: 17, gap: 2, bar: 3, text: 2.2, steps: 32 };
-    const listOf = (viewport) => viewport.results || [], entryOf = (viewport, id) => listOf(viewport).find(({ detailId }) => detailId === id) || null, planeOf = (doc, { layer }) => LayerPlace.root(doc, layer);
-    function state(viewport, id) {
-      if (!viewport) return (BasilTemDetail.find(State.doc, id) || { basiltemDetail: {} }).basiltemDetail.isResultShown ? 1 : 0;
-      const entry = entryOf(viewport, id);
-      return entry ? entry.isGray ? 2 : 1 : 0;
-    }
-    function setState(doc, viewport, id, next) {
-      if (!viewport) {
-        const detail = BasilTemDetail.find(doc, id), { isResultShown, ...rest } = detail.basiltemDetail;
-        detail.basiltemDetail = next ? { ...rest, isResultShown: 1 } : rest;
-        return;
-      }
-      const { isGray, ...entry } = entryOf(viewport, id) || { detailId: id }, others = listOf(viewport).filter(({ detailId }) => detailId !== id), list = next ? [...others, next === 2 ? { ...entry, isGray: 1 } : entry] : others;
-      if (list.length) viewport.results = list;
-      else delete viewport.results;
-    }
-    function setLook(viewport, id, patch) {
-      viewport.results = listOf(viewport).map((entry) => {
-        if (entry.detailId !== id) return entry;
-        const made = { ...entry, ...patch };
-        for (const key of Object.keys(patch)) if (!made[key]) delete made[key];
-        return made;
-      });
-    }
-    const onInModel = keptWhileSame((doc) => BasilTemDetail.of(doc).filter(({ basiltemDetail }) => basiltemDetail.isResultShown));
-    function shown(viewport) {
-      const { doc } = State;
-      if (viewport)
-        return listOf(viewport).flatMap(({ detailId, ...look }) => {
-          const detail = BasilTemDetail.find(doc, detailId), plane = detail && planeOf(doc, detail), isHere = plane && LayerPlace.inViewport(viewport, plane.name, doc) && ViewportVisibility.get(viewport, "layer", plane.name) !== 0;
-          return isHere ? [{ detail, ...look }] : [];
-        });
-      return onInModel(doc).filter((detail) => LayerMode.shown(detail) && LayerPlace.isInSight(doc, planeOf(doc, detail))).map((detail) => ({ detail }));
-    }
-    const materialOf = keptWhileSame(() => /* @__PURE__ */ new Map());
-    function materialIds(doc, detail) {
-      const known = materialOf(doc);
-      if (!known.has(detail)) known.set(detail, new Set(BasilTemContent.materialsIn(doc, detail).map(({ id }) => id)));
-      return known.get(detail);
-    }
-    function split(viewport, layer, objects) {
-      const results = shown(viewport).filter(({ detail }) => detail.layer === layer);
-      if (!results.length) return objects.length ? [{ objects }] : [];
-      const under = results.map(({ detail }) => materialIds(State.doc, detail)), isUnder = ({ id }) => under.some((ids) => ids.has((BasilTemWalls.partOf(id) || { wall: id }).wall));
-      return [
-        { objects: objects.filter(isUnder) },
-        ...results.map((result) => ({ result })),
-        { objects: objects.filter((object) => !isUnder(object)) }
-      ];
-    }
-    function of(detail) {
-      const { report, note, isOld } = BasilTemResults.of(detail);
-      if (!report) return { picture: null, note };
-      if (report.problem) return { picture: null, note: report.problem.title + " (see BasilTEM live)" };
-      return { picture: report.picture, note: report.picture ? note : "BasilTEM gave no picture", isOld };
-    }
-    const mix = (from, to, share) => "#" + [1, 3, 5].map((i) => {
-      const [a, b] = [from, to].map((text) => parseInt(text.slice(i, i + 2), 16));
-      return Math.round(a + (b - a) * share).toString(16).padStart(2, "0");
-    }).join("");
-    function colourAt(colours, share) {
-      const at = share * (colours.length - 1), i = Math.min(colours.length - 2, Math.floor(at));
-      return mix(colours[i], colours[i + 1], at - i);
-    }
-    function cornerFor(viewport, { box, edges, isotherms }, width, height, taken) {
-      const { gap } = KEY, upright = Viewports.upright(viewport), [left, bottom] = [viewport.x + gap, viewport.y + gap], [right, top] = [viewport.x + viewport.width - gap - width, viewport.y + viewport.height - gap - height], hidden = ([x, y]) => {
-        const [x0, y0, x1, y1] = [...Viewports.toModel(upright, [x, y]), ...Viewports.toModel(upright, [x + width, y + height])], meets = ([ax, ay, bx, by]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(ay, by) > y0 && Math.min(ay, by) < y1;
-        return meets(box) ? 1 + edges.filter(meets).length + isotherms.filter(meets).length : 0;
-      };
-      const corners = [
-        [left, bottom],
-        [right, bottom],
-        [left, top],
-        [right, top]
-      ], free = corners.filter((at) => !taken.includes(String(at)));
-      let best = null;
-      for (const at of free.length ? free : corners) {
-        const count = hidden(at);
-        if (!best || count < best.count) best = { at, count };
-      }
-      taken.push(String(best.at));
-      return best.at;
-    }
-    const degrees = (value) => value.toFixed(1).replace(/\.0$/, "") + " \xB0C";
-    function keyOf(viewport, { noLines, noKey }, picture, taken) {
-      const { colours, outside, inside, step, coldest } = picture, { width, height, gap, bar, text, steps } = KEY, lines = !noLines;
-      if (noKey || colours.length < 2 || viewport.width < width + 2 * gap || viewport.height < 2 * height) return null;
-      const [x, y] = cornerFor(viewport, picture, width, height, taken), inner = width - 2 * gap, boxes = [{ box: [x, y, x + width, y + height], colour: "#ffffff" }], top = y + height - gap;
-      for (let i = 0; i < steps; i++) {
-        const left = x + gap + inner * i / steps;
-        boxes.push({ box: [left, top - bar, left + inner / steps, top], colour: colourAt(colours, (i + 0.5) / steps) });
-      }
-      const under = top - bar - text * 1.3, texts = [
-        { text: degrees(outside), at: [x + gap, under], height: text, align: "l" },
-        { text: degrees(inside), at: [x + width - gap, under], height: text, align: "r" }
-      ], line = under - text * 1.5;
-      if (coldest) texts.push({ text: "Coldest surface", at: [x + gap + 2 * RING + 1, line], height: text, align: "l" });
-      if (lines) texts.push({ text: `Isotherms every ${step} \xB0C`, at: [x + gap, line - text * 1.4], height: text, align: "l" });
-      return { boxes, ring: coldest ? { at: [x + gap + RING, line + text * 0.35], radius: RING * 0.8 } : null, texts };
-    }
-    function keys(viewport) {
-      const taken = [];
-      return new Map(
-        shown(viewport).flatMap((result) => {
-          const { picture, isOld } = of(result.detail), key = picture && !isOld ? keyOf(viewport, result, picture, taken) : null;
-          return key ? [[result.detail.id, key]] : [];
-        })
-      );
-    }
-    function svg(viewport, { detail, isGray, noLines }, context) {
-      const { picture } = of(detail);
-      if (!picture) return "";
-      const fixed = SvgObject.fmt, at = (point) => context.transform(point).map(fixed).join(" "), page = (point) => context.transform(Viewports.toModel(Viewports.upright(viewport), point)), [x0, y0, x1, y1] = picture.box, corner = context.transform([x0, y1]), size = [x1 - x0, y1 - y0].map((value) => fixed(value * context.scale)), path = (lines, kind) => lines.length ? `<path d="${lines.map(([ax, ay, bx, by]) => `M${at([ax, ay])}L${at([bx, by])}`).join("")}" fill="none" stroke="${INK[kind]}" stroke-width="${PENS[kind]}" stroke-linecap="round"/>` : "", ring = (point, radius) => `<circle cx="${fixed(point[0])}" cy="${fixed(point[1])}" r="${fixed(radius)}" fill="none" stroke="${INK.ring}" stroke-width="${PENS.ring}"/>`;
-      let text = `<image transform="translate(${corner.map(fixed).join(",")})" x="0" y="0" width="${size[0]}" height="${size[1]}" preserveAspectRatio="none" href="${picture.image}"/>` + (noLines ? "" : path(picture.isotherms, "isotherms")) + path(picture.edges, "edges") + (picture.coldest ? ring(context.transform(picture.coldest), RING) : "");
-      const own = keys(viewport).get(detail.id);
-      if (own) {
-        for (const { box, colour } of own.boxes) {
-          const [x, y] = page([box[0], box[3]]);
-          text += `<rect x="${fixed(x)}" y="${fixed(y)}" width="${fixed(box[2] - box[0] + (colour === "#ffffff" ? 0 : 0.05))}" height="${fixed(box[3] - box[1])}" fill="${colour}"/>`;
-        }
-        if (own.ring) text += ring(page(own.ring.at), own.ring.radius);
-        for (const { text: words, at: place, height, align } of own.texts) {
-          const [x, y] = page(place);
-          text += `<text x="${fixed(x)}" y="${fixed(y)}" font-size="${height}" font-family="sans-serif" text-anchor="${align === "r" ? "end" : "start"}" fill="#222">${esc(words)}</text>`;
-        }
-      }
-      return isGray ? `<g opacity=".3">${text}</g>` : text;
-    }
-    ViewportContent.provide({
-      isOver: 1,
-      shows: (viewport) => shown(viewport).length > 0,
-      ready: (viewports) => BasilTemResults.ready(viewports.flatMap(shown).map(({ detail }) => ({ detail, moisture: false }))),
-      segments: (viewport) => shown(viewport).flatMap(({ detail }) => {
-        const { picture } = of(detail);
-        return picture ? picture.edges : [];
-      }),
-      version: BasilTemResults.version
-    });
-    return { PENS, INK, RING, state, setState, setLook, shown, split, of, keys, svg };
-  })();
-  var SheetReady = {
-    async of(sheet) {
-      const said = [
-        await ViewportContent.ready(sheet.viewports.flatMap((viewport) => PlaneOverlay.windows(State.doc, viewport))),
-        await BasilTemTables.ready(sheet)
-      ];
-      return [...new Set(said.filter(Boolean))].join(" ");
-    }
-  };
 
   // controller/plan-sheets.js
   var PlanSheets = /* @__PURE__ */ (() => {
@@ -49151,10 +49229,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           msg(found ? 'Type "' + found.name + '" hidden. Click empty space to show all types.' : "That object has no type.");
         } else if (object) {
           const { storey, layer } = object;
-          (storey === void 0 ? layerOf(layer) : Storeys.find(State.doc, storey)).visible = 0;
-          msg(
-            `The ${Storeys.homeName(object)} is hidden. ` + (layer === State.doc.currentLayer ? "It stays in sight while you are in it." : "Click empty space to show all layers.")
-          );
+          LayerSight.set(storey === void 0 ? layerOf(layer) : Storeys.find(State.doc, storey), false);
+          msg(`The ${Storeys.homeName(object)} is hidden. Click empty space to show all layers.`);
         } else {
           (byType ? types : [...State.doc.layers, ...State.doc.storeys]).forEach((item) => item.visible = 1);
           msg(byType ? "All types shown." : "All layers shown.");
@@ -60282,7 +60358,19 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     soloMem: null,
     paint: null
   };
-  var visList = (kind) => kind === "layer" ? State.doc.layers : State.doc.types || [];
+  var visList = (kind) => kind === "layer" ? LayerPlanes.rows(State.doc).flatMap(({ layer }) => layer || []) : State.doc.types || [];
+  var isSight = (kind, prop) => kind === "layer" && prop === "visible";
+  var isItemOn = (kind, item, prop) => isSight(kind, prop) ? LayerSight.of(item) === 1 : !!item[prop];
+  function showLeftOut(items) {
+    if (!items.some((item) => LayerSight.isLeftOut(item))) return;
+    LayerMode.showOthers();
+    msg("\u201CActive only\u201D is off, so that the plan shows this too.");
+  }
+  function putValue(kind, item, prop, value) {
+    if (!isSight(kind, prop)) return void (item[prop] = value);
+    LayerSight.set(item, !!value);
+    if (value) showLeftOut([item]);
+  }
   function isolation(kind, item, prop) {
     const on = prop === "visible" ? 1 : 0;
     if (kind !== "layer" || prop !== "visible") return visList(kind).map((each) => [each, each === item ? on : 1 - on]);
@@ -60293,6 +60381,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     ];
   }
   var isIsolated = (kind, item, prop) => visList(kind).length > 1 && isolation(kind, item, prop).every(([thing, value]) => !!thing[prop] === !!value);
+  function setAll(items, prop, value) {
+    const layers = items.filter((item) => State.doc.layers.includes(item)), isOfEyes = prop === "visible" && layers.length > 0;
+    [...items, ...isOfEyes && State.doc.storeys || []].forEach((each) => each[prop] = value);
+    if (isOfEyes && !value) LayerPlace.letGo(State.doc);
+    if (isOfEyes && value) showLeftOut(layers);
+  }
   function isolate(kind, item, prop) {
     const key = kind + prop, memory = VisibilityState.soloMem, put = ([thing, value]) => thing[prop] = value;
     VisibilityState.soloMem = null;
@@ -60303,28 +60397,44 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     } else if (memory && memory.key === key && memory.item === item) memory.before.forEach(put);
     else visList(kind).forEach((each) => put([each, prop === "visible" ? 1 : 0]));
   }
+  function isolateLayer(layer) {
+    isolate("layer", layer, "visible");
+    if (layer.name !== State.doc.currentLayer && layer !== LayerPlace.root(State.doc, State.doc.currentLayer)) LayerPlace.letGo(State.doc);
+    if (layer.visible) showLeftOut([layer]);
+  }
   var LayerVisibility = {
     list: visList,
+    // the eye of a storey, a BasilTEM result or a heading over several (items of model/layer-sight.js): open, it puts them all out of sight, else all come into sight. One step to undo
+    toggleSight(items) {
+      const isShown = LayerSight.ofAll(items) === 1;
+      if (!items.length) return;
+      Model.undoStep();
+      VisibilityState.soloMem = null;
+      items.forEach((item) => LayerSight.set(item, !isShown));
+      if (!isShown) showLeftOut(items);
+      drawingChanged();
+    },
     // 'Show only this' of a layer, one step to undo; again, it ends
     showOnly(layer) {
       Model.undoStep("flags");
-      isolate("layer", layer, "visible");
+      isolateLayer(layer);
       drawingChanged();
     },
     isOnly: (layer) => isIsolated("layer", layer, "visible"),
     apply(event, kind, item, prop) {
-      const list = visList(kind), i = list.indexOf(item), newValue = item[prop] ? 0 : 1, key = kind + prop, cmd = Platform.cmd(event);
+      const list = visList(kind), i = list.indexOf(item), newValue = isItemOn(kind, item, prop) ? 0 : 1, key = kind + prop, cmd = Platform.cmd(event);
       Model.undoStep("flags");
       if (event.altKey && !cmd) {
-        isolate(kind, item, prop);
+        if (isSight(kind, prop)) isolateLayer(item);
+        else isolate(kind, item, prop);
       } else {
         VisibilityState.soloMem = null;
-        if (cmd && event.shiftKey) [...State.doc.layers, ...State.doc.types || []].forEach((x) => x[prop] = newValue);
-        else if (cmd) list.forEach((x) => x[prop] = newValue);
+        if (cmd && event.shiftKey) setAll([...State.doc.layers, ...State.doc.types || []], prop, newValue);
+        else if (cmd) setAll(list, prop, newValue);
         else if (event.shiftKey && visAnchor[key] != null && visAnchor[key] < list.length && visAnchor[key] !== i) {
           const low = Math.min(visAnchor[key], i), high = Math.max(visAnchor[key], i);
-          for (let j = low; j <= high; j++) list[j][prop] = newValue;
-        } else item[prop] = newValue;
+          for (let j = low; j <= high; j++) putValue(kind, list[j], prop, newValue);
+        } else putValue(kind, item, prop, newValue);
       }
       visAnchor[key] = i;
       drawingChanged();
@@ -60332,11 +60442,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     // plain press: toggle at once and start a paint drag; returns the new value
     press(kind, item, prop) {
       Model.undoStep("flags");
-      const newValue = item[prop] ? 0 : 1;
-      item[prop] = newValue;
+      const newValue = isItemOn(kind, item, prop) ? 0 : 1;
+      putValue(kind, item, prop, newValue);
       visAnchor[kind + prop] = visList(kind).indexOf(item);
       VisibilityState.soloMem = null;
-      VisibilityState.paint = { kind, prop, newValue, list: visList(kind), moved: 0 };
+      VisibilityState.paint = { kind, prop, newValue, list: visList(kind) };
       redraw();
       return newValue;
     },
@@ -60344,9 +60454,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     over(kindKey, idx) {
       if (!VisibilityState.paint || kindKey !== VisibilityState.paint.kind + ":" + VisibilityState.paint.prop) return null;
       const item = VisibilityState.paint.list[idx];
-      if (item && !!item[VisibilityState.paint.prop] !== !!VisibilityState.paint.newValue) {
-        item[VisibilityState.paint.prop] = VisibilityState.paint.newValue;
-        VisibilityState.paint.moved = 1;
+      if (item && isItemOn(VisibilityState.paint.kind, item, VisibilityState.paint.prop) !== !!VisibilityState.paint.newValue) {
+        putValue(VisibilityState.paint.kind, item, VisibilityState.paint.prop, VisibilityState.paint.newValue);
         redraw();
         return VisibilityState.paint.newValue;
       }
@@ -60354,11 +60463,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     },
     end() {
       if (!VisibilityState.paint) return;
-      const moved = VisibilityState.paint.moved;
       VisibilityState.paint = null;
-      if (moved) {
-        drawingChanged();
-      }
+      drawingChanged();
     },
     cancel() {
       if (VisibilityState.paint) {
@@ -60376,8 +60482,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     { title: "Visible" + scope, on: visible, icon: eyeIcon(visible) },
     { title: "Lock" + scope, on: locked, icon: lockIcon(locked) }
   ]);
-  var sightClass = (isOn, isSeen) => isSeen ? "" : isOn ? " row-hidden eye-idle" : " row-hidden";
-  var eyeValue = (isOn, isSeen) => isOn ? 1 : isSeen ? 2 : 0;
+  var sightClass = (sight) => sight ? "" : " row-hidden";
   var howManyHave = (items, has) => items.length && items.every(has) ? 1 : items.some(has) ? 2 : 0;
   function wireVisibilityButton(btn, kind, item, prop) {
     const tip = (prop === "visible" ? "Visible" : "Locked") + ". Shift: range \xB7 Ctrl/\u2318: all in list \xB7 Ctrl+Shift: layers and types \xB7 Alt: isolate (again to restore) \xB7 drag to paint";
@@ -60553,7 +60658,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const moving = layers.filter((layer) => layer.storey === void 0 && Storeys.ofLayer(State.doc, layer.name) !== name);
       if (moving.length) Undo.edit(() => StoreyHomes.assign(State.doc, moving, name));
     }
-    const toggle = (storey, key) => Undo.edit(() => storey[key] = storey[key] ? 0 : 1);
+    const toggleLock = (storey) => Undo.edit(() => storey.locked = storey.locked ? 0 : 1);
     const stand = ({ name }, on) => Undo.edit(() => on ? StoreySolids.stand(State.doc, name, () => "i" + State.doc.nextId++) : StoreySolids.lay(State.doc, name));
     return {
       add,
@@ -60567,7 +60672,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       remove,
       within,
       moveDrawings,
-      toggle,
+      toggleLock,
       stand
     };
   })();
@@ -60594,17 +60699,17 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ]);
     }
     function element(storey, { depth, isClosed, fold }) {
-      const { name, visible, locked } = storey, open = LayerPlace.root(State.doc, State.doc.currentLayer), isSeen = !!visible || !!open && open.storey === name && LayerPlanes.isPartSeen(State.doc, open, "base"), row = ItemList.row({
+      const { name, locked } = storey, sight = LayerSight.of(storey), row = ItemList.row({
         name,
         title: name,
         keepsEnd: true,
         depth,
         data: { storey: name, group: "plans" },
-        cls: "storey-row" + sightClass(visible, isSeen),
+        cls: "storey-row" + sightClass(sight),
         current: isClosed && name === Storeys.current(State.doc),
         twisty: { open: !isClosed, title: "Show / hide what is in the storey", toggle: fold },
         lead: { html: LayerIcon.html("storey") },
-        toggles: visibilityToggles(eyeValue(visible, isSeen), locked ? 1 : 0, " (all that is built on it)"),
+        toggles: visibilityToggles(sight, locked ? 1 : 0, sight === 2 ? " (in the 3D model only)" : " (all that is in it)"),
         meta: LayerPlace.signed(Storeys.level(State.doc, name)),
         menuLabel: "Storey menu",
         menu: (button) => menu(button, storey)
@@ -60612,7 +60717,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       row.querySelectorAll(".row-toggles button").forEach((button, i) => {
         button.onclick = (event) => {
           event.stopPropagation();
-          StoreyEdits.toggle(storey, i ? "locked" : "visible");
+          if (i) StoreyEdits.toggleLock(storey);
+          else Act.layers.toggleSight([storey]);
         };
       });
       row.onclick = () => openPlan(storey);
@@ -60620,7 +60726,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return row;
     }
     function unassigned(layers, { depth, isClosed, fold }) {
-      const visible = howManyHave(layers, (layer) => layer.visible), row = ItemList.row({
+      const planes = layers.filter(LayerPlanes.isPlane), visible = LayerSight.ofAll(planes), row = ItemList.row({
         name: Storeys.UNASSIGNED,
         title: "Plans without a height. Drag one to a storey, or set its height",
         depth,
@@ -60640,7 +60746,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       row.querySelectorAll(".row-toggles button").forEach((button, i) => {
         button.onclick = (event) => {
           event.stopPropagation();
-          Layers.setAll(layers, i ? "locked" : "visible");
+          if (i) Layers.lockAll(layers);
+          else Act.layers.toggleSight(planes);
         };
       });
       row.onclick = fold;
@@ -61312,7 +61419,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       (layer) => LayerPlanes.groupOf(State.doc, layer) === group && (storey === void 0 || Storeys.ofLayer(State.doc, layer.name) === storey)
     ), isClosed = isLayerRowClosed(path), fold = layerRowToggle(path), rename = () => Prompts.text("Rename folder", LayerFolders.leaf(path), { label: "Folder name", confirmLabel: "Rename" }).then((name) => {
       if (name && !Layers.renameFolder(path, name)) msg(`There is a folder \u201C${name}\u201D already.`);
-    }), visible = howManyHave(layers, (layer) => layer.visible), locked = howManyHave(layers, (layer) => layer.locked);
+    }), planes = layers.filter(LayerPlanes.isPlane), visible = LayerSight.ofAll(planes), locked = howManyHave(layers, (layer) => layer.locked);
     const row = ItemList.row({
       group: true,
       current: isClosed && layers.some((layer) => layer.name === State.doc.currentLayer),
@@ -61337,7 +61444,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     row.querySelectorAll(".row-toggles button").forEach((button, i) => {
       button.onclick = (event) => {
         event.stopPropagation();
-        Layers.setAll(layers, i ? "locked" : "visible");
+        if (i) Layers.lockAll(layers);
+        else Act.layers.toggleSight(planes);
       };
     });
     LayerDrag.attach(row, { folder: path }, isLayerListInOrder);
@@ -61359,7 +61467,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     );
   }
   function layerGroupHeading({ id, label, one, kind }) {
-    const layers = LayerPlanes.inGroup(State.doc, id), visible = howManyHave(layers, (layer) => layer.visible), key = LayerRows.key.group(id), element = document.createElement("div");
+    const layers = LayerPlanes.inGroup(State.doc, id), items = LayerSight.ofGroup(id), visible = LayerSight.ofAll(items), key = LayerRows.key.group(id), element = document.createElement("div");
     element.innerHTML = ItemList.foldHeading(id, label, {
       isClosed: isLayerRowClosed(key),
       icon: LayerIcon.html(kind),
@@ -61378,7 +61486,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         title: `Visible (all ${label.toLowerCase()})`,
         icon: eyeIcon(visible),
         disabled: !layers.length,
-        onClick: () => Layers.setAll(layers, "visible")
+        onClick: () => Act.layers.toggleSight(items)
       })
     ];
     for (const button of buttons) button.classList.add("st-sec-add");
@@ -61467,42 +61575,39 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     ]);
   }
   function planeResultRow(detail, depth, group, storey) {
-    const isShown = BasilTemViews.state(null, detail.id), row = ItemList.row({
+    const sight = LayerSight.of(detail), row = ItemList.row({
       name: BasilTemDetail.label(detail),
       keepsEnd: true,
       title: "The temperatures that BasilTEM calculated for this detail",
       sub: LayerRows.RESULT,
       depth,
       data: { plane: LayerPlace.root(State.doc, detail.layer).name, result: detail.id, group, storey },
-      cls: "plane-part eye-alone" + sightClass(isShown, !!isShown && layerShown(LayerPlace.find(State.doc, detail.layer))),
+      cls: "plane-part eye-alone" + sightClass(sight),
       twisty: "leaf",
       lead: { html: LayerIcon.html("result") },
-      toggles: ItemList.toggles([{ title: "Visible", on: isShown, icon: eyeIcon(isShown) }])
+      toggles: ItemList.toggles([{ title: "Visible", on: sight, icon: eyeIcon(sight) }])
     });
     row.querySelector(".row-toggles button").onclick = (event) => {
       event.stopPropagation();
-      Act.basiltem.setShown([detail.id], !isShown);
+      Act.layers.toggleSight([detail]);
     };
     return row;
   }
   function planeResultsRow(name, details, depth, group, storey) {
-    const key = LayerRows.key.results(name), fold = layerRowToggle(key), shown = howManyHave(details, ({ id }) => BasilTemViews.state(null, id)), row = ItemList.row({
+    const key = LayerRows.key.results(name), fold = layerRowToggle(key), sight = LayerSight.ofAll(details), row = ItemList.row({
       name: LayerRows.RESULT + "s",
       title: "The temperatures that BasilTEM calculated for the details here",
       depth,
       data: { plane: name, results: name, group, storey },
-      cls: "plane-part eye-alone" + sightClass(shown, !!shown && LayerPlace.isInSight(State.doc, LayerPlace.find(State.doc, name))),
+      cls: "plane-part eye-alone" + sightClass(sight),
       twisty: { open: !isLayerRowClosed(key), title: "Show / hide the results", toggle: fold },
       lead: { html: LayerIcon.html("result") },
       meta: String(details.length),
-      toggles: ItemList.toggles([{ title: "Visible (all results here)", on: shown, icon: eyeIcon(shown) }])
+      toggles: ItemList.toggles([{ title: "Visible (all results here)", on: sight, icon: eyeIcon(sight) }])
     });
     row.querySelector(".row-toggles button").onclick = (event) => {
       event.stopPropagation();
-      Act.basiltem.setShown(
-        details.map(({ id }) => id),
-        !shown
-      );
+      Act.layers.toggleSight(details);
     };
     row.onclick = fold;
     return row;
@@ -61516,6 +61621,52 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     if (at < 0 || at + row.offsetHeight > height) scroller.scrollTop += at - (height - row.offsetHeight) / 2;
   }
   new ResizeObserver(() => layerFollow()).observe(layerScroller());
+  function layerRow(layer, depth, group, storey, kinds) {
+    const foldKey = LayerRows.key.plane(layer.name), isPlane = LayerPlanes.isPlane(layer), isPlanCut = isPlane && layer.storey !== void 0, base = isPlane && PlaneParts.has(State.doc) ? LayerPlanes.baseOf(State.doc, layer) : null, hasChildren = isPlane && (LayerPlace.laid(State.doc, layer.name).length > 0 || LayerPlanes.resultsOn(State.doc, layer).length > 0), sight = LayerSight.of(layer), isOpen = !isLayerRowClosed(foldKey), isCurrent = layer.name === State.doc.currentLayer;
+    const row = ItemList.row({
+      current: isCurrent || hasChildren && !isOpen && LayerRows.isInUse(layer),
+      picked: !isCurrent && LayerTable.sel.has(layer.name) && LayerTable.sel.has(State.doc.currentLayer),
+      data: { name: layer.name, group, storey },
+      cls: sightClass(sight) + (isPlane ? " plane-row" : ""),
+      twisty: hasChildren ? { open: isOpen, title: "Show / hide what is on it", toggle: layerRowToggle(foldKey) } : "leaf",
+      lead: { html: LayerIcon.html(LayerPlanes.symbolOf(State.doc, layer, kinds)) },
+      toggles: visibilityToggles(sight, layer.locked ? 1 : 0),
+      name: LayerPlanes.labelOf(layer),
+      title: base ? `${layer.name}: ${base.note}` : layer.name,
+      sub: base && base.isChanged ? base.note : "",
+      keepsEnd: true,
+      depth,
+      meta: isPlanCut ? LayerPlace.signed(PlanCut.levelOf(State.doc, layer)) : LayerPlace.note(State.doc, layer.name),
+      menuLabel: "Layer menu",
+      menu: (button) => isPlanCut ? planCutMenu(button, layer) : layerMenu(button)
+    });
+    const [visibleButton, lockButton] = row.querySelectorAll(".row-toggles button");
+    function layerMenu(moreButton) {
+      const list = layerTargets().includes(layer) ? layerTargets() : [layer], many = list.length > 1;
+      EntityMenu.open(
+        moreButton,
+        { many: "layers" },
+        list,
+        {
+          rename: () => layerRename(layer),
+          duplicate: (targets) => Layers.duplicateMany(targets),
+          remove: (targets) => LayerTable.deleteAsk(targets),
+          delDis: State.doc.layers.length <= list.length && many ? false : State.doc.layers.length < 2
+        },
+        null,
+        [...isPlane && !many ? planeItems(layer, moreButton) : [], ...layerPlaceItems(list, layer)]
+      );
+    }
+    wireVisibilityButton(visibleButton, "layer", layer, "visible");
+    wireVisibilityButton(lockButton, "layer", layer, "locked");
+    LayerDrag.attach(row, { layer: layer.name }, isLayerListInOrder);
+    row.onclick = (event) => {
+      layerPick(layer, event);
+    };
+    row.ondblclick = () => isPlanCut ? Cmd.run("storey.rename", { storey: layer.storey }) : layerRename(layer);
+    LayerTable.checkbox(row, layer.name);
+    return row;
+  }
   function layersView() {
     const element = queryOne("#layers");
     element.innerHTML = "";
@@ -61529,51 +61680,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (path) return void element.append(layerFolderRow(path, depth, group, storey));
       if (result) return void element.append(planeResultRow(result, depth, group, storey));
       if (results) return void element.append(planeResultsRow(plane, results, depth, group, storey));
-      const foldKey = LayerRows.key.plane(layer.name), isPlane = LayerPlanes.isPlane(layer), isPlanCut = isPlane && layer.storey !== void 0, base = isPlane && PlaneParts.has(State.doc) ? LayerPlanes.baseOf(State.doc, layer) : null, hasChildren = isPlane && (LayerPlace.laid(State.doc, layer.name).length > 0 || LayerPlanes.resultsOn(State.doc, layer).length > 0), isOpen = !isLayerRowClosed(foldKey), isCurrent = layer.name === State.doc.currentLayer;
-      const row = ItemList.row({
-        current: isCurrent || hasChildren && !isOpen && LayerRows.isInUse(layer),
-        picked: !isCurrent && LayerTable.sel.has(layer.name) && LayerTable.sel.has(State.doc.currentLayer),
-        data: { name: layer.name, group, storey },
-        cls: sightClass(layer.visible, layerShown(layer)) + (isPlane ? " plane-row" : ""),
-        twisty: hasChildren ? { open: isOpen, title: "Show / hide what is on it", toggle: layerRowToggle(foldKey) } : "leaf",
-        lead: { html: LayerIcon.html(LayerPlanes.symbolOf(State.doc, layer, kinds)) },
-        toggles: visibilityToggles(eyeValue(layer.visible, layerShown(layer)), layer.locked ? 1 : 0),
-        name: LayerPlanes.labelOf(layer),
-        title: base ? `${layer.name}: ${base.note}` : layer.name,
-        sub: base && base.isChanged ? base.note : "",
-        keepsEnd: true,
-        depth,
-        meta: isPlanCut ? LayerPlace.signed(PlanCut.levelOf(State.doc, layer)) : LayerPlace.note(State.doc, layer.name),
-        menuLabel: "Layer menu",
-        menu: (button) => isPlanCut ? planCutMenu(button, layer) : layerMenu(button)
-      });
-      const [visibleButton, lockButton] = row.querySelectorAll(".row-toggles button");
-      function layerMenu(moreButton) {
-        const list = layerTargets().includes(layer) ? layerTargets() : [layer], many = list.length > 1;
-        EntityMenu.open(
-          moreButton,
-          { many: "layers" },
-          list,
-          {
-            rename: () => layerRename(layer),
-            duplicate: (targets) => Layers.duplicateMany(targets),
-            remove: (targets) => LayerTable.deleteAsk(targets),
-            delDis: State.doc.layers.length <= list.length && many ? false : State.doc.layers.length < 2
-          },
-          null,
-          [...isPlane && !many ? planeItems(layer, moreButton) : [], ...layerPlaceItems(list, layer)]
-        );
-      }
-      wireVisibilityButton(visibleButton, "layer", layer, "visible");
-      if (!layer.visible && layerShown(layer)) visibleButton.title = "Off, but in sight while you are in it. " + visibleButton.title;
-      wireVisibilityButton(lockButton, "layer", layer, "locked");
-      LayerDrag.attach(row, { layer: layer.name }, isLayerListInOrder);
-      row.onclick = (event) => {
-        layerPick(layer, event);
-      };
-      row.ondblclick = () => isPlanCut ? Cmd.run("storey.rename", { storey: layer.storey }) : layerRename(layer);
-      LayerTable.checkbox(row, layer.name);
-      element.append(row);
+      element.append(layerRow(layer, depth, group, storey, kinds));
     });
     ItemList.sortable(element, {
       key: "layers",
@@ -74752,6 +74859,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         const keep = State.doc.objects.filter((object) => DocView.selection.has(object.id) && LayerMode.editable(object) && layerShown(homeOf(object))).map((object) => object.id);
         if (keep.length !== DocView.selection.size) Model.select(keep);
       },
+      toggleSight: (items) => LayerVisibility.toggleSight(items),
       mode(key, value) {
         LayerMode.set(key, value);
       }
@@ -76808,7 +76916,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       });
       return value;
     }
-    function setAll(changes) {
+    function setAll2(changes) {
       const reached = /* @__PURE__ */ new Set();
       Undo.edit(
         () => each((object, place) => {
@@ -76827,9 +76935,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       any,
       count,
       shared,
-      setAll,
-      set: (key, value) => setAll([[key, value]]),
-      scale: (ratio) => setAll([["scale", ratio]])
+      setAll: setAll2,
+      set: (key, value) => setAll2([[key, value]]),
+      scale: (ratio) => setAll2([["scale", ratio]])
     };
   })();
 
@@ -110621,10 +110729,6 @@ line 0,D/2, W,D/2`;
     };
     Object.assign(Act, {
       basiltem: {
-        setShown(ids, isShown) {
-          Model.edit((doc) => ids.forEach((id) => BasilTemViews.setState(doc, null, id, isShown ? 1 : 0)));
-          refreshPanels();
-        },
         setLook(viewport, id, patch) {
           Model.edit(() => BasilTemViews.setLook(viewport, id, patch));
           refreshPanels();
