@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b706"><meta name="drafter-build" content="b706"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b707"><meta name="drafter-build" content="b707"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-iRY5u+9lhutJQJMp3jms4iV6bA0Gz5lllRPVUTXScKo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-IKhj4QsZxSgrPS1aJrEau7SL9bTRAyUCEOxVkSIN9es=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -60061,15 +60061,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
 
   // view/layer-rows.js
   var LayerRows = (() => {
-    const RESULT = "BasilTEM result", STORE_KEY = "basilLayerFolds", PLANE = "/plane/", key = { group: (id) => `/group/${id}`, storey: (name) => `/storey/${name}`, plane: (name) => PLANE + name };
-    const given = new Map(Object.entries(Store.json(STORE_KEY, {})));
-    const isInUse = ({ name }) => name === (LayerPlace.root(State.doc, State.doc.currentLayer) || {}).name;
-    const isClosedByRule = (of) => of.startsWith(PLANE) && !isInUse({ name: of.slice(PLANE.length) }), isClosed = (of) => given.has(of) ? !!given.get(of) : isClosedByRule(of);
+    const RESULT = "BasilTEM result", STORE_KEY = "basilLayersFolded", key = { group: (id) => `/group/${id}`, storey: (name) => `/storey/${name}`, plane: (name) => `/plane/${name}` };
+    const closed = new Set(Store.json(STORE_KEY, []));
+    const isInUse = ({ name }) => name === (LayerPlace.root(State.doc, State.doc.currentLayer) || {}).name, isClosed = (of) => closed.has(of);
     function toggle(of) {
-      const next = !isClosed(of);
-      if (next === isClosedByRule(of)) given.delete(of);
-      else given.set(of, next ? 1 : 0);
-      Store.set(STORE_KEY, Object.fromEntries(given));
+      if (!closed.delete(of)) closed.add(of);
+      Store.set(STORE_KEY, [...closed]);
     }
     const isFolderClosed = (doc, path) => !!path && (isClosed(path) || isFolderClosed(doc, LayerFolders.parentOf(path)));
     function isOpenRow(doc, { layer, plane, path, group, storey, isStorey, heading }, arePlanesOpen) {
@@ -60699,41 +60696,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     return row;
   }
   var layerScroller = () => queryOne("#layers").closest(".list-scroll");
-  var layerRowTop = (row) => row.getBoundingClientRect().top;
-  function layerRowBefore() {
-    const { currentLayer } = State.doc;
-    if (currentLayer === LayersPanelState.followed) return null;
-    const row = [...queryOne("#layers").children].find(({ dataset }) => dataset.name === currentLayer);
-    return row ? layerRowTop(row) : null;
-  }
-  function layerFollow(before = null) {
+  function layerFollow() {
     const scroller = layerScroller(), row = queryOne("#layers .row-current:not(.plane-part)");
     if (State.doc.currentLayer === LayersPanelState.followed || !row || !scroller.clientHeight) return;
     LayersPanelState.followed = State.doc.currentLayer;
-    if (before !== null) scroller.scrollTop += layerRowTop(row) - before;
-    const { top, height } = scroller.getBoundingClientRect(), at = layerRowTop(row) - top;
+    const { top, height } = scroller.getBoundingClientRect(), at = row.getBoundingClientRect().top - top;
     if (at < 0 || at + row.offsetHeight > height) scroller.scrollTop += at - (height - row.offsetHeight) / 2;
   }
   new ResizeObserver(() => layerFollow()).observe(layerScroller());
-  {
-    const scroller = layerScroller(), rowAt = ({ target }) => JSON.stringify({ ...(target.closest(".list-row,.plane-group") || {}).dataset });
-    let first = "{}";
-    const isMoved = (event) => event.detail > 1 && rowAt(event) !== first;
-    const onClick = (event) => {
-      if (isMoved(event)) event.stopPropagation();
-      else first = rowAt(event);
-    };
-    const onDoubleClick = (event) => {
-      if (!isMoved(event)) return;
-      event.stopPropagation();
-      const layer = LayerPlace.find(State.doc, JSON.parse(first).name);
-      if (layer) void layerRename(layer);
-    };
-    scroller.addEventListener("click", onClick, { capture: true });
-    scroller.addEventListener("dblclick", onDoubleClick, { capture: true });
-  }
   function layersView() {
-    const element = queryOne("#layers"), before = layerRowBefore();
+    const element = queryOne("#layers");
     element.innerHTML = "";
     element.classList.add("names-first");
     element.classList.toggle("list-multi", !!LayerTable.multi);
@@ -60806,7 +60778,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     const head = ListMenu.frontOf(element).previousElementSibling;
     if (head && head.classList.contains("list-sort"))
       ListMenu.more(head, (anchor) => LayerTable.listMenu(anchor), "List actions").classList.add("list-menu");
-    layerFollow(before);
+    layerFollow();
   }
   var lineEndRows = (look, pre) => {
     const opt = (value) => LINE_END_NAMES.map(([key, label]) => `<option value="${key}"${(value || "none") === key ? " selected" : ""}>${label}</option>`).join(
