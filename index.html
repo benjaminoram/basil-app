@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b694"><meta name="drafter-build" content="b694"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b695"><meta name="drafter-build" content="b695"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-yYIWo8tUfjoVI8nKhj+IIFRrK7JMFokoX+qLhTlCxrU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-UcuP7Yfy7AWizMbXu5i6myuCYDi4DsD9EMLpDQmdtIw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -521,7 +521,7 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 
 /* iPad PWA safe areas and project manager */
 :is(#cloudPanel,#drawingsPanel){z-index:var(--z-side-panel);padding:var(--sa-top,env(safe-area-inset-top)) calc(12*var(--u)) var(--sa-bottom,env(safe-area-inset-bottom))}:is(#cloudPanel,#drawingsPanel):not(.show){display:none}
-.cloud-muted{color:var(--mute);font-size:calc(13*var(--u))}.text-muted{color:var(--mute)}.cloud-row{display:flex;gap:calc(8*var(--u));flex-wrap:wrap;margin:calc(10*var(--u)) 0}.cloud-row input{min-width:0;flex:1 1 calc(180*var(--u));min-height:calc(38*var(--u))}.cloud-row button{min-height:calc(38*var(--u))}
+.cloud-muted{color:var(--mute);font-size:calc(13*var(--u))}.text-muted{color:var(--mute)}.cloud-row{display:flex;gap:calc(8*var(--u));flex-wrap:wrap;margin:calc(10*var(--u)) 0}.cloud-row input{min-width:0;flex:1 1 calc(180*var(--u));min-height:calc(38*var(--u))}.cloud-row button{min-height:calc(38*var(--u))}.account-dialog .dialog-row :is(input,textarea){flex:1 1 calc(180*var(--u));min-width:0}.account-requests .row-text{flex-wrap:wrap;gap:0 calc(6*var(--u))}.account-requests .row-sub{flex:1 1 100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:820px){#appHeader{padding-left:max(8px,var(--sa-left,env(safe-area-inset-left)));padding-right:max(8px,var(--sa-right,env(safe-area-inset-right)))}#cloudBtn{font-size:calc(13*var(--u))}}
 
 /* Finder-style drawing library and account management */
@@ -1364,6 +1364,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       get supabaseKey() {
         return text("BASIL_SUPABASE_ANON_KEY") || text("DRAFTER_SUPABASE_ANON_KEY");
       },
+      get turnstileSiteKey() {
+        return text("BASIL_TURNSTILE_SITE_KEY");
+      },
+      // the public key of the bot check (infra/bot-check.js)
       get libredwgBase() {
         return text("BASIL_LIBREDWG_BASE") || text("DRAFTER_LIBREDWG_BASE");
       },
@@ -50467,7 +50471,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       thumb: record.thumb || ""
     };
     const res = await saveRpc(
-      { p_id: record.id, p_name: record.name, p_doc: doc, p_base: record.version || 0 },
+      {
+        p_id: record.id,
+        p_name: record.name,
+        p_doc: doc,
+        p_base: record.version || 0
+      },
       isShared(record) ? null : record.edits || []
     );
     if (res && res.ok) {
@@ -50551,7 +50560,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       (row) => recordKindOf(row.document) === "folder" && typeof row.document.path === "string" && !Tombstones.folderGone(row.id)
     );
     const remotePath = new Map(remote.map((item) => [item.id, item.document.path]));
-    for (const [path, value] of Object.entries({ ...DrawingStoreState.folderCloudIds })) {
+    for (const [path, value] of Object.entries({
+      ...DrawingStoreState.folderCloudIds
+    })) {
       if (!remotePath.has(value)) {
         if (synced[value] === path) {
           delete DrawingStoreState.folderCloudIds[path];
@@ -50581,7 +50592,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         DrawingStoreState.folderCloudIds[path] = cloudId;
       }
       const { error } = await BASIL_CLOUD.client.from(CLOUD_TABLE).upsert(
-        { id: cloudId, owner_id: userId, name: "Folder " + path, document: { _basil_type: "folder", path }, updated_at: cloudNow() },
+        {
+          id: cloudId,
+          owner_id: userId,
+          name: "Folder " + path,
+          document: { _basil_type: "folder", path },
+          updated_at: cloudNow()
+        },
         { onConflict: "id" }
       );
       if (error) throw error;
@@ -50611,7 +50628,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     };
     if (!fresh) {
       if (old && ["role", "owner_email", "members"].some((key) => old[key] !== meta[key]) && row.owner_id)
-        await patchMeta(old.id, { ...meta, for: row.owner_id !== userId ? userId : old.for });
+        await patchMeta(old.id, {
+          ...meta,
+          for: row.owner_id !== userId ? userId : old.for
+        });
       return;
     }
     const drawing = readRecord(row.document);
@@ -50741,16 +50761,52 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
   }
   var CloudAuth = {
+    MIN_PASSWORD: 10,
+    NOT_CONFIGURED: "Cloud is not configured yet. Add your Supabase URL and anon key to config.js.",
+    link: { type: "", error: "" },
+    // what the link that opened this page was for ('invite', 'recovery' or '') and what was wrong with it
     appUrl: () => location.origin + location.pathname,
-    async signIn(email, password, { signup = false, say } = {}) {
+    // read the address before the client does, which then clears it
+    readLink() {
+      const values = new URLSearchParams(location.hash.slice(1));
+      CloudAuth.link = {
+        type: values.get("type") || "",
+        error: values.get("error_description") || ""
+      };
+    },
+    needsPassword: () => !!BASIL_CLOUD.user && (["invite", "recovery"].includes(CloudAuth.link.type) || !!BASIL_CLOUD.user.user_metadata?.needs_password),
+    async signIn(email, password, { say } = {}) {
       const client = BASIL_CLOUD.client;
-      if (!client) return { error: "Cloud is not configured yet. Add your Supabase URL and anon key to config.js." };
+      if (!client) return { error: CloudAuth.NOT_CONFIGURED };
       if (!email || !password) return { error: "Enter your email and password." };
-      if (say) say(signup ? "Creating account\u2026" : "Signing in\u2026");
-      const { data, error } = await (signup ? client.auth.signUp({ email, password, options: { emailRedirectTo: CloudAuth.appUrl() } }) : client.auth.signInWithPassword({ email, password }));
+      if (say) say("Signing in\u2026");
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
       if (error) return { error: error.message };
       LibrarySession.setUser(data.user || data.session?.user);
-      return { user: BASIL_CLOUD.user, confirm: signup && !data.session };
+      return { user: BASIL_CLOUD.user };
+    },
+    async sendReset(email) {
+      const client = BASIL_CLOUD.client;
+      if (!client) return { error: CloudAuth.NOT_CONFIGURED };
+      if (!email) return { error: "Enter your email address first." };
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: CloudAuth.appUrl()
+      });
+      return error ? { error: error.message } : {};
+    },
+    async setPassword(password) {
+      if (password.length < CloudAuth.MIN_PASSWORD) return { error: `Use at least ${CloudAuth.MIN_PASSWORD} characters.` };
+      const { data, error } = await BASIL_CLOUD.client.auth.updateUser({
+        password,
+        data: { needs_password: false }
+      });
+      if (error) return { error: error.message };
+      CloudAuth.link.type = "";
+      LibrarySession.setUser(data.user);
+      return { user: BASIL_CLOUD.user };
     },
     async signOut() {
       await BASIL_CLOUD.client.auth.signOut();
@@ -50761,8 +50817,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     async start(onUser) {
       const url = PageConfig.supabaseUrl, key = PageConfig.supabaseKey;
       if (!(url && key && window.supabase && window.supabase.createClient)) return false;
+      CloudAuth.readLink();
       const client = window.supabase.createClient(url, key, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
       });
       BASIL_CLOUD.client = client;
       try {
@@ -52730,7 +52791,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           return false;
         }
       })();
-      const record = keep ? { ...rec, id: crypto.randomUUID(), name, folder: "", dirty: true, owner_id: null, edits: void 0, updated_at: cloudNow() } : makeRecord(name);
+      const record = keep ? {
+        ...rec,
+        id: crypto.randomUUID(),
+        name,
+        folder: "",
+        dirty: true,
+        owner_id: null,
+        edits: void 0,
+        updated_at: cloudNow()
+      } : makeRecord(name);
       if (!keep) {
         record.dirty = false;
         Store.setText(STARTER, record.id);
@@ -52868,8 +52938,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const configured = await CloudClient.start((user) => {
         if (user) syncCloud(false);
         if (user) AccessGate.account();
+        if (CloudAuth.needsPassword()) UiServices.openChoosePassword();
         renderCloud();
       });
+      if (CloudAuth.needsPassword()) UiServices.openChoosePassword();
+      if (CloudAuth.link.error)
+        UiServices.openAccount("That link did not work: " + CloudAuth.link.error + ". Use Forgot password, or ask for a new invitation.");
       if (!configured) cloudMsg("Local/offline mode ready. Configure Supabase in config.js to enable accounts and cloud sync.");
       let had = TabScope.suffix && Store.text(LAST, null) === null ? await startFresh() : await openExisting();
       if (BASIL_CLOUD.user) AccessGate.account();
@@ -52942,7 +53016,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
           { title: "Delete folder" }
         );
         if (!mode) return;
-      } else if (!await UiServices.askYes("Delete the empty folder \u201C" + name + "\u201D?", { confirmLabel: "Delete", danger: 1 })) return;
+      } else if (!await UiServices.askYes("Delete the empty folder \u201C" + name + "\u201D?", {
+        confirmLabel: "Delete",
+        danger: 1
+      }))
+        return;
       const oldIds = { ...DrawingStoreState.folderCloudIds };
       const relocate = (text) => text === path ? parent : parent ? parent + "/" + text.slice(path.length + 1) : text.slice(path.length + 1);
       if (mode === "move") {
@@ -53179,7 +53257,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         msg("No drawing is open.");
         return;
       }
-      const raw = await UiServices.askText("Rename drawing", record.name, { label: "Drawing name", confirmLabel: "Rename" });
+      const raw = await UiServices.askText("Rename drawing", record.name, {
+        label: "Drawing name",
+        confirmLabel: "Rename"
+      });
       if (raw === null) return;
       const checked = validLibraryName(raw);
       if (!checked.valid) {
@@ -53207,7 +53288,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const checked = validLibraryName(raw), open2 = curRec(), folder = open2 && visibleToMe(open2) && open2.folder || "";
       if (!checked.valid) return checked.error;
       if (nameClash(checked.name, folder, "")) return "A drawing with that name already exists in this folder.";
-      const stored = await localPut({ ...makeRecord(checked.name, null, folder, drawing), selection: [] });
+      const stored = await localPut({
+        ...makeRecord(checked.name, null, folder, drawing),
+        selection: []
+      });
       if (!stored) return "Browser storage is full or unavailable, so the revision was not saved.";
       await refreshProjects();
       if (BASIL_CLOUD.user) syncCloud(false);
@@ -53283,7 +53367,10 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return;
     }
     Model.blank();
-    const record = { ...makeRecord(checked.name, null, DrawingStoreState.activeFolder, template && template.drawing), ...template };
+    const record = {
+      ...makeRecord(checked.name, null, DrawingStoreState.activeFolder, template && template.drawing),
+      ...template
+    };
     await localPut(record);
     DrawingOpen.open(record);
     await refreshProjects();
@@ -92163,6 +92250,60 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   }, 120);
   UiServices.openCommandLine = openCommandLine;
 
+  // infra/bot-check.js
+  var BotCheck = /* @__PURE__ */ (() => {
+    const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    let loading = null;
+    const load = () => loading || (loading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = SCRIPT;
+      script.onload = () => resolve(window.turnstile);
+      script.onerror = () => {
+        loading = null;
+        script.remove();
+        reject(new Error("The check that you are a person could not be loaded. Are you online?"));
+      };
+      document.head.append(script);
+    }));
+    return {
+      async start(host) {
+        if (!PageConfig.turnstileSiteKey) throw new Error("Requests for access are not set up yet.");
+        const turnstile = await load(), id = turnstile.render(host, { sitekey: PageConfig.turnstileSiteKey });
+        return {
+          token: () => turnstile.getResponse(id) || "",
+          reset: () => turnstile.reset(id),
+          remove: () => turnstile.remove(id)
+        };
+      }
+    };
+  })();
+
+  // infra/account-requests.js
+  var AccountRequests = /* @__PURE__ */ (() => {
+    async function callServer(body) {
+      if (!BASIL_CLOUD.client) throw new Error(CloudAuth.NOT_CONFIGURED);
+      const { error } = await BASIL_CLOUD.client.functions.invoke("account-requests", { body });
+      if (!error) return;
+      const answer = await error.context?.json?.().catch(() => null);
+      throw new Error(answer?.error || "The server could not be reached. Try again later.");
+    }
+    return {
+      ask: ({ email, name, note, botToken }) => callServer({ action: "ask", email, name, note, botToken }),
+      // may the signed-in person answer requests? A database without accounts.sql has no approvers.
+      async isApprover() {
+        try {
+          return !!await cloudRpc("basil_is_approver");
+        } catch {
+          return false;
+        }
+      },
+      list: () => cloudRpc("basil_account_requests_list"),
+      approve: (id) => callServer({ action: "approve", id }),
+      // sends the invitation; again for a link that ran out
+      decline: (id) => cloudRpc("basil_account_decide", { p_id: id, p_status: "declined" })
+    };
+  })();
+
   // model/claude-args.js
   var ClaudeArgs = /* @__PURE__ */ (() => {
     const fail = (message) => {
@@ -94589,6 +94730,193 @@ const passes = (value, test, wanted) => {
   UiServices.openShareDialog = (...args) => ShareDialog.open(...args);
   UiServices.openVersionHistory = (...args) => VersionHistoryDialog.open(...args);
 
+  // view/account-access.js
+  function openAccountDialog({ title, body, confirmLabel, focus, confirm, closed }) {
+    const element = document.createElement("div");
+    Modal.fill(
+      element,
+      Dialog.html({
+        title,
+        close: "no",
+        closeLabel: "Cancel",
+        body: body + StatusLine.html(),
+        footer: Dialog.answers(confirmLabel)
+      }),
+      {
+        w: 440,
+        cls: "account-dialog",
+        attrs: `aria-label="${esc(title)}"`
+      }
+    );
+    const say = StatusLine.writer(element), ok = element.querySelector("[data-action=ok]");
+    const close = () => {
+      mount.close();
+      if (closed) closed();
+    };
+    const answer = async () => {
+      if (ok.disabled) return;
+      ok.disabled = true;
+      try {
+        if (await confirm(element, say)) close();
+      } catch (error) {
+        say(error.message || String(error), true);
+      }
+      ok.disabled = false;
+    };
+    const mount = Modal.mount(element, {
+      z: "var(--z-dialog-top)",
+      esc: close,
+      key: (event) => {
+        if (event.key !== "Enter" || /^(BUTTON|TEXTAREA)$/.test(event.target.tagName)) return false;
+        answer();
+        return true;
+      }
+    });
+    element.addEventListener("click", (event) => {
+      const action = event.target.closest("button[data-action]")?.dataset.action;
+      if (action === "no") close();
+      if (action === "ok") answer();
+    });
+    element.querySelector(focus).focus();
+    return { element, say };
+  }
+  var RequestAccessDialog = {
+    open(email = "") {
+      let check = null, isClosed = false;
+      const { element, say } = openAccountDialog({
+        title: "Request access",
+        body: '<p class="dialog-message">Your request is read by a person. Once it is approved you get an email with a link to choose a password.</p>' + Field.row("Name", '<input id="accessName" type="text" maxlength="100" autocomplete="name">', { id: "accessName" }) + Field.row("Email address", `<input id="accessEmail" type="email" maxlength="254" autocomplete="email" value="${esc(email)}">`, {
+          id: "accessEmail"
+        }) + Field.row("Message (optional)", '<textarea id="accessNote" rows="3" maxlength="500"></textarea>', { id: "accessNote" }) + '<div class="bot-check"></div>',
+        confirmLabel: "Send request",
+        focus: "#accessName",
+        async confirm(dialog, tell) {
+          const value = (id) => dialog.querySelector(id).value.trim(), request = {
+            name: value("#accessName"),
+            email: value("#accessEmail"),
+            note: value("#accessNote"),
+            botToken: check ? check.token() : ""
+          };
+          if (!request.name || !dialog.querySelector("#accessEmail").validity.valid || !request.email)
+            throw new Error("Enter your name and a valid email address.");
+          if (!request.botToken) throw new Error("Wait for the check that you are a person to finish.");
+          tell("Sending\u2026");
+          try {
+            await AccountRequests.ask(request);
+          } finally {
+            check.reset();
+          }
+          cloudMsg("Request sent. If it is approved, an email with a link comes to " + request.email + ".");
+          return true;
+        },
+        closed() {
+          isClosed = true;
+          if (check) check.remove();
+        }
+      });
+      BotCheck.start(element.querySelector(".bot-check")).then(
+        (started) => {
+          if (isClosed) started.remove();
+          else check = started;
+        },
+        (error) => say(error.message, true)
+      );
+    }
+  };
+  var ChoosePasswordDialog = /* @__PURE__ */ (() => {
+    let isOpen = false;
+    return {
+      open() {
+        if (isOpen) return;
+        isOpen = true;
+        openAccountDialog({
+          title: "Choose a password",
+          body: `<p class="dialog-message">For ${esc(BASIL_CLOUD.user.email)}. At least ${CloudAuth.MIN_PASSWORD} characters.</p>` + Field.row("New password", '<input id="newPassword" type="password" autocomplete="new-password">', { id: "newPassword" }) + Field.row("The same again", '<input id="newPasswordAgain" type="password" autocomplete="new-password">', {
+            id: "newPasswordAgain"
+          }),
+          confirmLabel: "Save",
+          focus: "#newPassword",
+          async confirm(dialog) {
+            const password = dialog.querySelector("#newPassword").value;
+            if (password !== dialog.querySelector("#newPasswordAgain").value) throw new Error("The two passwords are not the same.");
+            const result = await CloudAuth.setPassword(password);
+            if (result.error) throw new Error(result.error);
+            msg("Password saved. You are signed in.");
+            return true;
+          },
+          closed: () => void (isOpen = false)
+        });
+      }
+    };
+  })();
+  UiServices.openChoosePassword = () => ChoosePasswordDialog.open();
+  var AccountRequestsList = /* @__PURE__ */ (() => {
+    const answered = (date) => new Date(date).toLocaleDateString([], {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    });
+    const state = (request) => request.joined ? "Joined" : {
+      waiting: "Waiting",
+      approved: "Invited " + answered(request.decided_at),
+      declined: "Declined " + answered(request.decided_at)
+    }[request.status];
+    function tools(request, act) {
+      if (request.joined) return null;
+      const approve = Button.element(request.status === "approved" ? "Send again" : "Approve", {
+        run: () => act(() => AccountRequests.approve(request.id), "Invitation sent to " + request.email + ".")
+      });
+      if (request.status !== "waiting") return [approve];
+      return [
+        approve,
+        Button.element("Decline", {
+          run: () => act(() => AccountRequests.decline(request.id), "Declined " + request.email + ".")
+        })
+      ];
+    }
+    async function paint(list) {
+      const act = async (run, done) => {
+        for (const button of list.querySelectorAll("button")) button.disabled = true;
+        try {
+          await run();
+          cloudMsg(done);
+        } catch (error) {
+          cloudMsg(error.message || String(error));
+        }
+        paint(list);
+      };
+      let requests;
+      try {
+        requests = await AccountRequests.list();
+      } catch (error) {
+        return cloudMsg(error.message || String(error));
+      }
+      list.replaceChildren(
+        ...requests.length ? requests.map(
+          (request) => ItemList.row({
+            name: request.name,
+            sub: request.email + (request.note ? " \xB7 " + request.note : ""),
+            meta: state(request),
+            tools: tools(request, act)
+          })
+        ) : [ItemList.empty("No requests yet.")]
+      );
+    }
+    return {
+      async show(host) {
+        const part = document.createElement("div");
+        host.append(part);
+        if (!await AccountRequests.isApprover() || !part.isConnected) return;
+        const heading = document.createElement("h3"), list = document.createElement("div");
+        heading.textContent = "Requests for access";
+        list.className = "item-list account-requests";
+        list.setAttribute("role", "list");
+        part.append(heading, list);
+        paint(list);
+      }
+    };
+  })();
+
   // view/templates-dialog.js
   var TemplatesDialog = (() => {
     const count = (number, one) => number + " " + one + (number === 1 ? "" : "s");
@@ -94878,6 +95206,10 @@ const passes = (value, test, wanted) => {
     cloudKeys.open();
     renderCloud();
   }
+  UiServices.openAccount = (text) => {
+    showCloud();
+    cloudMsg(text);
+  };
   function hideCloud() {
     cloudPanel.classList.remove("show");
     cloudPanel.setAttribute("aria-hidden", "true");
@@ -94899,7 +95231,11 @@ const passes = (value, test, wanted) => {
       const user = BASIL_CLOUD.user, pick = await Prompts.choice(
         "Sign out of " + (user.email || "this account") + "?\n\nOn a shared device, remove this account\u2019s drawings and block libraries from it. They stay in your account and come back when you sign in again.",
         [
-          { label: "Sign out and remove from this device", value: "wipe", danger: true },
+          {
+            label: "Sign out and remove from this device",
+            value: "wipe",
+            danger: true
+          },
           { label: "Sign out and keep them here", value: "keep" }
         ],
         { title: "Sign out" }
@@ -94919,11 +95255,12 @@ const passes = (value, test, wanted) => {
       );
     };
     cloudAuth.append(button);
+    AccountRequestsList.show(cloudAuth);
   }
   function cloudSignedOut() {
     const note = document.createElement("p");
     note.className = "cloud-muted";
-    note.textContent = "Sign in or create an account to sync your drawings across devices.";
+    note.textContent = "Sign in to sync your drawings across devices. Accounts are by approval: request access if you have none.";
     cloudAuth.append(note);
     const row = document.createElement("div");
     row.className = "cloud-row";
@@ -94933,31 +95270,30 @@ const passes = (value, test, wanted) => {
     email.autocomplete = "email";
     const pass = document.createElement("input");
     pass.type = "password";
-    pass.placeholder = "Password (at least 6 characters)";
+    pass.placeholder = "Password";
     pass.autocomplete = "current-password";
     row.append(email, pass);
     cloudAuth.append(row);
-    for (const [label, signup] of [
-      ["Sign in", false],
-      ["Create account", true]
-    ]) {
-      const element = document.createElement("button");
-      element.textContent = label;
-      element.onclick = async () => {
-        const result = await CloudAuth.signIn(email.value, pass.value, { signup, say: cloudMsg });
-        if (result.error) {
-          cloudMsg(result.error);
-          return;
-        }
-        if (result.confirm) cloudMsg("Check your email to confirm the account, then sign in.");
-        else {
-          cloudMsg("Signed in. Syncing drawings\u2026");
-          await syncCloud(true);
-        }
-        renderCloud();
-      };
-      cloudAuth.append(element);
-    }
+    const signIn = async () => {
+      const result = await CloudAuth.signIn(email.value, pass.value, {
+        say: cloudMsg
+      });
+      if (result.error) return cloudMsg(result.error);
+      cloudMsg("Signed in. Syncing drawings\u2026");
+      await syncCloud(true);
+      renderCloud();
+    };
+    const forgot = async () => {
+      const result = await CloudAuth.sendReset(email.value);
+      cloudMsg(result.error || "If that address has an account, a link to choose a new password is on its way.");
+    };
+    cloudAuth.append(
+      Button.element("Sign in", { run: signIn }),
+      Button.element("Forgot password", { run: forgot }),
+      Button.element("Request access", {
+        run: () => RequestAccessDialog.open(email.value)
+      })
+    );
   }
   function renderCloudView() {
     const user = BASIL_CLOUD.user;
@@ -95034,9 +95370,19 @@ const passes = (value, test, wanted) => {
       key: "drawings",
       columns: [
         { id: "name", label: "Name" },
-        { id: "updated", label: "Modified", value: (row) => row.dataset.updated || "" },
+        {
+          id: "updated",
+          label: "Modified",
+          value: (row) => row.dataset.updated || ""
+        },
         { id: "state", label: "State", value: (row) => row.dataset.state || "" },
-        ...theirs.length ? [{ id: "owner", label: "Owner", value: (row) => row.dataset.owner || "" }] : []
+        ...theirs.length ? [
+          {
+            id: "owner",
+            label: "Owner",
+            value: (row) => row.dataset.owner || ""
+          }
+        ] : []
       ]
     });
   }
@@ -95094,7 +95440,11 @@ const passes = (value, test, wanted) => {
     ];
   }
   function outlineRow(spec, label, { open, close, run }) {
-    const row = ItemList.row({ role: "treeitem", attrs: { "aria-label": label }, ...spec });
+    const row = ItemList.row({
+      role: "treeitem",
+      attrs: { "aria-label": label },
+      ...spec
+    });
     row.tabIndex = 0;
     row.onclick = run;
     outlineRowKeys(row, open, close, run);
@@ -95105,7 +95455,13 @@ const passes = (value, test, wanted) => {
     const open = DrawingLibrary.folderView.isOpen("@shared"), toggle = () => (DrawingLibrary.folderView.toggle("@shared", !open), renderDrawings());
     return [
       outlineRow(
-        { cls: "folder-row shared-root", group: true, twisty: { open, toggle }, lead: folderIcon(), name: "Shared with me (" + count + ")" },
+        {
+          cls: "folder-row shared-root",
+          group: true,
+          twisty: { open, toggle },
+          lead: folderIcon(),
+          name: "Shared with me (" + count + ")"
+        },
         "Shared with me",
         { run: toggle }
       )
@@ -95174,7 +95530,11 @@ const passes = (value, test, wanted) => {
         { title: "Edit template", run: edit },
         { title: "Rename", run: () => beginRename(record, label) },
         { title: "Duplicate", run: () => Templates.duplicate(record) },
-        { title: "Start new drawings from this", isOn: () => isDefault, run: () => Templates.setDefault(isDefault ? "" : record.id) },
+        {
+          title: "Start new drawings from this",
+          isOn: () => isDefault,
+          run: () => Templates.setDefault(isDefault ? "" : record.id)
+        },
         ...signedIn ? [
           { title: "Share\u2026", run: () => ShareDialog.open(record) },
           { title: "History", run: () => VersionHistoryDialog.open(record) }
@@ -95223,11 +95583,18 @@ const passes = (value, test, wanted) => {
         data: { path },
         twisty: has ? { open, title: "Show or hide contents", toggle: () => toggle(!open) } : "leaf",
         lead: folderIcon(),
-        name: Object.assign(document.createElement("span"), { className: "folder-name", textContent: leafName }),
+        name: Object.assign(document.createElement("span"), {
+          className: "folder-name",
+          textContent: leafName
+        }),
         menu: (button) => PopMenu.open(button, folderMenu(path))
       },
       "Folder " + leafName,
-      { open: has && !open ? () => toggle(true) : null, close: open ? () => toggle(false) : null, run }
+      {
+        open: has && !open ? () => toggle(true) : null,
+        close: open ? () => toggle(false) : null,
+        run
+      }
     );
     if (!has) row.removeAttribute("aria-expanded");
     return [row];
@@ -95250,12 +95617,23 @@ const passes = (value, test, wanted) => {
             queryOne("#drawingNew").click();
           }
         },
-        { title: "Delete folder\u2026", danger: 1, run: () => Bus.emit("folder:delete", path) }
+        {
+          title: "Delete folder\u2026",
+          danger: 1,
+          run: () => Bus.emit("folder:delete", path)
+        }
       ]
     };
   }
   function drawingCell(record, cur, flat) {
-    const thumb = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(record.thumb || "") ? Object.assign(document.createElement("img"), { className: "drawing-thumb", src: record.thumb, alt: "Preview of " + record.name }) : Object.assign(document.createElement("span"), { className: "file-icon", textContent: "\u{1F4C4}" });
+    const thumb = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(record.thumb || "") ? Object.assign(document.createElement("img"), {
+      className: "drawing-thumb",
+      src: record.thumb,
+      alt: "Preview of " + record.name
+    }) : Object.assign(document.createElement("span"), {
+      className: "file-icon",
+      textContent: "\u{1F4C4}"
+    });
     const label = document.createElement("button");
     label.type = "button";
     label.tabIndex = -1;
@@ -95271,7 +95649,10 @@ const passes = (value, test, wanted) => {
     items.push({ title: cur ? "Close" : "Open", run: open });
     if (BASIL_CLOUD.user) {
       items.push(
-        { title: isForeign ? "People" : "Share\u2026", run: () => ShareDialog.open(record) },
+        {
+          title: isForeign ? "People" : "Share\u2026",
+          run: () => ShareDialog.open(record)
+        },
         { title: "History", run: () => VersionHistoryDialog.open(record) }
       );
     }
@@ -95290,7 +95671,11 @@ const passes = (value, test, wanted) => {
           host.append(move);
         }
       });
-    items.push({ title: isForeign ? "Remove" : "Delete", danger: 1, run: () => DrawingLibrary.remove(record) });
+    items.push({
+      title: isForeign ? "Remove" : "Delete",
+      danger: 1,
+      run: () => DrawingLibrary.remove(record)
+    });
     return { items };
   }
   function drawingRow(record, depth, paths, flat) {
@@ -95310,7 +95695,11 @@ const passes = (value, test, wanted) => {
       {
         id: record.id,
         cls: "drawing-row",
-        data: { updated: record.updated_at || "", state, owner: isForeign && record.owner_email || "" },
+        data: {
+          updated: record.updated_at || "",
+          state,
+          owner: isForeign && record.owner_email || ""
+        },
         depth,
         current: cur,
         twisty: "leaf",
@@ -95454,7 +95843,10 @@ const passes = (value, test, wanted) => {
   });
   queryOne("#folderNew").addEventListener("click", async () => {
     const parent = DrawingLibrary.folderView.active;
-    const raw = await Prompts.text("New folder", "New Folder", { label: "Folder name", confirmLabel: "Create" });
+    const raw = await Prompts.text("New folder", "New Folder", {
+      label: "Folder name",
+      confirmLabel: "Create"
+    });
     if (raw === null) return;
     const checked = validLibraryName(raw);
     if (!checked.valid) {
