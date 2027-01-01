@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b713"><meta name="drafter-build" content="b713"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b714"><meta name="drafter-build" content="b714"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Ov3JYllJh9CnHs86Z+apV7vJOCZ+HKB1hY08AvgA8Ek=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-MFmdyrEn7z41NRkZvySloyqvBxrpOgttZ0tp7OZZeqs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -11532,6 +11532,38 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
   }
   Bus.subscribe("doc:restored", syncAnnotations);
 
+  // model/text-width.js
+  var FONTS = {
+    sans: 'system-ui,"Segoe UI",Helvetica,Arial,sans-serif',
+    serif: 'Georgia,"Times New Roman",serif',
+    mono: "ui-monospace,Menlo,Consolas,monospace"
+  };
+  var TextWidth = {
+    LINE_HEIGHT: 1.25,
+    // line height as a multiple of the text height
+    measure: (content, style) => content.length * style.height * (style.font === "mono" ? 0.6 : style.font === "serif" ? 0.5 : 0.54) * (style.bold ? 1.07 : 1),
+    // wrap `s` to `w` mm (w<=0: no wrapping); explicit line breaks are kept
+    wrap(content, style, width) {
+      const out = [];
+      for (const para of String(content == null ? "" : content).split("\n")) {
+        if (!(width > 0)) {
+          out.push(para);
+          continue;
+        }
+        let cur = "";
+        for (const word of (para.match(/[^ ]* */g) || []).filter(Boolean)) {
+          const text = cur + word;
+          if (cur && TextWidth.measure(text.replace(/ +$/, ""), style) > width) {
+            out.push(cur.replace(/ +$/, ""));
+            cur = word;
+          } else cur = text;
+        }
+        out.push(cur.replace(/ +$/, ""));
+      }
+      return out;
+    }
+  };
+
   // model/library-session.js
   var BASIL_CLOUD = {
     client: null,
@@ -12528,6 +12560,13 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       const own = object.blockInstance == null && object.position ? object.position : [0, 0];
       return fill(object.text, { x: own[0], y: own[1], settings: {} });
     }
+    const BUBBLES = ["section", "elevation", "detail"], SMALLEST_TEXT = 0.5, ROOM = 2.8;
+    function shown(object) {
+      const text = textOf(object), anchor = object.pin === "c" ? anchorOf(object) : null;
+      if (!anchor || !BUBBLES.includes(kindOf(State.doc.blocks[anchor.blockName]))) return { ...object, text };
+      const width = TextWidth.measure(text, object), room = ROOM * object.height;
+      return { ...object, text, height: object.height * Math.max(SMALLEST_TEXT, Math.min(1, room / width)) };
+    }
     const sample = (text) => fill(String(text || ""), { x: 0, y: 0, settings: { id: "1", sheet: "A1", name: "ROOM" }, area: 0 });
     function readout(anchor) {
       const value = reading(anchor, { home: 1 });
@@ -12541,6 +12580,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
       };
     }
     const modelPointFor = (anchor, point) => toModel(anchor, { home: 1 }, point);
+    const settingText = (value) => String(value).trim().slice(0, TEXT_MAX).trim();
     function set(anchor, patch) {
       const next = { ...settingsOf(anchor) };
       for (const key of Object.keys(patch || {})) {
@@ -12553,7 +12593,7 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
         else if (key === "unit") {
           if (value) next.unit = 1;
           else delete next.unit;
-        } else if (key === "id" || key === "sheet" || key === "name") next[key] = String(value).trim().slice(0, TEXT_MAX);
+        } else if (key === "id" || key === "sheet" || key === "name") next[key] = settingText(value);
         else if (key === "sheetId" || key === "host") next[key] = value;
         if (key === "sheetId" && value != null && value !== "") delete next.sheet;
         if (key === "sheet" && value != null && value !== "") delete next.sheetId;
@@ -12591,12 +12631,12 @@ text 0,-250, 90, "{N} risers at {R}, going {G}"`
           const def = table[object.blockName];
           if (def && is(def) && kindOf(def) === kind) ids.push(String(object.marker.id));
         }
-      if (!ids.length) return kind === "section" ? "A" : "1";
-      if (ids.every((id) => /^\d+$/.test(id))) {
-        const top = ids.reduce((best, id) => +id > +best ? id : best);
-        return step(top);
-      }
-      return step(ids[ids.length - 1]);
+      const series = ids.filter((id) => /\d$|(^|[^A-Za-z])[A-Za-z]{1,2}$/.test(id));
+      if (!series.length) return kind === "section" ? "A" : "1";
+      if (series.every((id) => /^\d+$/.test(id))) return step(series.reduce((best, id) => +id > +best ? id : best));
+      let next = step(series.at(-1));
+      while (ids.includes(next)) next = step(next);
+      return next;
     }
     function toLocal(position, matrix, point) {
       const det = matrix.a * matrix.d - matrix.b * matrix.c;
@@ -13023,10 +13063,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       reachOf,
       anchorOf,
       textOf,
+      shown,
       sample,
       readout,
       modelPointFor,
       set,
+      settingText,
       freeze,
       types,
       builtinMarkers,
@@ -13661,38 +13703,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     layout: (object) => TextKinds.kinds[TextKinds.of(object)].layout(object)
   };
 
-  // model/text-width.js
-  var FONTS = {
-    sans: 'system-ui,"Segoe UI",Helvetica,Arial,sans-serif',
-    serif: 'Georgia,"Times New Roman",serif',
-    mono: "ui-monospace,Menlo,Consolas,monospace"
-  };
-  var TextWidth = {
-    LINE_HEIGHT: 1.25,
-    // line height as a multiple of the text height
-    measure: (content, style) => content.length * style.height * (style.font === "mono" ? 0.6 : style.font === "serif" ? 0.5 : 0.54) * (style.bold ? 1.07 : 1),
-    // wrap `s` to `w` mm (w<=0: no wrapping); explicit line breaks are kept
-    wrap(content, style, width) {
-      const out = [];
-      for (const para of String(content == null ? "" : content).split("\n")) {
-        if (!(width > 0)) {
-          out.push(para);
-          continue;
-        }
-        let cur = "";
-        for (const word of (para.match(/[^ ]* */g) || []).filter(Boolean)) {
-          const text = cur + word;
-          if (cur && TextWidth.measure(text.replace(/ +$/, ""), style) > width) {
-            out.push(cur.replace(/ +$/, ""));
-            cur = word;
-          } else cur = text;
-        }
-        out.push(cur.replace(/ +$/, ""));
-      }
-      return out;
-    }
-  };
-
   // model/legend.js
   var Legends = {
     make(point, height, width, inView) {
@@ -14143,7 +14153,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (TextKinds.of(object)) return TextKinds.layout(object);
       if (object.numberTag === 1)
         object = { ...object, text: BlockNumbers.textOf(object) };
-      else if (BlockMarkers.live(object)) object = { ...object, text: BlockMarkers.textOf(object) };
+      else if (BlockMarkers.live(object)) object = BlockMarkers.shown(object);
       if (object.kind !== "text") return TextLayout.layoutCallout(object);
       if (object.runs || object.columns > 1 || object.rotation) return TextLayout.layoutX(object);
       return object.frame ? TextLayout.layoutFrame(object) : TextLayout.layoutLabel(object);
@@ -24603,7 +24613,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!now) continue;
         const patch = {};
         if (view.kind !== now.kind) patch.kind = now.kind;
-        if (view.name !== now.name && !view.named) patch.name = now.name;
         if (Math.abs(view.azimuth - now.azimuth) > 1e-4) patch.azimuth = now.azimuth;
         if (!view.at || Math.hypot(view.at[0] - now.at[0], view.at[1] - now.at[1]) > 1e-3) patch.at = now.at;
         if (!sameSteps(view.steps, now.steps)) patch.steps = now.steps;
@@ -24647,13 +24656,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ...saved(doc).map((view) => ({ value: "view:" + view.id, label: view.name, group: "3D views of this drawing" })),
         ...Object.entries(STANDARD).filter(([key]) => !all(doc).some((view) => view.standard === key)).map(([key]) => ({ value: "new:" + key, label: labelOf(doc, key), group: "New 3D view" }))
       ];
-    }
-    const names = (doc) => new Map(Object.keys(STANDARD).map((key) => [key, labelOf(doc, key)]));
-    function rename(doc, was) {
-      doc.views3d = all(doc).map(
-        (view) => view.standard && view.name === was.get(view.standard) ? { ...view, name: labelOf(doc, view.standard) } : view
-      );
-      if (!doc.views3d.length) delete doc.views3d;
     }
     function remove(doc, ids) {
       const left = all(doc).filter((view) => !ids.has(view.id));
@@ -24754,8 +24756,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     return {
       labelOf,
-      names,
-      rename,
       STANDARD,
       all,
       saved,
@@ -24913,14 +24913,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const { currentLayer } = State.doc, layers = LayerPlace.rows(State.doc).map((row) => row.layer), at = layers.findIndex((layer) => layer.name === currentLayer);
       return layers.length > 1 && at >= 0 ? layers[(at + direction + layers.length) % layers.length] : null;
     },
+    // the section or elevation of a plane, and its marker, go by the new name too (PlaneNaming.settle, model/plane-naming.js)
     rename(layer, name) {
       if (!name || State.doc.layers.some((other) => other.name === name)) return;
       const doc = State.doc, storey = Storeys.find(doc, name) ? null : Storeys.find(doc, layer.name), isOnlyOne = !!storey && layer.storey === void 0 && Storeys.ofLayer(doc, layer.name) === storey.name && Storeys.drawingsOf(doc, storey.name).length === 1;
       Undo.edit(() => {
         NameRefs.rename(doc, "layer", layer.name, name);
         layer.name = name;
-        const view = layer.view3d != null && Views3d.find(doc, layer.view3d);
-        if (LayerPlace.isFreeform(view)) view.name = name;
         if (isOnlyOne) Layers.renameStorey(doc, storey, name);
       });
     },
@@ -30888,7 +30887,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return Views3d.saved(doc).filter((view) => fits(view) && !view.standard && !layerOf2(doc, view.id)).map((view) => ({ choice: "view:" + view.id, view }));
     }
     function sideInUse(doc, layer, view) {
-      const isNamed = layer.name.replace(/ \d+$/, "") !== view.name.replace(/ \d+$/, "");
+      const isNamed = layer.name.replace(/ \d+$/, "") !== Views3d.labelOf(doc, view.standard);
       return isNamed || !!layer.folder || drawn(doc, layer) || LayerPlace.laid(doc, layer.name).length > 0 || Views3d.uses(doc, view.id) > 0 || (doc.savedViews || []).some((saved) => saved && saved.view3d === view.id);
     }
     function dropSides(doc) {
@@ -30935,11 +30934,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function follow(doc, view, was) {
       const layer = layerOf2(doc, view.id);
       if (!layer) return { flipped: false };
-      if (view.name !== was.name && layer.name === was.name) {
-        const name = Layers.freeName(doc, view.name, layerOf2(doc, view.id));
-        NameRefs.rename(doc, "layer", layer.name, name);
-        layer.name = name;
-      }
       const turned = Math.abs(Views3d.tidyAngle(view.azimuth - was.azimuth)), tilted = Math.abs(view.height - was.height);
       if (Math.max(turned, tilted) < 1e-4 || !drawn(doc, layer)) return { flipped: false };
       if (turned > 180 - 1e-4 && view.kind !== "freeform") return { flipped: true };
@@ -32672,6 +32666,67 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   })();
 
+  // model/plane-naming.js
+  var PlaneNaming = /* @__PURE__ */ (() => {
+    const wordOf = (view) => BlockMarkers.KINDS[view.kind] || "", wordIn = (view) => /\b(section|elevation)\b/i.exec(view.name), tidy = (text) => text.replace(/\s+/g, " ").trim();
+    function reference(view) {
+      const word = wordIn(view);
+      return BlockMarkers.settingText(tidy(word ? view.name.replace(word[0], "") : view.name));
+    }
+    function withReference(view, wanted) {
+      const word = wordIn(view);
+      if (!word && wanted) return wanted;
+      const kind = word ? word[0] : wordOf(view);
+      return tidy(word && view.name.slice(0, word.index).trim() ? `${wanted} ${kind}` : `${kind} ${wanted}`);
+    }
+    const shownBy = (anchor) => String((anchor.marker && anchor.marker.id) ?? "");
+    function rename(doc, view, wanted) {
+      const layer = SectionLayers.layerOf(doc, view.id), anchor = SectionObjects.markerOf(doc, view), name = Layers.freeName(doc, wanted, layer);
+      if (layer && layer.name !== name) {
+        NameRefs.rename(doc, "layer", layer.name, name);
+        layer.name = name;
+      }
+      view.name = name;
+      if (anchor && shownBy(anchor) !== reference(view)) {
+        BlockMarkers.set(anchor, { id: reference(view) });
+        Changes.touch(doc.objects.filter((object) => object.blockInstance === view.marker));
+      }
+      return name;
+    }
+    function changed(doc, view, taken) {
+      const layer = SectionLayers.layerOf(doc, view.id), anchor = SectionObjects.markerOf(doc, view);
+      if (anchor && shownBy(anchor) !== reference(view)) return withReference(view, shownBy(anchor));
+      if (layer && layer.name !== view.name) return layer.name;
+      return anchor && !layer && taken.has(view.name) ? withReference(view, BlockMarkers.nextId(view.kind, doc)) : null;
+    }
+    function settle(doc) {
+      const views = Views3d.all(doc), taken = new Set(views.filter((view) => SectionLayers.layerOf(doc, view.id)).map(({ name }) => name));
+      let did = false;
+      for (const view of views) {
+        const name = changed(doc, view, taken);
+        if (name !== null) did = !!rename(doc, view, name);
+        taken.add(view.name);
+      }
+      return did;
+    }
+    function turnCompass(doc, turn) {
+      const sides = Views3d.all(doc).filter((view) => view.standard && view.name === Views3d.labelOf(doc, view.standard));
+      turn();
+      const moved = sides.filter((view) => view.name !== Views3d.labelOf(doc, view.standard));
+      for (const view of moved) rename(doc, view, `${view.name} before`);
+      for (const view of moved) rename(doc, view, Views3d.labelOf(doc, view.standard));
+    }
+    function upgrade(doc) {
+      for (const view of Views3d.all(doc)) {
+        const layer = SectionLayers.layerOf(doc, view.id);
+        if (view.named || layer && layer.name !== view.name) rename(doc, view, layer ? layer.name : view.name);
+        delete view.named;
+      }
+      settle(doc);
+    }
+    return { rename, settle, turnCompass, upgrade, reference };
+  })();
+
   // model/doc-normalize.js
   var numberStrings = (value) => {
     if (Array.isArray(value)) {
@@ -32833,6 +32888,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         DetailCallouts.clean(drawing);
         if (keepSession) return;
         SectionLayers.dropSides(drawing);
+        PlaneNaming.upgrade(drawing);
         if ([...DetailDrawings.adopt(drawing), ...DetailDrawings.adoptOnSheet(drawing)].length) DetailDrawings.follow(drawing);
       }
     ]
@@ -33755,11 +33811,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return edits;
     }
     const REORDERED = "Change the drawing order";
-    const verbOf = (made, gone, { real, onlyMoved }) => {
+    function verbOf(made, gone, { real, onlyMoved }) {
       if (!real.length && !gone.length) return "Add";
       if (!real.length && !made.length) return "Delete";
       return !made.length && !gone.length && onlyMoved ? "Move" : "Change";
-    };
+    }
     function changeLabel(made, gone, edits) {
       const objects = [...[...made, ...gone].map((entry) => entry.object), ...edits.real];
       return objects.length ? labelOf(verbOf(made, gone, edits), objects) : REORDERED;
@@ -33768,10 +33824,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const plain = first.shell === second.shell && !first.shell.includes('"annotationViewport"');
       return [first, second].map((entry) => plain ? /* @__PURE__ */ new Map([[MODEL, entry.objects]]) : listsOf(shellOf(entry), entry.objects));
     }
-    const partLists = (shell) => [
-      shell.model3d && shell.model3d.list || [],
-      (section("sheets", shell.sheets) || []).flatMap((sheet) => sheet && sheet.viewports || [])
-    ];
+    function partLists(shell) {
+      const sheets = section("sheets", shell.sheets) || [];
+      return [shell.model3d && shell.model3d.list || [], sheets.flatMap((sheet) => sheet && sheet.viewports || [])];
+    }
     function partChanges(first, second) {
       const all = { made: [], gone: [], changed: [] };
       if (first.shell === second.shell) return all;
@@ -33792,7 +33848,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function summary(first, second, tag = {}) {
       const sorted = sortChanges(...listsOfBoth(first, second)), { made, gone, changed, orders } = sorted.stop ? { made: [], gone: [], changed: [], orders: [] } : sorted, name = tag.label || tag.action, differing = changed.filter(({ object, other }) => text(object, true) !== text(other, true)), count = unitsOf([...made, ...gone, ...differing].map((entry) => entry.object)).size;
-      if (count) return { action: name || verbOf(made, gone, sortEdits(differing, () => true)), count };
+      if (count) {
+        const edits = name ? null : sortEdits(differing, () => true);
+        return { action: name || verbOf(made, gone, edits), count };
+      }
       const parts = partChanges(first, second), partCount = parts.made.length + parts.gone.length + parts.changed.length;
       if (partCount) return { action: name || verbOf(parts.made, parts.gone, { real: parts.changed, onlyMoved: false }), count: partCount };
       return { action: name || settingLabel(first, second, orders), count: 0 };
@@ -91824,14 +91883,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function forObject(view) {
       const found = typeFor(view.kind);
       if (!found) return null;
-      const { context, matrix, scale } = placing(found.def), named = new RegExp(`^${BlockMarkers.KINDS[view.kind]} (.+)$`).exec(view.name);
+      const { context, matrix, scale } = placing(found.def);
       return {
         found,
         point: view.at,
         context,
         matrix,
         values: SectionObjects.valuesFor(view, found.def, scale),
-        settings: { id: named ? named[1] : BlockMarkers.nextId(view.kind) },
+        settings: { id: PlaneNaming.reference(view) },
         host: null,
         area: null
       };
@@ -106882,7 +106941,11 @@ line 0,D/2, W,D/2`;
         const goTo = GoToObject.inModel(object, worldPoint);
         if (goTo.length) items.push(...goTo, { sep: 1 });
         if (!object) items.push(icons("Clipboard", "edit.paste", "edit.pasteInPlace"), { sep: 1 });
-        items.push(...history2(), { sep: 1 }, icons("Select and zoom", ...object ? ["edit.selectSimilar"] : [], "edit.selectAll", "view.zoomFit"));
+        items.push(
+          ...history2(),
+          { sep: 1 },
+          icons("Select and zoom", ...object ? ["edit.selectSimilar"] : [], "edit.selectAll", "view.zoomFit")
+        );
       }
       UiServices.openPopMenu(null, { items, at: [x, y] });
       redraw();
@@ -108302,13 +108365,14 @@ line 0,D/2, W,D/2`;
       35,
       () => {
         const isNew = !State.draft && !State.doc.annotationViewport && SectionObjects.complete(State.doc), stale = Views3d.stale(State.doc);
-        if (!stale.length) return markersGone() || (isNew ? "drawing" : void 0);
         const flipped = [];
         for (const [view, patch] of stale) {
           if (SectionObjects.bring(State.doc, view, patch).flipped) flipped.push(view.id);
         }
         if (flipped.length) Bus.emit("section:flipped", flipped);
-        return "drawing";
+        const isNamed = PlaneNaming.settle(State.doc);
+        if (stale.length || isNamed) return "drawing";
+        return markersGone() || (isNew ? "drawing" : void 0);
       },
       { afterUndo: false }
     );
@@ -108453,7 +108517,7 @@ line 0,D/2, W,D/2`;
           Model.edit((doc) => {
             const next = rows.map(({ id, name }) => {
               const view = Views3d.find(doc, id), wanted = String(name || "").trim();
-              if (view && wanted && wanted !== view.name) Object.assign(view, { name: wanted, ...view.marker == null ? {} : { named: 1 } });
+              if (view && wanted && wanted !== view.name) PlaneNaming.rename(doc, view, wanted);
               return view;
             }).filter(Boolean);
             const kept = Views3d.saved(doc).filter((view) => !next.includes(view) && SectionLayers.layerOf(doc, view.id));
@@ -108511,7 +108575,6 @@ line 0,D/2, W,D/2`;
         const anchor = MarkerTools.insert(made);
         SectionObjects.adopt(doc, view, anchor);
         MarksPlane.put(doc, anchor);
-        if (Views3d.fromMarker(doc, SectionObjects.markerOf(doc, view)).name !== view.name) view.named = 1;
       });
       msg(`\u201C${view.name}\u201D has a marker on the plan again.`);
     }
@@ -111220,11 +111283,7 @@ line 0,D/2, W,D/2`;
       }), degrees = parseFloat(answer);
       if (answer === null) return;
       if (!Number.isFinite(degrees)) return void msg("Type an angle in degrees: 0 is up, 90 is to the right.");
-      Model.edit((doc) => {
-        const was = Views3d.names(doc);
-        Compass.set(doc, degrees);
-        Views3d.rename(doc, was);
-      });
+      Model.edit((doc) => PlaneNaming.turnCompass(doc, () => Compass.set(doc, degrees)));
       msg("North arrows, elevations named after their sides and the sides in window schedules go by it.");
     });
     def("views.save", "Save view\u2026", () => Act.savedViews.saveAsk(), { isDisabled: () => ViewMode.solidOnly });
