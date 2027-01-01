@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b722"><meta name="drafter-build" content="b722"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b723"><meta name="drafter-build" content="b723"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-QssjBE/UpvX7Ecpyq93/c44Wx2XJHhgJSerAOW0DSIk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-lh6TBZceeR3sODzVRSyH4WzJwDE+YUw5yQJ00VANIsg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2253,6 +2253,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
   var newType = (name, appearance = {}) => ({ name, visible: 1, locked: 0, appearance });
   var FIRST_STOREY = "Ground floor";
   var planCutName = (storey) => storey + " plan cut";
+  var ceilingPlanName = (storey) => storey + " ceiling plan";
   var newDoc = () => ({
     objects: [],
     storeys: [{ name: FIRST_STOREY, visible: 1, locked: 0 }],
@@ -4276,6 +4277,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       add: (family, given) => void (FAMILIES[family] = given),
       get: (family) => FAMILIES[family],
       of: (object) => first(({ is }) => is(object)),
+      isInCeiling(doc, object) {
+        const given = FAMILIES[first(({ is }) => is(object))];
+        return !!(given && given.isInCeiling && given.isInCeiling(doc, object));
+      },
       ofTool: (id) => first(({ tool }) => tool(id)),
       isElement: (object) => recorded(object),
       standsOnStorey: (object) => recorded(object, ({ isOnStorey }) => isOnStorey),
@@ -4288,7 +4293,18 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     const UNASSIGNED = "Without a storey", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SPLIT = 1500;
     const all = (doc) => doc.storeys || [], find = (doc, name) => all(doc).find((storey) => storey.name === name) || null, listOf = (doc) => doc.model3d ? doc.model3d.list : [], wallsOf = (doc, name) => listOf(doc).find((item) => item.op === "plan" && item.storey === name);
     const newOne = (name, given = {}) => ({ name, visible: 1, locked: 0, ...given });
-    const planeOf = (doc, name) => doc.layers.find((layer) => layer.storey === name) || null;
+    const isPlanCut = ({ storey, looksUp }) => storey !== void 0 && !looksUp;
+    const planesOf = (doc, name) => doc.layers.filter((layer) => layer.storey === name);
+    function planeOf(doc, name) {
+      return planesOf(doc, name).find(isPlanCut) || null;
+    }
+    function ceilingOf(doc, name) {
+      return planesOf(doc, name).find(({ looksUp }) => looksUp) || null;
+    }
+    function besides(doc, { storey, looksUp }) {
+      if (storey === void 0) return null;
+      return looksUp ? planeOf(doc, storey) : ceilingOf(doc, storey);
+    }
     const drawingsOf = (doc, name) => {
       const plane = planeOf(doc, name);
       return plane ? doc.layers.filter((layer) => layer.laidOn === plane.name) : [];
@@ -4298,13 +4314,26 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       return layer && layer.laidOn && doc.layers.find((each) => each.name === layer.laidOn) || layer;
     }
     const ofLayer = (doc, name) => (planLayer(doc, name) || {}).storey || "", current = (doc) => ofLayer(doc, doc.currentLayer);
+    function turnTo(doc, name) {
+      const plane = planLayer(doc, name), other = plane && besides(doc, plane);
+      if (!other || !other.visible || plane.visible) return;
+      plane.visible = 1;
+      other.visible = 0;
+    }
     const withPlane = (doc, name) => {
       const plane = planLayer(doc, name);
       return new Set(plane && plane.storey !== void 0 ? [name, plane.name] : [name]);
     };
-    const layersOf = (doc, name) => new Set([planeOf(doc, name), ...drawingsOf(doc, name)].filter(Boolean).map((layer) => layer.name));
-    const kindOf = (object) => ElementFamilies.of(object) || "block", shows = ({ only, omits = [] }, object) => only ? only.includes(kindOf(object)) : !omits.includes(kindOf(object));
-    const layerCalled = (doc, name) => doc.layers.find((layer) => layer.name === name) || null, isSheet = (doc, layer, storey) => layer.storey === storey || !!layer.only && !!layer.laidOn && (layerCalled(doc, layer.laidOn) || {}).storey === storey, sheetsFor = (doc, object) => doc.layers.filter((layer) => isSheet(doc, layer, object.storey) && shows(layer, object));
+    function layersOf(doc, name) {
+      const planes = new Set(planesOf(doc, name).map((plane) => plane.name));
+      return new Set(doc.layers.filter((layer) => planes.has(layer.name) || planes.has(layer.laidOn)).map((layer) => layer.name));
+    }
+    const kindOf = (object) => ElementFamilies.of(object) || "block";
+    function shows(doc, { only, omits = [], looksUp }, object) {
+      if (looksUp) return ElementFamilies.isInCeiling(doc, object);
+      return only ? only.includes(kindOf(object)) : !omits.includes(kindOf(object));
+    }
+    const layerCalled = (doc, name) => doc.layers.find((layer) => layer.name === name) || null, isSheet = (doc, layer, storey) => layer.storey === storey || !!layer.only && !!layer.laidOn && (layerCalled(doc, layer.laidOn) || {}).storey === storey, sheetsFor = (doc, object) => doc.layers.filter((layer) => isSheet(doc, layer, object.storey) && shows(doc, layer, object));
     function sheetOf(doc, object) {
       if (object.storey === void 0) return layerCalled(doc, object.layer);
       const sheets = sheetsFor(doc, object), withBase = sheets.filter((sheet) => PlaneParts.isShown(sheet, "base")), isOpenOne = ({ name }) => name === doc.currentLayer;
@@ -4362,6 +4391,11 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       newOne,
       find,
       planeOf,
+      isPlanCut,
+      turnTo,
+      ceilingOf,
+      planesOf,
+      besides,
       drawingsOf,
       withPlane,
       giveBack,
@@ -5366,10 +5400,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     }
     const planShown = (doc, { plan }) => plan != null && root(doc, plan) || null, mainPlane = (doc, viewport) => viewport.view3d != null ? doc.layers.find((layer) => layer.view3d === viewport.view3d) || null : planShown(doc, viewport), plans = (doc) => doc.layers.filter((layer) => !layer.laidOn && drawing(doc, layer.name) === ""), viewportsWith = (doc, test) => (doc.sheets || []).flatMap((sheet) => sheet.viewports || []).filter((viewport) => viewport && test(viewport));
     function firstPlan(doc) {
-      const height = (plan) => Math.abs(level(doc, plan.name)), found = plans(doc).filter((plan) => plan.storey !== void 0).sort((one, two) => height(one) - height(two));
+      const height = (plan) => Math.abs(level(doc, plan.name)), found = plans(doc).filter(Storeys.isPlanCut).sort((one, two) => height(one) - height(two));
       return found.find(({ visible }) => visible) || found[0] || null;
     }
-    const titleOf = ({ name, storey }) => storey ?? name;
+    const titleOf = (plane) => Storeys.isPlanCut(plane) ? plane.storey : plane.name;
     function showInstead(doc, name, other) {
       for (const viewport of viewportsWith(doc, ({ plan }) => plan === name))
         if (other) viewport.plan = other.name;
@@ -8695,7 +8729,15 @@ paper_v|Vinyl wallpaper
     ];
     const is = (object) => !!(object && object.kind === "line" && object.wall && object.start && object.end);
     const isShape = (object) => api.Shape.isShape(object), any = (object) => is(object) || isShape(object);
-    ElementFamilies.add("wall", { name: "Walls", words: "walls", record: "wall", is: any, tool: (id) => id === "wall", takesCurrent: true });
+    ElementFamilies.add("wall", {
+      name: "Walls",
+      words: "walls",
+      record: "wall",
+      is: any,
+      tool: (id) => id === "wall",
+      takesCurrent: true,
+      isInCeiling: () => true
+    });
     const table = KindTable.make({
       key: "wallKinds",
       prefix: "wt",
@@ -9915,7 +9957,8 @@ paper_v|Vinyl wallpaper
       isOnStorey: true,
       is,
       tool: (id) => id === "ceiling",
-      isApart: true
+      isApart: true,
+      isInCeiling: () => true
     });
     return { ROLES, STEP, shows, kinds, is, isPart, fits, outline, fresh };
   })();
@@ -14840,7 +14883,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       isOnStorey: true,
       is,
       tool: (id) => id === "window" && Opts.windowDraw === "roof",
-      takesCurrent: true
+      takesCurrent: true,
+      isInCeiling: () => true
     });
     return { FORMS, is, ringOf, capOf, make, read, changed, movedTo, holes, wells, well, stale, nextNumber, marks };
   })();
@@ -19535,7 +19579,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         isOnStorey: true,
         is: (object) => tradeOf(object) === name && !specOf(object).onPlan,
         tool: (id) => id === given.tool && ServiceOptions.trade(id) === name && !ServiceOptions.isOnPlan(id),
-        isApart: true
+        isApart: true,
+        isInCeiling(doc, object) {
+          const { isInCeiling } = specOf(object);
+          return !!isInCeiling && isInCeiling(values(doc, object));
+        }
       });
     }
     ElementFamilies.add("equipment", {
@@ -25401,10 +25449,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (isOnlyOne) Layers.renameStorey(doc, storey, name);
       });
     },
-    // inside an edit: a storey, with its plane when that has the name it was given (model/storeys.js)
+    // inside an edit: a storey, with its planes when they have the names they were given (model/storeys.js)
     renameStorey(doc, storey, name) {
-      const plane = Storeys.planeOf(doc, storey.name), to = planCutName(name);
-      if (plane && plane.name === planCutName(storey.name) && !LayerPlace.find(doc, to)) {
+      for (const plane of Storeys.planesOf(doc, storey.name)) {
+        const nameFor = plane.looksUp ? ceilingPlanName : planCutName, to = nameFor(name);
+        if (plane.name !== nameFor(storey.name) || LayerPlace.find(doc, to)) continue;
         NameRefs.rename(doc, "layer", plane.name, to);
         plane.name = to;
       }
@@ -27668,19 +27717,48 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       name,
       list.map((each) => each.name)
     );
-    function addPlane(doc, { name, id }, look = newLayer(name)) {
-      const own = id && "p" + id, plane = {
-        ...look,
-        id: own && !doc.layers.some((layer) => layer.id === own) ? own : void 0,
-        name: freeName2(doc.layers, planCutName(name)),
-        storey: name
-      };
+    function idFrom(doc, prefix, { id }) {
+      const own = id && prefix + id;
+      return own && !doc.layers.some((layer) => layer.id === own) ? own : void 0;
+    }
+    function addPlane(doc, storey, look = newLayer(storey.name)) {
+      const { name } = storey, plane = { ...look, id: idFrom(doc, "p", storey), name: freeName2(doc.layers, planCutName(name)), storey: name };
       doc.layers.push(plane);
       return plane;
     }
     const planeIn = (doc, name) => Storeys.planeOf(doc, name) || addPlane(doc, Storeys.find(doc, name));
-    function addDrawing(doc, name) {
-      const drawing = { ...newLayer(freeName2(doc.layers, name)), laidOn: planeIn(doc, name).name };
+    function ceilingPlanIn(doc, name) {
+      const held = Storeys.ceilingOf(doc, name);
+      if (held) return held;
+      const cut = planeIn(doc, name), plan = {
+        ...newLayer(freeName2(doc.layers, ceilingPlanName(name))),
+        id: idFrom(doc, "c", Storeys.find(doc, name)),
+        storey: name,
+        looksUp: 1
+      }, drawings = Storeys.drawingsOf(doc, name).filter(({ only }) => only && only.join() === "ceiling");
+      if (drawings.length) plan.visible = drawings.some(({ visible }) => visible) ? 1 : 0;
+      doc.layers.splice(doc.layers.indexOf(cut) + 1, 0, plan);
+      LayerPlace.lay(doc, drawings, plan.name);
+      for (const drawing of drawings) delete drawing.ceilings;
+      cut.omits = [.../* @__PURE__ */ new Set([...cut.omits || [], "ceiling"])];
+      LayerPlace.tidy(doc);
+      return plan;
+    }
+    function openCeilingPlan(doc, name) {
+      const isNew = !Storeys.ceilingOf(doc, name), plan = ceilingPlanIn(doc, name);
+      if (isNew) {
+        plan.visible = 1;
+        Storeys.planeOf(doc, name).visible = 0;
+      } else Storeys.turnTo(doc, plan.name);
+      if (LayerPlace.root(doc, doc.currentLayer) !== plan) doc.currentLayer = plan.name;
+    }
+    function giveCeilingPlans(doc) {
+      const names = new Set(doc.objects.filter(CeilingShape.is).map(({ storey }) => storey)), needing = doc.storeys.filter(({ name }) => names.has(name) && !Storeys.ceilingOf(doc, name));
+      for (const { name } of needing) ceilingPlanIn(doc, name);
+      return needing.length > 0;
+    }
+    function addDrawing(doc, plane) {
+      const name = plane.looksUp ? plane.storey + " ceilings" : plane.storey, drawing = { ...newLayer(freeName2(doc.layers, name)), laidOn: plane.name };
       doc.layers.push(drawing);
       LayerPlace.tidy(doc);
       return drawing;
@@ -27689,12 +27767,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function add(doc, name, level) {
       const storey = Storeys.newOne(freeName2(doc.storeys, name), level ? { level } : {});
       doc.storeys.push(storey);
-      addPlane(doc, storey);
-      return { storey, drawing: addDrawing(doc, storey.name) };
+      return { storey, drawing: addDrawing(doc, addPlane(doc, storey)) };
     }
-    function drawingIn(doc, name) {
-      const own = Storeys.drawingsOf(doc, name), plain = own.filter(({ only, floors, detail }) => !only && !floors && !detail);
-      return own.find((layer) => layer.name === doc.currentLayer) || plain.find(({ visible }) => visible) || plain[0] || addDrawing(doc, name);
+    function drawingIn(doc, plane) {
+      const own = LayerPlace.laid(doc, plane.name), plain = own.filter(({ only, floors, detail }) => !only && !floors && !detail);
+      return own.find((layer) => layer.name === doc.currentLayer) || plain.find(({ visible }) => visible) || plain[0] || addDrawing(doc, plane);
     }
     const isUnassigned = (doc, layer) => !layer.laidOn && layer.storey === void 0 && LayerPlace.isPlan(doc, layer.name) && !LayerPlace.standing(doc).has(layer.name);
     function ofPlan(doc, plan, name, given) {
@@ -27723,15 +27800,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function put(doc, object, name, built = isBuilt(doc, object)) {
       const plan = built && planOf(doc, name);
       if (plan) return standOn(object, storeyFor(doc, plan));
-      const { storey } = LayerPlace.find(doc, name) || {};
-      object.layer = storey === void 0 ? name : drawingIn(doc, storey).name;
+      const layer = LayerPlace.find(doc, name);
+      object.layer = layer && layer.storey !== void 0 ? drawingIn(doc, layer).name : name;
       delete object.storey;
     }
     function show(doc, object) {
       const plane = planOf(doc, doc.currentLayer), sheets = Storeys.sheetsFor(doc, object);
       if (!plane || plane.storey !== object.storey || sheets.some((sheet) => sheet === plane || sheet.visible)) return;
       if (sheets.length) sheets[0].visible = 1;
-      else plane.omits = plane.omits.filter((kind) => kind !== Storeys.kindOf(object));
+      else {
+        const cut = Storeys.planeOf(doc, object.storey);
+        cut.omits = cut.omits.filter((kind) => kind !== Storeys.kindOf(object));
+      }
     }
     function move(doc, object, built) {
       if (built === (object.storey !== void 0)) return false;
@@ -27769,7 +27849,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const planes = new Map(doc.layers.filter(({ storey }) => storey !== void 0).map((plane) => [plane.name, plane])), moved = doc.objects.filter(({ layer }) => planes.has(layer));
       for (const object of moved) put(doc, object, object.layer, false);
       const open = planes.get(doc.currentLayer);
-      if (open && moved.length) doc.currentLayer = drawingIn(doc, open.storey).name;
+      if (open && moved.length) doc.currentLayer = drawingIn(doc, open).name;
       return moved;
     }
     function settle(doc) {
@@ -27784,25 +27864,27 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         }
       return [...moved, ...leavePlanes(doc)];
     }
+    function makeOnly(doc, plane) {
+      const others = Storeys.planesOf(doc, plane.storey).filter((other) => other !== plane && other.looksUp === plane.looksUp);
+      for (const other of others) for (const key of ["storey", "looksUp", "omits"]) delete other[key];
+      if (others.length) LayerPlace.lay(doc, others, plane.name);
+    }
+    function cleanLayer(layer, known) {
+      if (layer.storey !== void 0 && (layer.laidOn || !known.has(layer.storey))) delete layer.storey;
+      if (layer.looksUp !== void 0 && (layer.storey === void 0 || layer.looksUp !== 1)) delete layer.looksUp;
+      if (layer.omits !== void 0 && (layer.storey === void 0 || !Array.isArray(layer.omits))) delete layer.omits;
+      if (layer.only !== void 0 && (!layer.laidOn || !Array.isArray(layer.only))) delete layer.only;
+    }
     function clean(doc) {
       const isNamed = (storey) => storey && typeof storey.name === "string" && storey.name;
       doc.storeys = (Array.isArray(doc.storeys) ? doc.storeys : []).filter(isNamed);
       for (const storey of doc.storeys)
         for (const key of ["level", "sill", "head"]) if (storey[key] !== void 0 && !Number.isFinite(storey[key])) delete storey[key];
       const known = new Set(doc.storeys.map(({ name }) => name));
-      for (const layer of doc.layers) {
-        if (layer.storey !== void 0 && (layer.laidOn || !known.has(layer.storey))) delete layer.storey;
-        if (layer.omits !== void 0 && (layer.storey === void 0 || !Array.isArray(layer.omits))) delete layer.omits;
-        if (layer.only !== void 0 && (!layer.laidOn || !Array.isArray(layer.only))) delete layer.only;
-      }
+      for (const layer of doc.layers) cleanLayer(layer, known);
       for (const storey of doc.storeys) {
-        const [plane, ...others] = doc.layers.filter((layer) => layer.storey === storey.name);
-        if (!plane) addPlane(doc, storey);
-        for (const other of others) {
-          delete other.storey;
-          delete other.omits;
-        }
-        if (others.length) LayerPlace.lay(doc, others, plane.name);
+        if (!Storeys.planeOf(doc, storey.name)) addPlane(doc, storey);
+        for (const plane of [Storeys.planeOf(doc, storey.name), Storeys.ceilingOf(doc, storey.name)]) if (plane) makeOnly(doc, plane);
       }
       leavePlanes(doc);
       for (const object of doc.objects) {
@@ -27813,6 +27895,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         add(doc, object.storey);
       }
       houseAll(doc);
+      giveCeilingPlans(doc);
     }
     return {
       isBuilt,
@@ -27820,6 +27903,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       assign,
       ofPlan,
       addPlane,
+      ceilingPlanIn,
+      openCeilingPlan,
+      giveCeilingPlans,
       addDrawing,
       drawingIn,
       clean,
@@ -31096,7 +31182,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/plan-cut.js
   var PlanCut = (() => {
-    const HEIGHT = 1200, EDGE = 50;
+    const HEIGHT = 1200, OVER = 100, EDGE = 50;
     const DRAWN = /* @__PURE__ */ new Set(["plan", "joinery", "fitted", "services", "floors", "ceilings", "stairs"]);
     const listOf = (doc) => doc.model3d ? doc.model3d.list : [];
     const view = (doc, layer) => layer && layer.under && Views3d.find(doc, layer.under.view3d) || null, planOf = (doc, id) => doc.layers.find((layer) => layer.under && layer.under.view3d === id) || null;
@@ -31115,7 +31201,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return made;
     }
     function complete(doc) {
-      const planes = doc.layers.filter((layer) => layer.storey !== void 0), needing = planes.filter((plane) => !view(doc, plane) && listOf(doc).some((item) => isMore(doc, item, plane))), outside = planes.filter((plane) => view(doc, plane) && view(doc, plane).level !== levelOf(doc, plane));
+      const planes = doc.layers.filter((layer) => layer.storey !== void 0), isWanted = (item, plane) => plane.looksUp ? item.op === "plan" && item.storey === plane.storey : isMore(doc, item, plane), needing = planes.filter((plane) => !view(doc, plane) && listOf(doc).some((item) => isWanted(item, plane))), outside = planes.filter((plane) => view(doc, plane) && view(doc, plane).level !== levelOf(doc, plane));
       for (const plane of needing) ensure(doc, plane);
       for (const plane of outside) setHeight(doc, plane, height(doc, plane));
       return needing.length + outside.length > 0;
@@ -31124,7 +31210,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const reach = (doc, { storey }) => [EDGE, Math.max(2 * EDGE, Storeys.rise(doc, storey) - EDGE)], within = (doc, layer, value) => Math.min(Math.max(value, reach(doc, layer)[0]), reach(doc, layer)[1]);
     function height(doc, layer) {
       const cut = view(doc, layer);
-      return within(doc, layer, cut && cut.level !== void 0 ? cut.level - LayerPlace.level(doc, layer.name) : HEIGHT);
+      return within(doc, layer, cut && cut.level !== void 0 ? cut.level - LayerPlace.level(doc, layer.name) : usual(doc, layer));
+    }
+    function usual(doc, layer) {
+      if (!layer.looksUp) return HEIGHT;
+      const { openings, top } = factsOf(doc, layer), heads = openings.map(({ head }) => head).filter((head) => head + OVER < top);
+      return Math.max(Storeys.openings(doc, layer.storey).head, ...heads) + OVER;
     }
     function setHeight(doc, layer, value) {
       ensure(doc, layer).level = LayerPlace.level(doc, layer.name) + within(doc, layer, value);
@@ -31137,7 +31228,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!own || LayerPlace.drawing(doc, own.name) !== "") return null;
       if (view(doc, own)) return isPlan(own) ? own : null;
       const level = LayerPlace.level(doc, own.name);
-      return doc.layers.findLast((layer) => isPlan(layer) && LayerPlace.level(doc, layer.name) === level) || null;
+      return doc.layers.findLast((layer) => isPlan(layer) && !layer.looksUp && LayerPlace.level(doc, layer.name) === level) || null;
     }
     const plansOf = keptWhileSame(() => /* @__PURE__ */ new Map());
     function factsOf(doc, layer) {
@@ -31156,7 +31247,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function isPlain(doc, layer) {
       if (!view(doc, layer)) return false;
       const { stands, top, openings } = factsOf(doc, layer), at = height(doc, layer);
-      if (!stands || at === HEIGHT) return false;
+      if (!stands || layer.looksUp) return stands;
+      if (at === HEIGHT) return false;
       const isCutAt = (z, { sill, head }) => sill < z && z < head;
       return at <= 0 || at >= top || openings.some((opening) => isCutAt(HEIGHT, opening) && !isCutAt(at, opening));
     }
@@ -31187,10 +31279,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const plan = LayerPlace.planShown(State.doc, viewport);
       return !!plan && isPlain(State.doc, plan) && isCut(plan, object, viewport);
     }
-    function isDrawn(doc, storey) {
+    function isDrawn(doc, plane) {
       const own = LayerPlace.root(doc, doc.currentLayer);
-      const plane = Storeys.planeOf(doc, storey);
-      return !!plane && PlaneParts.isShown(plane, "base") && LayerPlace.isInSight(doc, plane) && (LayerMode.mode !== "active" || plane === own);
+      return PlaneParts.isShown(plane, "base") && LayerPlace.isInSight(doc, plane) && (LayerMode.mode !== "active" || plane === own);
     }
     function standingFor(doc, plan) {
       const list = listOf(doc), kept = new Set(list.filter((item) => !isElsewhere(item, plan) || isBelow(doc, item, plan)));
@@ -31204,12 +31295,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function leftOut(doc, viewport) {
       const isOnSheet = viewport.id !== void 0, plan = isOnSheet ? LayerPlace.planShown(doc, viewport) : planOf(doc, viewport.view3d);
       if (!plan) return SolidShots.WHOLE;
-      const isWall = ({ op }) => op === "plan" || op === "joinery", plain2 = isPlain(doc, plan), drawn = isOnSheet || isDrawn(doc, plan.storey), standing = standingFor(doc, plan);
-      const isLeft = (item) => isElsewhere(item, plan) && !isBelow(doc, item, plan) || drawn && DRAWN.has(item.op) && !(plain2 && isWall(item)), idsOf = (takes) => listOf(doc).filter(takes).map(({ id }) => id);
+      const isWall = ({ op }) => op === "plan" || op === "joinery", plain2 = isPlain(doc, plan), drawn = isOnSheet || isDrawn(doc, plan), standing = standingFor(doc, plan);
+      const isLeft = (item) => isElsewhere(item, plan) && !isBelow(doc, item, plan) || drawn && DRAWN.has(item.op) && !(plain2 && isWall(item)) || !!plan.looksUp && item.op === "blocks", idsOf = (takes) => listOf(doc).filter(takes).map(({ id }) => id);
       return {
         absent: idsOf((item) => !standing.has(item)),
         parts: idsOf((item) => standing.has(item) && isLeft(item)),
-        beyond: idsOf((item) => isBelow(doc, item, plan))
+        beyond: idsOf((item) => !!plan.looksUp || isBelow(doc, item, plan))
       };
     }
     LayerMode.veil(hides);
@@ -31646,10 +31737,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       } else if (view) SectionLayers.planeOf(doc, view);
     }
     function choosePlan(doc, viewport) {
-      const isOn = (plan) => ViewportVisibility.get(viewport, "layer", plan.name) !== 0, plans = LayerPlace.plans(doc).filter(isOn), [x0, y0, x1, y1] = Viewports.modelBox(viewport), first = LayerPlace.firstPlan({ ...doc, layers: doc.layers.filter(({ only }) => !only) }) || LayerPlace.firstPlan(doc), count = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
+      const isOn = (plan) => !plan.looksUp && ViewportVisibility.get(viewport, "layer", plan.name) !== 0, plans = LayerPlace.plans(doc).filter(isOn), [x0, y0, x1, y1] = Viewports.modelBox(viewport), first = LayerPlace.firstPlan({ ...doc, layers: doc.layers.filter(({ only }) => !only) }) || LayerPlace.firstPlan(doc), count = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
       if (!first) return;
       for (const object of doc.objects) {
-        const plan = LayerPlace.root(doc, ViewportVisibility.layerFor(viewport, object, doc));
+        const sheet = LayerPlace.root(doc, ViewportVisibility.layerFor(viewport, object, doc)), plan = sheet && sheet.looksUp ? Storeys.planeOf(doc, sheet.storey) : sheet;
         if (!plan) continue;
         used.add(plan);
         if (object.storey === void 0) continue;
@@ -32931,10 +33022,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       ViewportVisibility.set(viewport, "layer", shown);
     }
+    function setPlan(doc, viewport, plan) {
+      viewport.plan = plan.name;
+      const type = plan.looksUp && ToolTypes.own(doc, "ceiling");
+      if (type) viewport.hiddenTypes = (viewport.hiddenTypes || []).filter((name) => !TypeTree.within(type.name, name));
+    }
     function begin(doc, viewport, plane) {
       const isPlan = !!plane && LayerPlace.plans(doc).includes(plane), main = isPlan && plane.storey !== void 0 ? plane : LayerPlace.firstPlan(doc);
       if (!main) return;
-      viewport.plan = main.name;
+      setPlan(doc, viewport, main);
       if (isPlan && plane !== main) lay(viewport, plane.name, true);
     }
     function tidy(doc) {
@@ -32950,7 +33046,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return did;
     }
-    return { parallel, windows, state, setStates, isLaid, lay, begin, tidy };
+    return { parallel, windows, state, setStates, isLaid, lay, setPlan, begin, tidy };
   })();
 
   // model/detail-drawings.js
@@ -37095,7 +37191,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return isPlane(layer) ? GROUPS.find(({ id }) => id === groupOf(doc, layer)).kind : "drawing";
     }
     const resultsOn = (doc, plane) => BasilTemDetail.of(doc).filter(({ layer }) => LayerPlace.root(doc, layer) === plane);
-    const labelOf = ({ name, storey }) => storey === void 0 ? name : "Plan cut";
+    const labelOf = ({ name, storey, looksUp }) => storey === void 0 ? name : looksUp ? "Ceiling plan" : "Plan cut";
     function withContents(doc, list, hasParts) {
       const begun = /* @__PURE__ */ new Set(), drawn = /* @__PURE__ */ new Set();
       function resultRows(plane, depth) {
@@ -37127,7 +37223,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       if (LayerPlace.standing(doc).has(plane.name)) return { note: "Face of the 3D model", isEmpty: false, hasEye: false };
       if (plane.storey === void 0) return { note: "No height", isEmpty: true, hasEye: false };
-      return { note: "Walls and 3D model", isEmpty: false, hasEye: true };
+      return { note: plane.looksUp ? "Walls and ceilings" : "Walls and 3D model", isEmpty: false, hasEye: true };
     }
     const storeysOf = (doc) => doc.blockEdit || doc.tileEdit ? [] : Storeys.rows(doc).reverse();
     function rows(doc, { hasParts = false } = {}) {
@@ -37187,7 +37283,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       );
     }
     function offered(doc, isOffered, describe, others = []) {
-      const kinds = LayerPlace.kinds(doc), rows = [...LayerPlanes.rows(doc)].reverse(), end = rows.findLastIndex(({ group }) => group === "elevations") + 1, choiceOf = ({ layer, choice }) => choice || (layer && isOffered(layer) ? { ...describe(layer), symbol: LayerPlanes.symbolOf(doc, layer, kinds), isPlanCut: layer.storey !== void 0 } : null);
+      const kinds = LayerPlace.kinds(doc), rows = [...LayerPlanes.rows(doc)].reverse(), end = rows.findLastIndex(({ group }) => group === "elevations") + 1, choiceOf = ({ layer, choice }) => choice || (layer && isOffered(layer) ? { ...describe(layer), symbol: LayerPlanes.symbolOf(doc, layer, kinds), isPlanCut: Storeys.isPlanCut(layer) } : null);
       rows.splice(end, 0, ...others.map((choice) => ({ choice, group: "elevations", depth: 0 })));
       return joined(arranged(doc, rows, choiceOf, kinds));
     }
@@ -37197,7 +37293,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     });
     const forObjects = (doc, isOffered = () => true) => of(
       doc,
-      (layer) => isOffered(layer) && (layer.storey === void 0 || !Storeys.drawingsOf(doc, layer.storey).some((drawing) => isOffered(drawing)))
+      (layer) => isOffered(layer) && (layer.storey === void 0 || !LayerPlace.laid(doc, layer.name).some((drawing) => isOffered(drawing)))
     );
     const valueOf = ({ name, view3d }) => view3d == null ? "plan:" + name : "view:" + view3d;
     function planes(doc) {
@@ -38207,16 +38303,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/layer-sight.js
   var LayerSight = /* @__PURE__ */ (() => {
-    const isStorey = (item) => (State.doc.storeys || []).includes(item), isResult = (item) => item.basiltemDetail !== void 0, planeOf = (item) => LayerPlace.root(State.doc, isResult(item) ? item.layer : item.name), resultIsOn = ({ id }) => BasilTemViews.state(null, id) === 1;
+    const isStorey = (item) => (State.doc.storeys || []).includes(item), isResult = (item) => item.basiltemDetail !== void 0, planeOf = (item) => LayerPlace.root(State.doc, isResult(item) ? item.layer : item.name), storeyPlane = ({ name }) => {
+      const cut = Storeys.planeOf(State.doc, name), ceiling = Storeys.ceilingOf(State.doc, name);
+      return ceiling && ceiling.visible && !cut.visible ? ceiling : cut;
+    }, resultIsOn = ({ id }) => BasilTemViews.state(null, id) === 1;
     const hasItsEyes = (item) => isResult(item) ? resultIsOn(item) && LayerPlace.isInSight(State.doc, planeOf(item)) : layerShown(item, State.doc), layerFor = (item) => isResult(item) ? LayerPlace.find(State.doc, item.layer) : item;
     function isLeftOut(item) {
-      const shown = isStorey(item) ? Storeys.planeOf(State.doc, item.name) : item;
+      const shown = isStorey(item) ? storeyPlane(item) : item;
       return !!shown && hasItsEyes(shown) && LayerMode.leavesOut(layerFor(shown));
     }
     function of(item) {
       if (!isStorey(item)) return hasItsEyes(item) && !isLeftOut(item) ? 1 : 0;
-      const plane = Storeys.planeOf(State.doc, item.name);
-      return plane && of(plane) ? 1 : item.visible ? 2 : 0;
+      return Storeys.planesOf(State.doc, item.name).some((plane) => of(plane)) ? 1 : item.visible ? 2 : 0;
     }
     function ofAll(items) {
       const seen = items.map((item) => of(item));
@@ -38242,7 +38340,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         PlaneParts.setShown(plane, plane.storey === void 0 ? "drawing" : "base", true);
     }
     function bring(item) {
-      const plane = isStorey(item) ? Storeys.planeOf(State.doc, item.name) : planeOf(item);
+      const plane = isStorey(item) ? storeyPlane(item) : planeOf(item);
       if (!plane || plane === item || isStorey(item)) {
         item.visible = 1;
         if (!plane) return;
@@ -40318,7 +40416,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const hadOwnPlane = ViewportContent.is(viewport);
       Model.edit(() => {
         for (const key of ["view3d", "detail", "shaded", "depthFade", "fadeFrom", "fadeTo"]) delete viewport[key];
-        viewport.plan = name;
+        PlaneOverlay.setPlan(State.doc, viewport, LayerPlace.find(State.doc, name));
         PlaneOverlay.tidy(State.doc);
         if (hadOwnPlane) fitViewport(viewport);
       });
@@ -40331,7 +40429,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       Model.undoJoin(mark);
     }
     function put(sheet, name) {
-      const viewport = { ...blankViewport(sheet), plan: name };
+      const viewport = blankViewport(sheet);
+      PlaneOverlay.setPlan(State.doc, viewport, LayerPlace.find(State.doc, name));
       Model.edit(() => Act.onSheet.put(sheet, viewport, shownBox(viewport) || EMPTY_BOX, true));
       Act.onSheet.open(sheet, viewport);
       msg(`\u201C${name}\u201D is on ${sheet.name}, ${ViewportContent.scale(viewport)}.`);
@@ -42976,11 +43075,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (locked) msg(`The storey \u201C${name}\u201D is locked, and ceilings go on it.`);
       return !!locked;
     }
+    const openPlan = (doc) => storeyNow() && StoreyHomes.openCeilingPlan(doc, storeyNow());
     function make(outlines, role) {
       if (isLocked()) return [];
       const made = [], mark = Model.undoMark();
       Model.edit((doc) => {
         kinds.ensure(doc);
+        openPlan(doc);
         for (const { points, room: room2 } of outlines) {
           const object = newObject({
             kind: "poly",
@@ -43049,6 +43150,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const mark = Model.undoMark();
       Model.edit((doc) => {
         kinds.ensure(doc);
+        openPlan(doc);
         for (const object of found) {
           const points = rounded(outline(object));
           for (const key of ["start", "end", "centre", "radius", "parametric", "nodes", "compound", "roundShape"]) delete object[key];
@@ -43149,9 +43251,25 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       lastWords: "A drawing keeps at least one ceiling type.",
       removedWords: () => "Ceiling type deleted."
     });
-    const { canShowIn, shownIn, toggleIn } = ElementVisibility.make("ceiling", ({ ceilings }) => !!ceilings, {
-      shown: "A ceiling plan: this viewport shows the ceilings.",
+    const visibility = ElementVisibility.make("ceiling", ({ ceilings }) => !!ceilings, {
+      shown: "This viewport shows the ceilings.",
       hidden: "Ceilings hidden in this viewport."
+    }), otherPlan = (viewport) => {
+      const plan = LayerPlace.planShown(State.doc, viewport);
+      return plan && Storeys.besides(State.doc, plan);
+    }, canShowIn = (viewport) => !!otherPlan(viewport) || visibility.canShowIn(viewport), shownIn = (viewport) => {
+      const other = viewport && otherPlan(viewport);
+      return other ? !other.looksUp : visibility.shownIn(viewport);
+    };
+    function toggleIn(viewport) {
+      const other = otherPlan(viewport);
+      if (!other) return visibility.toggleIn(viewport);
+      PlanSheets.show(viewport, other.name);
+      msg(other.looksUp ? "This viewport shows the ceiling plan." : "This viewport shows the floor plan.");
+    }
+    Bus.subscribe("tool:changed", (tool) => {
+      const plan = tool === "ceiling" && EditStage.onPlan() && Storeys.ceilingOf(State.doc, storeyNow());
+      if (plan && LayerPlace.root(State.doc, State.doc.currentLayer) !== plan) Act.layers.select(plan);
     });
     const in3d = () => solids.find(storeyNow()), shown3d = () => !!in3d() && !in3d().off, canShow3d = () => EditStage.onPlan() && !!in3d();
     function toggle3d() {
@@ -60742,13 +60860,29 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       });
       return made.storey;
     }
-    function newDrawing({ name }) {
+    function newDrawing(plane) {
       let drawing = null;
       Undo.edit(() => {
-        drawing = StoreyHomes.addDrawing(State.doc, name);
+        drawing = StoreyHomes.addDrawing(State.doc, plane);
         State.doc.currentLayer = drawing.name;
       });
       return drawing;
+    }
+    const openCeilingPlan = ({ name }) => Undo.edit(() => StoreyHomes.openCeilingPlan(State.doc, name));
+    function canDropCeilingPlan({ name }) {
+      const doc = State.doc, plan = Storeys.ceilingOf(doc, name), drawings = new Set(plan ? LayerPlace.laid(doc, plan.name).map((layer) => layer.name) : []);
+      return !!plan && !doc.objects.some((object) => drawings.has(object.layer) || CeilingShape.is(object) && object.storey === name);
+    }
+    function dropCeilingPlan({ name }) {
+      const doc = State.doc, plan = Storeys.ceilingOf(doc, name), cut = Storeys.planeOf(doc, name);
+      Undo.edit(() => {
+        const isOpen = LayerPlace.root(doc, doc.currentLayer) === plan;
+        doc.layers = doc.layers.filter((layer) => layer !== plan && layer.laidOn !== plan.name);
+        cut.omits = (cut.omits || []).filter((kind) => kind !== "ceiling");
+        LayerPlace.showInstead(doc, plan.name, cut);
+        if (plan.visible) cut.visible = 1;
+        if (isOpen) doc.currentLayer = StoreyHomes.drawingIn(doc, cut).name;
+      });
     }
     function rename(storey, name) {
       const doc = State.doc;
@@ -60786,16 +60920,16 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return doc.objects.filter((object) => object.storey === name || layers.has(object.layer));
     }
     function remove(storey) {
-      const doc = State.doc, plane = Storeys.planeOf(doc, storey.name), layers = Storeys.layersOf(doc, storey.name), gone = new Set(within(doc, storey.name).map(({ id }) => id));
+      const doc = State.doc, planes = Storeys.planesOf(doc, storey.name), layers = Storeys.layersOf(doc, storey.name), gone = new Set(within(doc, storey.name).map(({ id }) => id));
       Undo.edit(() => {
         doc.objects = doc.objects.filter(({ id }) => !gone.has(id));
         doc.layers = doc.layers.filter(({ name }) => !layers.has(name));
         doc.storeys = doc.storeys.filter((other) => other !== storey);
-        LayerPlace.showInstead(doc, plane.name, LayerPlace.firstPlan(doc));
+        for (const plane of planes) LayerPlace.showInstead(doc, plane.name, LayerPlace.firstPlan(doc));
         if (doc.model3d) Building.put(doc, { ...doc.model3d, list: doc.model3d.list.filter((item) => item.storey !== storey.name) });
         if (layers.has(doc.currentLayer)) {
           const [next] = doc.storeys;
-          doc.currentLayer = StoreyHomes.drawingIn(doc, next.name).name;
+          doc.currentLayer = StoreyHomes.drawingIn(doc, Storeys.planeOf(doc, next.name)).name;
         }
         Select.keep((id) => !gone.has(id));
       });
@@ -60810,6 +60944,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       add,
       nextLevel,
       newDrawing,
+      openCeilingPlan,
+      canDropCeilingPlan,
+      dropCeilingPlan,
       rename,
       setLevel,
       setOpenings,
@@ -60837,6 +60974,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         item("Sills and heads\u2026", "storey.openings"),
         { ...item("Stands in 3D", "storey.stand"), isOn: !storey.flat },
         { sep: 1 },
+        item("Ceiling plan", "storey.ceilingPlan"),
         item("New drawing", "storey.newDrawing"),
         item("Duplicate", "storey.duplicate"),
         item("Duplicate at the same level", "storey.duplicateInPlace"),
@@ -61626,12 +61764,13 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   function planCutMenu(button, plane) {
     const given = { layers: [plane], layer: plane.name };
     ListMenu.open(button, [
-      layerCommandItem({ title: "New drawing", id: "storey.newDrawing" }, { storey: plane.storey }),
+      layerCommandItem({ title: "New drawing", id: "storey.newDrawing" }, { storey: plane.storey, plane: plane.name }),
       { sep: 1 },
       ...planeItems(plane, button),
       layerCommandItem({ title: "Show only this", id: "layer.showOnly" }, given),
       layerCommandItem({ title: "Put on a sheet\u2026", id: "layer.planToSheet" }, given),
-      ...Cmd.can("plane.layOver", given) ? [layerCommandItem({ title: layOverTitle(plane), id: "plane.layOver" }, given)] : []
+      ...Cmd.can("plane.layOver", given) ? [layerCommandItem({ title: layOverTitle(plane), id: "plane.layOver" }, given)] : [],
+      ...plane.looksUp ? [{ sep: 1 }, layerCommandItem({ title: "Remove", id: "storey.dropCeilingPlan" }, { storey: plane.storey })] : []
     ]);
   }
   function planeResultRow(detail, depth, group, storey) {
@@ -74979,6 +75118,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           return;
         }
         Model.setCur(layer.name);
+        Storeys.turnTo(State.doc, layer.name);
         Act.layers.pruneSelection();
         refreshPanels();
         if (LayerPlace.drawing(State.doc, layer.name) && !SurfaceSession.active) void SurfaceSession.openLayer(layer.name);
@@ -84651,6 +84791,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         parts,
         tint: "#f4f4f0",
         isAtWall: ({ what }) => ElectricPoints.of(what).held === "wall",
+        isInCeiling: ({ what }) => ElectricPoints.of(what).held === "ceiling",
         nameOf: (doc, object) => ElectricPoints.of(whatOf(doc, object)).label,
         body(doc, object, values) {
           const unit2 = paperMm(object, doc), { to } = ServiceShape.frame(object), off = rankOf(doc, object, unit2) * ROW, { tall, wide } = ElectricPoints.symbol(values.what, values);
@@ -86409,6 +86550,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     ];
     extend("airPoint", {
       isAtWall: ({ mount }) => mount === "wall",
+      isInCeiling: ({ mount }) => mount === "ceiling",
       nameOf: (doc, object) => AirUnits.of(ServiceShape.values(doc, object).what).label,
       ports(doc, object, values) {
         const { system, spigot, z, isThrough, hasCeiling } = placeOf2(doc, object, values);
@@ -107040,6 +107182,8 @@ line 0,D/2, W,D/2`;
       Storeys: {
         "storey.new": "New\u2026",
         "storey.newDrawing": "New drawing",
+        "storey.ceilingPlan": "Ceiling plan",
+        "storey.dropCeilingPlan": "Remove ceiling plan",
         "storey.rename": "Rename\u2026",
         "storey.duplicate": "Duplicate",
         "storey.duplicateInPlace": "Duplicate at the same level",
@@ -114127,6 +114271,10 @@ line 0,D/2, W,D/2`;
 
   // controller/commands-storeys.js
   {
+    let planeMeant = function(given) {
+      const storey = meant(given), plane = LayerPlace.root(State.doc, given && given.plane || State.doc.currentLayer);
+      return plane && plane.storey === storey.name ? plane : Storeys.planeOf(State.doc, storey.name);
+    };
     const { def } = CmdKit;
     const meant = ({ storey } = {}) => Storeys.find(State.doc, storey || Storeys.current(State.doc));
     const isIdle = (given) => EditStage.active || !!State.doc.annotationViewport || !meant(given), onStorey = { isDisabled: isIdle };
@@ -114204,7 +114352,20 @@ line 0,D/2, W,D/2`;
         isDisabled: (given) => EditStage.active || !!State.doc.annotationViewport || !(State.doc.storeys || []).length || !drawingsMeant(given).length
       }
     );
-    def("storey.newDrawing", "New drawing in the storey", (given) => void StoreyEdits.newDrawing(meant(given)), onStorey);
+    def("storey.newDrawing", "New drawing in the storey", (given) => void StoreyEdits.newDrawing(planeMeant(given)), onStorey);
+    def(
+      "storey.ceilingPlan",
+      "Ceiling plan of the storey",
+      (given) => {
+        const plan = Storeys.ceilingOf(State.doc, meant(given).name);
+        if (plan) Act.layers.select(plan);
+        else StoreyEdits.openCeilingPlan(meant(given));
+      },
+      onStorey
+    );
+    def("storey.dropCeilingPlan", "Remove the ceiling plan of the storey", (given) => StoreyEdits.dropCeilingPlan(meant(given)), {
+      isDisabled: (given) => isIdle(given) || !StoreyEdits.canDropCeilingPlan(meant(given))
+    });
     def("storey.duplicate", "Duplicate storey", (given) => void StoreyEdits.duplicate(meant(given)), onStorey);
     def(
       "storey.duplicateInPlace",
@@ -114938,6 +115099,8 @@ line 0,D/2, W,D/2`;
           "Storeys",
           "storey.new",
           "storey.newDrawing",
+          "storey.ceilingPlan",
+          "storey.dropCeilingPlan",
           "storey.rename",
           "storey.duplicate",
           "storey.duplicateInPlace",
@@ -118004,10 +118167,10 @@ line 0,D/2, W,D/2`;
     Derive.register("storeys", 8, () => {
       const doc = State.doc;
       if (doc.annotationViewport) return;
-      const isHoused = StoreyHomes.houseAll(doc), moved = StoreyHomes.settle(doc);
+      const isHoused = StoreyHomes.houseAll(doc), moved = StoreyHomes.settle(doc), hasNewPlan = StoreyHomes.giveCeilingPlans(doc);
       Changes.touch(moved);
       if (!State.draft) noteHoused(doc);
-      return isHoused || moved.length ? "drawing" : void 0;
+      return isHoused || hasNewPlan || moved.length ? "drawing" : void 0;
     });
     Derive.register("storeys in 3D", 14, () => {
       const doc = State.doc;
