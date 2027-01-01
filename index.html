@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b699"><meta name="drafter-build" content="b699"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b700"><meta name="drafter-build" content="b700"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Wj41KWrM1id2nyN6tmsBm6cdZGVvmU5jDsVcDwx+n5g=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-BLmYpmfE1k4OQ5bCGsTZ41p4ry88aUN1Oy9llX6W5L4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -92311,7 +92311,9 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     record: () => cloudRpc("basil_admin_log_list"),
     suspend: (id) => AccountServer.call({ action: "suspend", id }),
     restore: (id) => AccountServer.call({ action: "restore", id }),
-    sendReset: (id) => AccountServer.call({ action: "reset", id })
+    sendReset: (id) => AccountServer.call({ action: "reset", id }),
+    remove: (id, email) => AccountServer.call({ action: "remove", id, email })
+    // the account and every drawing it owns; email as typed
   };
 
   // infra/passkeys.js
@@ -94790,7 +94792,7 @@ const passes = (value, test, wanted) => {
   UiServices.openVersionHistory = (...args) => VersionHistoryDialog.open(...args);
 
   // view/account-access.js
-  function openAccountDialog({ title, body, confirmLabel, focus, confirm, closed }) {
+  function openAccountDialog({ title, body, confirmLabel, danger, focus, confirm, closed }) {
     const element = document.createElement("div");
     Modal.fill(
       element,
@@ -94799,7 +94801,7 @@ const passes = (value, test, wanted) => {
         close: "no",
         closeLabel: "Cancel",
         body: body + StatusLine.html(),
-        footer: Dialog.answers(confirmLabel)
+        footer: Dialog.answers(confirmLabel, { danger })
       }),
       {
         w: 440,
@@ -94923,7 +94925,7 @@ const passes = (value, test, wanted) => {
       } catch (error) {
         cloudMsg(error.message || String(error));
       }
-      await refresh();
+      await AccountLists.refresh();
       setBusy(false);
     }
     function frame() {
@@ -95057,10 +95059,28 @@ const passes = (value, test, wanted) => {
       );
       if (sure) act(() => PeopleAdmin.suspend(person.id), "Suspended " + person.email + ".");
     }
+    function remove(person, act) {
+      openAccountDialog({
+        title: "Delete account",
+        body: `<p class="dialog-message">This deletes the account of ${esc(person.email)} and ${person.drawings === 1 ? "the 1 drawing" : `all ${person.drawings} drawings`} in it, for everyone they are shared with too. It cannot be undone.</p>` + Field.row("Type their email address", '<input id="removeEmail" type="email" autocomplete="off">', { id: "removeEmail" }),
+        confirmLabel: "Delete",
+        danger: true,
+        focus: "#removeEmail",
+        async confirm(dialog) {
+          const typed = dialog.querySelector("#removeEmail").value.trim();
+          if (typed.toLowerCase() !== person.email.toLowerCase()) throw new Error("That is not their email address.");
+          act(() => PeopleAdmin.remove(person.id, typed), "Deleted " + person.email + ".");
+          return true;
+        }
+      });
+    }
     function tools(person, act) {
       if (person.is_admin || person.status === "invited") return null;
       if (person.status === "suspended")
-        return [Button.element("Restore", { run: () => act(() => PeopleAdmin.restore(person.id), "Restored " + person.email + ".") })];
+        return [
+          Button.element("Restore", { run: () => act(() => PeopleAdmin.restore(person.id), "Restored " + person.email + ".") }),
+          Button.element("Delete", { run: () => remove(person, act) })
+        ];
       return [
         Button.element("Reset password", {
           run: () => act(() => PeopleAdmin.sendReset(person.id), "A link to choose a new password is on its way to " + person.email + ".")
