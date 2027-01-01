@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b717"><meta name="drafter-build" content="b717"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b718"><meta name="drafter-build" content="b718"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-67v37NIKrIRBQ8D9JedgHyaGQ8qRjyeHt9NuEEtJ6g0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-O1rti5SnwRY7T16iDdgxxYxJIEkDGNhT3bdL1zUCyjk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -5040,6 +5040,24 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     };
   })();
 
+  // model/part-place.js
+  var PartPlace = /* @__PURE__ */ (() => {
+    const makerOf = (on) => on && on.key ? on.key.split("/")[0] : null, owner = (id) => id ? id.split("~")[0] : id;
+    function hostOf(list, item) {
+      const reference = (typeof item.on === "string" ? item.on : makerOf(item.on)) || item.via || item.of || (item.inside || [])[0];
+      return reference && list.find(({ id }) => id === owner(reference)) || null;
+    }
+    const isPulled = (list, { id }) => list.some((item) => item.op === "push" && item.inside.includes(id)), plus = (value, by) => +((value || 0) + by).toFixed(6);
+    function raised(list, item, by) {
+      if (item.op === "wire") return { ...item, points: item.points.map(([x, y, z]) => [x, y, plus(z, by)]) };
+      if (item.op === "surface" && item.upright) return { ...item, at: [item.at[0], plus(item.at[1], by)] };
+      if (item.op === "object") return { ...item, base: plus(item.base, by) };
+      const isLifted = ["walls", "block", "surface"].includes(item.op) || item.op === "shape" && isPulled(list, item);
+      return isLifted ? { ...item, lift: plus(item.lift, by) } : item;
+    }
+    return { makerOf, owner, hostOf, raised };
+  })();
+
   // model/viewport-content.js
   var ViewportContent = /* @__PURE__ */ (() => {
     const providers = [];
@@ -5357,20 +5375,20 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       const { name: own, view3d } = root(doc, name) || {};
       return view3d == null && !standing(doc).has(own);
     };
-    function moveBy(doc, layers, by, isBuiltHere = () => false) {
+    function moveBy(doc, layers, by, storey = null) {
       const names = new Set(layers.map((layer) => layer.name));
       for (const { under } of layers) {
         const cut = under && viewOf(doc, under.view3d);
         if (cut) cut.level += by;
       }
       if (!doc.model3d) return;
-      const from = new Set(doc.objects.filter((object) => names.has(object.layer)).map((object) => object.id)), raised = (item, key) => ({ ...item, [key]: (item[key] || 0) + by });
+      const from = new Set(doc.objects.filter((object) => names.has(object.layer)).map((object) => object.id)), raised = (item, key) => ({ ...item, [key]: (item[key] || 0) + by }), list = listOf(doc), isHere = (item) => storey !== null && item.storey === storey;
       doc.model3d = {
         ...doc.model3d,
-        list: listOf(doc).map((item) => {
-          if (isBuiltHere(item)) return raised(item, "base");
+        list: list.map((item) => {
+          if (isHere(item) && (item.op === "plan" || item.op === "blocks")) return raised(item, "base");
           if (item.op === "surface" && names.has(item.layer) && isFlat(item)) return raised(item, "lift");
-          return item.op === "object" && !item.via && !item.on && (item.from || []).some((id) => from.has(id)) ? raised(item, "base") : item;
+          return item.op === "object" && !item.via && !item.on && (item.from || []).some((id) => from.has(id)) ? raised(item, "base") : isHere(item) && !PartPlace.hostOf(list, item) ? PartPlace.raised(list, item, by) : item;
         })
       };
     }
@@ -5389,7 +5407,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
           doc,
           doc.layers.filter((layer) => layers.has(layer.name)),
           by,
-          (item) => (item.op === "plan" || item.op === "blocks") && item.storey === name
+          name
         );
     }
     const signed = (height) => {
@@ -26588,7 +26606,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ]);
     const isPoint = (p) => Array.isArray(p) && p.length >= 2 && p.every((v) => Number.isFinite(v));
     const isTriple = (p) => isPoint(p) && p.length === 3;
-    const makerOf = (on) => on && on.key ? on.key.split("/")[0] : null;
+    const { makerOf, owner } = PartPlace;
     const pick = (list, id) => list.find((item) => item.id === id);
     function of(doc) {
       const model = doc.model3d;
@@ -26734,7 +26752,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ];
     }
     const labelOf = (item) => item.op === "object" ? SolidObjects.KINDS[item.kind].label : LABEL[item.op];
-    const owner = (id) => id ? id.split("~")[0] : id;
     const size = (value) => Math.round(value).toLocaleString("en-GB");
     function brief(item) {
       if (item.op === "shape")
@@ -27104,6 +27121,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ready,
       usersOf,
       standing,
+      built,
       remove,
       eraseEdge,
       root,
@@ -30126,10 +30144,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       );
     }
     function draw(view, look, { shaded = false, tintOf, marks = [], deep, leave = null } = {}) {
-      const lines = { cut: [], outline: [], edge: [] }, { tris, edges } = gather(view, look), front = tris.filter((tri) => tri.front), isLeft = (tri) => !!leave && !tri.cut && leave.of(tri.key);
+      const lines = { cut: [], outline: [], edge: [] }, { tris, edges } = gather(view, look), front = tris.filter((tri) => tri.front), isSeen = (tri) => !leave || tri.cut || !(leave.of(tri.key) || leave.isBeyond(tri.key)), isDrawn = ({ beside }) => !leave || (beside.some((tri) => tri.cut) ? !beside.some((tri) => !tri.cut && leave.of(tri.key)) : beside.every(isSeen));
       if (!front.length) return { lines, cut: [], faces: [], marks: [], box: null };
       const near = gridOf(front);
-      const cut = front.filter((tri) => tri.cut), left = leave ? cutLeft(cut, edges, leave) : /* @__PURE__ */ new Set(), drawn = edges.filter((edge) => edge.kind !== "step" && !edge.beside.some(isLeft));
+      const cut = front.filter((tri) => tri.cut), left = leave ? cutLeft(cut, edges, leave) : /* @__PURE__ */ new Set(), drawn = edges.filter((edge) => edge.kind !== "step" && isDrawn(edge));
       const shown = drawn.flatMap((edge) => shownParts(edge, near).map((line) => ({ kind: edge.kind, line })));
       for (const { kind, line } of shown) lines[kind].push(line);
       lines.cut.push(...stepEnds(edges.filter((edge) => edge.kind === "step")));
@@ -30145,7 +30163,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const faces = shaded ? shades(
         view,
         look,
-        front.filter((tri) => !tri.cut && !isLeft(tri)),
+        front.filter((tri) => !tri.cut && isSeen(tri)),
         tintOf
       ) : [];
       return {
@@ -30299,12 +30317,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const kept = /* @__PURE__ */ new Map();
     const models = /* @__PURE__ */ new Map();
     let wanted = /* @__PURE__ */ new Map(), waiting = [], problem = null, version = 0;
-    let leftOut = () => [];
+    const WHOLE = { absent: [], parts: [], beyond: [] };
+    let leftOut = () => WHOLE;
     const viewIdOf = (doc, viewport) => (Views3d.pictured(doc, viewport) || { id: "" }).id, keyOf = (doc, viewport) => [
       viewIdOf(doc, viewport),
       viewport.shaded ? "shaded" : "",
       DepthFade.of(viewport) ? "deep" : "",
-      leftOut(doc, viewport).join(),
+      Object.values(leftOut(doc, viewport)).join(";"),
       Storeys.hidden(doc, viewport).join()
     ].join("|"), wayOf = (viewport, view) => ({
       view,
@@ -30314,7 +30333,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       without: Storeys.hidden(State.doc, viewport)
     }), isNow = (entry) => !!entry && entry.epoch === geometryEpoch() && entry.doc === State.doc, hasModel = () => !!(State.doc.model3d && State.doc.model3d.list.length);
     const isAllLeft = (viewport) => {
-      const left = new Set(leftOut(State.doc, viewport));
+      const { absent, parts } = leftOut(State.doc, viewport), left = /* @__PURE__ */ new Set([...absent, ...parts]);
       return left.size > 0 && State.doc.model3d.list.every(({ id, off }) => off || left.has(id));
     };
     function want(viewport, view) {
@@ -30338,8 +30357,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const style = (key) => key.split("|").slice(0, 3).join("|"), own = style(keyOf(State.doc, viewport));
       return [...kept].filter(([key]) => style(key) === own).map(([, entry]) => entry).at(-1);
     }
-    function current(doc = State.doc, without = Storeys.hidden(doc)) {
-      const { origin, list: whole } = Building.of(doc), list = Storeys.shownIn3d(whole, without), key = without.join(), items = BlockSolid.resolve(doc, { origin, list }, Building.resolve(doc, { origin, list })), text = JSON.stringify([origin, items]);
+    function current(doc = State.doc, without = Storeys.hidden(doc), absent = []) {
+      const { origin, list: whole } = Building.of(doc), list = Storeys.shownIn3d(whole, without).map((item) => absent.includes(item.id) ? { ...item, off: true } : item), key = [without, absent].join(";"), items = BlockSolid.resolve(doc, { origin, list }, Building.resolve(doc, { origin, list })), text = JSON.stringify([origin, items]);
       if (doc !== State.doc) return { text, origin, items, bounds: void 0 };
       if (!models.has(key) || models.get(key).text !== text) {
         models.delete(key);
@@ -30360,8 +30379,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       };
     }
     function leaving2(now, left) {
-      const ids = new Set(left.map(String)), [ox, oy] = now.origin, rings = now.items.filter((item) => ids.has(String(item.id)) && item.plan).flatMap(({ plan }) => [...plan.walls.map(({ ring }) => ring), ...plan.fills]);
-      return { of: (face) => ids.has(face.split("/")[0]), at: ([x, y]) => rings.some((ring) => SolidMath.inRings([ring], [x - ox, y - oy])) };
+      const ids = new Set(left.parts.map(String)), beyond = new Set(left.beyond.map(String)), makerOf = (face) => face.split("/")[0], [ox, oy] = now.origin, rings = now.items.filter((item) => ids.has(String(item.id)) && item.plan).flatMap(({ plan }) => [...plan.walls.map(({ ring }) => ring), ...plan.fills]);
+      return {
+        of: (face) => ids.has(makerOf(face)),
+        isBeyond: (face) => beyond.has(makerOf(face)),
+        at: ([x, y]) => rings.some((ring) => SolidMath.inRings([ring], [x - ox, y - oy]))
+      };
     }
     function draw(now, { view, shaded, isDeep, left }, doc) {
       const look = Views3d.look(view, now.origin), planes = Views3d.planes(view, now.origin), lens = SolidView.lens(look), marks = view.height === 0 ? [...JoinerySolid.marks(doc, now.items, now.origin), ...FittedSolid.marks(doc, now.items, now.origin)].filter(
@@ -30370,7 +30393,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         shaded,
         tintOf: SolidTints.of(now.items),
         marks,
-        ...left.length && { leave: leaving2(now, left) },
+        ...left.parts.length + left.beyond.length && { leave: leaving2(now, left) },
         ...isDeep && { deep: Views3d.begins(view, now.origin) }
       });
       if (now.items.some(({ op, off }) => op === "site" && !off))
@@ -30423,7 +30446,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       let changed = false;
       if (hasModel() && !State.doc.blockEdit) {
         for (const [key, item] of list)
-          if (Views3d.find(State.doc, item.view.id)) changed = make(current(State.doc, item.without), key, item) || changed;
+          if (Views3d.find(State.doc, item.view.id)) changed = make(current(State.doc, item.without, item.left.absent), key, item) || changed;
       }
       answer(true);
       return changed;
@@ -30452,7 +30475,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function prime(viewport) {
       const view = Views3d.pictured(State.doc, viewport);
       if (view && hasModel())
-        make(current(State.doc, Storeys.hidden(State.doc, viewport)), keyOf(State.doc, viewport), wayOf(viewport, view));
+        make(
+          current(State.doc, Storeys.hidden(State.doc, viewport), leftOut(State.doc, viewport).absent),
+          keyOf(State.doc, viewport),
+          wayOf(viewport, view)
+        );
     }
     Bus.subscribe("doc:adopted", () => (kept.clear(), models.clear()));
     const isHidden = (viewport) => ViewportVisibility.model(viewport) === 0, paler = (colour) => "#" + [1, 3, 5].map(
@@ -30533,6 +30560,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     ViewportContent.provide(content);
     return {
       content,
+      WHOLE,
       leaveOut: (fn) => void (leftOut = fn),
       POCHE,
       tone,
@@ -30545,6 +30573,62 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       snapLines,
       bounds: () => hasModel() ? sizeOf(current()) : null
     };
+  })();
+
+  // model/part-storeys.js
+  var PartStoreys = /* @__PURE__ */ (() => {
+    const DRAWN = /* @__PURE__ */ new Set(["plan", "joinery", "fitted", "services", "floors", "ceilings", "stairs", "blocks", "site"]), SLACK = 1;
+    const isOwn = (item) => !DRAWN.has(item.op);
+    function footOf(item) {
+      if (item.op === "wire") return Math.min(...item.points.map(([, , z]) => z));
+      if (item.op === "surface" && item.upright) return item.at[1];
+      return (item.op === "object" ? item.base : item.lift) || 0;
+    }
+    function storeyAt(doc, height) {
+      const levels = doc.storeys.map(({ name, flat }) => ({ name, flat, level: Storeys.level(doc, name) })), under = levels.filter(({ level: level2 }) => level2 <= height + SLACK), level = under.length ? Math.max(...under.map((each) => each.level)) : Math.min(...levels.map((each) => each.level)), there = levels.filter((each) => Math.abs(each.level - level) < SLACK);
+      return (there.find(({ name }) => name === Storeys.current(doc)) || there.find(({ flat }) => !flat) || there[0]).name;
+    }
+    function settled(doc, list) {
+      if (!doc.storeys || !doc.storeys.length) return list;
+      const found = /* @__PURE__ */ new Map(), isKnown = (name) => !!name && !!Storeys.find(doc, name);
+      function overWalls({ base = 0, height }) {
+        const top = base + height;
+        return doc.storeys.find(({ name, flat }) => !flat && Math.abs(Storeys.level(doc, name) - top) < SLACK);
+      }
+      function storeyOf(item) {
+        if (isKnown(item.storey)) return item.storey;
+        if (found.has(item.id)) return found.get(item.id);
+        found.set(item.id, null);
+        const host = PartPlace.hostOf(list, item), above = item.op === "roof" && host && host.op === "plan" && overWalls(host), storey = above && above.name || host && storeyOf(host) || storeyAt(doc, footOf(item));
+        found.set(item.id, storey);
+        return storey;
+      }
+      const isLost = (item) => isOwn(item) && !isKnown(item.storey);
+      return list.some(isLost) ? list.map((item) => isLost(item) ? { ...item, storey: storeyOf(item) } : item) : list;
+    }
+    function settle(doc) {
+      if (!doc.model3d) return false;
+      const { list } = doc.model3d, next = settled(doc, list);
+      if (next === list) return false;
+      doc.model3d = { ...doc.model3d, list: next };
+      return true;
+    }
+    function give(list, ids, storey) {
+      for (const id of ids) {
+        const was = Building.pick(list, id).storey;
+        for (const item of Building.built(list, id)) if (isOwn(item) && item.storey === was) item.storey = storey;
+        for (const shape of Building.pick(list, id).inside || []) {
+          const outline = Building.pick(list, shape);
+          if (outline && outline.storey === was) outline.storey = storey;
+        }
+      }
+    }
+    function refusal(doc, before, after) {
+      const textOf = new Map(before.map((item) => [item.id, JSON.stringify(item)])), kept = new Set(after.map(({ id }) => id)), changed = [...before.filter(({ id }) => !kept.has(id)), ...after.filter((item) => textOf.get(item.id) !== JSON.stringify(item))], held = changed.flatMap((item) => [item, before.find(({ id }) => id === item.id)]).find((item) => item && (Storeys.find(doc, item.storey) || {}).locked);
+      return held ? `\u201C${held.name}\u201D is on the storey \u201C${held.storey}\u201D, which is locked.` : null;
+    }
+    const on = (doc, storey) => (doc.model3d ? doc.model3d.list : []).filter((item) => isOwn(item) && item.storey === storey);
+    return { isOwn, settled, settle, give, refusal, on };
   })();
 
   // model/plan-cut.js
@@ -30568,12 +30652,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return made;
     }
     function complete(doc) {
-      const planes = doc.layers.filter((layer) => layer.storey !== void 0), needing = planes.filter((plane) => !view(doc, plane) && listOf(doc).some((item) => isMore(item, plane))), outside = planes.filter((plane) => view(doc, plane) && view(doc, plane).level !== levelOf(doc, plane));
+      const planes = doc.layers.filter((layer) => layer.storey !== void 0), needing = planes.filter((plane) => !view(doc, plane) && listOf(doc).some((item) => isMore(doc, item, plane))), outside = planes.filter((plane) => view(doc, plane) && view(doc, plane).level !== levelOf(doc, plane));
       for (const plane of needing) ensure(doc, plane);
       for (const plane of outside) setHeight(doc, plane, height(doc, plane));
       return needing.length + outside.length > 0;
     }
-    const isElsewhere = (item, { storey }) => item.storey !== void 0 && item.storey !== storey, isMore = (item, plan) => !item.off && !DRAWN.has(item.op) && !isElsewhere(item, plan);
+    const isElsewhere = (item, { storey }) => item.storey !== void 0 && item.storey !== storey, isBelow = (doc, item, plan) => isElsewhere(item, plan) && PartStoreys.isOwn(item) && Storeys.level(doc, plan.storey) - Storeys.level(doc, item.storey) >= Storeys.rise(doc, item.storey), isMore = (doc, item, plan) => !item.off && !DRAWN.has(item.op) && (!isElsewhere(item, plan) || isBelow(doc, item, plan));
     const reach = (doc, { storey }) => [EDGE, Math.max(2 * EDGE, Storeys.rise(doc, storey) - EDGE)], within = (doc, layer, value) => Math.min(Math.max(value, reach(doc, layer)[0]), reach(doc, layer)[1]);
     function height(doc, layer) {
       const cut = view(doc, layer);
@@ -30645,11 +30729,25 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const plane = Storeys.planeOf(doc, storey);
       return !!plane && PlaneParts.isShown(plane, "base") && LayerPlace.isInSight(doc, plane) && (LayerMode.mode !== "active" || plane === own);
     }
+    function standingFor(doc, plan) {
+      const list = listOf(doc), kept = new Set(list.filter((item) => !isElsewhere(item, plan) || isBelow(doc, item, plan)));
+      for (const item of kept) {
+        const outlines = (item.inside || []).map(PartPlace.owner), host = PartPlace.hostOf(list, item);
+        if (host) kept.add(host);
+        for (const each of list) if (outlines.includes(each.id)) kept.add(each);
+      }
+      return kept;
+    }
     function leftOut(doc, viewport) {
       const isOnSheet = viewport.id !== void 0, plan = isOnSheet ? LayerPlace.planShown(doc, viewport) : planOf(doc, viewport.view3d);
-      if (!plan) return [];
-      const isWall = ({ op }) => op === "plan" || op === "joinery", plain2 = isPlain(doc, plan), drawn = isOnSheet || isDrawn(doc, plan.storey);
-      return listOf(doc).filter((item) => isElsewhere(item, plan) || drawn && DRAWN.has(item.op) && !(plain2 && isWall(item))).map(({ id }) => id);
+      if (!plan) return SolidShots.WHOLE;
+      const isWall = ({ op }) => op === "plan" || op === "joinery", plain2 = isPlain(doc, plan), drawn = isOnSheet || isDrawn(doc, plan.storey), standing = standingFor(doc, plan);
+      const isLeft = (item) => isElsewhere(item, plan) && !isBelow(doc, item, plan) || drawn && DRAWN.has(item.op) && !(plain2 && isWall(item)), idsOf = (takes) => listOf(doc).filter(takes).map(({ id }) => id);
+      return {
+        absent: idsOf((item) => !standing.has(item)),
+        parts: idsOf((item) => standing.has(item) && isLeft(item)),
+        beyond: idsOf((item) => isBelow(doc, item, plan))
+      };
     }
     LayerMode.veil(hides);
     ViewportVisibility.veil(hidesIn);
@@ -41090,6 +41188,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (held) say(HELD);
         sync();
         return false;
+      }
+      if (!subject) {
+        edited.list = PartStoreys.settled(State.doc, edited.list);
+        const why = PartStoreys.refusal(State.doc, Building.of(State.doc).list, edited.list);
+        if (why) {
+          say(why);
+          sync();
+          return false;
+        }
       }
       const now = resolved(edited, edited.list);
       SolidEngine.rebuild(now);
@@ -73746,6 +73853,16 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         ).join("")
       );
     }
+    function storeyOf(items) {
+      if (workspace.session.subject || !items.length || !items.every(PartStoreys.isOwn)) return "";
+      const [{ storey }] = items, isSame = items.every((item) => item.storey === storey);
+      return Field.row(
+        "Storey",
+        `<select id="buildingStorey">${isSame ? "" : SharedField.MIXED}${ChoiceList.options(ChoiceList.storeys(), isSame ? storey : null)}</select>`,
+        { id: "buildingStorey" }
+      );
+    }
+    const isStoreyField = ({ target }) => target.id === "buildingStorey";
     function editor(item) {
       const box = document.createElement("div"), parameters = workspace.session.subject && workspace.session.subject.parameters;
       const input = (key, label, id = "") => {
@@ -73753,7 +73870,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         return parameters ? `<input type="text"${named} data-expr="formula" data-field="${key}" value="${esc(shown)}" autocomplete="off" spellcheck="false">` : `<input type="number" step="any"${named} data-field="${key}" value="${shown}">`;
       };
       box.className = "building-editor";
-      box.innerHTML = Field.row("Name", `<input type="text" id="buildingName" value="${esc(item.name)}" autocomplete="off">`, { id: "buildingName" }) + Building.fields(item).map(
+      box.innerHTML = Field.row("Name", `<input type="text" id="buildingName" value="${esc(item.name)}" autocomplete="off">`, { id: "buildingName" }) + storeyOf([item]) + Building.fields(item).map(
         ({ key, label, min }, i) => Field.row(
           label,
           parameters ? input(key, label, "buildingField" + i) : number("buildingField" + i, Building.read(item, key), `data-field="${key}"${min === void 0 ? "" : ` min="${min}"`}`),
@@ -73784,7 +73901,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       });
       box.addEventListener("change", (event) => {
         const { target } = event, value = parseFloat(target.value);
-        if (target.id === "buildingName") workspace.edit.rename(item.id, target.value);
+        if (isStoreyField(event)) workspace.edit.setStorey([item.id], target.value);
+        else if (target.id === "buildingName") workspace.edit.rename(item.id, target.value);
         else if (target.id === "buildingThrough") workspace.edit.setThrough(item.id, target.checked);
         else if (target.id === "buildingWhole") workspace.edit.setWhole(item.id, target.checked);
         else if (target.dataset.roofLine)
@@ -73807,9 +73925,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return box;
     }
     function together(count) {
-      const note = document.createElement("p");
-      note.textContent = `${count} parts are selected. Move, Copy part and Delete work on all of them.`;
-      return note;
+      const box = document.createElement("div"), { ids } = workspace.selection, items = count === ids.length ? ids.map((id) => Building.pick(workspace.session.list, id)).filter(Boolean) : [];
+      box.className = "building-editor";
+      box.innerHTML = `<p>${count} parts are selected. Move, Copy part and Delete work on all of them.</p>${storeyOf(items)}`;
+      box.addEventListener("change", (event) => isStoreyField(event) && workspace.edit.setStorey(ids, event.target.value));
+      return box;
     }
     const panel = () => queryOne("#props");
     function draw() {
@@ -108806,6 +108926,8 @@ line 0,D/2, W,D/2`;
         if (item.off) delete item.off;
         else item.off = true;
       }),
+      // parts made in the 3D model, with what is built on them
+      setStorey: (ids, storey) => change((items) => PartStoreys.give(items, ids, storey)),
       setThrough: (id, on) => change((items) => {
         const item = Building.pick(items, id), step = BuildingSession.result.steps.find((played) => played.id === id);
         if (on) item.through = true;
@@ -113858,7 +113980,7 @@ line 0,D/2, W,D/2`;
       "storey.delete",
       "Delete storey\u2026",
       (given) => {
-        const storey = meant(given), count = StoreyEdits.within(State.doc, storey.name).length;
+        const storey = meant(given), count = StoreyEdits.within(State.doc, storey.name).length + PartStoreys.on(State.doc, storey.name).length;
         if (!count) return StoreyEdits.remove(storey);
         UiServices.askYes(
           `Delete \u201C${storey.name}\u201D? Its drawings go too, with all that is built or drawn there: ${count} ${count === 1 ? "object" : "objects"}.`,
@@ -117656,7 +117778,7 @@ line 0,D/2, W,D/2`;
         msg(
           `The walls of \u201C${held[0]}\u201D do not stand in 3D: another storey is at the same level. Give it a level of its own and choose \u201CStand in 3D\u201D in its menu.`
         );
-      return changed ? "drawing" : void 0;
+      return PartStoreys.settle(doc) || changed ? "drawing" : void 0;
     });
   })();
 
