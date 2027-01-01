@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b728"><meta name="drafter-build" content="b728"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b729"><meta name="drafter-build" content="b729"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-RGQbkYwHR15QAG7MXVwBMSAWFoDOeY91rp/MiS6Mq48=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-wSfCFBk0AUsFwTB3UlGIeA0cSde9cRCOA16PZROYEvs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -16780,11 +16780,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // model/stair-levels.js
   var StairLevels = /* @__PURE__ */ (() => {
-    const SAME = 0.5, LEAST = 2;
+    const SAME = 0.5, FLOOR = 300, LEAST = 2;
     const walkedAt = (doc, storey, point) => FloorPlan.levelAt(doc, storey, point) ?? Storeys.level(doc, storey);
     function of(doc, object) {
       const values = StairFields.values(doc, object), [below, beyond] = StairLayout.ends(StairShape.points(object), values), foot = walkedAt(doc, object.storey, below), above = values.arrives === "storey" ? Storeys.above(doc, object.storey) : null, head = above ? walkedAt(doc, above, beyond) : foot + values.height;
       return { foot, head, total: head - foot, above: above || "" };
+    }
+    function isUpTo(doc, object, storey) {
+      const { head, above } = of(doc, object);
+      return StoreyVersions.isWith(doc, object.storey, storey) && (above ? Storeys.isLevel(doc, above, storey) : Math.abs(head - Storeys.level(doc, storey)) < FLOOR);
     }
     function changed(doc, object) {
       const { total } = of(doc, object);
@@ -16795,7 +16799,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const values = StairFields.values(doc, object), { total } = of(doc, object), fewest = risersFor(total, values);
       return total > 0 ? { ...object.stair, total, risers: Math.max(risers, fewest) } : object.stair;
     }
-    return { of, changed, risersFor, shared };
+    return { of, isUpTo, changed, risersFor, shared };
   })();
 
   // model/stair-steps.js
@@ -16904,7 +16908,15 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     )(point).filter((floor) => floor.z >= above && StoreyVersions.isWith(doc, floor.storey, storey)).sort((a, b) => a.z - b.z)[0] || null;
     const canFollow = (item) => !!item && item.op === "object" && (item.kind === "stair" || item.kind === "ramp") && !item.via && !item.cut && isLevel(item);
     const stairs = (doc, list, ids) => list.filter((item) => canFollow(item) && (item.from || []).some((id) => ids.has(id)));
-    const drawnById = (doc, id) => doc.objects.find((object) => object.id === id && StairShape.is(object)) || null, drawnStair = (doc, { opening: { stair } }) => stair && stair.of !== void 0 ? drawnById(doc, stair.of) : null;
+    const drawnById = (doc, id) => doc.objects.find((object) => object.id === id && StairShape.is(object)) || null, ringOf = (object) => (SolidSource.read([object]).outlines[0] || { ring: [] }).ring;
+    function stairsIn(doc, object) {
+      const { stair } = object.opening;
+      if (stair) return [drawnById(doc, stair.of)].filter(Boolean);
+      const ring = ringOf(object), isIn = ({ steps = [] }) => steps.some((step) => SolidMath.inRings([ring], SolidMath.innerPoint(step.ring)));
+      return StairShape.all(doc).filter(
+        (each) => each.storey !== object.storey && StairLevels.isUpTo(doc, each, object.storey) && isIn(StairSteps.read(doc, each))
+      );
+    }
     function climbOf(doc, list, { id, of }) {
       if (of !== void 0) {
         const object = drawnById(doc, of);
@@ -17020,7 +17032,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return out;
     }
-    return { floors, over, cutBy, holes, overhead, stairs, canFollow, drawnStair, forStair, stale };
+    return { floors, over, cutBy, holes, overhead, stairs, canFollow, ringOf, stairsIn, forStair, stale };
   })();
 
   // model/details.js
@@ -21971,19 +21983,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const pairsOf = (path) => path.slice(1).map((end, i) => [path[i], end]);
     const seenThrough = (ring, { half, lane, lines }) => [...lines, ...[half, -half].flatMap((off) => pairsOf(flat(lane(off))))].flatMap((pair) => within(ring, pair));
-    const stairUnder = (doc, opening) => {
-      const stair = FloorOpenings.drawnStair(doc, opening);
-      return stair && StairSteps.read(doc, stair);
-    };
+    const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).map((stair) => StairSteps.read(doc, stair)).filter(({ error }) => !error);
     function edges(doc, object) {
-      const found = object.opening ? stairUnder(doc, object) : StairSteps.read(doc, object);
-      if (!found || found.error) return [];
-      return object.opening ? seenThrough(object.points, found) : drawn(found).paths.flatMap(({ path }) => pairsOf(path));
+      if (object.opening) {
+        const ring = FloorOpenings.ringOf(object);
+        return stairsUnder(doc, object).flatMap((found2) => seenThrough(ring, found2));
+      }
+      const found = StairSteps.read(doc, object);
+      return found.error ? [] : drawn(found).paths.flatMap(({ path }) => pairsOf(path));
     }
-    function fromAbove(doc, opening) {
-      const found = stairUnder(doc, opening);
-      if (!found || found.error) return null;
-      const pen = PlanPen.of(opening, doc), { points: ring } = opening, { lane } = found, way = pairsOf(flat(lane(0)).reverse()).flatMap((pair) => within(ring, pair)), top = lane(0).at(-1), rails = [...railLanes(found).flatMap((pieces) => pairsOf(flat(pieces))), ...newels(found).flatMap((post) => pairsOf(closed(post.ring)))], out = [...seenThrough(ring, found), ...rails.flatMap((pair) => within(ring, pair))].map((part) => pen.stroke(part, { width: 0.18 }));
+    function partOf(ring, found, pen) {
+      const { lane } = found, way = pairsOf(flat(lane(0)).reverse()).flatMap((pair) => within(ring, pair)), top = lane(0).at(-1), rails = [...railLanes(found).flatMap((pieces) => pairsOf(flat(pieces))), ...newels(found).flatMap((post) => pairsOf(closed(post.ring)))], out = [...seenThrough(ring, found), ...rails.flatMap((pair) => within(ring, pair))].map((part) => pen.stroke(part, { width: 0.18 }));
       if (!way.length) return out;
       const beyond = vecAdd(top.at(-1), vecScale(vecUnit(vecSub(top.at(-1), top.at(-2))), pen.size(2.5)));
       return [
@@ -21993,6 +22003,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         pen.dot(way[0][0], pen.size(0.6)),
         pen.write("DN", beyond, { size: 1.8 })
       ];
+    }
+    function fromAbove(doc, opening) {
+      const pen = PlanPen.of(opening, doc), ring = FloorOpenings.ringOf(opening), seen = stairsUnder(doc, opening).flatMap((found) => partOf(ring, found, pen));
+      return seen.length ? seen : OpeningShape.cross(opening);
     }
     const body = (doc, object) => (StairSteps.read(doc, object).steps || []).map(({ ring }) => ring);
     return { marks, edges, fromAbove, wordsOf, sayingOf, body };
@@ -22796,7 +22810,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     },
     // what is drawn in a shape of the open drawing that stands for something
     inside: (object) => [
-      ...OpeningShape.is(object) ? StairPlan.fromAbove(State.doc, object) || OpeningShape.cross(object) : [],
+      ...OpeningShape.is(object) ? StairPlan.fromAbove(State.doc, object) : [],
       ...FloorShape.is(object) ? FloorPlan.marks(State.doc, object) : [],
       ...CeilingShape.is(object) ? CeilingPlan.marks(State.doc, object) : [],
       ...FittedRun.is(object) ? FittedPlan.marks(State.doc, object) : [],
@@ -35436,8 +35450,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return segments.length ? segments : null;
   }
   function drawnSegs(object) {
-    if (!StairShape.is(object) && !(object.opening && object.opening.stair)) return wallFaceSegs(object);
-    return [...segmentsOf(object), ...StairPlan.edges(State.doc, object)];
+    if (!StairShape.is(object) && !OpeningShape.is(object)) return wallFaceSegs(object);
+    const edges = StairPlan.edges(State.doc, object);
+    return edges.length ? [...segmentsOf(object), ...edges] : null;
   }
   function snapSegments(object, point, reach, all) {
     const faces = drawnSegs(object);
