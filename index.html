@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b701"><meta name="drafter-build" content="b701"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b702"><meta name="drafter-build" content="b702"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-foujKkLAg14rnWrgi+5dTDtLACaKMpEEZiUAmi7bobo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-8xnUhkKRXWovrzzwqpB4HXav12TSJ35mecSsws/RftM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -13012,6 +13012,72 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   BlockDoc.beforeExplode(BlockMarkers.freeze);
   BlockGeom.provideThumbText((object) => BlockMarkers.live(object) ? BlockMarkers.sample(object.text) : object.text);
 
+  // model/marker-direction.js
+  var MarkerDirection = /* @__PURE__ */ (() => {
+    const KINDS = ["section", "elevation"], EXACT = 5, NEAR = 1e-9;
+    const SHAPE = ["start", "end", "centre", "radius", "points", "closed", "position", "rotation"], isSame = (own, part) => own.kind === part.kind || own.kind === "poly" && part.kind === "circle";
+    const isHeld = (def) => !!def && KINDS.includes(BlockMarkers.kindOf(def)) && BlockParams.is(def) && BlockParams.params(def).some(({ name }) => name === "A");
+    const tidy = (degrees2) => {
+      const turned = +(((degrees2 + 180) % 360 + 360) % 360 - 180).toFixed(EXACT);
+      return turned === -180 ? 180 : turned;
+    };
+    const along = (degrees2) => [Math.cos(toRadians(degrees2)), Math.sin(toRadians(degrees2))], degreesOf = ([x, y]) => tidy(toDegrees(Math.atan2(y, x))), valuesOf = (anchor, def) => BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, turn = ({ a, b, c, d }, [x, y]) => [a * x + c * y, b * x + d * y];
+    function vector(anchor, def) {
+      const { A: matrix } = BlockGeom.fromAnchor(anchor), values = valuesOf(anchor, def);
+      if (BlockMarkers.kindOf(def) === "elevation") return turn(matrix, along(values.A ?? 90));
+      const cut = along(values.A ?? 0), [x, y] = turn(matrix, cut), side = turn(matrix, [-cut[1], cut[0]]), isLeft = -y * side[0] + x * side[1] > 0;
+      return isLeft === !(values.F < 0) ? [-y, x] : [y, -x];
+    }
+    const degrees = (anchor, def) => degreesOf(vector(anchor, def));
+    function valuesFor(anchor, def, wanted) {
+      const values = valuesOf(anchor, def);
+      return { ...values, A: tidy(values.A + wanted - degrees(anchor, def)) };
+    }
+    function levelled(anchor, def) {
+      const { p: at, A: matrix } = BlockGeom.fromAnchor(anchor), { a, b, c, d } = matrix, size = Math.hypot(a, b), isMirrored2 = a * d - b * c < 0, isEven = Math.abs(a * c + b * d) < NEAR * 100 && Math.abs(size - Math.hypot(c, d)) < NEAR * 100;
+      if (!isEven || Math.abs(b) < NEAR && a > 0 && !isMirrored2) return null;
+      const values = valuesOf(anchor, def), level = { a: size, b: 0, c: 0, d: size }, turned = { ...values, A: degreesOf(turn(matrix, along(values.A))) };
+      if (isMirrored2) {
+        if ("F" in values) turned.F = values.F < 0 ? 1 : -1;
+        for (const name of SectionSteps.NAMES.filter((each) => /^D\d/.test(each))) if (values[name]) turned[name] = -values[name];
+      }
+      const { position, xAxis, yAxis } = BlockGeom.anchor(at, level);
+      return { anchor: { ...anchor, position, xAxis, yAxis }, level, at, values: BlockParams.diff(def, turned) };
+    }
+    function settle(objects, blocks) {
+      const turned = /* @__PURE__ */ new Map();
+      for (const anchor of objects) {
+        const def = anchor && anchor.anchor && anchor.blockInstance != null && (blocks || {})[anchor.blockName];
+        if (!def || !isHeld(def)) continue;
+        const now = levelled(anchor, def);
+        if (now)
+          turned.set(anchor.blockInstance, { ...now, parts: BlockGeom.place(BlockParams.objs(def, now.values), now.level, now.at, [0, 0]) });
+      }
+      if (!turned.size) return [];
+      const changed = [];
+      for (const [instance, { anchor, values, parts }] of turned) {
+        const own = objects.filter((object) => object && object.blockInstance === instance && !object.anchor);
+        if (own.length !== parts.length || own.some((object, i) => !isSame(object, parts[i]))) continue;
+        own.forEach((object, i) => {
+          const { layer, type, ...shape } = parts[i];
+          for (const key of SHAPE) delete object[key];
+          Object.assign(object, shape);
+        });
+        const held = objects.find((object) => object && object.anchor && object.blockInstance === instance);
+        Object.assign(held, { position: anchor.position, xAxis: anchor.xAxis, yAxis: anchor.yAxis });
+        if (Object.keys(values).length) held.paramValues = values;
+        else delete held.paramValues;
+        changed.push(...own, held);
+      }
+      return changed;
+    }
+    function upgrade(drawing) {
+      const viewports = (drawing.sheets || []).flatMap((sheet) => [...sheet.viewports || [], sheet.paperViewport]).filter(Boolean);
+      for (const objects of [drawing.objects, ...viewports.map(({ annotations }) => annotations)]) settle(objects || [], drawing.blocks);
+    }
+    return { isHeld, vector, degrees, valuesFor, settle, upgrade };
+  })();
+
   // model/text-kinds.js
   var TextKinds = {
     kinds: {},
@@ -24209,7 +24275,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function fromMarker(doc, anchor) {
       const kind = markerKind(doc, anchor);
       if (!kind) return null;
-      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), cut = toRadians(values.A ?? (kind === "section" ? 0 : 90)), side = values.F < 0 ? -1 : 1, own = kind === "section" ? [-Math.sin(cut) * side, Math.cos(cut) * side] : [Math.cos(cut), Math.sin(cut)], line = kind === "section" ? [Math.cos(cut), Math.sin(cut)] : null, put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], along = line && put2(line), towards = put2(own), square = along && [-along[1], along[0]], looks = square ? square[0] * towards[0] + square[1] * towards[1] < 0 ? [-square[0], -square[1]] : square : towards, azimuth = tidyAngle(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id, steps = kind === "section" && SectionSteps.can(def) ? stepsOf(SectionSteps.parts(values), put2, azimuth) : [];
+      const def = doc.blocks[anchor.blockName], values = BlockParams.is(def) ? BlockParams.values(def.parametric.src, anchor.paramValues) : {}, { p, A } = BlockGeom.fromAnchor(anchor), put2 = (v) => [A.a * v[0] + A.c * v[1], A.b * v[0] + A.d * v[1]], looks = MarkerDirection.vector(anchor, def), azimuth = tidyAngle(toDegrees(Math.atan2(-looks[1], -looks[0]))), id = anchor.marker && anchor.marker.id, steps = kind === "section" && SectionSteps.can(def) ? stepsOf(SectionSteps.parts(values), put2, azimuth) : [];
       return {
         kind,
         azimuth,
@@ -31014,6 +31080,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       since: "b682",
       why: "what was said in BasilTEM about a type no longer overrules the material that a shape says itself",
       run: (drawing) => BasilTemSettings.upgrade(drawing)
+    },
+    {
+      since: "b702",
+      why: "a section or elevation marker has one direction, in its parameters: its block is not turned",
+      run: (drawing) => MarkerDirection.upgrade(drawing)
     }
   ];
   function runLoadUpgrades(drawing) {
@@ -91196,6 +91267,18 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
     };
   })();
+  Derive.register(
+    "marker directions",
+    29,
+    () => {
+      if (State.draft) return void 0;
+      const changed = MarkerDirection.settle(State.doc.objects, State.doc.blocks);
+      if (!changed.length) return void 0;
+      Changes.touch(changed);
+      return "drawing";
+    },
+    { afterUndo: false }
+  );
   Derive.register("markers", 30, () => MarkerTools.follow() ? "drawing" : void 0, { afterUndo: false });
 
   // controller/building-make.js
@@ -99982,7 +100065,7 @@ line 0,D/2, W,D/2`;
     }
     function instanceCardHtml(current, def, anchor, count, rot, anchorScale, params, pvals) {
       return `<b>Block \u201C${esc(current.name)}\u201D</b><div class="block-info">${count} object${count === 1 ? "" : "s"}${def ? "" : " \xB7 definition missing"} \xB7 Ctrl/\u2318+click selects a single object inside</div>
-   ${anchor ? `<div class="row"><label>Rotation \xB0 <input type="number" step="5" data-control="instanceRotation" value="${+rot.toFixed(3)}"></label></div><div class="row"><label>Scale <input type="number" step="any" min="0.0001" data-control="instanceScale" value="${+anchorScale.toFixed(5)}"></label></div>` : ""}
+   ${anchor ? (MarkerDirection.isHeld(def) ? "" : `<div class="row"><label>Rotation \xB0 <input type="number" step="5" data-control="instanceRotation" value="${+rot.toFixed(3)}"></label></div>`) + `<div class="row"><label>Scale <input type="number" step="any" min="0.0001" data-control="instanceScale" value="${+anchorScale.toFixed(5)}"></label></div>` : ""}
    ${anchor ? `<div class="row"><label class="check-label" data-tip="Unlock scale and proportions|Off: the block is one rigid object and the selection handles leave it alone (a marker they scale evenly). On: handles may scale and stretch it."><input type="checkbox" data-control="instanceScaleUnlocked"${anchor.scaleUnlocked ? " checked" : ""}> Unlock scale and proportions</label></div>` : ""}
    ${anchor ? `<div class="row"><label data-tip="Size basis|World: real size. Paper scale: drawn S/N times its size in a viewport at 1:S, so it prints at the same size whatever the viewport scale.">Size <select data-control="instanceBasis"><option value="">World</option><option value="paper"${anchor.paperScale > 0 ? " selected" : ""}>Paper scale</option></select></label><label>1: <input type="number" min="1" step="any" data-control="instancePaperRef" value="${anchor.paperScale > 0 ? anchor.paperScale : 100}"${anchor.paperScale > 0 ? "" : " disabled"}></label></div>` : ""}
    ${params.length ? `<div class="block-note">Parameters</div>` + params.map(
@@ -99995,16 +100078,20 @@ line 0,D/2, W,D/2`;
       return head + (kind === "level" || kind === "position" ? measureHtml(settings, anchor, kind) : referenceHtml(def, settings, anchor, kind)) + placeHtml(def, anchor);
     }
     function placeHtml(def, anchor) {
-      const number = (control, label, value, tip2) => `<label${tip2 ? ` data-tip="${esc(tip2)}"` : ""}>${label} <input type="number" step="any" data-control="${control}" value="${value}"></label>`, length = (value) => +(value / unitScale()).toFixed(4), angle = (from, to) => +toDegrees(Math.atan2(to[1] - from[1], to[0] - from[0])).toFixed(4), row = (...cells) => `<div class="row">${cells.join("")}</div>`, point = (name, title, at) => row(number(name + "X", title + " X", length(at[0])), number(name + "Y", title + " Y", length(at[1]))), cut = BlockMarkers.cutOf(anchor, def), tip = BlockMarkers.tipOf(anchor, def), leader = BlockMarkers.leaderOf(anchor, def);
+      const number = (control, label, value, tip) => `<label${tip ? ` data-tip="${esc(tip)}"` : ""}>${label} <input type="number" step="any" data-control="${control}" value="${value}"></label>`, length = (value) => +(value / unitScale()).toFixed(4), row = (...cells) => `<div class="row">${cells.join("")}</div>`, point = (name, title, at) => row(number(name + "X", title + " X", length(at[0])), number(name + "Y", title + " Y", length(at[1]))), cut = BlockMarkers.cutOf(anchor, def), direction = MarkerDirection.isHeld(def) ? row(
+        number(
+          "markerDirection",
+          "Looks to \xB0",
+          +MarkerDirection.degrees(anchor, def).toFixed(4),
+          "0 is right, 90 is up. A section looks square from its cut"
+        )
+      ) : "", leader = BlockMarkers.leaderOf(anchor, def);
       if (cut)
-        return point("markerStart", "Start", cut.start) + point("markerEnd", "End", cut.end) + row(
-          number("markerLength", "Length", length(vecDistance(cut.start, cut.towards)), "Length of the cut, from its start"),
-          number("markerAngle", "Angle \xB0", angle(cut.start, cut.towards), "Direction of the cut, about its start")
-        ) + stepsHtml(def, anchor, number, row);
+        return point("markerStart", "Start", cut.start) + point("markerEnd", "End", cut.end) + row(number("markerLength", "Length", length(vecDistance(cut.start, cut.towards)), "Length of the cut, from its start")) + direction + stepsHtml(def, anchor, number, row);
       const boundary = BlockMarkers.boundaryOf(anchor, def);
       if (boundary)
         return point("markerPlace", "Position", placeOf2(anchor, def)) + point("markerBubble", "Marker", anchor.position) + (RoundShape.valid(boundary) ? row(number("markerRadius", "Corner radius", length(boundary.round.radius))) : "");
-      return point("markerPlace", "Position", anchor.position) + (tip ? row(number("markerAngle", "Looks to \xB0", angle(anchor.position, tip), "0 is right, 90 is up")) : "") + (leader ? point("markerLeader", "Leader end", leader) : "");
+      return point("markerPlace", "Position", anchor.position) + direction + (leader ? point("markerLeader", "Leader end", leader) : "");
     }
     const placeOf2 = (anchor, def) => BlockMarkers.handles(anchor, def).find((handle) => handle.name === "place").point;
     function stepsHtml(def, anchor, number, row) {
@@ -100051,7 +100138,7 @@ line 0,D/2, W,D/2`;
             if (isFinite(typed)) BlockActions.placeMarkerAt(anchor, handle, target(inputs, input, typed));
             else input.value = input.defaultValue;
           };
-      }, moved = (from) => (inputs, input, typed) => from.map((value, axis) => inputs[axis] === input ? typed * unitScale() : value), towards = (from, length, degrees) => vecAdd(from, vecScale([Math.cos(toRadians(degrees)), Math.sin(toRadians(degrees))], length)), coordinates = (name, handle, from) => from && change([name + "X", name + "Y"], handle, moved(from));
+      }, moved = (from) => (inputs, input, typed) => from.map((value, axis) => inputs[axis] === input ? typed * unitScale() : value), coordinates = (name, handle, from) => from && change([name + "X", name + "Y"], handle, moved(from));
       coordinates("markerStart", "start", cut && cut.start);
       coordinates("markerEnd", "end", cut && cut.end);
       coordinates("markerPlace", "place", placeOf2(anchor, def));
@@ -100060,18 +100147,20 @@ line 0,D/2, W,D/2`;
       if (radius) radius.onchange = () => ObjectProps.roundSet(BlockMarkers.boundaryOf(anchor, def), (+radius.value || 0) * unitScale());
       coordinates("markerLeader", "leader", BlockMarkers.leaderOf(anchor, def));
       if (cut) {
-        const along = vecSub(cut.towards, cut.start), across = vecSub(cut.end, cut.towards), square = [-along[1], along[0]], left = vecDot(across, square) / vecDot(square, square), endOf = (length, direction) => {
-          const [x, y] = vecScale(direction, length);
-          return vecAdd(cut.start, [x - direction[1] * left * vecLength(along), y + direction[0] * left * vecLength(along)]);
+        const along = vecSub(cut.towards, cut.start), across = vecSub(cut.end, cut.towards), square = [-along[1], along[0]], left = vecDot(across, square) / vecDot(square, square), endOf = (length, direction2) => {
+          const [x, y] = vecScale(direction2, length);
+          return vecAdd(cut.start, [x - direction2[1] * left * vecLength(along), y + direction2[0] * left * vecLength(along)]);
         };
         change(["markerLength"], "end", (inputs, input, typed) => endOf(Math.max(0, typed * unitScale()), vecUnit(along)));
-        change(
-          ["markerAngle"],
-          "end",
-          (inputs, input, typed) => endOf(vecLength(along), [Math.cos(toRadians(typed)), Math.sin(toRadians(typed))])
-        );
         bindSteps(card, anchor, def);
-      } else change(["markerAngle"], "aim", (inputs, input, typed) => towards(anchor.position, 1e3, typed));
+      }
+      const direction = field("markerDirection");
+      if (direction)
+        direction.onchange = () => {
+          const typed = parseFloat(direction.value);
+          if (isFinite(typed)) BlockParamEdit.setValues(anchor, def, MarkerDirection.valuesFor(anchor, def, typed));
+          else direction.value = direction.defaultValue;
+        };
     }
     function unitsHtml(settings) {
       const units = ["", ...BlockMarkers.UNITS].map(
