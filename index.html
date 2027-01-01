@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b726"><meta name="drafter-build" content="b726"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b727"><meta name="drafter-build" content="b727"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-PE3AGbqDijl740Dm8fAjxcyPbjJe3iDhZRn28ah92M8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-rOXHgIB47npTw/QcYl4C1uV15sXAleXqJQFk8VkXLEs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -16145,7 +16145,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return [...byFloor].map(([id, solid]) => dress(instruction.id, solid, SolidMath.GROUND, null, `f${id}.`));
     }
     const bands = (doc, item, at, along) => pieces(doc, item.storey).filter(({ look }) => look).flatMap(
-      ({ look, rings, low, high }) => spans(rings, at, along).map(([from, to]) => ({
+      ({ id, look, rings, low, high }) => spans(rings, at, along).map(([from, to]) => ({
+        id,
         look,
         points: [
           [from, low],
@@ -25869,7 +25870,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return under(above, block).subtract(under(below, room));
     }
     const breaks = (surface, ring, at, along) => cells(surface, ring).flatMap((cell) => spans([cell.ring], at, along).flat());
-    function bands({ rings, holes, below, above, layers, look }, at, along) {
+    function bands({ id, rings, holes, below, above, layers, look }, at, along) {
       const place = (s) => [at[0] + along[0] * s, at[1] + along[1] * s];
       return rings.flatMap(
         (ring) => spans([ring, ...holes], at, along).flatMap(([start, end]) => {
@@ -25877,6 +25878,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           return stops.slice(1).flatMap((to, i) => {
             const from = stops[i], z = (surface, s) => CeilingHeights.at(surface, place(s === from ? from + nudge : to - nudge));
             return sheets.map((sheet) => ({
+              id,
               look: sheet.look,
               points: [
                 [from, z(sheet.low, from)],
@@ -26139,7 +26141,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const far = vecSub(anchor.position, at);
         if (Math.abs(far[0] * along[1] - far[1] * along[0]) > anchor.joinery.cut.half + 4e3) return [];
         const { site } = Joinery.read(doc, anchor), parts = [...walls ? wallParts(anchor, site, walls.height) : [], ...Joinery.parts(doc, anchor, item.open || 0)];
-        return PartsSolid.bands(parts, BlockGeom.fromAnchor(anchor), base, at, along, JoineryParts.LOOKS);
+        return PartsSolid.bands(parts, BlockGeom.fromAnchor(anchor), base, at, along, JoineryParts.LOOKS).map((band) => ({
+          ...band,
+          id: band.part === "wall" ? anchor.wall : anchor.id
+        }));
       });
       return [...openings, ...rooflights];
     }
@@ -26485,7 +26490,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function bands(doc, item, at, along) {
       const out = [];
       if (hasGround(doc)) {
-        const low = floorOf(doc), band = (look, s0, s1, low0, low1, high0, high1) => out.push({
+        const low = floorOf(doc), band = (id, look, s0, s1, low0, low1, high0, high1) => out.push({
+          id,
           look,
           points: [
             [s0, low0],
@@ -26495,24 +26501,25 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           ]
         });
         for (const { s0, s1, z0, z1, region } of profile(SiteGround.read(doc), at, along)) {
+          const own = ownerOf(doc, region);
           if (region && region.role === "water" && !region.object.site.own.isDry) {
             const { bed } = SiteGround.read(doc).ops.find(({ object }) => object === region.object), [b0, b1] = [s0, s1].map((s) => bed(vecAdd(at, vecScale(along, s))));
-            band(SiteLook.layer("water"), s0, s1, b0, b1, z0, z1);
-            band(SiteLook.earth, s0, s1, low, low, b0, b1);
+            band(own, SiteLook.layer("water"), s0, s1, b0, b1, z0, z1);
+            band(ownerOf(doc, null), SiteLook.earth, s0, s1, low, low, b0, b1);
             continue;
           }
           let down = 0;
           const layers = region ? SiteFields.layers(region.surface.layers) : [];
           for (const { name, thick } of layers) {
-            band(SiteLook.layer(name), s0, s1, z0 - down - thick, z1 - down - thick, z0 - down, z1 - down);
+            band(own, SiteLook.layer(name), s0, s1, z0 - down - thick, z1 - down - thick, z0 - down, z1 - down);
             down += thick;
           }
-          band(SiteLook.earth, s0, s1, low, low, z0 - down, z1 - down);
+          band(ownerOf(doc, null), SiteLook.earth, s0, s1, low, low, z0 - down, z1 - down);
         }
       }
       for (const barrier of SiteBarrier.all(doc)) {
         const look = barrier.values.is === "hedge" ? SiteLook.layer("soil") : SiteLook.layer(barrier.values.colour === "concrete" ? "concrete" : "masonry");
-        out.push(...PartsSolid.bands(SiteBarrier.parts(barrier), null, 0, at, along, {}).map((each) => ({ ...each, look })));
+        out.push(...PartsSolid.bands(SiteBarrier.parts(barrier), null, 0, at, along, {}).map((each) => ({ ...each, id: barrier.id, look })));
       }
       return out;
     }
@@ -26842,7 +26849,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return tools;
     }
     const bands = (doc, item, at, along) => ofStorey(doc, item.storey).flatMap(
-      (object) => PartsSolid.bands(partsOf(doc, object), null, levelOf(doc, item.storey, object), at, along, FittedParts.LOOKS)
+      (object) => PartsSolid.bands(partsOf(doc, object), null, levelOf(doc, item.storey, object), at, along, FittedParts.LOOKS).map((band) => ({
+        ...band,
+        id: object.id
+      }))
     );
     function marks(doc, items, [x, y]) {
       return items.filter(({ op, off }) => op === "fitted" && !off).flatMap(
@@ -27012,7 +27022,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!tools.length) throw Error("no stair on its storey can be made");
       return tools;
     }
-    const bands = (doc, item, at, along) => piecesOf(doc, item.storey).flatMap(({ base, parts }) => PartsSolid.bands(parts, null, base, at, along, StairParts.LOOKS));
+    const bands = (doc, item, at, along) => piecesOf(doc, item.storey).flatMap(
+      ({ id, base, parts }) => PartsSolid.bands(parts, null, base, at, along, StairParts.LOOKS).map((band) => ({ ...band, id }))
+    );
     return { resolve, make, bands };
   })();
 
@@ -27159,8 +27171,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function bands(doc, item, at, along) {
       return ofStorey(doc, item.storey).flatMap((object) => {
-        const { tubes, groups } = ServiceBody.of(doc, object), look = ServiceLook.cut(ServiceLook.colour(doc, object)), inside = ServiceLook.cut("#ffffff"), lagging = ServiceLook.cut(ServiceLook.LAGGING), { tints } = ServiceShape.specOf(object), colours = typeof tints === "function" ? tints(doc, object) : {};
-        return [
+        const { tubes, groups } = ServiceBody.of(doc, object), look = ServiceLook.cut(ServiceLook.colour(doc, object)), inside = ServiceLook.cut("#ffffff"), lagging = ServiceLook.cut(ServiceLook.LAGGING), { tints } = ServiceShape.specOf(object), colours = typeof tints === "function" ? tints(doc, object) : {}, all = [
           ...tubes.flatMap(
             (tube) => cutsOf(tube, at, along).flatMap((points) => {
               const outer = SolidMath.area(points) < 0 ? points.slice().reverse() : points, middle = vecScale(
@@ -27179,6 +27190,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
             ({ base, stand, parts }) => PartsSolid.bands(parts, stand, base, at, along, {}).map((each) => ({ ...each, look: each.look || look }))
           )
         ];
+        return all.map((band) => ({ ...band, id: object.id }));
       });
     }
     return { isSolid, resolve, make, holes, bands };
@@ -28778,6 +28790,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
                 if (s1 - s0 < 1e-6) continue;
                 const look = { ...pieceLook(piece), ownerType: wall.type || "" }, point = (s, z) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
                 out.push({
+                  id: wall.id,
                   box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
                   // the loops of an insulation batt go through the whole layer, not through each triangle of the cut
                   look: BattFill.is(effectiveObject(look, doc)) ? { ...look, fillBounds: corners } : look
@@ -28794,12 +28807,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       for (const item of list) {
         if (!Object.hasOwn(drawnBy, item.op) || item.off) continue;
         for (const { from, to, at } of parts)
-          for (const { look, points } of drawnBy[item.op]().bands(doc, item, at, along, wallsOn(item.storey))) {
+          for (const { id, look, points } of drawnBy[item.op]().bands(doc, item, at, along, wallsOn(item.storey))) {
             if (!look || points[1][0] <= from - middle || points[0][0] >= to - middle) continue;
             const shown = points.map(
               ([s, z]) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]).slice(0, 2)
             ), shape = SolidMath.area(shown) < 0 ? shown.reverse() : shown;
             out.push({
+              id,
               points: shape,
               box: boxOfPoints(shape),
               look: BattFill.is(effectiveObject(look, doc)) ? { ...look, fillBounds: shape } : look
@@ -28850,11 +28864,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return [...held.values()];
     }
     function of(doc, list, view, origin, lens, cut) {
-      const all = [...bands(doc, list, view, origin, lens), ...slopes(doc, list, view, origin, lens)], reached = /* @__PURE__ */ new Map(), pieces = [];
+      const all = [...bands(doc, list, view, origin, lens), ...slopes(doc, list, view, origin, lens)], reached = /* @__PURE__ */ new Map(), pieces = [], owners = [];
       for (const flat of cut) {
         const xs = [flat[0], flat[2], flat[4]], ys = [flat[1], flat[3], flat[5]], low = [Math.min(...xs), Math.min(...ys)], high = [Math.max(...xs), Math.max(...ys)];
         for (const band of all) {
-          const { box, look, points: shape } = band;
+          const { id, box, look, points: shape } = band;
           if (high[0] <= box[0] || low[0] >= box[2] || high[1] <= box[1] || low[1] >= box[3]) continue;
           const triangle = [
             [flat[0], flat[1]],
@@ -28863,11 +28877,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           ], points = shape ? within(triangle, shape) || [] : Details.clipRing(triangle, box);
           if (!points.length) continue;
           pieces.push({ ...look, points });
+          owners.push(id);
           if (!reached.has(band)) reached.set(band, []);
           reached.get(band).push(points);
         }
       }
-      return { pieces, lines: once([...reached].flatMap(([band, outlines]) => sidesOf(ringOf(band), outlines))) };
+      return { pieces, owners, lines: once([...reached].flatMap(([band, outlines]) => sidesOf(ringOf(band), outlines))) };
     }
     function looks(doc, list, view) {
       if (!Views3d.cuts(view)) return "";
@@ -30400,6 +30415,53 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   })();
 
+  // model/picture-parts.js
+  var PictureParts = /* @__PURE__ */ (() => {
+    const SIZE = 9, [CUT, STEP] = [1, 2];
+    function keep(tris, lines) {
+      const names = [], numbers = /* @__PURE__ */ new Map(), numberOf = (key) => {
+        if (!numbers.has(key)) numbers.set(key, names.push(key) - 1);
+        return numbers.get(key);
+      }, corners = new Float64Array(tris.length * SIZE), faces = new Uint32Array(tris.length), sorts = new Uint8Array(tris.length);
+      tris.forEach(({ a, b, c, key, cut, step }, i) => {
+        corners.set([...a, ...b, ...c], i * SIZE);
+        faces[i] = numberOf(key);
+        sorts[i] = cut ? CUT : step ? STEP : 0;
+      });
+      return {
+        names,
+        corners,
+        faces,
+        sorts,
+        lines: lines.map(({ line, beside }) => ({
+          line: line.slice(0, 4),
+          faces: beside.filter((tri) => !tri.cut && !tri.step).map(({ key }) => numberOf(key))
+        }))
+      };
+    }
+    function eachOver({ corners, faces }, [x, y], callback) {
+      for (let i = 0; i < faces.length; i++) {
+        const k = i * SIZE, [ax, ay, aw] = [corners[k] - x, corners[k + 1] - y, corners[k + 2]], [bx, by, bw] = [corners[k + 3] - x, corners[k + 4] - y, corners[k + 5]], [cx, cy, cw] = [corners[k + 6] - x, corners[k + 7] - y, corners[k + 8]], u = bx * cy - by * cx, v = cx * ay - cy * ax, t = ax * by - ay * bx, area = u + v + t;
+        if (Math.abs(area) < 1e-6 || Math.min(u, v, t) * Math.max(u, v, t) < 0) continue;
+        callback(i, (u * aw + v * bw + t * cw) / area, area > 0);
+      }
+    }
+    function at(parts, point) {
+      const over = [];
+      eachOver(parts, point, (i, w, isFront) => over.push({ i, w, isFront }));
+      const nearest = (list) => list.reduce((best, each) => !best || each.w < best.w ? each : best, null), keyOf = (found) => found ? parts.names[parts.faces[found.i]] : "", first = nearest(over.filter(({ isFront }) => isFront));
+      if (!first) return null;
+      const isCut = parts.sorts[first.i] === CUT;
+      if (!isCut) return { key: keyOf(first), w: first.w, isCut };
+      return { key: keyOf(nearest(over.filter(({ i, w, isFront }) => !isFront && !parts.sorts[i] && w > first.w))), w: first.w, isCut };
+    }
+    function linesOf({ names, lines }, isMeant) {
+      const meant = names.map(isMeant);
+      return lines.filter(({ faces }) => faces.some((i) => meant[i])).map(({ line }) => line);
+    }
+    return { keep, at, linesOf };
+  })();
+
   // model/solid-view.js
   var SolidView = (() => {
     const { dot, cross, add, neg } = SolidMath, TOUCH = 0.02, BEHIND = 0.5, BESIDE = 5, SHORT = 0.5, MOST_SPLIT = 5e3;
@@ -30743,12 +30805,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         cut.filter(({ a, b, c, corners }) => !mixed.has(head(corners[0])) || leave.at([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]))
       );
     }
-    function draw(view, look, { shaded = false, tintOf, marks = [], deep, leave = null } = {}) {
+    function draw(view, look, { shaded = false, tintOf, marks = [], deep, leave = null, hasParts = false } = {}) {
       const lines = { cut: [], outline: [], edge: [] }, { tris, edges } = gather(view, look), front = tris.filter((tri) => tri.front), isSeen = (tri) => !leave || tri.cut || !(leave.of(tri.key) || leave.isBeyond(tri.key)), isDrawn = ({ beside }) => !leave || (beside.some((tri) => tri.cut) ? !beside.some((tri) => !tri.cut && leave.of(tri.key)) : beside.every(isSeen));
       if (!front.length) return { lines, cut: [], faces: [], marks: [], box: null };
       const near = gridOf(front);
       const cut = front.filter((tri) => tri.cut), left = leave ? cutLeft(cut, edges, leave) : /* @__PURE__ */ new Set(), drawn = edges.filter((edge) => edge.kind !== "step" && isDrawn(edge));
-      const shown = drawn.flatMap((edge) => shownParts(edge, near).map((line) => ({ kind: edge.kind, line })));
+      const shown = drawn.flatMap((edge) => shownParts(edge, near).map((line) => ({ kind: edge.kind, beside: edge.beside, line })));
       for (const { kind, line } of shown) lines[kind].push(line);
       lines.cut.push(...stepEnds(edges.filter((edge) => edge.kind === "step")));
       for (const kind in lines) lines[kind] = join(lines[kind]);
@@ -30780,6 +30842,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           )
         },
         marks: marks.flatMap(([a, b]) => shownParts({ a: look.project(a), b: look.project(b), beside: [] }, near)),
+        ...hasParts && { parts: PictureParts.keep(tris, shown) },
         box: box[0] <= box[2] ? box : null
       };
     }
@@ -30994,12 +31057,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         tintOf: SolidTints.of(now.items),
         marks,
         ...left.parts.length + left.beyond.length && { leave: leaving2(now, left) },
-        ...isDeep && { deep: Views3d.begins(view, now.origin) }
+        ...isDeep && { deep: Views3d.begins(view, now.origin) },
+        hasParts: !view.ofPlan
       });
       if (now.items.some(({ op, off }) => op === "site" && !off))
         shot.marks.push(...SiteSolid.before(doc, view, now.origin).map((line) => line.flatMap((point) => lens.project(point).slice(0, 2))));
-      const { pieces, lines } = shot.box ? CutLayers.of(doc, now.list, view, now.origin, lens, shot.cut) : { pieces: [], lines: [] };
-      return Object.assign(shot, { layers: pieces, layerLines: lines });
+      const { pieces, owners, lines } = shot.box ? CutLayers.of(doc, now.list, view, now.origin, lens, shot.cut) : { pieces: [], owners: [], lines: [] };
+      return Object.assign(shot, {
+        layers: pieces,
+        layerOwners: owners,
+        layerLines: lines,
+        model: { items: now.items, list: now.list, origin: now.origin }
+      });
     }
     const GAP = 0.05;
     function meeting(point, lines) {
@@ -31686,6 +31755,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (own && Storeys.hidden(State.doc).length && drawn(State.doc, layerOf2(State.doc, own.id))) SolidShots.askWhole(own.id);
       return views().map(({ view3d, isOverlaid = false }) => ({ shot: SolidShots.of({ view3d }).shot, isOverlaid })).filter(({ shot }) => shot);
     }
+    function picture() {
+      const view = viewNow(), shot = view && PlaneParts.isShown(layerOf2(State.doc, view.id), "base") && SolidShots.shotOf({ view3d: view.id });
+      return shot ? { view, shot } : null;
+    }
     let lines = { shots: [], list: [] };
     function objects() {
       const shots = views().map(({ view3d }) => SolidShots.shotOf({ view3d })).filter(Boolean);
@@ -31717,6 +31790,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function onPart(view, { at }, [x, y], origin) {
       const { right, up, back: to } = Views3d.frameOf(view), off = SolidMath.dot([...at, view.lift || 0], to);
       return [...origin, 0].map((from, k) => right[k] * x + up[k] * y + to[k] * off - from);
+    }
+    function seenAt(view, [x, y, w], origin) {
+      const { right, up, back: to } = Views3d.frameOf(view), off = w - SolidMath.dot([...origin, 0], to);
+      return [...origin, 0].map((from, k) => right[k] * x + up[k] * y - to[k] * off - from);
     }
     function toPicture(view, point, origin) {
       const { right, up } = Views3d.frameOf(view), placed = SolidMath.add(point, [...origin, 0]);
@@ -31759,6 +31836,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       mirror,
       under,
       objects,
+      picture,
+      seenAt,
       toModel,
       toPicture,
       middleOf,
@@ -38812,8 +38891,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // controller/tools-control.js
   var ToolGuards = [];
   function setTool(toolName) {
-    for (const ToolGuard of ToolGuards) toolName = ToolGuard(toolName) || toolName;
+    let refusal = "";
+    for (const ToolGuard of ToolGuards) {
+      const answer = ToolGuard(toolName) || toolName;
+      if (answer.words) refusal = answer.words;
+      toolName = answer.tool || answer;
+    }
     setToolRaw(toolName);
+    if (refusal) msg(refusal);
     resetReshapePoints();
     Bus.emit("tool:changed", UiState.tool);
   }
@@ -39102,11 +39187,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return found;
   }
 
+  // controller/selection-place.js
+  var SelectionPlace = /* @__PURE__ */ (() => {
+    const isOnSection = () => !activeSheet() && !!SectionLayers.viewNow(), isAway = (object) => isOnSection() && !LayerPlace.seen(object), isElsewhere = () => DocView.selection.size > 0 && isOnSection() && State.doc.objects.some((object) => DocView.selection.has(object.id) && !LayerPlace.seen(object));
+    return { isAway, isElsewhere };
+  })();
+
   // controller/object-handles.js
   var ObjectHandles = /* @__PURE__ */ (() => {
     const APART = 22, TRIES = 7, providers = [], add = (provider) => void providers.push(provider), find = (id) => State.doc.objects.find((object) => object.id === id), providerOf = (object) => providers.find(({ takes }) => takes(object));
     function selected() {
-      if (UiState.tool !== "select" || DocView.selection.size !== 1) return null;
+      if (UiState.tool !== "select" || DocView.selection.size !== 1 || SelectionPlace.isElsewhere()) return null;
       const [id] = DocView.selection, object = find(id), by = object && providerOf(object);
       return by ? { object, by } : null;
     }
@@ -39226,7 +39317,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return def && BlockMarkers.is(def) ? { anchor, def } : null;
   }
   function selectionScalable() {
-    if (DrawingLock.held) return false;
+    if (DrawingLock.held || SelectionPlace.isElsewhere()) return false;
     if (selectedMarker()) return true;
     return State.doc.objects.some((object) => DocView.selection.has(object.id) && !blockRigid(object));
   }
@@ -39308,7 +39399,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return Joinery.is(anchor) ? anchor : null;
   }
   function markerHandles() {
-    if (DrawingLock.held || !["select", "reshape"].includes(UiState.tool)) return [];
+    if (DrawingLock.held || SelectionPlace.isElsewhere() || !["select", "reshape"].includes(UiState.tool)) return [];
     const joinery = UiState.tool === "select" && joinerySelected();
     if (joinery) return JoineryHandles.of(joinery);
     const handled = ObjectHandles.selected();
@@ -41729,7 +41820,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         sync();
       },
       freeId: newId,
-      sourceOf: (item) => sourceOf(item, model.list),
+      sourceOf: (item, items2 = model.list) => sourceOf(item, items2),
       solidNow,
       load,
       linesOf,
@@ -90017,6 +90108,81 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     });
   }
 
+  // controller/section-pick.js
+  var SectionPick = (() => {
+    const HELD = "This is an object of the plan: its options are in Properties. To move it, right-click it and choose Go to layer.", NOT_DRAWN = "This part was made in the 3D view, not drawn on a plan. Open the 3D view to work on it.", LAYER_LOCKED = "That object is on a locked layer of the plan.", AROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]), VIEW_TOOLS = ["select", "pan", "zoom", "rotateView"], MOVES = /^(modify\.(moveBy|repeatMove|nudge|combine)|edit\.duplicate|(align|matrix|bool|compound)\..+)$/;
+    const { isAway, isElsewhere } = SelectionPlace;
+    function keepApart(away) {
+      if (DocView.selection.size && SectionLayers.viewNow() && isElsewhere() !== away) Select.clear();
+    }
+    const known = /* @__PURE__ */ new WeakMap();
+    const sourcesOf = ({ model: { items, list } }, key, point = null) => BuildingLink.sources(key, items, (item) => BuildingSession.sourceOf(item, list), point);
+    function idsOf(shot, key) {
+      if (!known.has(shot)) known.set(shot, /* @__PURE__ */ new Map());
+      const held = known.get(shot);
+      if (!held.has(key)) held.set(key, sourcesOf(shot, key));
+      return held.get(key);
+    }
+    function cutIds(shot, point) {
+      const i = shot.layers.findLastIndex(({ points }, k) => shot.layerOwners[k] !== void 0 && SolidMath.inRings([points], point));
+      return i < 0 ? [] : [shot.layerOwners[i]];
+    }
+    function idsAt({ view, shot }, point) {
+      const found = PictureParts.at(shot.parts, point);
+      if (!found) return null;
+      const { key, w, isCut } = found, ids = isCut ? cutIds(shot, point) : [];
+      if (ids.length || !key) return ids;
+      const own = idsOf(shot, key);
+      return own.length || isCut || !Views3d.trueScale(view) ? own : sourcesOf(shot, key, SectionLayers.seenAt(view, [...point, w], shot.model.origin));
+    }
+    function at(point) {
+      const picture = !activeSheet() && !BuildingSession.front && SectionLayers.picture();
+      if (!picture) return null;
+      const reach = handleReach() / DocView.camera.z;
+      let ids = idsAt(picture, point);
+      for (let i = 0; !ids && i < AROUND.length; i++) ids = idsAt(picture, vecAdd(point, vecScale(AROUND[i], reach)));
+      if (!ids) return null;
+      const object = State.doc.objects.find(({ id }) => ids.includes(id));
+      if (!object) return { words: NOT_DRAWN };
+      if (homeOf(object)?.locked || typeLock(object)) return { words: LAYER_LOCKED };
+      return { object, ids: BlockSelect.whole(object), isLocked: ObjectLock.is(object) };
+    }
+    function marksOf(shot, ids, role) {
+      return {
+        role,
+        lines: PictureParts.linesOf(shot.parts, (key) => idsOf(shot, key).some((id) => ids.has(id))),
+        areas: shot.layers.filter((_, i) => ids.has(shot.layerOwners[i])).map(({ points }) => points)
+      };
+    }
+    let last = {};
+    function marks() {
+      const { hover } = Input, hovered = hover && isAway(hover) && !DocView.selection.has(hover.id) ? hover : null, isHeld = isElsewhere();
+      if (!hovered && !isHeld) return [];
+      const picture = SectionLayers.picture();
+      if (!picture) return [];
+      const { shot } = picture, version = Select.version();
+      if (last.shot !== shot || last.version !== version || last.hovered !== hovered || last.doc !== State.doc)
+        last = {
+          shot,
+          version,
+          hovered,
+          doc: State.doc,
+          list: [
+            ...hovered ? [marksOf(shot, new Set(BlockSelect.whole(hovered)), "hover")] : [],
+            ...isHeld ? [marksOf(shot, DocView.selection, "selected")] : []
+          ]
+        };
+      return last.list;
+    }
+    Cmd.guards.push((commandId) => MOVES.test(commandId) && isElsewhere() ? HELD : "");
+    ToolGuards.push((tool) => {
+      if (VIEW_TOOLS.includes(tool) || !isElsewhere()) return tool;
+      if (!MODIFY_TOOLS.includes(tool)) return void Select.clear();
+      return { tool: "select", words: HELD };
+    });
+    return { at, keepApart, marks };
+  })();
+
   // model/joinery-convert.js
   var JoineryConvert = (() => {
     const NAMES = { door: /door|gate|entrance|opening|archway/i, window: /window|skylight|rooflight|casement|sash/i }, BLOCK_ONLY = ["paramValues", "scaleUnlocked", "stretchParameter", "paperScale", "marker", "layerMode", "numbering"], NEAR = 0.2;
@@ -92294,8 +92460,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     ToolGuards.push((tool) => {
       const view = DIMENSION_TOOLS.includes(tool) && !activeSheet() && SectionLayers.viewNow();
       if (!view || Views3d.trueScale(view)) return tool;
-      msg(`\u201C${view.name}\u201D is not to scale: it takes notes, no dimensions.`);
-      return "select";
+      return { tool: "select", words: `\u201C${view.name}\u201D is not to scale: it takes notes, no dimensions.` };
     });
     const titleOf = (view) => Views3d.trueScale(view) ? view.name : `${view.name} (not to scale)`;
     function bar(view) {
@@ -93754,6 +93919,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     // of the one line that is selected
     selectionScalable: () => selectionScalable(),
     markerHandles: () => markerHandles(),
+    sectionMarks: () => SectionPick.marks(),
+    // where the section that is open shows what is selected and what is under the pointer
+    isAway: (object) => SelectionPlace.isAway(object),
+    // it is on a plan, while a section is open
     handlePoints: (box) => handlePoints(box).map((item) => item.point),
     // snapping
     get snap() {
@@ -107493,7 +107662,7 @@ line 0,D/2, W,D/2`;
       if (!first) return [];
       const list = [under.find((item) => item.object === first) || { object: first }, ...under.filter((item) => item.object !== first)], offers = { layer: [], type: [] }, seen = { layer: /* @__PURE__ */ new Set(), type: /* @__PURE__ */ new Set() };
       for (const item of list) {
-        const { object } = item, top = object === first, travels = !!(away || item.away || item.through || State.doc.annotationViewport && object.layer !== ANN_LAYER_NAME), names = {
+        const { object } = item, top = object === first, travels = !!(away || item.away || item.through || SelectionPlace.isAway(object) || State.doc.annotationViewport && object.layer !== ANN_LAYER_NAME), names = {
           layer: object.layer === ANN_LAYER_NAME ? null : homeOf(object).name,
           type: GoToObject.typeOf(object)
         };
@@ -107514,16 +107683,26 @@ line 0,D/2, W,D/2`;
       return [...all.filter((offer) => offer.top), ...all.filter((offer) => !offer.top)];
     },
     run(kind, name, object, travels) {
+      const isInSection = SelectionPlace.isAway(object);
       if (travels) goModel();
       if (kind === "type") Act.types.select(true, name);
-      if (kind === "layer" || travels) Act.layers.select(homeOf(object));
+      if (isInSection) SectionSession.openLayer(homeOf(object), GoToObject.boxOf(object));
+      else if (kind === "layer" || travels) Act.layers.select(homeOf(object));
       if (kind === "layer" || travels) {
         const layer = homeOf(object);
         Model.select(layerShown(layer) && !layer.locked && !isTypeHidden(object) && !typeLock(object) ? BlockSelect.whole(object) : []);
-        if (travels) GoToObject.show(object);
+        if (travels && !isInSection) GoToObject.show(object);
       }
       msg(`The current ${kind} is now \u201C${name}\u201D.`);
       redraw();
+    },
+    // round all that is picked with it
+    boxOf(object) {
+      const ids = new Set(BlockSelect.whole(object));
+      return unionBox(
+        State.doc.objects.filter(({ id }) => ids.has(id)),
+        true
+      );
     },
     // slide the drawing so that the object is in the middle, when none of it is on screen
     show(object) {
@@ -107592,6 +107771,8 @@ line 0,D/2, W,D/2`;
         items.push(...history2(), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
         refreshPanels();
       } else {
+        const part = objectAtPoint(worldPoint) ? null : SectionPick.at(worldPoint);
+        if (part && part.object) return ContextMenu.show(ContextMenu.ofPart(part), [x, y]);
         const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
         if (locked) items.push({ title: "Unlock", run: () => ContextMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
         if (object && !DocView.selection.has(object.id)) Model.select(BlockSelect.whole(object));
@@ -107619,8 +107800,23 @@ line 0,D/2, W,D/2`;
           icons("Select and zoom", ...object ? ["edit.selectSimilar"] : [], "edit.selectAll", "view.zoomFit")
         );
       }
-      UiServices.openPopMenu(null, { items, at: [x, y] });
+      ContextMenu.show(items, [x, y]);
+    },
+    show(items, at) {
+      UiServices.openPopMenu(null, { items, at });
       redraw();
+    },
+    // an object of a plan that the section which is open shows (controller/section-pick.js)
+    ofPart({ object, ids, isLocked }) {
+      const { item, icons } = ContextMenu;
+      if (!isLocked && !DocView.selection.has(object.id)) Model.select(ids);
+      return [
+        ...isLocked ? [{ title: "Unlock", run: () => ContextMenu.unlock(object) }] : [icons("Object", "edit.copy", "modify.lock", "edit.delete")],
+        { sep: 1 },
+        ...GoToObject.items(object, []),
+        { sep: 1 },
+        ...["edit.undo", "edit.redo", "view.zoomFit"].map(item)
+      ];
     },
     // a saved revision is on screen: only what changes nothing
     frozen(worldPoint, items) {
@@ -110592,7 +110788,7 @@ line 0,D/2, W,D/2`;
   // controller/building-move-tool.js
   (() => {
     const { GROUND, toWorld, dot, add } = SolidMath, { AXIS_KEYS, typeInto, typedNumber } = TypedDistance, { STEP } = FaceSnap, { size } = BuildingSketch, { onPlane, pixelAt, placeAt, edgeAt, openingOf, seat } = BuildingPointing, say = (words) => BuildingSession.say(words), helpOf = (name) => TOOLS_3D.find(({ id }) => id === name).help;
-    function partAt(ray, there) {
+    function partAt2(ray, there) {
       const near = edgeAt(ray);
       if (near && near.kind !== "part") return near.id;
       const { result } = BuildingSession, region = SolidEngine.regionAt(result, there.face, there.p, there.key), open = region ? SolidEngine.openShapes(result).filter(({ shape }) => region.inside.includes(shape.id)) : [];
@@ -110670,7 +110866,7 @@ line 0,D/2, W,D/2`;
       };
     }
     function loadAt(ray, there, copying) {
-      const { list } = BuildingSession, { ids } = BuildingSelection, found = Building.owner(partAt(ray, there));
+      const { list } = BuildingSession, { ids } = BuildingSelection, found = Building.owner(partAt2(ray, there));
       if (ids.length > 1 && found && ids.includes(found)) return partsLoad(found, there, copying);
       const hole = !copying && holeAt(ray, there);
       if (hole) return hole;
@@ -115702,6 +115898,27 @@ line 0,D/2, W,D/2`;
       canvasContext.stroke();
       canvasContext.restore();
     }
+    const MARK_COLOUR = { selected: "#e0148c", hover: "#ff9f1a" };
+    function mark({ role, lines: lines2, areas }) {
+      canvasContext.save();
+      canvasContext.strokeStyle = canvasContext.fillStyle = MARK_COLOUR[role];
+      canvasContext.lineWidth = 2;
+      canvasContext.beginPath();
+      for (const points of areas) {
+        points.forEach((point, i) => canvasContext[i ? "lineTo" : "moveTo"](...w2v(point)));
+        canvasContext.closePath();
+      }
+      canvasContext.globalAlpha = 0.35;
+      canvasContext.fill();
+      canvasContext.globalAlpha = 1;
+      canvasContext.beginPath();
+      for (const [x1, y1, x2, y2] of lines2) {
+        canvasContext.moveTo(...w2v([x1, y1]));
+        canvasContext.lineTo(...w2v([x2, y2]));
+      }
+      canvasContext.stroke();
+      canvasContext.restore();
+    }
     function drawNote(viewport, note, paperZ) {
       const [x, y] = w2v([viewport.centreX, viewport.centreY]);
       canvasContext.save();
@@ -115712,7 +115929,7 @@ line 0,D/2, W,D/2`;
       canvasContext.fillText(note, x, y);
       canvasContext.restore();
     }
-    return { draw, paint, ghost, lines, drawNote };
+    return { draw, paint, ghost, lines, mark, drawNote };
   })();
 
   // view/render-thermal.js
@@ -116807,7 +117024,7 @@ line 0,D/2, W,D/2`;
       };
       const parts = [];
       let total = 0;
-      for (const object of objects) {
+      for (const object of objects.filter(LayerMode.shown)) {
         const layer = homeOf(object), rgb = rgbOf(object.colour || layer && layer.colour);
         for (const [start, end] of outline(object)) {
           if (!start || !end || !onScreen(start) && !onScreen(end)) continue;
@@ -117199,7 +117416,9 @@ line 0,D/2, W,D/2`;
         if (DocView.selection.has(object.id))
           drawObject({ ...transformObject(object, xform.transform, xform.scale, xform.keep), lineStyle: 1, weight: 1 }, "#2f6fed");
     }
-    if (Preview.hover && !DocView.selection.has(Preview.hover.id) && State.doc.objects.includes(Preview.hover)) drawHover(Preview.hover);
+    for (const mark of Preview.sectionMarks()) View3dRender.mark(mark);
+    if (Preview.hover && !Preview.isAway(Preview.hover) && !DocView.selection.has(Preview.hover.id) && State.doc.objects.includes(Preview.hover))
+      drawHover(Preview.hover);
     drawToolOverlays();
     drawSelectionHandles();
     drawLineEnds();
@@ -117584,11 +117803,11 @@ line 0,D/2, W,D/2`;
     }
   };
   var BoxGesture = {
-    // floor: what a press that does not move picks
-    start(event, floor = null) {
-      const pick = floor && !DocView.selection.has(floor.id) ? floor.id : null;
+    // ids: what a press that does not move picks: a floor, or what a section shows (controller/section-pick.js)
+    start(event, ids = []) {
+      const picks = !event.shiftKey && ids.some((id) => DocView.selection.has(id)) ? [] : ids;
       if (!event.shiftKey) Select.clear();
-      Gesture.start("box", { start: Input.raw, end: Input.raw, pick });
+      Gesture.start("box", { start: Input.raw, end: Input.raw, picks });
       selectionChanged();
     },
     move() {
@@ -117612,6 +117831,7 @@ line 0,D/2, W,D/2`;
     end() {
       const [minX, minY, maxX, maxY] = BoxGesture.bounds(Input.box), cross = Input.box.end[0] < Input.box.start[0];
       if (maxX - minX > 2 / DocView.camera.z) {
+        SectionPick.keepApart(false);
         const list = State.doc.objects;
         for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
           const object = list[at], layer = homeOf(object), box = bbox(object);
@@ -117621,7 +117841,12 @@ line 0,D/2, W,D/2`;
           if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
             Select.add(object.id);
         }
-      } else if (Input.box.pick !== null) Select.add(Input.box.pick);
+      } else if (Input.box.picks.length) {
+        SectionPick.keepApart(SelectionPlace.isAway(State.doc.objects.find(({ id }) => id === Input.box.picks[0])));
+        const picked = new Set(Input.box.picks);
+        if (Input.box.picks.some((id) => DocView.selection.has(id))) Select.keep((id) => !picked.has(id));
+        else Select.addAll(Input.box.picks);
+      }
       Gesture.end("box");
       BlockSelect.expand();
       selectionChanged();
@@ -117674,11 +117899,18 @@ line 0,D/2, W,D/2`;
       else if (!hit && belowHit && !State.doc.annotationViewport)
         msg(`That object is on the ${Storeys.homeName(belowHit)}. To work on it, choose Go to layer in its context menu.`);
     }
-    if (floor && !(floor === hit && DocView.selection.has(floor.id))) return BoxGesture.start(event, floor);
-    if (!hit && objectAtPoint(Input.raw, 1, null, true)) msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
-    const tapClears = !!(hit && UiState.touchUI && !event.shiftKey && DocView.selection.has(hit.id) && hitDistance(hit, Input.raw) * DocView.camera.z >= 16);
-    if (hit) DragGesture.start(hit, tapClears, event);
-    else BoxGesture.start(event);
+    if (floor && !(floor === hit && DocView.selection.has(floor.id))) return BoxGesture.start(event, [floor.id]);
+    if (!hit) return pressBesideObjects(event);
+    const tapClears = !!(UiState.touchUI && !event.shiftKey && DocView.selection.has(hit.id) && hitDistance(hit, Input.raw) * DocView.camera.z >= 16);
+    SectionPick.keepApart(false);
+    DragGesture.start(hit, tapClears, event);
+  }
+  function pressBesideObjects(event) {
+    const part = SectionPick.at(Input.raw) || {};
+    if (part.words) msg(part.words);
+    if (part.isLocked || objectAtPoint(Input.raw, 1, null, true))
+      msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
+    BoxGesture.start(event, part.isLocked ? [] : part.ids);
   }
   function draggedBy(shift) {
     const byPointer = () => {
@@ -117781,9 +118013,13 @@ line 0,D/2, W,D/2`;
     if (drawingStillOrDraggedOriginal && !Input.grip && !ToolGestures.changesDrawing()) redrawOverlay();
     else redraw();
   };
+  function partAt(point) {
+    const part = SectionPick.at(point);
+    return part && !part.isLocked && part.object || null;
+  }
   function hoverAt(event) {
     const looking = UiState.tool === "select" && event.target === canvasElement && !Input.drag && !Input.box && !UiState.touchUI;
-    Cursor.setHover(looking ? objectAtPoint(Input.raw) : null);
+    Cursor.setHover(looking ? objectAtPoint(Input.raw) || partAt(Input.raw) : null);
     Gesture.setLegendHover(looking && !DrawingLock.held && Input.hover !== void 0 ? Legends.gripAt(Input.raw) : null);
     if (Input.legendHover) Cursor.setHover(Input.legendHover.legend);
     Bus.emit("cursor", Input.legendHover ? "grab" : toolCursor());
