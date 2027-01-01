@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b714"><meta name="drafter-build" content="b714"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b715"><meta name="drafter-build" content="b715"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-MFmdyrEn7z41NRkZvySloyqvBxrpOgttZ0tp7OZZeqs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-iOhfYR7ayxA/UjMqSB3MweLpXXaiy5T+ckh4RcQ58tA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1136,13 +1136,19 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .names-first:has(.row-menu) .list-row:not(:has(.row-menu)){padding-right:calc(30*var(--u))}
 .names-first .group-row .tree-arrow{color:var(--ink)}
 /* the Layers palette: a group of planes under a heading, a plane bold, the layers laid on it plain */
-.plane-group:not(:last-child){border-top:1px solid var(--line)}
+.plane-group{margin-top:calc(8*var(--u));border-bottom:1px solid var(--line)}
+.plane-group:last-child{margin-top:0}
+.plane-group .st-sec-h{color:var(--mute);font-size:calc(11*var(--u));letter-spacing:.06em;text-transform:uppercase}
 /* its + and eye stand under those of the rows */
 .plane-group .st-sec-top{gap:calc(3*var(--u));padding-right:calc(54*var(--u))}
 .plane-group .st-sec-add{min-width:calc(24*var(--u))}
-.plane-group .st-sec-h .row-kind{color:var(--ink)}
 .storey-row .row-name{font-weight:600}
-.plane-row .row-name{font-weight:500}
+.plane-row .row-name{font-weight:600}
+/* in a storey it is a drawing of that */
+.plane-row[data-storey]:not([data-storey=""]) .row-name{font-weight:400}
+/* a thin line from each parent down along what is under it: one for every level, below the middle of its triangle */
+.tree-lines .list-row{position:relative}
+.tree-lines .list-row::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--d,0)*14*var(--u));pointer-events:none;background:repeating-linear-gradient(to right,transparent 0 calc(9.5*var(--u)),color-mix(in srgb,var(--ink) 26%,transparent) calc(9.5*var(--u)) calc(9.5*var(--u) + 1px),transparent calc(9.5*var(--u) + 1px) calc(14*var(--u)))}
 /* a folder: white, or the dark of the text in a light theme */
 .group-row .row-lead{color:var(--ink)}
 .group-row .row-lead path{fill:color-mix(in srgb,var(--ink) 28%,transparent)}
@@ -4264,7 +4270,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
 
   // model/storeys.js
   var Storeys = /* @__PURE__ */ (() => {
-    const UNASSIGNED = "Unassigned", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SPLIT = 1500;
+    const UNASSIGNED = "Without a storey", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SPLIT = 1500;
     const all = (doc) => doc.storeys || [], find = (doc, name) => all(doc).find((storey) => storey.name === name) || null, listOf = (doc) => doc.model3d ? doc.model3d.list : [], wallsOf = (doc, name) => listOf(doc).find((item) => item.op === "plan" && item.storey === name);
     const newOne = (name, given = {}) => ({ name, visible: 1, locked: 0, ...given });
     const planeOf = (doc, name) => doc.layers.find((layer) => layer.storey === name) || null;
@@ -36892,29 +36898,36 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const inGroup = (doc, id) => doc.layers.filter((layer) => groupOf(doc, layer) === id);
     function symbolOf(doc, layer, kinds) {
       const kind = kinds.get(layer.name);
-      return isPlane(layer) && kind === "layer" ? GROUPS.find(({ id }) => id === groupOf(doc, layer)).kind : kind;
+      if (kind !== "layer") return kind;
+      return isPlane(layer) ? GROUPS.find(({ id }) => id === groupOf(doc, layer)).kind : "drawing";
     }
-    function withParts(doc, list) {
-      const begun = /* @__PURE__ */ new Set(), drawn = /* @__PURE__ */ new Set(), details = BasilTemDetail.of(doc);
+    const resultsOn = (doc, plane) => BasilTemDetail.of(doc).filter(({ layer }) => LayerPlace.root(doc, layer) === plane);
+    const labelOf = ({ name, storey }) => storey === void 0 ? name : "Plan cut";
+    function withContents(doc, list, hasParts) {
+      const begun = /* @__PURE__ */ new Set(), drawn = /* @__PURE__ */ new Set();
+      function resultRows(plane, depth) {
+        const results = resultsOn(doc, LayerPlace.find(doc, plane));
+        return results.length ? [...results.map((result) => ({ plane, result, depth: depth + 1 })), { plane, results, depth }] : [];
+      }
       return list.flatMap((row) => {
         const { layer, depth } = row;
         if (!layer) return [row];
-        const plane = layer.laidOn || layer.name, down = isPlane(layer) ? depth + 1 : depth, part = (id) => ({ plane, part: id, depth: down }), results = (name) => details.filter((detail) => detail.layer === name).map((result) => ({ plane, result, depth: down })), out = [];
-        if (!begun.has(plane)) out.push(part("base"));
+        const plane = layer.laidOn || layer.name, down = isPlane(layer) ? depth + 1 : depth, part = (id) => ({ plane, part: id, depth: down }), out = [];
+        if (!begun.has(plane)) out.push(...hasParts ? [part("base")] : [], ...resultRows(plane, down));
         begun.add(plane);
         if (!layer.floors && !drawn.has(plane)) {
-          out.push(...results(plane), ...LayerPlace.find(doc, plane).storey === void 0 ? [part("drawing")] : []);
+          if (hasParts && LayerPlace.find(doc, plane).storey === void 0) out.push(part("drawing"));
           drawn.add(plane);
         }
-        if (!isPlane(layer)) out.push(...results(layer.name));
         return [...out, row];
       });
     }
     function baseOf(doc, plane) {
       if (plane.view3d != null) {
-        const view = Views3d.find(doc, plane.view3d);
+        const view = Views3d.find(doc, plane.view3d), isChanged = PlaneCut.stale(doc, plane);
         return {
-          note: PlaneCut.stale(doc, plane) ? "3D model, changed" : !view || Views3d.trueScale(view) ? "3D model" : "3D model, not to scale",
+          isChanged,
+          note: isChanged ? "3D model, changed" : !view || Views3d.trueScale(view) ? "3D model" : "3D model, not to scale",
           isEmpty: false,
           hasEye: true
         };
@@ -36930,9 +36943,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return isOn && (isOpen || !!plane.visible && (!storey || !!storey.visible));
     }
     const storeysOf = (doc) => doc.blockEdit || doc.tileEdit ? [] : Storeys.rows(doc).reverse();
-    function rows(doc) {
-      const flat = LayerPlace.rows(doc), groups = new Map(doc.layers.map((layer) => [layer, groupOf(doc, layer)])), storeys = storeysOf(doc), addParts = (list) => PlaneParts.has(doc) ? withParts(doc, list) : list;
-      const within = (group, isIn, hasEmpty, down = 0) => addParts(LayerFolders.rows(doc, flat, (layer) => groups.get(layer) === group && isIn(layer), hasEmpty)).map((row) => ({
+    function rows(doc, { hasParts = false } = {}) {
+      const flat = LayerPlace.rows(doc), groups = new Map(doc.layers.map((layer) => [layer, groupOf(doc, layer)])), storeys = storeysOf(doc), addContents = (list) => PlaneParts.has(doc) ? withContents(doc, list, hasParts) : list;
+      const within = (group, isIn, hasEmpty, down = 0) => addContents(LayerFolders.rows(doc, flat, (layer) => groups.get(layer) === group && isIn(layer), hasEmpty)).map((row) => ({
         ...row,
         group,
         depth: row.depth + down
@@ -36940,7 +36953,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const inStorey = (name, hasEmpty) => within("plans", (layer) => Storeys.ofLayer(doc, layer.name) === name, hasEmpty, 1).map((row) => ({ ...row, storey: name }));
       const plans = () => {
         const unassigned = inStorey("", true);
-        return [...storeys.map(({ name }) => [name, inStorey(name, false)]), ...unassigned.length ? [["", unassigned]] : []].flatMap(
+        return [...unassigned.length ? [["", unassigned]] : [], ...storeys.map(({ name }) => [name, inStorey(name, false)])].flatMap(
           ([storey, own]) => [...own, { storey, group: "plans", depth: 0, isStorey: true }]
         );
       };
@@ -36968,7 +36981,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ];
       return GROUPS.flatMap(({ id, label }) => found.filter(({ group }) => group === id).map((choice) => ({ ...choice, group: label })));
     }
-    return { GROUPS, isPlane, choices, baseOf, isPartSeen, groupOf, inGroup, symbolOf, rows };
+    return { GROUPS, isPlane, labelOf, resultsOn, choices, baseOf, isPartSeen, groupOf, inGroup, symbolOf, rows };
   })();
 
   // controller/snap-drag.js
@@ -60516,21 +60529,27 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
 
   // view/layer-rows.js
   var LayerRows = (() => {
-    const RESULT = "BasilTEM result", STORE_KEY = "basilLayersFolded", key = { group: (id) => `/group/${id}`, storey: (name) => `/storey/${name}`, plane: (name) => `/plane/${name}` };
-    const closed = new Set(Store.json(STORE_KEY, []));
-    const isInUse = ({ name }) => name === (LayerPlace.root(State.doc, State.doc.currentLayer) || {}).name, isClosed = (of) => closed.has(of);
+    const RESULT = "BasilTEM result", RESULTS = "/results/", STORE_KEY = "basilLayersFolded", key = {
+      group: (id) => `/group/${id}`,
+      storey: (name) => `/storey/${name}`,
+      plane: (name) => `/plane/${name}`,
+      results: (plane) => RESULTS + plane
+    };
+    const turned = new Set(Store.json(STORE_KEY, []));
+    const isInUse = ({ name }) => name === (LayerPlace.root(State.doc, State.doc.currentLayer) || {}).name, isClosed = (of) => turned.has(of) !== of.startsWith(RESULTS);
     function toggle(of) {
-      if (!closed.delete(of)) closed.add(of);
-      Store.set(STORE_KEY, [...closed]);
+      if (!turned.delete(of)) turned.add(of);
+      Store.set(STORE_KEY, [...turned]);
     }
     const isFolderClosed = (doc, path) => !!path && (isClosed(path) || isFolderClosed(doc, LayerFolders.parentOf(path)));
-    function isOpenRow(doc, { layer, plane, path, group, storey, isStorey, heading }, arePlanesOpen) {
+    function isOpenRow(doc, { layer, plane, result, path, group, storey, isStorey, heading }, isForViewport) {
       if (heading) return true;
       if (isClosed(key.group(group))) return false;
       if (isStorey) return true;
       if (storey !== void 0 && isClosed(key.storey(storey))) return false;
       const under = plane || layer && layer.laidOn;
-      if (under && !arePlanesOpen && isClosed(key.plane(under))) return false;
+      if (under && !isForViewport && isClosed(key.plane(under))) return false;
+      if (result && !isForViewport && isClosed(key.results(plane))) return false;
       return !isFolderClosed(doc, path ? LayerFolders.parentOf(path) : LayerFolders.of(doc, layer || LayerPlace.find(doc, plane)));
     }
     const depthOf = ({ heading, depth }) => heading ? -1 : depth;
@@ -60541,9 +60560,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (isStorey) return says(storey || Storeys.UNASSIGNED);
       return !!path && says(LayerFolders.leaf(path));
     }
-    function shown({ text = "", isListed = () => true, arePlanesOpen = false } = {}) {
-      const doc = State.doc, rows = LayerPlanes.rows(doc);
-      if (!text) return rows.filter((row) => isOpenRow(doc, row, arePlanesOpen));
+    function shown({ text = "", isListed = () => true, isForViewport = false } = {}) {
+      const doc = State.doc, rows = LayerPlanes.rows(doc, { hasParts: isForViewport });
+      if (!text) return rows.filter((row) => isOpenRow(doc, row, isForViewport));
       const kept = /* @__PURE__ */ new Set(), above = [];
       for (const row of [...rows].reverse()) {
         while (above.length && depthOf(above.at(-1)) >= depthOf(row)) above.pop();
@@ -61275,6 +61294,22 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     ItemList.toggleColumn("visible", "Visible", eyeIcon(1), 0),
     ItemList.toggleColumn("locked", "Locked", lockIcon(1), 1)
   ];
+  var layerCommandItem = ({ title, id }, given) => ({
+    title,
+    isOn: Cmd.get(id).isOn?.(given),
+    isDisabled: !Cmd.can(id, given),
+    run: () => Cmd.run(id, given)
+  });
+  function planeItems(plane, button) {
+    const given = { layers: [plane], layer: plane.name };
+    return [
+      ...PlaneMenu.canOpen(plane) ? [{ title: plane.storey === void 0 ? "Adjust the cut\u2026" : "Cut height\u2026", run: () => PlaneMenu.open(plane, button) }] : [],
+      ...[
+        { title: "Show walls and model", id: "plane.base" },
+        { title: "Show what is drawn on it", id: "plane.drawing" }
+      ].filter(({ id }) => Cmd.can(id, given)).map((item) => layerCommandItem(item, given))
+    ];
+  }
   function layOverTitle(layer) {
     const open = LayerPlace.root(State.doc, State.doc.currentLayer), plane = LayerPlace.root(State.doc, layer.name);
     return PlaneOverlay.isLaid(open, plane.name) ? `Take off \u201C${open.name}\u201D` : `Lay over \u201C${open.name}\u201D`;
@@ -61296,34 +61331,18 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       ...list.length > 1 || !Cmd.can("plane.layOver", given) ? [] : [{ title: layOverTitle(layer), id: "plane.layOver" }],
       ...list.length > 1 || !Cmd.can("plane.mark", given) ? [] : [{ title: "Put a marker on the plan", id: "plane.mark" }],
       ...list.length > 1 || !Cmd.can("plane.acceptCut", given) ? [] : [{ title: "Accept the changed model", id: "plane.acceptCut" }]
-    ].map(({ id, title }) => ({ title, isOn: Cmd.get(id).isOn?.(given), isDisabled: !Cmd.can(id, given), run: () => Cmd.run(id, given) }));
+    ].map((item) => layerCommandItem(item, given));
   }
-  function planePartRow(name, part, depth, group, storey) {
-    const plane = LayerPlace.find(State.doc, name), isShown = PlaneParts.isShown(plane, part), isSeen = LayerPlanes.isPartSeen(State.doc, plane, part), base = part === "base" ? LayerPlanes.baseOf(State.doc, plane) : null, hasEye = !base || base.hasEye, { label } = PlaneParts.KINDS[part];
-    const row = ItemList.row({
-      name: label,
-      title: base ? base.note : `What is drawn on \u201C${name}\u201D itself`,
-      sub: base ? base.note : "",
-      depth,
-      data: { plane: name, part, group, storey },
-      cls: "plane-part eye-alone" + sightClass(isShown, isSeen),
-      current: !base && name === State.doc.currentLayer,
-      twisty: "leaf",
-      lead: { html: LayerIcon.html(part) },
-      toggles: hasEye ? ItemList.toggles([
-        { title: `Visible. The ${label.toLowerCase()} alone`, on: eyeValue(isShown, isSeen), icon: eyeIcon(eyeValue(isShown, isSeen)) }
-      ]) : null,
-      menuLabel: "Base menu",
-      menu: base && PlaneMenu.canOpen(plane) ? (button) => PlaneMenu.open(plane, button) : null
-    });
-    const eye = row.querySelector(".row-toggles button");
-    if (eye)
-      eye.onclick = (event) => {
-        event.stopPropagation();
-        Layers.togglePart(plane, part);
-      };
-    row.onclick = (event) => layerPick(plane, event);
-    return row;
+  function planCutMenu(button, plane) {
+    const given = { layers: [plane], layer: plane.name };
+    ListMenu.open(button, [
+      layerCommandItem({ title: "New drawing", id: "storey.newDrawing" }, { storey: plane.storey }),
+      { sep: 1 },
+      ...planeItems(plane, button),
+      layerCommandItem({ title: "Show only this", id: "layer.showOnly" }, given),
+      layerCommandItem({ title: "Put on a sheet\u2026", id: "layer.planToSheet" }, given),
+      ...Cmd.can("plane.layOver", given) ? [layerCommandItem({ title: layOverTitle(plane), id: "plane.layOver" }, given)] : []
+    ]);
   }
   function planeResultRow(detail, depth, group, storey) {
     const isShown = BasilTemViews.state(null, detail.id), row = ItemList.row({
@@ -61340,13 +61359,35 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     });
     row.querySelector(".row-toggles button").onclick = (event) => {
       event.stopPropagation();
-      Act.basiltem.setShown(detail.id, !isShown);
+      Act.basiltem.setShown([detail.id], !isShown);
     };
+    return row;
+  }
+  function planeResultsRow(name, details, depth, group, storey) {
+    const key = LayerRows.key.results(name), fold = layerRowToggle(key), shown = howManyHave(details, ({ id }) => BasilTemViews.state(null, id)), row = ItemList.row({
+      name: LayerRows.RESULT + "s",
+      title: "The temperatures that BasilTEM calculated for the details here",
+      depth,
+      data: { plane: name, results: name, group, storey },
+      cls: "plane-part eye-alone" + sightClass(shown, !!shown && LayerPlace.isInSight(State.doc, LayerPlace.find(State.doc, name))),
+      twisty: { open: !isLayerRowClosed(key), title: "Show / hide the results", toggle: fold },
+      lead: { html: LayerIcon.html("result") },
+      meta: String(details.length),
+      toggles: ItemList.toggles([{ title: "Visible (all results here)", on: shown, icon: eyeIcon(shown) }])
+    });
+    row.querySelector(".row-toggles button").onclick = (event) => {
+      event.stopPropagation();
+      Act.basiltem.setShown(
+        details.map(({ id }) => id),
+        !shown
+      );
+    };
+    row.onclick = fold;
     return row;
   }
   var layerScroller = () => queryOne("#layers").closest(".list-scroll");
   function layerFollow() {
-    const scroller = layerScroller(), row = queryOne("#layers .row-current:not(.plane-part)");
+    const scroller = layerScroller(), row = queryOne("#layers .row-current");
     if (State.doc.currentLayer === LayersPanelState.followed || !row || !scroller.clientHeight) return;
     LayersPanelState.followed = State.doc.currentLayer;
     const { top, height } = scroller.getBoundingClientRect(), at = row.getBoundingClientRect().top - top;
@@ -61356,32 +61397,33 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   function layersView() {
     const element = queryOne("#layers");
     element.innerHTML = "";
-    element.classList.add("names-first");
+    element.classList.add("names-first", "tree-lines");
     element.classList.toggle("list-multi", !!LayerTable.multi);
     const kinds = LayerPlace.kinds(State.doc), rows = LayerRows.shown({ text: LayersPanelState.layerQ });
     if (!rows.length) element.append(ItemList.empty("No matches."));
-    rows.forEach(({ layer, plane, part, result, path, depth, group, storey, isStorey, heading }) => {
+    rows.forEach(({ layer, plane, result, results, path, depth, group, storey, isStorey, heading }) => {
       if (heading) return void element.append(layerGroupHeading(heading));
       if (isStorey) return void element.append(layerStoreyRow(storey, depth));
       if (path) return void element.append(layerFolderRow(path, depth, group, storey));
       if (result) return void element.append(planeResultRow(result, depth, group, storey));
-      if (plane) return void element.append(planePartRow(plane, part, depth, group, storey));
-      const foldKey = LayerRows.key.plane(layer.name), hasChildren = LayerPlanes.isPlane(layer) && (PlaneParts.has(State.doc) || LayerPlace.laid(State.doc, layer.name).length > 0), isOpen = !isLayerRowClosed(foldKey), isCurrent = layer.name === State.doc.currentLayer;
+      if (results) return void element.append(planeResultsRow(plane, results, depth, group, storey));
+      const foldKey = LayerRows.key.plane(layer.name), isPlane = LayerPlanes.isPlane(layer), isPlanCut = isPlane && layer.storey !== void 0, base = isPlane && PlaneParts.has(State.doc) ? LayerPlanes.baseOf(State.doc, layer) : null, hasChildren = isPlane && (LayerPlace.laid(State.doc, layer.name).length > 0 || LayerPlanes.resultsOn(State.doc, layer).length > 0), isOpen = !isLayerRowClosed(foldKey), isCurrent = layer.name === State.doc.currentLayer;
       const row = ItemList.row({
         current: isCurrent || hasChildren && !isOpen && LayerRows.isInUse(layer),
         picked: !isCurrent && LayerTable.sel.has(layer.name) && LayerTable.sel.has(State.doc.currentLayer),
         data: { name: layer.name, group, storey },
-        cls: sightClass(layer.visible, layerShown(layer)) + (LayerPlanes.isPlane(layer) ? " plane-row" : ""),
+        cls: sightClass(layer.visible, layerShown(layer)) + (isPlane ? " plane-row" : ""),
         twisty: hasChildren ? { open: isOpen, title: "Show / hide what is on it", toggle: layerRowToggle(foldKey) } : "leaf",
         lead: { html: LayerIcon.html(LayerPlanes.symbolOf(State.doc, layer, kinds)) },
         toggles: visibilityToggles(eyeValue(layer.visible, layerShown(layer)), layer.locked ? 1 : 0),
-        name: layer.name,
-        title: layer.name,
+        name: LayerPlanes.labelOf(layer),
+        title: base ? `${layer.name}: ${base.note}` : layer.name,
+        sub: base && base.isChanged ? base.note : "",
         keepsEnd: true,
         depth,
-        meta: LayerPlace.note(State.doc, layer.name),
+        meta: isPlanCut ? LayerPlace.signed(PlanCut.levelOf(State.doc, layer)) : LayerPlace.note(State.doc, layer.name),
         menuLabel: "Layer menu",
-        menu: (button) => layerMenu(button)
+        menu: (button) => isPlanCut ? planCutMenu(button, layer) : layerMenu(button)
       });
       const [visibleButton, lockButton] = row.querySelectorAll(".row-toggles button");
       function layerMenu(moreButton) {
@@ -61397,7 +61439,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
             delDis: State.doc.layers.length <= list.length && many ? false : State.doc.layers.length < 2
           },
           null,
-          layerPlaceItems(list, layer)
+          [...isPlane && !many ? planeItems(layer, moreButton) : [], ...layerPlaceItems(list, layer)]
         );
       }
       wireVisibilityButton(visibleButton, "layer", layer, "visible");
@@ -61407,7 +61449,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       row.onclick = (event) => {
         layerPick(layer, event);
       };
-      row.ondblclick = () => layerRename(layer);
+      row.ondblclick = () => isPlanCut ? Cmd.run("storey.rename", { storey: layer.storey }) : layerRename(layer);
       LayerTable.checkbox(row, layer.name);
       element.append(row);
     });
@@ -68424,12 +68466,13 @@ ${xref}
           if (!isListed(layer) || layer.laidOn && !isInView(layer)) return null;
           return row(element, value, "layer", layer.name, {
             lead: LayerIcon.html(LayerPlanes.symbolOf(State.doc, layer, kinds)),
+            label: LayerPlanes.labelOf(layer),
             place: { depth, twisty: "leaf", sub: layer === main && offered.size ? "shown here" : "" }
           });
         }
         const its = LayerPlace.find(State.doc, plane);
         if (!value.viewport || !isListed(its) || !isInView(its)) return null;
-        if (result) return resultRow(value.viewport, result, depth);
+        if (result) return resultRow(value.viewport, result, depth - 1);
         return hasPart(plane, part) ? partRow(value, plane, part, depth) : null;
       }
       function headingRow({ path, depth, group: ofGroup, storey, isStorey }) {
@@ -68446,8 +68489,8 @@ ${xref}
         };
         return group(value, "layer", names, spec, fold);
       }
-      for (const item of LayerRows.shown({ text, isListed, arePlanesOpen: true })) {
-        if (item.heading) continue;
+      for (const item of LayerRows.shown({ text, isListed, isForViewport: true })) {
+        if (item.heading || item.results) continue;
         const made = item.layer || item.plane ? planeRow(item) : headingRow(item);
         if (made) rowsElement.append(made);
       }
@@ -106645,8 +106688,8 @@ line 0,D/2, W,D/2`;
         "layer.layOn": "Lay on\u2026",
         "layer.lift": "Lift off",
         "layer.level": "Height (z)\u2026",
-        "plane.base": "Show base",
-        "plane.drawing": "Show drawing",
+        "plane.base": "Show walls and model",
+        "plane.drawing": "Show what is drawn on it",
         "layer.cutHeight": "Cut height\u2026",
         "layer.planToSheet": "Put on a sheet\u2026",
         "plane.turn": "Turn the cut\u2026",
@@ -110442,8 +110485,8 @@ line 0,D/2, W,D/2`;
     };
     Object.assign(Act, {
       basiltem: {
-        setShown(id, isShown) {
-          Model.edit((doc) => BasilTemViews.setState(doc, null, id, isShown ? 1 : 0));
+        setShown(ids, isShown) {
+          Model.edit((doc) => ids.forEach((id) => BasilTemViews.setState(doc, null, id, isShown ? 1 : 0)));
           refreshPanels();
         },
         setLook(viewport, id, patch) {
@@ -113459,12 +113502,12 @@ line 0,D/2, W,D/2`;
     );
     const planeMeant = (given) => LayerPlace.root(State.doc, meant(given)[0].name);
     for (const [part, title] of [
-      ["base", "Show the base of the plane"],
-      ["drawing", "Show the drawing of the plane"]
+      ["base", "Show the walls and the 3D model on the plane"],
+      ["drawing", "Show what is drawn on the plane itself"]
     ])
       def(`plane.${part}`, title, (given) => Layers.togglePart(planeMeant(given), part), {
-        isDisabled: (given) => noPlaces() || part === "base" && !LayerPlanes.baseOf(State.doc, planeMeant(given)).hasEye,
-        isOn: () => !!theLayer() && PlaneParts.isShown(LayerPlace.root(State.doc, theLayer().name), part)
+        isDisabled: (given) => noPlaces() || (part === "base" ? !LayerPlanes.baseOf(State.doc, planeMeant(given)).hasEye : planeMeant(given).storey !== void 0),
+        isOn: (given) => !!theLayer() && PlaneParts.isShown(planeMeant(given), part)
       });
     def("layer.plan", "Back to the plan", () => SectionSession.toPlan(), {
       isDisabled: () => !SurfaceSession.active && !SectionLayers.viewNow()
@@ -113555,7 +113598,9 @@ line 0,D/2, W,D/2`;
         let layer = null;
         Model.edit((doc) => layer = FreeformCuts.make(doc));
         SectionSession.openLayer(layer);
-        msg(`\u201C${layer.name}\u201D cuts through the middle of the building. Turn, tilt and move it from the \u22EF of its base.`);
+        msg(
+          `\u201C${layer.name}\u201D cuts through the middle of the building. Turn, tilt and move it with Adjust the cut\u2026 in its \u22EF in the Layers palette.`
+        );
       },
       { isDisabled: noPlaces }
     );
