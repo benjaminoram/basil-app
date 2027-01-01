@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b724"><meta name="drafter-build" content="b724"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b725"><meta name="drafter-build" content="b725"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-TceWyBAnl7IMseNvfVR802f0w5G4FFNdtWO68PpG9rY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-gBfkhU7h5GyuMpI52nWZx8GTOl7XG9sW6Iug7NaXzrA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -5702,7 +5702,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       return object.storey === void 0 ? object.layer : (Storeys.sheetOf(doc, object) || { name: null }).name;
     }
     function hiddenStoreys(doc, viewport) {
-      const off = viewport.hiddenStoreys || [], plan = off.length > 0 && LayerPlace.planShown(doc, viewport);
+      const isInModelSpace = viewport.id === void 0, off = viewport.hiddenStoreys || (isInModelSpace ? Storeys.hidden(doc) : []), plan = off.length > 0 && (isInModelSpace ? doc.layers.find(({ under }) => under && under.view3d === viewport.view3d) : LayerPlace.planShown(doc, viewport));
       return plan ? off.filter((name) => name !== plan.storey) : off;
     }
     let isVeiled = () => false;
@@ -31057,6 +31057,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const own = kept.get(keyOf(doc, viewport)), entry = isNow(own) ? own : [...kept].filter(([key]) => key.split("|")[0] === String(viewIdOf(doc, viewport))).map(([, each]) => each).at(-1);
       return entry && entry.shot.box ? entry.shot : null;
     };
+    const wholeView = (id) => ({ view3d: id, hiddenStoreys: [] }), askWhole = (id) => void of(wholeView(id));
+    function wholeOf(id, doc = State.doc) {
+      if (!Storeys.hidden(doc).length) return shotOf({ view3d: id }, doc);
+      const entry = doc === State.doc && kept.get(keyOf(doc, wholeView(id)));
+      return entry && entry.shot.box ? entry.shot : null;
+    }
     function box(viewport) {
       if (isHidden(viewport)) return null;
       const view = Views3d.pictured(State.doc, viewport), shot = shotOf(viewport);
@@ -31137,6 +31143,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       fail,
       prime,
       shotOf,
+      askWhole,
+      wholeOf,
       snapLines,
       bounds: () => hasModel() ? sizeOf(current()) : null
     };
@@ -31640,7 +31648,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ...hasBase(plane) ? [{ view3d: own.id }] : []
       ];
     }
-    const under = () => views().map(({ view3d, isOverlaid = false }) => ({ shot: SolidShots.of({ view3d }).shot, isOverlaid })).filter(({ shot }) => shot);
+    function under() {
+      const own = viewNow();
+      if (own && Storeys.hidden(State.doc).length && drawn(State.doc, layerOf2(State.doc, own.id))) SolidShots.askWhole(own.id);
+      return views().map(({ view3d, isOverlaid = false }) => ({ shot: SolidShots.of({ view3d }).shot, isOverlaid })).filter(({ shot }) => shot);
+    }
     let lines = { shots: [], list: [] };
     function objects() {
       const shots = views().map(({ view3d }) => SolidShots.shotOf({ view3d })).filter(Boolean);
@@ -33281,7 +33293,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const shotFor = (doc, boundary) => {
       const view = viewOf(doc, boundary);
-      return view ? SolidShots.shotOf({ view3d: view.id }, doc) : null;
+      return view ? SolidShots.wholeOf(view.id, doc) : null;
     };
     function stale(doc, boundary) {
       const cut = boundary && boundary.detail && boundary.detail.cut, shot = cut && shotFor(doc, boundary);
@@ -37143,7 +37155,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   // model/plane-cut.js
   var PlaneCut = /* @__PURE__ */ (() => {
     const NEAR = 1;
-    const shotFor = (doc, plane) => SolidShots.shotOf({ view3d: plane.view3d }, doc), isSame = (one, two) => one.every((value, k) => Math.abs(value - two[k]) < NEAR);
+    const shotFor = (doc, plane) => SolidShots.wholeOf(plane.view3d, doc), isSame = (one, two) => one.every((value, k) => Math.abs(value - two[k]) < NEAR);
     function stale(doc, plane) {
       const held = plane && plane.drawnOver, shot = held && shotFor(doc, plane);
       return shot && Details.printIn(shot, held.box) !== held.print ? { kept: held.kept } : null;
