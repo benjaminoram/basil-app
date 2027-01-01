@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b700"><meta name="drafter-build" content="b700"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b701"><meta name="drafter-build" content="b701"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-BLmYpmfE1k4OQ5bCGsTZ41p4ry88aUN1Oy9llX6W5L4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-foujKkLAg14rnWrgi+5dTDtLACaKMpEEZiUAmi7bobo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -95054,15 +95054,16 @@ const passes = (value, test, wanted) => {
     };
     async function suspend(person, act) {
       const sure = await Prompts.yes(
-        "Suspend " + person.email + "?\n\nThey can no longer sign in, and syncing stops within an hour. Their drawings are kept, and you can restore them at any time.",
+        "Suspend " + person.email + "?\n\nThey can no longer sign in or sync. Their drawings are kept, and you can restore them at any time.",
         { confirmLabel: "Suspend", danger: true }
       );
       if (sure) act(() => PeopleAdmin.suspend(person.id), "Suspended " + person.email + ".");
     }
+    const loss = (drawings) => drawings ? ` and ${drawings === 1 ? "the 1 drawing" : `all ${drawings} drawings`} in it, for everyone they are shared with too.` : ". There are no drawings in it.";
     function remove(person, act) {
       openAccountDialog({
         title: "Delete account",
-        body: `<p class="dialog-message">This deletes the account of ${esc(person.email)} and ${person.drawings === 1 ? "the 1 drawing" : `all ${person.drawings} drawings`} in it, for everyone they are shared with too. It cannot be undone.</p>` + Field.row("Type their email address", '<input id="removeEmail" type="email" autocomplete="off">', { id: "removeEmail" }),
+        body: `<p class="dialog-message">This deletes the account of ${esc(person.email)}${loss(person.drawings)} It cannot be undone.</p>` + Field.row("Type their email address", '<input id="removeEmail" type="email" autocomplete="off">', { id: "removeEmail" }),
         confirmLabel: "Delete",
         danger: true,
         focus: "#removeEmail",
@@ -95075,12 +95076,11 @@ const passes = (value, test, wanted) => {
       });
     }
     function tools(person, act) {
-      if (person.is_admin || person.status === "invited") return null;
+      if (person.is_admin) return null;
+      const bin = Button.element("Delete", { run: () => remove(person, act) });
+      if (person.status === "invited") return [bin];
       if (person.status === "suspended")
-        return [
-          Button.element("Restore", { run: () => act(() => PeopleAdmin.restore(person.id), "Restored " + person.email + ".") }),
-          Button.element("Delete", { run: () => remove(person, act) })
-        ];
+        return [Button.element("Restore", { run: () => act(() => PeopleAdmin.restore(person.id), "Restored " + person.email + ".") }), bin];
       return [
         Button.element("Reset password", {
           run: () => act(() => PeopleAdmin.sendReset(person.id), "A link to choose a new password is on its way to " + person.email + ".")
