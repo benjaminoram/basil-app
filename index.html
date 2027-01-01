@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b725"><meta name="drafter-build" content="b725"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b726"><meta name="drafter-build" content="b726"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-gBfkhU7h5GyuMpI52nWZx8GTOl7XG9sW6Iug7NaXzrA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-PE3AGbqDijl740Dm8fAjxcyPbjJe3iDhZRn28ah92M8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -1190,6 +1190,8 @@ body.touch .tab-bar>.tab-bar-tab{min-height:0;height:calc(34*var(--u))}
 .folder-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.drawing-name{border:0;background:transparent;color:inherit;padding:0;font:inherit;text-align:left;min-height:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
 .scr-run{color:var(--script)}.saved-views-list .check-label{font-size:calc(11*var(--u))}.sf-item{cursor:grab;user-select:none}
+/* a narrow screen: the ticks of a saved view are under its name */
+@media(max-width:640px){.saved-views-list .list-row{flex-wrap:wrap}.saved-views-list .row-text{flex:1 1 70%;flex-wrap:wrap}.saved-views-list .row-tools{flex:1 1 100%;order:1}}
 .palette-frame button.on,.dynamic-input-modes span.on{background:transparent;color:inherit;border-color:var(--acc);box-shadow:inset 0 0 0 calc(2*var(--u)) var(--acc)}
 /* the item in use in a list (and a chosen block tile) has a faint accent background, not a ring */
 .list-row.row-current,.palette-frame .list-row.row-current,.block-grid:not(.list) .block-tile.row-current{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:none}
@@ -5754,24 +5756,112 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     };
   })();
 
+  // model/layer-mode.js
+  var LayerMode = (() => {
+    const MODES = ["active", "show", "snap", "modify"], KEY = "basilLayerMode";
+    let mode = "snap", gray = true, veiled = () => false, others = "snap", solo = "";
+    const j = Store.json(KEY);
+    if (j) {
+      if (MODES.includes(j.mode)) mode = j.mode;
+      if (mode !== "active") others = mode;
+      if (typeof j.gray === "boolean") gray = j.gray;
+    }
+    const cur = (object) => object.storey === void 0 ? object.layer === State.doc.currentLayer : Storeys.isOpen(State.doc, object);
+    const isMark = ({ layer }) => !!(LayerPlace.find(State.doc, layer) || {}).marks;
+    const here = (object) => solo ? object.layer !== void 0 && (LayerPlace.root(State.doc, object.layer) || {}).name === solo : LayerPlace.seen(object);
+    function isShown(object) {
+      if (State.doc.annotatingPaper) return cur(object);
+      return !veiled(object) && (cur(object) || here(object) && (mode !== "active" || !!State.doc.annotationViewport));
+    }
+    function leavesOut({ name }) {
+      const { doc } = State, open = LayerPlace.root(doc, doc.currentLayer);
+      if (mode !== "active" || solo || doc.annotationViewport || !open) return false;
+      return name !== doc.currentLayer && name !== open.name && LayerPlace.drawing(doc, name) === LayerPlace.drawing(doc, open.name);
+    }
+    const reaches = () => !State.doc.annotatingPaper && (mode === "snap" || mode === "modify" || !!State.doc.annotationViewport);
+    return {
+      MODES,
+      get mode() {
+        return solo ? "active" : mode;
+      },
+      get gray() {
+        return gray;
+      },
+      set(key, value) {
+        if (key === "mode") {
+          if (!MODES.includes(value) || value === mode) return;
+          mode = value;
+          if (mode !== "active") others = mode;
+        } else if (key === "gray") {
+          value = !!value;
+          if (value === gray) return;
+          gray = value;
+        } else return;
+        Store.set(KEY, { mode, gray });
+        Bus.emit("layermode:changed", { key });
+      },
+      only(name) {
+        solo = name || "";
+      },
+      veil(isVeiled) {
+        veiled = isVeiled;
+      },
+      shown: isShown,
+      leavesOut,
+      showOthers() {
+        this.set("mode", others);
+      },
+      // a ghost (the lines of the model under a section, model/section-layers.js) is made to be snapped to, whatever is open
+      snappable: (object) => !!object.ghost || !veiled(object) && (cur(object) || reaches() && here(object)),
+      editable: (object) => cur(object) || !State.doc.annotationViewport && mode !== "active" && (mode === "modify" || isMark(object)) && here(object),
+      dimmed: (object) => gray && !cur(object) && !isMark(object)
+    };
+  })();
+
   // model/saved-views.js
   var SavedViews = {
     LAYER_LISTS: ["hiddenLayers", "hiddenBases", "hiddenDrawings"],
     all: (doc) => Array.isArray(doc.savedViews) ? doc.savedViews : [],
     find: (doc, id) => SavedViews.all(doc).find((view) => view && view.id === id) || null,
-    hiddenNow: (doc) => ({
-      hiddenLayers: (doc.layers || []).filter((layer) => !layer.visible).map((layer) => layer.name),
-      ...Object.fromEntries(
-        Object.keys(PlaneParts.KINDS).map((part) => [
-          PlaneParts.LISTS[part][0],
-          (doc.layers || []).filter((layer) => !PlaneParts.isShown(layer, part)).map((layer) => layer.name)
-        ])
-      ),
-      hiddenStoreys: (doc.storeys || []).filter((storey) => !storey.visible).map((storey) => storey.name),
-      hiddenTypes: (doc.types || []).filter((item) => !item.visible).map((item) => item.name)
-    }),
+    // -> is a layer in sight, as far as its own eye goes? What lies on a plane that is out of sight keeps its eye, and comes back with the plane
+    sightNow(doc) {
+      const open = LayerPlace.isHeld(doc) ? LayerPlace.root(doc, doc.currentLayer) : null, isHeld = (layer) => !!open && (layer === open || layer.name === doc.currentLayer), bringsStorey = !!open && (doc.storeys || []).some(({ name, visible }) => name === open.storey && !visible), isLeftOut = (layer) => LayerMode.leavesOut(layer) && !(layer.laidOn && LayerMode.leavesOut({ name: layer.laidOn }));
+      return {
+        isOn: (layer) => isHeld(layer) || !!layer.visible && !isLeftOut(layer) && !(bringsStorey && layer.storey === open.storey),
+        isStoreyOn: ({ name, visible }) => !!visible || bringsStorey && name === open.storey
+      };
+    },
+    hiddenNow(doc) {
+      const { isOn, isStoreyOn } = SavedViews.sightNow(doc), namesWithout = (list, test) => (list || []).filter((item) => !test(item)).map(({ name }) => name);
+      return {
+        hiddenLayers: namesWithout(doc.layers, isOn),
+        ...Object.fromEntries(
+          Object.keys(PlaneParts.KINDS).map((part) => [
+            PlaneParts.LISTS[part][0],
+            namesWithout(doc.layers, (layer) => PlaneParts.isShown(layer, part))
+          ])
+        ),
+        hiddenStoreys: namesWithout(doc.storeys, isStoreyOn),
+        hiddenTypes: namesWithout(doc.types, ({ visible }) => visible)
+      };
+    },
+    hiddenCounts(doc, view) {
+      const count = (key) => (view[key] || []).length, drawings = (view.hiddenLayers || []).filter((name) => (LayerPlace.find(doc, name) || {}).laidOn).length;
+      return {
+        storeys: count("hiddenStoreys"),
+        planes: count("hiddenLayers") - drawings,
+        drawings,
+        types: count("hiddenTypes")
+      };
+    },
+    leaveOut(doc, name, test) {
+      for (const view of SavedViews.all(doc).filter(Boolean)) if (test(view)) view.hiddenLayers = [...view.hiddenLayers || [], name];
+    },
     cameraFields(camera) {
-      const out = { centre: [+camera.centre[0], +camera.centre[1]], zoom: +camera.zoom };
+      const out = {
+        centre: [+camera.centre[0], +camera.centre[1]],
+        zoom: +camera.zoom
+      };
       if (+camera.rotation) out.rotation = +camera.rotation;
       return out;
     },
@@ -27753,6 +27843,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       doc.layers.splice(doc.layers.indexOf(cut) + 1, 0, plan);
       LayerPlace.lay(doc, drawings, plan.name);
       for (const drawing of drawings) delete drawing.ceilings;
+      const hasCeilings = doc.objects.some((object) => CeilingShape.is(object) && object.storey === name);
+      SavedViews.leaveOut(doc, plan.name, ({ hiddenLayers = [], hiddenBases = [] }) => {
+        const isOff = ({ name: name2 }) => hiddenLayers.includes(name2);
+        return !hasCeilings || isOff(cut) || hiddenBases.includes(cut.name) || drawings.length > 0 && drawings.every(isOff);
+      });
       cut.omits = [.../* @__PURE__ */ new Set([...cut.omits || [], "ceiling"])];
       LayerPlace.tidy(doc);
       return plan;
@@ -28085,68 +28180,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
     }
     return { run };
-  })();
-
-  // model/layer-mode.js
-  var LayerMode = (() => {
-    const MODES = ["active", "show", "snap", "modify"], KEY = "basilLayerMode";
-    let mode = "snap", gray = true, veiled = () => false, others = "snap", solo = "";
-    const j = Store.json(KEY);
-    if (j) {
-      if (MODES.includes(j.mode)) mode = j.mode;
-      if (mode !== "active") others = mode;
-      if (typeof j.gray === "boolean") gray = j.gray;
-    }
-    const cur = (object) => object.storey === void 0 ? object.layer === State.doc.currentLayer : Storeys.isOpen(State.doc, object);
-    const isMark = ({ layer }) => !!(LayerPlace.find(State.doc, layer) || {}).marks;
-    const here = (object) => solo ? object.layer !== void 0 && (LayerPlace.root(State.doc, object.layer) || {}).name === solo : LayerPlace.seen(object);
-    function isShown(object) {
-      if (State.doc.annotatingPaper) return cur(object);
-      return !veiled(object) && (cur(object) || here(object) && (mode !== "active" || !!State.doc.annotationViewport));
-    }
-    function leavesOut({ name }) {
-      const { doc } = State, open = LayerPlace.root(doc, doc.currentLayer);
-      if (mode !== "active" || solo || doc.annotationViewport || !open) return false;
-      return name !== doc.currentLayer && name !== open.name && LayerPlace.drawing(doc, name) === LayerPlace.drawing(doc, open.name);
-    }
-    const reaches = () => !State.doc.annotatingPaper && (mode === "snap" || mode === "modify" || !!State.doc.annotationViewport);
-    return {
-      MODES,
-      get mode() {
-        return solo ? "active" : mode;
-      },
-      get gray() {
-        return gray;
-      },
-      set(key, value) {
-        if (key === "mode") {
-          if (!MODES.includes(value) || value === mode) return;
-          mode = value;
-          if (mode !== "active") others = mode;
-        } else if (key === "gray") {
-          value = !!value;
-          if (value === gray) return;
-          gray = value;
-        } else return;
-        Store.set(KEY, { mode, gray });
-        Bus.emit("layermode:changed", { key });
-      },
-      only(name) {
-        solo = name || "";
-      },
-      veil(isVeiled) {
-        veiled = isVeiled;
-      },
-      shown: isShown,
-      leavesOut,
-      showOthers() {
-        this.set("mode", others);
-      },
-      // a ghost (the lines of the model under a section, model/section-layers.js) is made to be snapped to, whatever is open
-      snappable: (object) => !!object.ghost || !veiled(object) && (cur(object) || reaches() && here(object)),
-      editable: (object) => cur(object) || !State.doc.annotationViewport && mode !== "active" && (mode === "modify" || isMark(object)) && here(object),
-      dimmed: (object) => gray && !cur(object) && !isMark(object)
-    };
   })();
 
   // model/dim-geom.js
@@ -102193,8 +102226,16 @@ line 0,D/2, W,D/2`;
         run: () => (list.forEach((i) => draft[i].update = true), render2())
       },
       { sep: 1 },
-      { title: "Move up", isDisabled: one == null || one < 1, run: () => (moveView(draft, one, -1), render2()) },
-      { title: "Move down", isDisabled: one == null || one > draft.length - 2, run: () => (moveView(draft, one, 1), render2()) },
+      {
+        title: "Move up",
+        isDisabled: one == null || one < 1,
+        run: () => (moveView(draft, one, -1), render2())
+      },
+      {
+        title: "Move down",
+        isDisabled: one == null || one > draft.length - 2,
+        run: () => (moveView(draft, one, 1), render2())
+      },
       { sep: 1 },
       {
         title: one == null ? "Delete " + plural : "Delete",
@@ -102208,11 +102249,18 @@ line 0,D/2, W,D/2`;
     ListMenu.state("savedViews").sel.clear();
   }
   var savedViewCheck = (row, i, key, label, title) => `<label class="check-label" title="${esc(title)}"><input type="checkbox" data-field="${key}" data-row="${i}"${row[key] ? " checked" : ""}>${label}</label>`;
-  var savedViewWhat = (row) => row.isNew ? "new: what shows now" : row.update ? "will take what shows now" : [
-    row.rotation ? "rotated " + Math.round(row.rotation * 100) / 100 + "\xB0" : "upright",
-    row.hiddenLayers ? row.hiddenLayers + " layer" + (row.hiddenLayers === 1 ? "" : "s") + " hidden" : "",
-    row.hiddenTypes ? row.hiddenTypes + " type" + (row.hiddenTypes === 1 ? "" : "es") + " hidden" : ""
-  ].filter(Boolean).join(", ");
+  var SAVED_VIEW_PARTS = [
+    ["Camera", "Camera", "Camera", "Restoring the view moves, zooms and rotates the camera"],
+    ["Layers", "Storeys, planes and drawings", "In sight", "Restoring the view shows and hides the storeys, planes and drawings as saved"],
+    ["Types", "Types", "Types", "Restoring the view shows and hides the types as saved"]
+  ];
+  var savedViewHides = (hidden) => {
+    const counts = Object.entries(hidden).flatMap(
+      ([plural, count]) => count ? `${count} ${count === 1 ? plural.slice(0, -1) : plural}` : []
+    );
+    return counts.length ? "hides " + counts.join(", ") : "";
+  };
+  var savedViewWhat = (row) => row.isNew ? "new: what shows now" : row.update ? "will take what shows now" : [row.rotation ? "rotated " + Math.round(row.rotation * 100) / 100 + "\xB0" : "upright", savedViewHides(row.hidden)].filter(Boolean).join(", ");
   var savedViewRow = (row, i) => ({
     id: i,
     data: { viewRow: i },
@@ -102221,13 +102269,13 @@ line 0,D/2, W,D/2`;
     },
     sub: savedViewWhat(row),
     tools: {
-      html: savedViewCheck(row, i, "restoreCamera", "Camera", "Restoring the view moves, zooms and rotates the camera") + savedViewCheck(row, i, "restoreLayers", "Layers", "Restoring the view shows and hides the layers as saved") + savedViewCheck(row, i, "restoreTypes", "Types", "Restoring the view shows and hides the types as saved")
+      html: SAVED_VIEW_PARTS.map(([part, label, , title]) => savedViewCheck(row, i, "restore" + part, label, title)).join("")
     }
   });
-  var savedViewTicked = (label) => ({
-    id: label.toLowerCase(),
+  var savedViewTicked = ([part, , label]) => ({
+    id: part.toLowerCase(),
     label,
-    value: (row) => row.querySelector(`[data-field=restore${label}]`).checked ? 0 : 1
+    value: (row) => row.querySelector(`[data-field=restore${part}]`).checked ? 0 : 1
   });
   UiServices.editSavedViews = (rows) => new Promise((resolve) => {
     const draft = rows.map((row) => ({ ...row })), element = document.createElement("div");
@@ -102243,17 +102291,25 @@ line 0,D/2, W,D/2`;
         title: "Saved views",
         close: "no",
         closeLabel: "Cancel",
-        body: `<div class="list-actions" role="toolbar" aria-label="Saved view actions" data-no-pick="1"><button type="button" data-action="add" title="New from the current view" aria-label="New from the current view">${ActionIcon.add(16)}</button></div><div class="saved-views-list"></div>${ItemList.info("A saved view keeps where the model is shown (and its rotation) and which layers and types show.", "Saved views")}`,
+        body: `<div class="list-actions" role="toolbar" aria-label="Saved view actions" data-no-pick="1"><button type="button" data-action="add" title="New from the current view" aria-label="New from the current view">${ActionIcon.add(16)}</button></div><div class="saved-views-list"></div>${ItemList.info("A saved view keeps where the model is shown (and its rotation) and which storeys, planes, drawings and types show. Restoring it shows what was in sight when it was saved.", "Saved views")}`,
         footer: Dialog.answers("OK")
       });
       const box = element.querySelector(".dialog-box");
       if (box) box.innerHTML = html;
-      else Modal.fill(element, html, { w: 760, vw: 96, z: "var(--z-dialog-top)", cls: "saved-views-dialog" });
+      else
+        Modal.fill(element, html, {
+          w: 880,
+          vw: 96,
+          z: "var(--z-dialog-top)",
+          cls: "saved-views-dialog"
+        });
       ItemList.render(element.querySelector(".saved-views-list"), {
         key: "savedViews",
         cls: "saved-views-list",
         place: "before",
-        sort: { columns: [{ id: "name", label: "Name" }, ...["Camera", "Layers", "Types"].map(savedViewTicked)] },
+        sort: {
+          columns: [{ id: "name", label: "Name" }, ...SAVED_VIEW_PARTS.map(savedViewTicked)]
+        },
         items: draft,
         row: savedViewRow,
         empty: "No saved views yet.",
@@ -102262,7 +102318,11 @@ line 0,D/2, W,D/2`;
         redraw: render2
       });
     }
-    const viewMenu = (ids) => savedViewsMenu(ids, { draft, render: render2, show: (i) => finish({ rows: answerRows(), show: i }) });
+    const viewMenu = (ids) => savedViewsMenu(ids, {
+      draft,
+      render: render2,
+      show: (i) => finish({ rows: answerRows(), show: i })
+    });
     const answerRows = () => draft.map((row) => ({
       ...row.isNew ? {} : { id: row.id },
       name: row.name,
@@ -102289,7 +102349,13 @@ line 0,D/2, W,D/2`;
         const taken = new Set(draft.map((row) => row.name));
         let n = draft.length + 1;
         while (taken.has("View " + n)) n++;
-        draft.push({ name: "View " + n, isNew: true, restoreCamera: true, restoreLayers: true, restoreTypes: true });
+        draft.push({
+          name: "View " + n,
+          isNew: true,
+          restoreCamera: true,
+          restoreLayers: true,
+          restoreTypes: true
+        });
       }
       render2();
       if (act === "add") {
@@ -108721,7 +108787,13 @@ line 0,D/2, W,D/2`;
         if (activeSheet() || State.doc.annotationViewport) goModel();
         if (view.view3d != null && Views3d.find(State.doc, view.view3d)) SectionSession.open("view:" + view.view3d);
         else if (SectionLayers.viewNow()) SectionSession.toPlan();
+        if (view.restoreLayers !== 0) {
+          LayerPlace.letGo(State.doc);
+          LayerMode.showOthers();
+        }
         if (SavedViews.showsWhat(State.doc, view, true)) Model.edit((doc) => void SavedViews.showsWhat(doc, view));
+        else refreshUI();
+        Act.layers.pruneSelection();
         if (view.restoreCamera !== 0 && Array.isArray(view.centre) && +view.zoom > 0) {
           const middle = SavedViewCam.middle();
           Camera.rotate(+view.rotation || 0, middle);
@@ -108758,8 +108830,7 @@ line 0,D/2, W,D/2`;
           name: view.name,
           rotation: +view.rotation || 0,
           zoom: view.zoom,
-          hiddenLayers: (view.hiddenLayers || []).length,
-          hiddenTypes: (view.hiddenTypes || []).length,
+          hidden: SavedViews.hiddenCounts(State.doc, view),
           restoreCamera: view.restoreCamera !== 0,
           restoreLayers: view.restoreLayers !== 0,
           restoreTypes: view.restoreTypes !== 0
