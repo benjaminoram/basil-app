@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b742"><meta name="drafter-build" content="b742"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b743"><meta name="drafter-build" content="b743"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-UPmU5uYySEZ1ZP/T51/AjiEHcTxoZsdCusg8HcEELk0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-DJZmD5xRC5lnJQM980jviGzSNgbTBI7ITx9wO5lQcGI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -9814,6 +9814,43 @@ paper_v|Vinyl wallpaper
     return { KINDS, create, uses, fits, fallsTo, roofRises, make, well, UP };
   })();
 
+  // model/wall-levels.js
+  var WallLevels = /* @__PURE__ */ (() => {
+    const ENDS = ["base", "head"], LEAST = 1, AS_STOREY = { from: "storey", level: 0 };
+    const held = (wall, end) => wall.wall[end] || AS_STOREY;
+    const usual = (end, heights) => end === "head" ? heights.height : 0;
+    function over(wall, end, heights) {
+      const { from, level } = held(wall, end);
+      return from === "ground" ? level - heights.level : usual(end, heights) + level;
+    }
+    function of(doc, wall) {
+      const heights = Storeys.heights(doc, wall.storey);
+      return { base: over(wall, "base", heights), top: over(wall, "head", heights) };
+    }
+    function stands(doc, wall) {
+      const { base, top } = of(doc, wall);
+      return top - base >= LEAST;
+    }
+    function read(doc, wall, end) {
+      const heights = Storeys.heights(doc, wall.storey);
+      return { ...held(wall, end), ground: heights.level + over(wall, end, heights) };
+    }
+    function given(wall, end, { from, level }) {
+      const { [end]: was, ...rest } = wall.wall;
+      return from === "storey" && level === 0 ? rest : { ...rest, [end]: { from, level } };
+    }
+    function measured(doc, wall, end, from) {
+      const heights = Storeys.heights(doc, wall.storey), at = over(wall, end, heights);
+      return given(wall, end, { from, level: from === "ground" ? heights.level + at : at - usual(end, heights) });
+    }
+    const kept = (record) => Object.fromEntries(ENDS.filter((end) => record[end]).map((end) => [end, { ...record[end] }]));
+    function raised(wall, by) {
+      const own = Object.entries(kept(wall.wall)).map(([end, { from, level }]) => [end, { from, level: from === "ground" ? level + by : level }]);
+      return { ...wall.wall, ...Object.fromEntries(own) };
+    }
+    return { ENDS, of, stands, read, given, measured, raised, kept };
+  })();
+
   // model/opening-shape.js
   var OpeningShape = (() => {
     const NEAR = 1e-6;
@@ -10120,15 +10157,16 @@ paper_v|Vinyl wallpaper
     }
     function fills(list, move) {
       const nodes = [];
-      for (const { wall, frame } of list)
+      for (const { wall, frame, levels } of list)
         for (const point of [wall.start, wall.end]) {
           const node = nodes.find((each) => vecDistance(each.point, point) <= Walls.TOL);
           if (node) node.walls.push(frame);
-          else nodes.push({ point, walls: [frame] });
+          else nodes.push({ point, walls: [frame], levels: /* @__PURE__ */ new Map() });
+          (node || nodes.at(-1)).levels.set(`${levels.base} ${levels.top}`, levels);
         }
       const out = [];
-      for (const { walls } of nodes) {
-        if (walls.length < 3) continue;
+      for (const { walls, levels } of nodes) {
+        if (walls.length < 3 && levels.size < 2) continue;
         const thick = (frame) => frame.hi - frame.lo;
         let best = null;
         for (const a2 of walls)
@@ -10140,12 +10178,13 @@ paper_v|Vinyl wallpaper
           const p = Walls.at(a, 0, ea), q = Walls.at(b, 0, eb), part = ((q[0] - p[0]) * b.dir[1] - (q[1] - p[1]) * b.dir[0]) / den;
           return move(Walls.at(a, part, ea));
         };
-        out.push(turned([meet(a.lo, b.lo), meet(a.hi, b.lo), meet(a.hi, b.hi), meet(a.lo, b.hi)]));
+        const ring = turned([meet(a.lo, b.lo), meet(a.hi, b.lo), meet(a.hi, b.hi), meet(a.lo, b.hi)]);
+        for (const between of levels.values()) out.push({ ring, ...between });
       }
       return out;
     }
     const turned = (ring) => SolidMath.area(ring) < 0 ? ring.slice().reverse() : ring;
-    function shapeWall(wall, move) {
+    function shapeWall(wall, move, levels) {
       const [ring, ...holes] = Walls.Shape.read(wall).rings.map((points) => points.map(move)).sort((a, b) => Math.abs(SolidMath.area(b)) - Math.abs(SolidMath.area(a))), longest = Walls.Shape.legs(Walls.Shape.read(wall)).reduce(
         (best, leg) => !best || leg.frame.len > best.len ? leg.frame : best,
         null
@@ -10161,11 +10200,12 @@ paper_v|Vinyl wallpaper
           normal: [-dir[1], dir[0]]
         })),
         from: move(wall.points[0]),
-        thickness: longest ? round(longest.hi - longest.lo) : 100
+        thickness: longest ? round(longest.hi - longest.lo) : 100,
+        ...levels
       };
     }
     function resolve(doc, item, from = [0, 0]) {
-      const move = (point) => [round(point[0] - from[0]), round(point[1] - from[1])], all = wallsOf(doc, item.storey), shapes = all.filter(Walls.isShape), list = all.filter(Walls.is).map((wall) => ({ wall, info: Walls.Geo.infoOf(wall) })).map(({ wall, info }) => ({ wall, frame: info.frame, caps: info.caps })).filter(({ frame }) => frame.len > 1 && frame.hi - frame.lo > 0.1), walls = list.map(({ wall, frame, caps }) => {
+      const move = (point) => [round(point[0] - from[0]), round(point[1] - from[1])], all = wallsOf(doc, item.storey), shapes = all.filter(Walls.isShape), list = all.filter(Walls.is).map((wall) => ({ wall, info: Walls.Geo.infoOf(wall) })).map(({ wall, info }) => ({ wall, frame: info.frame, caps: info.caps, levels: WallLevels.of(doc, wall) })).filter(({ frame }) => frame.len > 1 && frame.hi - frame.lo > 0.1), walls = list.map(({ wall, frame, caps, levels }) => {
         const cap = (i) => caps[i].pts.map(([across, along]) => move(Walls.at(frame, along, across))), line = (name, across) => ({
           name,
           a: move(Walls.at(frame, 0, across)),
@@ -10180,7 +10220,8 @@ paper_v|Vinyl wallpaper
           ring: turned([...cap(0), ...cap(1).reverse()]),
           sides: [line("left", frame.hi), line("right", frame.lo), tip("start", 0), tip("end", 1)],
           from: move(frame.start),
-          thickness: round(frame.hi - frame.lo)
+          thickness: round(frame.hi - frame.lo),
+          ...levels
         };
       }), cuts = [...list.map(({ wall }) => wall), ...shapes].flatMap(
         (wall) => Walls.Host.hosts(doc, wall).map(({ anchor, frame, span }) => {
@@ -10193,6 +10234,7 @@ paper_v|Vinyl wallpaper
             depth: round(frame.hi - frame.lo),
             sill,
             head,
+            ...WallLevels.of(doc, wall),
             ...anchor.joinery ? shapeOf(anchor.joinery.cut) : {}
           };
         })
@@ -10205,7 +10247,7 @@ paper_v|Vinyl wallpaper
       });
       return {
         bays: [...list.map(({ wall }) => wall), ...shapes].flatMap(baysOf),
-        walls: [...walls, ...shapes.map((wall) => shapeWall(wall, move))],
+        walls: [...walls, ...shapes.map((wall) => shapeWall(wall, move, WallLevels.of(doc, wall)))],
         fills: fills(list, move),
         cuts: cuts.filter((cut) => cut.width > 1)
       };
@@ -10237,7 +10279,7 @@ paper_v|Vinyl wallpaper
       return [
         ...bays.flatMap(({ wall, room }) => [{ ring: wall }, ...room ? [{ ring: room, hole: true }] : []]),
         ...walls.flatMap((wall) => [{ ring: wall.ring }, ...(wall.holes || []).map((ring) => ({ ring, hole: true }))]),
-        ...fills.map((ring) => ({ ring }))
+        ...fills
       ];
     };
     const roundOf = (rings, point) => rings.filter((ring) => area(ring) > LEAST && inRings([ring], point)).sort((a, b) => area(b) - area(a))[0] || null;
@@ -15075,7 +15117,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const under = list.find((other) => other.id === item.on);
         if (!under || under.op !== "plan") return null;
         const { walls, fills } = SolidPlan.resolve(doc, under);
-        ring = widest(ViewportBounds.region([...walls, ...fills.map((fill) => ({ ring: fill }))]));
+        ring = widest(ViewportBounds.region([...walls, ...fills]));
         top = (under.base || 0) + under.height;
         storey = under.storey;
       } else {
@@ -15825,7 +15867,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function heightsOf(doc, storey) {
       const { sill, head, height: top } = Storeys.heights(doc, storey);
-      return { sill, head, top };
+      return { sill, head, base: 0, top };
     }
     function bandsOf(doc, wall, frame, anchor) {
       if (!frame.edges) return [{ y0: (frame.lo - frame.hi) / 2, y1: (frame.hi - frame.lo) / 2, name: "", look: Walls.Geo.ownLook(wall) }];
@@ -15836,7 +15878,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }).filter(({ y0, y1 }) => y1 - y0 > 1e-6).sort((a, b) => a.y0 - b.y0);
     }
     function siteOf(doc, anchor, wall = anchor.wall != null && doc.objects.find((object) => object.id === anchor.wall && Walls.any(object))) {
-      const frame = wall && Walls.Host.frameFor(wall, anchor, Infinity), heights = heightsOf(doc, anchor.storey);
+      const frame = wall && Walls.Host.frameFor(wall, anchor, Infinity), heights = { ...heightsOf(doc, anchor.storey), ...wall ? WallLevels.of(doc, wall) : {} };
       if (!frame) return { ...heights, depth: anchor.joinery.depth || DEPTH, bands: [] };
       return { ...heights, depth: frame.hi - frame.lo, bands: bandsOf(doc, wall, frame, anchor) };
     }
@@ -16290,7 +16332,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         outer: () => [ring],
         // under the walls, but not in the doorways between rooms
         walls: () => bodies.length ? region(
-          [[ring], ...bodies.map(({ rings }) => rings), ...fills.map((fill) => [fill]), ...doorways.map((quad) => [quad])],
+          [[ring], ...bodies.map(({ rings }) => rings), ...fills.map(({ ring: ring2 }) => [ring2]), ...doorways.map((quad) => [quad])],
           ([on, ...flags]) => on && any(flags.slice(0, bodies.length + fills.length)) && !any(flags.slice(bodies.length + fills.length))
         ) : [],
         room: () => bodies.length ? region([[ring], ground("walls")], without) : [ring],
@@ -26659,12 +26701,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (!tools.length) throw Error("there are no doors or windows on its storey");
       return tools;
     }
-    function wallParts(anchor, { bands: bands2 }, top) {
+    function wallParts(anchor, { bands: bands2, base, top }) {
       const { half, sill, head } = anchor.joinery.cut;
       return bands2.flatMap(
         ({ y0, y1, look }) => [
-          [0, sill],
-          [head, top]
+          [base, Math.min(sill, top)],
+          [Math.max(head, base), top]
         ].filter(([z0, z1]) => look && z1 - z0 > 1).map((zs) => JoineryParts.box("wall", [-half, half], [y0, y1], zs, { look }))
       );
     }
@@ -26673,7 +26715,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const openings = ofStorey(doc, item.storey).flatMap((anchor) => {
         const far = vecSub(anchor.position, at);
         if (Math.abs(far[0] * along[1] - far[1] * along[0]) > anchor.joinery.cut.half + 4e3) return [];
-        const { site } = Joinery.read(doc, anchor), parts = [...walls ? wallParts(anchor, site, walls.height) : [], ...Joinery.parts(doc, anchor, item.open || 0)];
+        const { site } = Joinery.read(doc, anchor), parts = [...walls ? wallParts(anchor, site) : [], ...Joinery.parts(doc, anchor, item.open || 0)];
         return PartsSolid.bands(parts, { stand: BlockGeom.fromAnchor(anchor), base }, { at, along }, JoineryParts.LOOKS).map((band) => ({
           ...band,
           id: band.part === "wall" ? anchor.wall : anchor.id
@@ -27615,7 +27657,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return cuts.length ? [dress(instruction.id, free(Manifold.union(cuts)), SolidMath.GROUND, null, `under${id}.`)] : [];
     }
     function make(instruction, kit) {
-      const { walls, fills, stairs = [] } = instruction.plan, pieces = [...walls.map(({ ring, holes = [] }) => [ring, ...holes]), ...fills.map((ring) => [ring])], used = /* @__PURE__ */ new Set(), free = (made) => (used.add(made), made);
+      const { walls, fills, stairs = [] } = instruction.plan, pieces = [...walls.map(({ ring, holes = [] }) => [ring, ...holes]), ...fills.map(({ ring }) => [ring])], used = /* @__PURE__ */ new Set(), free = (made) => (used.add(made), made);
       try {
         return stairs.flatMap((stair) => cutFor(stair, pieces, instruction, kit, free));
       } finally {
@@ -27694,6 +27736,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           depth: frame.hi - frame.lo,
           sill: z0,
           head: z1,
+          ...WallLevels.of(doc, wall),
           ...isRound ? { ring: PlanPen.round([width / 2, z0 + rise], width / 2, RING) } : {}
         };
       });
@@ -29341,27 +29384,38 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       services: () => ServiceSolid
     };
     const floorsOf = (list, storey) => list.some((item) => item.op === "floors" && !item.off && item.storey === storey);
+    function uprightOf({ base, top }, level, foot) {
+      if (base <= 0) return [[Math.min(foot, level + base), level + top]];
+      return [
+        [foot, level],
+        [level + base, level + top]
+      ].filter(([low, high]) => high > low);
+    }
     function bands(doc, { list, view, origin, lens }) {
       if (!Views3d.cuts(view) || doc !== State.doc) return [];
       const { along, middle, parts } = lineOf(view), out = [];
       for (const item of list) {
         if (item.op !== "plan" || item.off || !(item.height > 0)) continue;
-        const level = item.base || 0, base = Math.min(level, floorsOf(list, item.storey) ? FloorSolid.foot(doc, item.storey) ?? level : level), top = level + item.height;
+        const level = item.base || 0, foot = Math.min(level, floorsOf(list, item.storey) ? FloorSolid.foot(doc, item.storey) ?? level : level);
         for (const wall of doc.objects) {
           if (!Walls.any(wall) || wall.storey !== item.storey) continue;
+          const spans = uprightOf(WallLevels.of(doc, wall), level, foot);
           for (const piece of Walls.Geo.prims(wall)) {
             if (piece.kind !== "poly" || !piece.closed || !piece.points || piece.points.length < 3 || !isFilled2(piece)) continue;
             for (const { from, to, at } of parts)
               for (const [start, end] of SolidMath.spans([piece.points], at, along)) {
                 const s0 = Math.max(start, from - middle), s1 = Math.min(end, to - middle);
                 if (s1 - s0 < 1e-6) continue;
-                const look = { ...pieceLook(piece), ownerType: wall.type || "" }, point = (s, z) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]), corners = [point(s0, base), point(s1, base), point(s1, top), point(s0, top)], xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
-                out.push({
-                  id: wall.id,
-                  box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
-                  // the loops of an insulation batt go through the whole layer, not through each triangle of the cut
-                  look: BattFill.is(effectiveObject(look, doc)) ? { ...look, fillBounds: corners } : look
-                });
+                const look = { ...pieceLook(piece), ownerType: wall.type || "" }, point = (s, z) => lens.project([at[0] + along[0] * s - origin[0], at[1] + along[1] * s - origin[1], z]), isBatt = BattFill.is(effectiveObject(look, doc));
+                for (const [low, high] of spans) {
+                  const corners = [point(s0, low), point(s1, low), point(s1, high), point(s0, high)];
+                  out.push({
+                    id: wall.id,
+                    box: boxOfPoints(corners),
+                    // the loops of an insulation batt go through the whole layer, not through each triangle of the cut
+                    look: isBatt ? { ...look, fillBounds: corners } : look
+                  });
+                }
               }
           }
         }
@@ -30234,7 +30288,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return frames;
     }
     function planRings(plan) {
-      const all = [...plan.walls.flatMap((w) => [w.ring, ...w.holes || []]), ...plan.fills];
+      const all = [...plan.walls.flatMap((w) => [w.ring, ...w.holes || []]), ...plan.fills.map(({ ring }) => ring)];
       const cs = new CrossSection(all, "NonZero").offset(CLOSE, "Miter", 4).offset(-CLOSE, "Miter", 4).simplify(0.01), sides = plan.walls.flatMap((w) => w.sides.map((side) => ({ ...side, name: `w${w.id}.${side.name}`, from: w.from }))), origins = /* @__PURE__ */ new Map(), rings2 = cs.toPolygons().filter((ring) => area(ring) > 0 || area(ring) < -SPECK).map((ring) => ({
         ring,
         names: ring.map((a, i) => {
@@ -30251,6 +30305,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         })
       }));
       return { rings: rings2, origins };
+    }
+    function planWalls({ id, plan, height }, frame) {
+      const levelsOf = ({ base, top }) => `${base} ${top}`, standing = plan.walls.filter(({ base, top }) => top > base), groups = [...new Set(standing.map(levelsOf))].map((levels) => [levels, standing.filter((wall) => levelsOf(wall) === levels)]);
+      if (!groups.length) throw Error("none of its walls has its head over its base");
+      const bodies = groups.map(([levels, walls]) => {
+        const [{ base, top }] = walls, { rings: rings2, origins } = planRings({ walls, fills: plan.fills.filter((fill) => levelsOf(fill) === levels) }), end = top === height ? "end" : "end" + top, start2 = base === 0 ? "start" : "start" + base;
+        return { rings: rings2, ...prism(id, rings2, { frame, low: base - EPS, high: top }, { base, origins, end, start: start2 }) };
+      }), eaves = [id + "/end", { ...frame, origin: toWorld(frame, [0, 0], height) }], frames = new Map([eaves, ...bodies.flatMap((body) => [...body.frames])]);
+      if (bodies.length === 1) return { ...bodies[0], frames };
+      const solid = Manifold.union(bodies.map((body) => body.solid));
+      bodies.forEach((body) => body.solid.delete());
+      return { solid, frames, rings: planRings(plan).rings };
     }
     function covered(body, p, normal) {
       if (!body) return false;
@@ -30399,7 +30465,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       plan(step, instruction) {
         if (!instruction.plan || !instruction.plan.walls.length) throw Error("there are no walls on its storey");
         if (!(instruction.height > 0)) throw Error("its height must be more than 0");
-        const frame = { ...GROUND, origin: [0, 0, instruction.base || 0] }, { rings: rings2, origins } = planRings(instruction.plan), walls = prism(instruction.id, rings2, { frame, low: -EPS, high: instruction.height }, { base: 0, origins }), frames = walls.frames;
+        const frame = { ...GROUND, origin: [0, 0, instruction.base || 0] }, walls = planWalls(instruction, frame), { frames, rings: rings2 } = walls;
         let solid = walls.solid;
         function takeOff(tool) {
           const before = solid;
@@ -30409,8 +30475,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           tool.solid.delete();
         }
         for (const cut of [...instruction.plan.cuts, ...instruction.plan.holes || []]) {
-          if (!(cut.head > cut.sill)) continue;
-          const side = { origin: toWorld(frame, cut.at), x: [...cut.dir, 0], y: [0, 0, 1], normal: [cut.dir[1], -cut.dir[0], 0] }, low = cut.sill > 0 ? cut.sill : -1, high = cut.head < instruction.height ? cut.head : instruction.height + 1, square = [
+          const side = { origin: toWorld(frame, cut.at), x: [...cut.dir, 0], y: [0, 0, 1], normal: [cut.dir[1], -cut.dir[0], 0] }, low = cut.sill > cut.base ? cut.sill : cut.base - 1, high = cut.head < cut.top ? cut.head : cut.top + 1;
+          if (!(high > low)) continue;
+          const square = [
             [0, low],
             [cut.width, low],
             [cut.width, high],
@@ -31712,7 +31779,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       };
     }
     function leaving2(now, left) {
-      const ids = new Set(left.parts.map(String)), beyond = new Set(left.beyond.map(String)), makerOf = (face) => face.split("/")[0], [ox, oy] = now.origin, rings = now.items.filter((item) => ids.has(String(item.id)) && item.plan).flatMap(({ plan }) => [...plan.walls.map(({ ring }) => ring), ...plan.fills]);
+      const ids = new Set(left.parts.map(String)), beyond = new Set(left.beyond.map(String)), makerOf = (face) => face.split("/")[0], [ox, oy] = now.origin, rings = now.items.filter((item) => ids.has(String(item.id)) && item.plan).flatMap(({ plan }) => [...plan.walls.map(({ ring }) => ring), ...plan.fills.map(({ ring }) => ring)]);
       return {
         of: (face) => ids.has(makerOf(face)),
         isBeyond: (face) => beyond.has(makerOf(face)),
@@ -31979,6 +32046,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         plans.set(layer.name, {
           openings: walls.flatMap((item) => SolidPlan.openings(doc, item)),
           top: Math.min(...walls.map((item) => item.height)),
+          spans: doc.objects.filter((object) => Walls.any(object) && object.storey === layer.storey).map((wall) => WallLevels.of(doc, wall)).map(({ base, top }) => ({ sill: base, head: top })),
           stands: walls.length > 0,
           ids: null
         });
@@ -31987,11 +32055,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function isPlain(doc, layer) {
       if (!view(doc, layer)) return false;
-      const { stands, top, openings } = factsOf(doc, layer), at = height(doc, layer);
+      const { stands, top, openings, spans } = factsOf(doc, layer), at = height(doc, layer);
       if (!stands || layer.looksUp) return stands;
       if (at === HEIGHT) return false;
       const isCutAt = (z, { sill, head }) => sill < z && z < head;
-      return at <= 0 || at >= top || openings.some((opening) => isCutAt(HEIGHT, opening) && !isCutAt(at, opening));
+      return at <= 0 || at >= top || [...openings, ...spans].some((span) => isCutAt(HEIGHT, span) && !isCutAt(at, span));
     }
     function wallIds(doc, layer) {
       const facts = factsOf(doc, layer);
@@ -42432,7 +42500,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (item.op === "plan" && !item.off) {
           for (const wall of item.plan.walls)
             if (ids.has(+wall.id)) {
-              const flat = ringsOf(wall).flat(), height = (item.base || 0) + item.height + LIFT;
+              const flat = ringsOf(wall).flat(), height = (item.base || 0) + wall.top + LIFT;
               for (const triangle of SolidEngine.triangulate(ringsOf(wall)))
                 for (const i of triangle) points.push([flat[i][0], flat[i][1], height]);
             }
@@ -42507,7 +42575,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           for (const wall of item.plan.walls.filter(({ id }) => isThere({ id: item.id, drawn: +id }))) {
             const rings = [wall.ring, ...wall.holes || []], flat = rings.flat();
             for (const triangle of SolidEngine.triangulate(rings))
-              for (const z of [item.base || 0, (item.base || 0) + item.height])
+              for (const z of [wall.base, wall.top].map((height) => (item.base || 0) + height))
                 offer(
                   { id: item.id, drawn: +wall.id },
                   triangle.map((i) => [flat[i][0], flat[i][1], z])
@@ -61581,8 +61649,9 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       return { ...rest, ...kept && kept.length ? { cuts: kept } : {}, ...stair && isFollowed(stair) ? { stair } : {} };
     }
     function copiesFor(source, name, isInPlace) {
-      const doc = State.doc, numbers = /* @__PURE__ */ new Map(), copies = built(doc, source).map((object) => {
+      const doc = State.doc, numbers = /* @__PURE__ */ new Map(), rise = Storeys.level(doc, name) - Storeys.level(doc, source), copies = built(doc, source).map((object) => {
         const copy = { ...deepClone(object), storey: name, id: doc.nextId++ };
+        if (Walls.any(copy)) copy.wall = WallLevels.raised(copy, rise);
         numbers.set(object.id, copy.id);
         return copy;
       }), floorsElsewhere = new Set(
@@ -76091,8 +76160,10 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           storey,
           {
             level,
-            height: Storeys.heights(doc, storey).height,
-            list: doc.objects.filter((object) => Walls.is(object) && object.storey === storey)
+            list: doc.objects.filter((object) => Walls.is(object) && object.storey === storey).map((wall) => {
+              const { base, top } = WallLevels.of(doc, wall);
+              return { wall, low: level + base, high: level + top };
+            })
           }
         ])
       ), isBeside = (storey, object) => StoreyVersions.isWith(doc, storey, object.storey), floors = [...FloorPlan.of(doc).values()].filter(({ floor }) => floor.role === "storey");
@@ -76102,13 +76173,14 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       };
       for (const piece of pieces(doc)) {
         const { a, b, object } = piece, at = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
-        for (const [storey, { level, height, list }] of walls) {
-          if (!isBeside(storey, object) || Math.max(a[2], b[2]) < level || Math.min(a[2], b[2]) > level + height) continue;
-          for (const wall of list) {
+        for (const [storey, { level, list }] of walls) {
+          if (!isBeside(storey, object)) continue;
+          for (const { wall, low: low2, high: high2 } of list) {
+            if (Math.max(a[2], b[2]) < low2 || Math.min(a[2], b[2]) > high2) continue;
             const t = hits(piece, wall.start, wall.end);
             if (t === null) continue;
             const p = at(t);
-            if (p[2] < level || p[2] > level + height) continue;
+            if (p[2] < low2 || p[2] > high2) continue;
             put(piece, { through: "Wall", where: Walls.kindOf(wall, doc).name, storey, at: p.slice(0, 2), z: p[2] - level });
           }
         }
@@ -79886,7 +79958,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
       delete made.start;
       delete made.end;
-      Object.assign(made, { kind: "poly", closed: 1, wall: { shape: 1, kind: Walls.kindOf(wall).id } });
+      Object.assign(made, { kind: "poly", closed: 1, wall: { shape: 1, kind: Walls.kindOf(wall).id, ...WallLevels.kept(wall.wall) } });
       keepLayers(made, wall, points, shapes, all);
       return Object.assign(made, Walls.Geo.shapeLook(made), { type: wall.type });
     }
@@ -79921,7 +79993,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function absorbed(a, b) {
       const frame = Walls.frame(a), g = Walls.frame(b), turned = vecDot(frame.dir, g.dir) < 0, [lo, hi] = turned ? [-g.hi, -g.lo] : [g.lo, g.hi], along = [b.start, b.end].map((point) => Walls.local(frame, point).along), [from, to] = turned ? [along[1], along[0]] : along;
-      if (Walls.kindOf(a).id !== Walls.kindOf(b).id || !inLine(frame, b) || Math.abs(lo - frame.lo) > CLOSE || Math.abs(hi - frame.hi) > CLOSE)
+      if (Walls.kindOf(a).id !== Walls.kindOf(b).id || JSON.stringify(WallLevels.kept(a.wall)) !== JSON.stringify(WallLevels.kept(b.wall)) || !inLine(frame, b) || Math.abs(lo - frame.lo) > CLOSE || Math.abs(hi - frame.hi) > CLOSE)
         return false;
       if (from > frame.len + Walls.TOL || to < -Walls.TOL) return false;
       const take = (key, point, other) => {
@@ -85958,7 +86030,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function of(doc, wall, side, p = null) {
       const face = FittedWalls.facesOn(doc, wall.storey).find(
         (each) => each.wall === wall && vecDot(each.normal, Walls.frame(wall).normal) * side > 0
-      ), { dir, normal } = face, [from, to] = p ? reachOf(doc, wall.storey, face, p) : [0, face.len], at = vecAdd(face.at, vecScale(dir, from)), long = to - from, high = Storeys.heights(doc, wall.storey).height, isTurned = dir[0] * -normal[1] + dir[1] * normal[0] < 0, place = (p2) => {
+      ), { dir, normal } = face, [from, to] = p ? reachOf(doc, wall.storey, face, p) : [0, face.len], at = vecAdd(face.at, vecScale(dir, from)), long = to - from, { base: low, top: high } = WallLevels.of(doc, wall), isTurned = dir[0] * -normal[1] + dir[1] * normal[0] < 0, place = (p2) => {
         const x = vecDot(vecSub(p2, at), dir);
         return isTurned ? long - x : x;
       }, points = ElectricRoles.points(doc).filter((object) => {
@@ -85981,27 +86053,27 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         return x > 0 && x < long ? [{ x0: x - width / 2, x1: x + width / 2, sill, head }] : [];
       }), edge = CheckFigures.of(doc, "wallZoneTop"), zones = [
         [0, high - edge, long, high],
-        [0, 0, edge, high],
-        [long - edge, 0, long, high],
+        [0, low, edge, high],
+        [long - edge, low, long, high],
         ...points.flatMap(({ x, z, wide, tall }) => [
-          [x - wide / 2, 0, x + wide / 2, high],
+          [x - wide / 2, low, x + wide / 2, high],
           [0, z - tall / 2, long, z + tall / 2]
         ])
       ];
-      return { long, high, points, openings, zones };
+      return { long, low, high, points, openings, zones };
     }
     function marks(doc, object, values, pen) {
       const [x0, y0, x1, y1] = boxOfPoints(ServiceShape.points(object)), anchor = doc.objects.find(({ id }) => id === object.service.of), found = anchor && ServiceShape.is(anchor) && behind(doc, anchor);
       if (!found) return [pen.write("Its point is on no wall any more", [(x0 + x1) / 2, (y0 + y1) / 2])];
-      const { long, high, points, openings, zones } = of(doc, found.wall, found.side, ServiceShape.at(anchor)), left = (x0 + x1 - long) / 2, foot = y0 + pen.size(6), to = (x, z) => [left + x, foot + z], box = (u0, z0, u1, z1) => [to(u0, z0), to(u1, z0), to(u1, z1), to(u0, z1)], out = [];
+      const { long, low, high, points, openings, zones } = of(doc, found.wall, found.side, ServiceShape.at(anchor)), left = (x0 + x1 - long) / 2, foot = y0 + pen.size(6), to = (x, z) => [left + x, foot + z], box = (u0, z0, u1, z1) => [to(u0, z0), to(u1, z0), to(u1, z1), to(u0, z1)], out = [];
       if (values.zones)
         for (const [u0, z0, u1, z1] of zones)
-          out.push(pen.fill(box(Math.max(0, u0), Math.max(0, z0), Math.min(long, u1), Math.min(high, z1)), "#fbe7b8"));
+          out.push(pen.fill(box(Math.max(0, u0), Math.max(low, z0), Math.min(long, u1), Math.min(high, z1)), "#fbe7b8"));
       for (const { x0: u0, x1: u1, sill, head } of openings) {
         const ring = box(u0, sill, u1, Math.min(high, head));
         out.push(pen.fill(ring, "#ffffff"), pen.stroke([...ring, ring[0]], { width: 0.25 }));
       }
-      const wall = box(0, 0, long, high);
+      const wall = box(0, low, long, high);
       out.push(pen.stroke([...wall, wall[0]], { width: 0.35 }));
       for (const { object: point, x, z, wide, tall, label } of points) {
         const plate = box(x - wide / 2, z - tall / 2, x + wide / 2, z + tall / 2), { colour } = ServiceSystems.of(doc, ServiceShape.tradeOf(point));
@@ -94982,7 +95054,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         out.align = object.wall.align || "centre";
         if (object.wall.flip) out.flipped = true;
       }
-      const openings = openingsOf(object);
+      const { base, top } = WallLevels.of(State.doc, object), openings = openingsOf(object);
+      Object.assign(out, { base: round(base), height: round(top - base) });
       if (openings.length) out.openings = openings;
       return out;
     }
@@ -103487,6 +103560,47 @@ line 0,D/2, W,D/2`;
       footer: Dialog.answers("OK")
     });
     UiServices.edit3dViews = (rows) => new Promise((resolve) => open(rows, resolve));
+  }
+
+  // view/wall-levels-card.js
+  {
+    let endRows = function(walls, end) {
+      const levels = Act.wallLevels.read(walls, end), from = SharedField.of(levels, (level2) => level2.from), level = SharedField.of(levels, (each) => each.level);
+      return SharedField.select(`data-control="from" data-end="${end}"`, NAMES[end], FROM[end], from, { tip: `${NAMES[end]}|${TIPS[end]}` }) + SharedField.number(
+        `data-control="level" data-end="${end}"`,
+        from.same ? NUMBER[from.value] : "Offset or level (mm)",
+        SharedField.shown(level, 2)
+      );
+    }, spanOf = function(walls) {
+      const [base, head] = WallLevels.ENDS.map((end) => SharedField.of(Act.wallLevels.read(walls, end), ({ ground }) => ground));
+      if (!base.same || !head.same) return "";
+      return `From ${LayerLevels.signed(base.value)} to ${LayerLevels.signed(head.value)}, ${Math.round(head.value - base.value)} high`;
+    }, element = function(walls) {
+      const fallen = walls.filter((wall) => !Act.wallLevels.isStanding(wall)).length, html = `<b>Base and head${walls.length > 1 ? ` (${walls.length} walls)` : ""}</b>` + WallLevels.ENDS.map((end) => endRows(walls, end)).join("") + (fallen ? CardFields.warning("The head is not over the base" + (walls.length > 1 ? ` of ${fallen}` : "") + ": it does not stand in 3D.") : CardFields.info(spanOf(walls)));
+      return CardFields.card("wall-levels-card", html, {
+        onChange({ value, dataset: { control, end } }) {
+          if (control === "from") Act.wallLevels.measureFrom(walls, end, value);
+          else Act.wallLevels.setLevel(walls, end, parseFloat(value));
+        }
+      });
+    };
+    const NAMES = { base: "Base level", head: "Head level" }, FROM = {
+      base: [
+        ["storey", "Relative to storey level"],
+        ["ground", "Absolute"]
+      ],
+      head: [
+        ["storey", "Relative to storey height"],
+        ["ground", "Absolute"]
+      ]
+    }, NUMBER = { storey: "Offset (mm)", ground: "Level (mm)" }, TIPS = {
+      base: "Relative: mm over the level of the storey, and it goes along with that. Absolute: mm above \xB10, where it stays",
+      head: "Relative: mm over the height of the walls of the storey, and it goes along with that. Absolute: mm above \xB10, where it stays"
+    };
+    Bus.subscribe("ui:props", ({ sheet, panel, objects = [] }) => {
+      const walls = objects.filter(Walls.any);
+      if (!sheet && panel && walls.length) panel.prepend(element(walls));
+    });
   }
 
   // view/walls-props.js
@@ -119404,9 +119518,9 @@ line 0,D/2, W,D/2`;
       if (look && look !== "layers") Walls.ensure(doc);
       const changed = doc.objects.filter((object) => list.includes(object.id) && Walls.isShape(object));
       for (const object of changed) {
-        const { layers, kind } = object.wall;
-        if (look !== "layers") object.wall = { shape: 1, ...look ? { kind: look } : {}, ...layers ? { layers, plain: 1 } : {} };
-        else if (layers) object.wall = { shape: 1, ...kind ? { kind } : {}, layers };
+        const { layers, kind } = object.wall, own = { shape: 1, ...WallLevels.kept(object.wall) };
+        if (look !== "layers") object.wall = { ...own, ...look ? { kind: look } : {}, ...layers ? { layers, plain: 1 } : {} };
+        else if (layers) object.wall = { ...own, ...kind ? { kind } : {}, layers };
       }
       Changes.touch(changed);
     });
@@ -119546,6 +119660,28 @@ line 0,D/2, W,D/2`;
     },
     { afterUndo: false }
   );
+
+  // controller/wall-levels-edit.js
+  var WallLevelsEdit = /* @__PURE__ */ (() => {
+    function change(walls, recordOf) {
+      const records = new Map(walls.map((wall) => [wall.id, recordOf(wall)])), isLocked = [...new Set(walls.map(({ storey }) => storey))].some((storey) => ElementEdits.isLocked("this wall stands", storey)), isUpright = walls.every((wall) => WallLevels.stands(State.doc, { ...wall, wall: records.get(wall.id) }));
+      if (!isUpright) msg("The head of a wall lies over its base.");
+      if (isLocked || !isUpright) return refreshPanels();
+      ElementEdits.change(Walls.any, records.keys(), (object) => object.wall = records.get(object.id));
+    }
+    const measureFrom = (walls, end, from) => change(walls, (wall) => WallLevels.measured(State.doc, wall, end, from));
+    function setLevel(walls, end, level) {
+      if (!Number.isFinite(level)) return refreshPanels();
+      change(walls, (wall) => WallLevels.given(wall, end, { from: WallLevels.read(State.doc, wall, end).from, level }));
+    }
+    return {
+      read: (walls, end) => walls.map((wall) => WallLevels.read(State.doc, wall, end)),
+      isStanding: (wall) => WallLevels.stands(State.doc, wall),
+      measureFrom,
+      setLevel
+    };
+  })();
+  Object.assign(Act, { wallLevels: WallLevelsEdit });
 
   // controller/storey-derive.js
   (() => {
