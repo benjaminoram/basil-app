@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-qRSPu2W3iYg9EbETEo9lifrSq3GRIAD/6juMmddzSmg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-X8PJWEavqd//ndCgWFCfCjLvQnpAApRTwLYmfJM5ZFI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -22192,12 +22192,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const isLeftTo = (doc, opening, stair) => doc.objects.some(
       (each) => each.id !== opening.id && OpeningShape.is(each) && each.storey === opening.storey && each.opening.stair?.of === stair.id
     );
-    const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).filter((stair) => opening.opening.stair || !isLeftTo(doc, opening, stair)).map((stair) => StairSteps.read(doc, stair)).filter(({ error }) => !error);
+    const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).filter((stair) => opening.opening.stair || !isLeftTo(doc, opening, stair)).map((stair) => ({ stair, found: StairSteps.read(doc, stair) })).filter(({ found }) => !found.error);
     const topPaths = (found) => found.values.rails ? [...StairRails.pathsAtTop(found), ...postsIn(StairRails.atTop(found)).map((post) => closed(post.ring))] : [];
     function edges(doc, object) {
       if (object.opening) {
         const ring = FloorOpenings.ringOf(object);
-        return stairsUnder(doc, object).flatMap((found2) => [...seenThrough(ring, found2), ...topPaths(found2).flatMap(pairsOf)]);
+        return stairsUnder(doc, object).flatMap(({ found: found2 }) => [...seenThrough(ring, found2), ...topPaths(found2).flatMap(pairsOf)]);
       }
       const found = StairSteps.read(doc, object);
       return found.error ? [] : drawn(found).paths.flatMap(({ path }) => pairsOf(path));
@@ -22211,11 +22211,11 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ...way.slice(0, -1).map((pair) => pen.stroke(pair, { width: 0.18 })),
         ...pen.arrow(...way.at(-1), { width: 0.18 }),
         pen.dot(way[0][0], pen.size(0.6)),
-        pen.write("DN", beyond, { size: 1.8 })
+        pen.write("DN", beyond, { size: 1.8, colour: pen.ink })
       ];
     }
     function fromAbove(doc, opening) {
-      const pen = PlanPen.of(opening, doc), ring = FloorOpenings.ringOf(opening), seen = stairsUnder(doc, opening).flatMap((found) => partOf(ring, found, pen));
+      const { storey, layer } = opening, ring = FloorOpenings.ringOf(opening), seen = stairsUnder(doc, opening).flatMap(({ stair, found }) => partOf(ring, found, PlanPen.of({ ...stair, storey, layer }, doc)));
       return seen.length || FloorOpenings.stairsIn(doc, opening).length ? seen : OpeningShape.cross(opening);
     }
     const body = (doc, object) => (StairSteps.read(doc, object).steps || []).map(({ ring }) => ring);
