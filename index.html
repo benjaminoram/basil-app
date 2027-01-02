@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b737"><meta name="drafter-build" content="b737"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b738"><meta name="drafter-build" content="b738"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-X8PJWEavqd//ndCgWFCfCjLvQnpAApRTwLYmfJM5ZFI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-3WhuU/HcnIgN+6zNQI8IsbwJa+qTj9GAWfaINOG33Kg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -61345,64 +61345,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   addEventListener("pointerup", () => LayerVisibility.end());
   addEventListener("pointercancel", () => LayerVisibility.cancel());
 
-  // model/storey-solids.js
-  var StoreySolids = (() => {
-    const HAS = { joinery: JoinerySolid.hasOn, fitted: FittedSolid.hasOn }, PARTS = Object.keys(HAS);
-    const itemOf = (list, op, storey) => list.find((item) => item.op === op && item.storey === storey), walledNames = (doc) => new Set(SolidPlan.walled(doc).map(({ storey }) => storey));
-    function beside(doc, name, list) {
-      return doc.storeys.some((other) => other.name !== name && itemOf(list, "plan", other.name) && Storeys.isLevel(doc, other.name, name));
-    }
-    function isBuiltOn(list, { id }) {
-      const names = JSON.stringify([id]).slice(1, -2);
-      return list.some((item) => item.id !== id && JSON.stringify([item.on, item.of, item.inside]).includes(names));
-    }
-    function follow(doc, newId) {
-      const walled = walledNames(doc), held = [];
-      let list = modelParts(doc);
-      const add = (items) => list = [...list, ...items];
-      for (const { name } of doc.storeys.filter((storey) => walled.has(storey.name) && !storey.flat && !itemOf(list, "plan", storey.name))) {
-        if (beside(doc, name, list)) {
-          Storeys.find(doc, name).flat = 1;
-          held.push(name);
-        } else add(Building.fromPlan(doc, list, name, newId));
-      }
-      for (const { storey } of list.filter(({ op }) => op === "plan"))
-        add(PARTS.filter((op) => HAS[op](doc, storey) && !itemOf(list, op, storey)).map((op) => Building.followerOf(op, storey, newId())));
-      const isIdle = (item) => item.op === "plan" && !walled.has(item.storey) && !isBuiltOn(list, item) || PARTS.includes(item.op) && (!HAS[item.op](doc, item.storey) || !itemOf(list, "plan", item.storey));
-      for (const item of list.filter(({ op }) => op === "plan").filter(isIdle)) keepHeights(doc, item);
-      list = list.filter((item) => item.op !== "plan" || !isIdle(item));
-      list = list.filter((item) => !isIdle(item));
-      const before = modelParts(doc), changed = held.length > 0 || list.length !== before.length || list.some((item, i) => item !== before[i]);
-      if (changed) put(doc, list);
-      return { changed, held };
-    }
-    const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
-    function keepHeights(doc, { storey, base, sill, head }) {
-      const own = Storeys.find(doc, storey);
-      if (own) Object.assign(own, { level: base || 0, sill, head });
-    }
-    function stand(doc, name, newId) {
-      delete Storeys.find(doc, name).flat;
-      const list = modelParts(doc);
-      if (!itemOf(list, "plan", name)) put(doc, [...list, ...Building.fromPlan(doc, list, name, newId)]);
-    }
-    function lay(doc, name) {
-      const list = modelParts(doc), walls = itemOf(list, "plan", name);
-      Storeys.find(doc, name).flat = 1;
-      if (!walls) return;
-      keepHeights(doc, walls);
-      put(
-        doc,
-        list.filter((item) => item.storey !== name || item.op !== "plan" && !PARTS.includes(item.op))
-      );
-    }
-    const flat = (doc) => {
-      const list = modelParts(doc);
-      return SolidPlan.walled(doc).filter(({ storey }) => !itemOf(list, "plan", storey));
-    };
-    return { follow, stand, lay, flat };
-  })();
-
   // model/storey-edits.js
   var StoreyEdits = /* @__PURE__ */ (() => {
     const FLOOR = 300;
@@ -61516,7 +61458,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     }
     const setVersion = (storey, id) => storey.version !== id && Undo.edit(() => StoreyVersions.give(storey, id));
     const toggleLock = (storey) => Undo.edit(() => storey.locked = storey.locked ? 0 : 1);
-    const stand = ({ name }, on) => Undo.edit(() => on ? StoreySolids.stand(State.doc, name, () => "i" + State.doc.nextId++) : StoreySolids.lay(State.doc, name));
     return {
       add,
       nextLevel,
@@ -61533,8 +61474,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       within,
       moveDrawings,
       setVersion,
-      toggleLock,
-      stand
+      toggleLock
     };
   })();
 
@@ -61550,7 +61490,6 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         item("Rename\u2026", "storey.rename"),
         item(`Level: ${LayerLevels.signed(Storeys.level(State.doc, name))} mm\u2026`, "storey.level"),
         item("Sills and heads\u2026", "storey.openings"),
-        { ...item("Stands in 3D", "storey.stand"), isOn: !storey.flat },
         { sep: 1 },
         ...StoreyVersions.LIST.map((version) => ({
           ...item(version.name, `storey.version.${version.id || "both"}`),
@@ -93425,6 +93364,64 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   );
   Derive.register("markers", 30, () => MarkerTools.follow() ? "drawing" : void 0, { afterUndo: false });
 
+  // model/storey-solids.js
+  var StoreySolids = (() => {
+    const HAS = { joinery: JoinerySolid.hasOn, fitted: FittedSolid.hasOn }, PARTS = Object.keys(HAS);
+    const itemOf = (list, op, storey) => list.find((item) => item.op === op && item.storey === storey), walledNames = (doc) => new Set(SolidPlan.walled(doc).map(({ storey }) => storey));
+    function beside(doc, name, list) {
+      return doc.storeys.some((other) => other.name !== name && itemOf(list, "plan", other.name) && Storeys.isLevel(doc, other.name, name));
+    }
+    function isBuiltOn(list, { id }) {
+      const names = JSON.stringify([id]).slice(1, -2);
+      return list.some((item) => item.id !== id && JSON.stringify([item.on, item.of, item.inside]).includes(names));
+    }
+    function follow(doc, newId) {
+      const walled = walledNames(doc), held = [];
+      let list = modelParts(doc);
+      const add = (items) => list = [...list, ...items];
+      for (const { name } of doc.storeys.filter((storey) => walled.has(storey.name) && !storey.flat && !itemOf(list, "plan", storey.name))) {
+        if (beside(doc, name, list)) {
+          Storeys.find(doc, name).flat = 1;
+          held.push(name);
+        } else add(Building.fromPlan(doc, list, name, newId));
+      }
+      for (const { storey } of list.filter(({ op }) => op === "plan"))
+        add(PARTS.filter((op) => HAS[op](doc, storey) && !itemOf(list, op, storey)).map((op) => Building.followerOf(op, storey, newId())));
+      const isIdle = (item) => item.op === "plan" && !walled.has(item.storey) && !isBuiltOn(list, item) || PARTS.includes(item.op) && (!HAS[item.op](doc, item.storey) || !itemOf(list, "plan", item.storey));
+      for (const item of list.filter(({ op }) => op === "plan").filter(isIdle)) keepHeights(doc, item);
+      list = list.filter((item) => item.op !== "plan" || !isIdle(item));
+      list = list.filter((item) => !isIdle(item));
+      const before = modelParts(doc), changed = held.length > 0 || list.length !== before.length || list.some((item, i) => item !== before[i]);
+      if (changed) put(doc, list);
+      return { changed, held };
+    }
+    const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
+    function keepHeights(doc, { storey, base, sill, head }) {
+      const own = Storeys.find(doc, storey);
+      if (own) Object.assign(own, { level: base || 0, sill, head });
+    }
+    function stand(doc, name, newId) {
+      delete Storeys.find(doc, name).flat;
+      const list = modelParts(doc);
+      if (!itemOf(list, "plan", name)) put(doc, [...list, ...Building.fromPlan(doc, list, name, newId)]);
+    }
+    function lay(doc, name) {
+      const list = modelParts(doc), walls = itemOf(list, "plan", name);
+      Storeys.find(doc, name).flat = 1;
+      if (!walls) return;
+      keepHeights(doc, walls);
+      put(
+        doc,
+        list.filter((item) => item.storey !== name || item.op !== "plan" && !PARTS.includes(item.op))
+      );
+    }
+    const flat = (doc) => {
+      const list = modelParts(doc);
+      return SolidPlan.walled(doc).filter(({ storey }) => !itemOf(list, "plan", storey));
+    };
+    return { follow, stand, lay, flat };
+  })();
+
   // controller/building-make.js
   var BuildingMake = (() => {
     const say = (words) => BuildingSession.say(words), { change, insert } = BuildingSession;
@@ -107915,7 +107912,6 @@ line 0,D/2, W,D/2`;
         "storey.delete": "Delete\u2026",
         "storey.level": "Level\u2026",
         "storey.openings": "Sills and heads\u2026",
-        "storey.stand": "Stands in 3D",
         "storey.version.existing": "Existing",
         "storey.version.proposed": "Proposed",
         "storey.version.both": "Existing and proposed"
@@ -115176,7 +115172,7 @@ line 0,D/2, W,D/2`;
       "Duplicate storey at the same level",
       (given) => {
         const { name } = StoreyEdits.duplicateInPlace(meant(given));
-        msg(`\u201C${name}\u201D is at the same level and does not stand in 3D. Choose \u201CStands in 3D\u201D in its menu to see it there.`);
+        msg(`\u201C${name}\u201D is at the same level and does not stand in 3D. \u201CAdd from the plan\u201D in the 3D view stands its walls up.`);
       },
       onStorey
     );
@@ -115203,8 +115199,6 @@ line 0,D/2, W,D/2`;
           isOn: (given) => !!meant(given) && meant(given).version === id
         }
       );
-    const stands = (given) => !!meant(given) && !meant(given).flat;
-    def("storey.stand", "Storey stands in 3D", (given) => StoreyEdits.stand(meant(given), !stands(given)), { ...onStorey, isOn: stands });
   }
 
   // controller/commands-layout.js
@@ -115923,7 +115917,6 @@ line 0,D/2, W,D/2`;
           "-",
           "storey.level",
           "storey.openings",
-          "storey.stand",
           "-",
           "storey.version.existing",
           "storey.version.proposed",
@@ -119056,7 +119049,7 @@ line 0,D/2, W,D/2`;
       const { changed, held } = StoreySolids.follow(doc, () => "i" + doc.nextId++);
       if (held.length)
         msg(
-          `The walls of \u201C${held[0]}\u201D do not stand in 3D: another storey is at the same level. Give it a level of its own and choose \u201CStand in 3D\u201D in its menu.`
+          `The walls of \u201C${held[0]}\u201D do not stand in 3D: another storey is at the same level. \u201CAdd from the plan\u201D in the 3D view stands them up.`
         );
       return PartStoreys.settle(doc) || changed ? "drawing" : void 0;
     });
