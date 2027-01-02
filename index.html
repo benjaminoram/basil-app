@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b740"><meta name="drafter-build" content="b740"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b741"><meta name="drafter-build" content="b741"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-SZgdRhi4GiVML7jdPHdiXzXeoZ3hEOWlhJWJzGVOhGc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-sJeYZmB2T2BwI3NkAjYtTOs74LPg5x8exMqKog87oCU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -539,7 +539,7 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 body:is(.solid-only,.split-front) #snapPalette [data-key]:not([data-key=grid],[data-key=obj],[data-key=endpoint],[data-key=midpoint],[data-key=align],[data-key=enabled]){opacity:.45;pointer-events:none}
 .building-editor{margin:calc(2*var(--u)) 0 calc(8*var(--u));padding:calc(2*var(--u)) calc(8*var(--u)) calc(6*var(--u));border-left:calc(3*var(--u)) solid var(--acc);background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:0 calc(6*var(--u)) calc(6*var(--u)) 0}
 .building-editor .dialog-row{flex-wrap:nowrap;margin:calc(4*var(--u)) 0}.building-editor .dialog-row>label{flex:1 1 auto;min-width:0}.building-editor .dialog-row>input:not([type=checkbox]){flex:0 0 calc(110*var(--u));width:calc(110*var(--u));min-width:0;box-sizing:border-box}.building-editor #buildingName{flex:1 1 calc(170*var(--u))}
-.building-editor table input{width:calc(62*var(--u));box-sizing:border-box}.building-editor td{padding:calc(2*var(--u))}
+.building-editor table input,.storey-walls-card table input{width:calc(62*var(--u));box-sizing:border-box}.building-editor td,.storey-walls-card td{padding:calc(2*var(--u))}
 .building-buttons{display:flex;flex-wrap:wrap;gap:calc(6*var(--u));margin-top:calc(6*var(--u))}
 .building-start{display:flex;flex-direction:column;gap:calc(8*var(--u));padding:calc(10*var(--u))}.building-start p{margin:0;color:var(--mute)}.building-start button{min-height:calc(34*var(--u))}
 .building-marker{display:block;width:100%;margin:calc(4*var(--u)) 0;min-height:calc(28*var(--u))}
@@ -1665,6 +1665,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     camera: { x: -500, y: 2500, z: 0.25 },
     modelCamera: null,
     selection: /* @__PURE__ */ new Set(),
+    selectedParts: /* @__PURE__ */ new Set(),
     sheetId: null,
     sheetStage: "",
     soleVpId: null,
@@ -1681,14 +1682,21 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
   var leaving = (ids) => (Changes.touchIds(ids), ids);
   var idAsNumber = (id) => typeof id === "string" && /^\d+$/.test(id) ? +id : id;
   var Select = {
-    set: (ids) => void countSelectionChange((leaving(DocView.selection), DocView.selection = new Set([...ids || []].map(idAsNumber)))),
-    clear: () => void countSelectionChange((leaving(DocView.selection), DocView.selection = /* @__PURE__ */ new Set())),
+    set: (ids, parts = []) => Select.adopt(new Set([...ids || []].map(idAsNumber)), new Set(parts)),
+    clear: () => Select.set([]),
     add: (id) => void countSelectionChange(DocView.selection.add(idAsNumber(id))),
     addAll: (ids) => void countSelectionChange(ids.forEach((id) => DocView.selection.add(idAsNumber(id)))),
     remove: (id) => void countSelectionChange((leaving([idAsNumber(id)]), DocView.selection.delete(idAsNumber(id)))),
     toggle: (id) => {
       id = idAsNumber(id);
       countSelectionChange(DocView.selection.has(id) ? (leaving([id]), DocView.selection.delete(id)) : DocView.selection.add(id));
+    },
+    togglePart: (part, ids) => {
+      const { selection, selectedParts } = DocView, isOut = selectedParts.has(part), change = (held, each) => isOut ? held.delete(each) : held.add(each);
+      if (isOut) leaving(ids);
+      change(selectedParts, part);
+      ids.forEach((id) => change(selection, id));
+      countSelectionChange();
     },
     keepOnly: (ids) => void countSelectionChange(
       (leaving(DocView.selection), [...DocView.selection].forEach((id) => ids.has(id) || DocView.selection.delete(id)))
@@ -1699,7 +1707,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       for (const object of objects || []) if (object) live.add(object.id);
       Select.keep((id) => live.has(id));
     },
-    adopt: (set) => void countSelectionChange((leaving(DocView.selection), DocView.selection = set)),
+    adopt: (selection, selectedParts = /* @__PURE__ */ new Set()) => {
+      leaving(DocView.selection);
+      countSelectionChange(Object.assign(DocView, { selection, selectedParts }));
+    },
     version: () => SelectState.version
   };
   var Camera = {
@@ -3934,18 +3945,18 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
         name
       );
     }
-    function openings(doc, name) {
-      const storey = find(doc, name) || {}, { sill = storey.sill ?? SILL, head = storey.head ?? HEAD, height: top = TOP } = wallsOf(doc, name) || {};
-      return { sill, head, top };
+    function heights(doc, name) {
+      const { height = TOP, sill = SILL, head = HEAD } = { ...find(doc, name), ...wallsOf(doc, name) };
+      return { level: level(doc, name), height, sill, head };
     }
     function rise(doc, name) {
       const own = level(doc, name), above2 = levels(doc, name).map((each) => each.level - own).filter((height) => height >= SPLIT);
-      return above2.length ? Math.min(...above2) : Math.max(ROOM, Math.ceil(openings(doc, name).top / 500) * 500);
+      return above2.length ? Math.min(...above2) : Math.max(ROOM, Math.ceil(heights(doc, name).height / 500) * 500);
     }
-    function setOpenings(doc, name, { sill, head }) {
+    function setHeights(doc, name, patch) {
       const walls = wallsOf(doc, name);
-      Object.assign(find(doc, name), { sill, head });
-      if (walls) doc.model3d = { ...doc.model3d, list: modelParts(doc).map((item) => item === walls ? { ...item, sill, head } : item) };
+      if (walls) doc.model3d = { ...doc.model3d, list: modelParts(doc).map((item) => item === walls ? { ...item, ...patch } : item) };
+      else Object.assign(find(doc, name), patch);
     }
     const hidden = (doc) => all(doc).filter(({ visible }) => !visible).map(({ name }) => name);
     const shownIn3d = (list, names) => names.length ? list.map((item) => names.includes(item.storey) && !item.off ? { ...item, off: true } : item) : list;
@@ -3982,9 +3993,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       isLevel,
       isSameLevel,
       closest,
-      openings,
+      wallsOf,
+      heights,
       rise,
-      setOpenings,
+      setHeights,
       hidden,
       shownIn3d
     };
@@ -4260,15 +4272,15 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
   var PartKinds = (() => {
     const ON_STOREY = { isFromPlan: 1, hasStorey: 1 }, FOLLOWS = { ...ON_STOREY, isInPlan: 1, follows: 1 };
     const KINDS = {
-      plan: { label: "Walls from plan", ...ON_STOREY, isInPlan: 1, letter: "w", height: "base" },
-      joinery: { label: "Doors and windows from plan", title: "Doors and windows", ...FOLLOWS, letter: "j" },
-      fitted: { label: "Fitted units from plan", title: "Fitted units", ...FOLLOWS, letter: "k" },
-      floors: { label: "Floors from plan", title: "Floors", ...FOLLOWS, letter: "f" },
-      ceilings: { label: "Ceilings from plan", title: "Ceilings", ...FOLLOWS, letter: "c" },
-      stairs: { label: "Stairs from plan", title: "Stairs", ...FOLLOWS, letter: "t" },
-      services: { label: "Services from plan", title: "Services", ...FOLLOWS, letter: "v" },
-      blocks: { label: "Blocks from plan", ...ON_STOREY, letter: "b", height: "base" },
-      site: { label: "Site", isFromPlan: 1, letter: "s" },
+      plan: { label: "Walls from plan", title: "Walls", ...ON_STOREY, isInPlan: 1, records: ["wall"], letter: "w", height: "base" },
+      joinery: { label: "Doors and windows from plan", title: "Doors and windows", ...FOLLOWS, records: ["joinery", "rooflight"], letter: "j" },
+      fitted: { label: "Fitted units from plan", title: "Fitted units", ...FOLLOWS, records: ["fitted"], letter: "k" },
+      floors: { label: "Floors from plan", title: "Floors", ...FOLLOWS, records: ["floor"], letter: "f" },
+      ceilings: { label: "Ceilings from plan", title: "Ceilings", ...FOLLOWS, records: ["ceiling"], letter: "c" },
+      stairs: { label: "Stairs from plan", title: "Stairs", ...FOLLOWS, records: ["stair"], letter: "t" },
+      services: { label: "Services from plan", title: "Services", ...FOLLOWS, records: ["service"], letter: "v" },
+      blocks: { label: "Blocks from plan", title: "Blocks", ...ON_STOREY, letter: "b", height: "base" },
+      site: { label: "Site", isFromPlan: 1, records: ["site"], letter: "s" },
       walls: { label: "Walls", height: "lift" },
       floor: { label: "Floor" },
       roof: { label: "Roof" },
@@ -4282,11 +4294,25 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       block: { label: "Block", height: "lift" }
     };
     const has = (op) => Object.hasOwn(KINDS, op), is = ({ op }, field) => has(op) && !!KINDS[op][field], heightField = ({ op }) => has(op) && KINDS[op].height || null;
+    function nameOf({ op, name, storey }) {
+      const { isFromPlan, title, label } = KINDS[op];
+      return !isFromPlan ? name : title ? `${title}: ${storey}` : label;
+    }
+    const isRecord = (value) => !!value && typeof value === "object";
+    function opFor(object) {
+      const op = Object.keys(KINDS).find((each) => (KINDS[each].records || []).some((field) => isRecord(object[field])));
+      if (op || !object.anchor) return op;
+      return object.wall == null ? "blocks" : "plan";
+    }
+    function itemFor(list, object) {
+      const op = opFor(object);
+      return op && list.find((item) => item.op === op && (!KINDS[op].hasStorey || item.storey === object.storey)) || null;
+    }
     function sourceIn({ op }, part) {
       const named = has(op) && KINDS[op].letter && part.match(/^([a-z])(\d+)\./);
       return named && named[1] === KINDS[op].letter ? [+named[2]] : [];
     }
-    return { KINDS, has, is, heightField, sourceIn };
+    return { KINDS, has, is, nameOf, heightField, itemFor, sourceIn };
   })();
 
   // model/part-place.js
@@ -15682,7 +15708,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const { A } = BlockGeom.fromAnchor(anchor);
       return A.a * A.d - A.b * A.c < 0;
     }
-    const heightsOf = (doc, storey) => Storeys.openings(doc, storey);
+    function heightsOf(doc, storey) {
+      const { sill, head, height: top } = Storeys.heights(doc, storey);
+      return { sill, head, top };
+    }
     function bandsOf(doc, wall, frame, anchor) {
       if (!frame.edges) return [{ y0: (frame.lo - frame.hi) / 2, y1: (frame.hi - frame.lo) / 2, name: "", look: Walls.Geo.ownLook(wall) }];
       const middle = (frame.lo + frame.hi) / 2, sign = vecDot(vecSub(anchor.yAxis, anchor.position), frame.normal) < 0 ? -1 : 1;
@@ -17083,7 +17112,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
     function floorOf(doc, list, item) {
       const read = FLOOR_KINDS[item.op], found = read && read(doc, list, item);
-      return found ? { storey: null, own: false, plain: true, ...found, id: item.id, name: item.name } : null;
+      return found ? { storey: null, own: false, plain: true, ...found, id: item.id, name: PartKinds.nameOf(item) } : null;
     }
     const floors = (doc, list) => list.map((item) => floorOf(doc, list, item)).filter(Boolean);
     function outlinesOf(doc, list, { id, own }) {
@@ -17867,7 +17896,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return capped(CeilingHeights.shape(ring, ceiling, z));
     }
     function read(doc, object, around) {
-      const storey = object.storey, ring = turned(CeilingShape.outline(object)), middle = innerPoint(ring), kind = CeilingShape.kinds.of(object.ceiling.kind, doc), floor = Storeys.level(doc, storey), walls = around.list.find((item) => item.op === "plan" && item.storey === storey), roof = RoofSurfaces.over(doc, storey, middle), slab = FloorOpenings.over(doc, around.list, storey, middle, floor + 1e3), top = walls && { z: (walls.base || 0) + walls.height, name: walls.name, id: null };
+      const storey = object.storey, ring = turned(CeilingShape.outline(object)), middle = innerPoint(ring), kind = CeilingShape.kinds.of(object.ceiling.kind, doc), floor = Storeys.level(doc, storey), walls = around.list.find((item) => item.op === "plan" && item.storey === storey), roof = RoofSurfaces.over(doc, storey, middle), slab = FloorOpenings.over(doc, around.list, storey, middle, floor + 1e3), top = walls && { z: (walls.base || 0) + walls.height, name: PartKinds.nameOf(walls), id: null };
       return {
         object,
         ring,
@@ -21554,7 +21583,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         return Math.abs(vecDot(frame.dir, leg.dir)) > 0.999 && across > frame.lo - 2 * NEAR && across < frame.hi + 2 * NEAR;
       };
       if (!wall) return [];
-      const { sill, head } = Storeys.openings(doc, wall.storey);
+      const { sill, head } = Storeys.heights(doc, wall.storey);
       return (Walls.isShape(wall) ? Walls.Merge.of(wall).members : [wall]).flatMap((each) => Walls.Host.hosts(doc, each)).filter(isBehind).map(({ anchor, frame, span }) => {
         const ends = span.map((along) => FittedRun.local(leg, Walls.at(frame, along, 0))[0]).sort((a, b) => a - b), cut = anchor.joinery && anchor.joinery.cut || { sill: /door|opening|gate/i.test(anchor.blockName || "") ? 0 : sill, head };
         return { id: anchor.id, x0: ends[0], x1: ends[1], sill: cut.sill, head: cut.head, isDoor: cut.sill < LOW };
@@ -22302,7 +22331,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return {
         ceiling: ceiling ? CeilingHeights.at(ceiling.below, p) : null,
         back: ceiling ? CeilingHeights.at(ceiling.above, p) : null,
-        under: over ? over.z : level + Storeys.openings(doc, storey).top
+        under: over ? over.z : level + Storeys.heights(doc, storey).height
       };
     }
     function below(doc, storey, p) {
@@ -27606,7 +27635,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       cleanLines(item);
       Formulas.clean(item);
       item.id = String(item.id);
-      item.name = String(item.name || labelOf(item));
+      if (PartKinds.is(item, "isFromPlan")) delete item.name;
+      else item.name = String(item.name || labelOf(item));
     }
     function clean(value) {
       if (!value || typeof value !== "object" || !Array.isArray(value.list)) return null;
@@ -27676,18 +27706,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         } : item;
       });
     }
-    const followerOf = (op, storey, id) => ({ id, op, name: `${PartKinds.KINDS[op].title}: ${storey}`, storey });
-    const siteOf = (id) => ({ id, op: "site", name: PartKinds.KINDS.site.label });
+    const followerOf = (op, storey, id) => ({ id, op, storey });
+    const siteOf = (id) => ({ id, op: "site" });
     function fromPlan(doc, list, storey, newId) {
-      const { sill, head, top: height } = Storeys.openings(doc, storey);
+      const { level: base, height, sill, head } = Storeys.heights(doc, storey);
       return [
         ...SiteSolid.hasAny(doc) && !list.some(({ op }) => op === "site") ? [siteOf(newId())] : [],
         {
           id: newId(),
           op: "plan",
-          name: "Walls: " + storey,
           storey,
-          base: Storeys.level(doc, storey),
+          base,
           height,
           sill,
           head,
@@ -27736,13 +27765,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
           return item.through ? [] : [field("depth", "Distance (minus cuts in)")];
         case "walls":
           return [field("height", "Height", 50, 1), field("thickness", "Thickness", 50, 1), liftOf(item)];
-        case "plan":
-          return [
-            field("height", "Height", 50, 1),
-            field("base", "Base level"),
-            field("sill", "Window sill", 50, 0),
-            field("head", "Opening head", 50, 1)
-          ];
         case "floor":
           return [field("thickness", "Thickness", 50, 1)];
         case "roof":
@@ -28320,7 +28342,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const isNamed = (storey) => storey && typeof storey.name === "string" && storey.name;
       doc.storeys = (Array.isArray(doc.storeys) ? doc.storeys : []).filter(isNamed);
       for (const storey of doc.storeys)
-        for (const key of ["level", "sill", "head"]) if (storey[key] !== void 0 && !Number.isFinite(storey[key])) delete storey[key];
+        for (const key of ["level", "height", "sill", "head"])
+          if (storey[key] !== void 0 && !Number.isFinite(storey[key])) delete storey[key];
       for (const storey of doc.storeys) if (!StoreyVersions.isKnown(storey.version)) StoreyVersions.give(storey, void 0);
       const known = new Set(doc.storeys.map(({ name }) => name));
       for (const layer of doc.layers) cleanLayer(layer, known);
@@ -31362,6 +31385,57 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { CHOICES, STANDARD, of, range, picture };
   })();
 
+  // model/part-storeys.js
+  var PartStoreys = /* @__PURE__ */ (() => {
+    const SLACK = 1;
+    const isOwn = (item) => !PartKinds.is(item, "isFromPlan");
+    function storeyAt(doc, height) {
+      const drawnOn = Storeys.current(doc), levels = Storeys.levels(doc, drawnOn), under = levels.filter(({ level: level2 }) => level2 <= height + SLACK), level = under.length ? Math.max(...under.map((each) => each.level)) : Math.min(...levels.map((each) => each.level)), there = levels.filter((each) => Storeys.isSameLevel(each.level, level)).map(({ storey }) => storey);
+      return there.includes(drawnOn) ? drawnOn : Storeys.closest(doc, there, drawnOn);
+    }
+    function settled(doc, list) {
+      if (!doc.storeys || !doc.storeys.length) return list;
+      const found = /* @__PURE__ */ new Map(), isKnown = (name) => !!name && !!Storeys.find(doc, name);
+      function overWalls({ base = 0, height, storey }) {
+        const top = base + height;
+        return doc.storeys.find(({ name }) => StoreyVersions.isWith(doc, name, storey) && Storeys.isSameLevel(Storeys.level(doc, name), top));
+      }
+      function storeyOf(item) {
+        if (isKnown(item.storey)) return item.storey;
+        if (found.has(item.id)) return found.get(item.id);
+        found.set(item.id, null);
+        const host = PartPlace.hostOf(list, item), above = item.op === "roof" && host && host.op === "plan" && overWalls(host), storey = above && above.name || host && storeyOf(host) || storeyAt(doc, PartPlace.height(item));
+        found.set(item.id, storey);
+        return storey;
+      }
+      const isLost = (item) => isOwn(item) && !isKnown(item.storey);
+      return list.some(isLost) ? list.map((item) => isLost(item) ? { ...item, storey: storeyOf(item) } : item) : list;
+    }
+    function settle(doc) {
+      if (!doc.model3d) return false;
+      const { list } = doc.model3d, next = settled(doc, list);
+      if (next === list) return false;
+      doc.model3d = { ...doc.model3d, list: next };
+      return true;
+    }
+    function give(list, ids, storey) {
+      for (const id of ids) {
+        const was = Building.pick(list, id).storey;
+        for (const item of Building.built(list, id)) if (isOwn(item) && item.storey === was) item.storey = storey;
+        for (const shape of Building.pick(list, id).inside || []) {
+          const outline = Building.pick(list, shape);
+          if (outline && outline.storey === was) outline.storey = storey;
+        }
+      }
+    }
+    function refusal(doc, before, after) {
+      const textOf = new Map(before.map((item) => [item.id, JSON.stringify(item)])), kept = new Set(after.map(({ id }) => id)), changed = [...before.filter(({ id }) => !kept.has(id)), ...after.filter((item) => textOf.get(item.id) !== JSON.stringify(item))], held = changed.flatMap((item) => [item, before.find(({ id }) => id === item.id)]).find((item) => item && (Storeys.find(doc, item.storey) || {}).locked);
+      return held ? `\u201C${PartKinds.nameOf(held)}\u201D is on the storey \u201C${held.storey}\u201D, which is locked.` : null;
+    }
+    const on = (doc, storey) => modelParts(doc).filter((item) => isOwn(item) && item.storey === storey);
+    return { isOwn, settled, settle, give, refusal, on };
+  })();
+
   // model/solid-shots.js
   var SolidShots = (() => {
     const POCHE = "#b5b5b5", MARK = "#111111", FAINT = 0.3, KEPT = 60, MODELS = 4, NOTES = {
@@ -31451,7 +31525,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         marks,
         ...left.parts.length + left.beyond.length && { leave: leaving2(now, left) },
         ...isDeep && { deep: Views3d.begins(view, now.origin) },
-        hasParts: !view.ofPlan
+        hasParts: !view.ofPlan || now.list.some(PartStoreys.isOwn)
+        // on a plan only those are picked (controller/picture-pick.js)
       });
       if (now.items.some(({ op, off }) => op === "site" && !off))
         shot.marks.push(...SiteSolid.before(doc, view, now.origin).map((line) => line.flatMap((point) => lens.project(point).slice(0, 2))));
@@ -31645,57 +31720,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     };
   })();
 
-  // model/part-storeys.js
-  var PartStoreys = /* @__PURE__ */ (() => {
-    const SLACK = 1;
-    const isOwn = (item) => !PartKinds.is(item, "isFromPlan");
-    function storeyAt(doc, height) {
-      const drawnOn = Storeys.current(doc), levels = Storeys.levels(doc, drawnOn), under = levels.filter(({ level: level2 }) => level2 <= height + SLACK), level = under.length ? Math.max(...under.map((each) => each.level)) : Math.min(...levels.map((each) => each.level)), there = levels.filter((each) => Storeys.isSameLevel(each.level, level)).map(({ storey }) => storey);
-      return there.includes(drawnOn) ? drawnOn : Storeys.closest(doc, there, drawnOn);
-    }
-    function settled(doc, list) {
-      if (!doc.storeys || !doc.storeys.length) return list;
-      const found = /* @__PURE__ */ new Map(), isKnown = (name) => !!name && !!Storeys.find(doc, name);
-      function overWalls({ base = 0, height, storey }) {
-        const top = base + height;
-        return doc.storeys.find(({ name }) => StoreyVersions.isWith(doc, name, storey) && Storeys.isSameLevel(Storeys.level(doc, name), top));
-      }
-      function storeyOf(item) {
-        if (isKnown(item.storey)) return item.storey;
-        if (found.has(item.id)) return found.get(item.id);
-        found.set(item.id, null);
-        const host = PartPlace.hostOf(list, item), above = item.op === "roof" && host && host.op === "plan" && overWalls(host), storey = above && above.name || host && storeyOf(host) || storeyAt(doc, PartPlace.height(item));
-        found.set(item.id, storey);
-        return storey;
-      }
-      const isLost = (item) => isOwn(item) && !isKnown(item.storey);
-      return list.some(isLost) ? list.map((item) => isLost(item) ? { ...item, storey: storeyOf(item) } : item) : list;
-    }
-    function settle(doc) {
-      if (!doc.model3d) return false;
-      const { list } = doc.model3d, next = settled(doc, list);
-      if (next === list) return false;
-      doc.model3d = { ...doc.model3d, list: next };
-      return true;
-    }
-    function give(list, ids, storey) {
-      for (const id of ids) {
-        const was = Building.pick(list, id).storey;
-        for (const item of Building.built(list, id)) if (isOwn(item) && item.storey === was) item.storey = storey;
-        for (const shape of Building.pick(list, id).inside || []) {
-          const outline = Building.pick(list, shape);
-          if (outline && outline.storey === was) outline.storey = storey;
-        }
-      }
-    }
-    function refusal(doc, before, after) {
-      const textOf = new Map(before.map((item) => [item.id, JSON.stringify(item)])), kept = new Set(after.map(({ id }) => id)), changed = [...before.filter(({ id }) => !kept.has(id)), ...after.filter((item) => textOf.get(item.id) !== JSON.stringify(item))], held = changed.flatMap((item) => [item, before.find(({ id }) => id === item.id)]).find((item) => item && (Storeys.find(doc, item.storey) || {}).locked);
-      return held ? `\u201C${held.name}\u201D is on the storey \u201C${held.storey}\u201D, which is locked.` : null;
-    }
-    const on = (doc, storey) => modelParts(doc).filter((item) => isOwn(item) && item.storey === storey);
-    return { isOwn, settled, settle, give, refusal, on };
-  })();
-
   // model/plan-cut.js
   var PlanCut = (() => {
     const HEIGHT = 1200, OVER = 100, EDGE = 50;
@@ -31729,7 +31753,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function usual(doc, layer) {
       if (!layer.looksUp) return HEIGHT;
       const { openings, top } = factsOf(doc, layer), heads = openings.map(({ head }) => head).filter((head) => head + OVER < top);
-      return Math.max(Storeys.openings(doc, layer.storey).head, ...heads) + OVER;
+      return Math.max(Storeys.heights(doc, layer.storey).head, ...heads) + OVER;
     }
     function setHeight(doc, layer, value) {
       ensure(doc, layer).level = LayerLevels.of(doc, layer.name) + within(doc, layer, value);
@@ -32142,7 +32166,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return views().map(({ view3d, isOverlaid = false }) => ({ shot: SolidShots.of({ view3d }).shot, isOverlaid })).filter(({ shot }) => shot);
     }
     function picture() {
-      const view = viewNow(), shot = view && PlaneParts.isShown(layerOf2(State.doc, view.id), "base") && SolidShots.shotOf({ view3d: view.id });
+      const section = viewNow(), view = section ? PlaneParts.isShown(layerOf2(State.doc, section.id), "base") && section : PlanCut.view(State.doc, PlanCut.open()), shot = view && SolidShots.shotOf({ view3d: view.id });
       return shot ? { view, shot } : null;
     }
     let lines = { shots: [], list: [] };
@@ -34163,6 +34187,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     taken: [],
     pending: null,
     hover: null,
+    hoverPart: null,
     drag: null,
     box: null,
     pan: null,
@@ -34201,7 +34226,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     setRaw: (point) => void (Input.raw = point),
     setSnapped: (point) => void (Input.snapped = point),
     setSnapTarget: (point) => void (Input.snapTarget = point),
-    setHover: (object) => void (Input.hover = object)
+    setHover: (object, part = null) => void Object.assign(Input, { hover: object, hoverPart: part })
   };
   var DynEntry = {
     set: (entry) => void (Input.dynamicEntry = entry),
@@ -36195,7 +36220,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var Model = (() => {
     let selSig = "";
     const selBox = { epoch: -1, version: -1, sel: null, doc: null, box: null };
-    const sig = () => [...DocView.selection].join(",");
+    const sig = () => [[...DocView.selection], [...DocView.selectedParts]].join("/");
     Bus.subscribe("panels:rendered", () => {
       const signature = sig();
       if (signature !== selSig) {
@@ -39623,10 +39648,428 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return found;
   }
 
+  // model/section-cuts.js
+  var SectionCuts = (() => {
+    const { add, cross, dot, neg, size } = SolidMath, HAIR = 0.01;
+    const isSection = (view) => ["section", "freeform"].includes(view.kind) && !!view.at;
+    const list = (doc) => Views3d.all(doc).filter(isSection).map((view) => ({ choice: "view:" + view.id, name: view.name, isOn: !!view.cuts3d }));
+    const isOn = (doc, choice) => list(doc).some((section) => section.choice === choice && section.isOn);
+    function set(doc, choice, on) {
+      const view = Views3d.add(doc, choice, null);
+      if (!view) return;
+      if (on) view.cuts3d = 1;
+      else delete view.cuts3d;
+    }
+    const planes = (doc, origin) => Views3d.all(doc).filter((view) => view.cuts3d && isSection(view)).flatMap((view) => Views3d.cut(view, origin));
+    function piecesOf({ origin, normal, parts = [{ from: -Infinity, to: Infinity, back: 0 }] }) {
+      const level = cross([0, 0, 1], normal), across = add([0, 0, 0], level, 1 / size(level)), start = dot(origin, across), front = dot(origin, normal);
+      return parts.map(
+        ({ from, to, back }) => [
+          { normal, reach: front - back + HAIR },
+          { normal: across, reach: start + to },
+          { normal: neg(across), reach: -(start + from) }
+        ].filter(({ reach }) => reach < Infinity)
+      );
+    }
+    const beyond = (p, { normal, reach }) => dot(p, normal) - reach;
+    const between = (a, b, share) => add(a, add(b, a, -1), share);
+    function clipLine([a, b], half) {
+      const [da, db] = [beyond(a, half), beyond(b, half)];
+      if (da > 0 && db > 0) return null;
+      if (da <= 0 && db <= 0) return [a, b];
+      const meet = between(a, b, da / (da - db));
+      return da > 0 ? [meet, b] : [a, meet];
+    }
+    function clipRing(ring, half) {
+      const left = ring.flatMap((a, i) => {
+        const b = ring[(i + 1) % ring.length], [da, db] = [beyond(a, half), beyond(b, half)], own = da <= 0 ? [a] : [];
+        return da > 0 === db > 0 ? own : [...own, between(a, b, da / (da - db))];
+      });
+      return left.length > 2 ? left : null;
+    }
+    const cut = (given, items, clip) => given.reduce((left, plane) => {
+      const pieces = piecesOf(plane);
+      return left.flatMap((item) => pieces.map((halves) => halves.reduce((rest, half) => rest && clip(rest, half), item)).filter(Boolean));
+    }, items);
+    const lines = (given, items) => given.length ? cut(given, items, clipLine) : items;
+    function triangles(given, points) {
+      if (!given.length) return points;
+      const rings = [];
+      for (let i = 0; i < points.length; i += 3) rings.push(points.slice(i, i + 3));
+      return cut(given, rings, clipRing).flatMap((ring) => ring.slice(2).flatMap((p, i) => [ring[0], ring[i + 1], p]));
+    }
+    const leaves = (given, point) => given.every((plane) => piecesOf(plane).some((halves) => halves.every((half) => beyond(point, half) <= 0)));
+    return { list, isOn, set, planes, lines, triangles, leaves };
+  })();
+
+  // infra/solid-kit.js
+  var SolidKit = /* @__PURE__ */ (() => {
+    let loading = null;
+    const base = () => String(PageConfig.solid3dBase || new URL("solid3d", location.href).href).replace(/\/$/, "");
+    async function fetchAll() {
+      const [three, manifold] = await Promise.all([import(base() + "/three.min.js"), import(base() + "/manifold.js")]), library = await manifold.default({ locateFile: (name) => base() + "/" + name });
+      library.setup();
+      SolidEngine.start(library);
+      return { three };
+    }
+    function load() {
+      if (!loading)
+        loading = fetchAll().catch((error) => {
+          loading = null;
+          logProblem("solid:load", error);
+          throw new Error("The 3D engine could not be loaded. Check the connection and try again.");
+        });
+      return loading;
+    }
+    return { load };
+  })();
+
+  // controller/building-session.js
+  var BuildingSession = (() => {
+    const QUIET = 120, LONGEST = 1500;
+    const BARE = { lines: [], marks: [] };
+    let shown = false, docked = false, inFront = false, looks = null, aim = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, ground = BARE, guides = [], linework = /* @__PURE__ */ new Map(), items = [], epoch = 0, drawnEpoch = 0, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, upto = null, text = "", next = 0;
+    const isCurrent = () => shown && !!subject === !!State.doc.blockEdit;
+    const list = () => draft ? draft.list : model.list, limit = () => {
+      const to = draft ? draft.upto : upto;
+      return to === null ? list().length : Math.min(to, list().length);
+    }, changed = () => Bus.emit("building:changed");
+    const rebuild = () => {
+      epoch++;
+      items = resolved(model, list());
+      const cuts = cutsNow();
+      result = SolidEngine.shown(SolidEngine.rebuild(items, limit()), cuts);
+      freed = SolidEngine.freed;
+      guides = list().flatMap((item) => {
+        const sheet = item.op === "surface" && !item.quiet && SolidEngine.surfaceAt(result, item.id);
+        return sheet ? [
+          {
+            id: item.id,
+            frame: sheet.frame,
+            plane: sheet.plane,
+            free: sheet.free,
+            flush: sheet.flush,
+            ...left(linesOf(item.layer), sheet.frame, cuts)
+          }
+        ] : [];
+      });
+    };
+    const cutsNow = () => subject ? [] : SectionCuts.planes(State.doc, model.origin);
+    function left({ lines, marks }, frame, cuts) {
+      if (!cuts.length) return { lines, marks };
+      const put = (p) => SolidMath.toWorld(frame, p), back = (p) => SolidMath.toFace(frame, p).slice(0, 2);
+      return {
+        lines: SectionCuts.lines(
+          cuts,
+          lines.map((line) => line.map(put))
+        ).map((line) => line.map(back)),
+        marks: marks.filter((mark) => SectionCuts.leaves(cuts, put(mark)))
+      };
+    }
+    function linesOf(layer) {
+      if (!linework.has(layer)) linework.set(layer, SolidLines.of(SolidSource.onLayer(State.doc, layer)));
+      return linework.get(layer);
+    }
+    function cornerOf(layer) {
+      const points = layer ? linesOf(layer).lines.flat() : [];
+      return [0, 1].map((k) => points.length ? points.reduce((least, p) => Math.min(least, p[k]), Infinity) : 0);
+    }
+    const resolved = (from, items2) => {
+      const list2 = subject ? items2 : Storeys.shownIn3d(items2, Storeys.hidden(State.doc));
+      return BlockSolid.resolve(State.doc, { ...from, list: list2 }, Building.resolve(State.doc, { ...from, list: list2 }));
+    };
+    function sync() {
+      if (!shown || !kit || draft) return;
+      clearTimeout(timer);
+      stale = false;
+      const start = performance.now();
+      model = Building.of(State.doc);
+      ground = subject ? BlockDraft.ground(State.doc) : BARE;
+      linework.clear();
+      drawnEpoch = ++epoch;
+      Bus.emit("building:read");
+      if (upto !== null && upto >= model.list.length) upto = null;
+      const from = JSON.stringify([
+        model,
+        resolved(model, model.list),
+        upto,
+        cutsNow(),
+        ground.lines,
+        subject && State.doc.blockEdit,
+        // the list shows the parameters
+        model.list.filter((item) => item.op === "surface").map((item) => linesOf(item.layer).lines)
+      ]);
+      if (result && from === built) return Bus.emit("building:borders");
+      rebuild();
+      built = from;
+      changed();
+      cost = performance.now() - start;
+    }
+    function solidNow() {
+      if (shown) return docked ? result : null;
+      const now = Building.of(State.doc);
+      return kit && SolidEngine.rebuild(resolved(now, now.list));
+    }
+    async function load() {
+      try {
+        kit = await SolidKit.load();
+      } catch (error) {
+        msg(error.message);
+      }
+      return !!kit;
+    }
+    function heed(kind) {
+      if (kind === "selection" || !isCurrent()) return;
+      if (!docked) return sync();
+      stale = true;
+      wait(Math.max(QUIET, Math.min(LONGEST, cost * 2)));
+    }
+    function wait(ms) {
+      clearTimeout(timer);
+      timer = setTimeout(() => drawingRepaintPending() ? wait(QUIET) : sync(), ms);
+    }
+    const newId = (items2) => {
+      let number = Math.max(next, State.doc.nextId);
+      while (items2.some((item) => item.id === "i" + number)) number++;
+      next = number + 1;
+      return "i" + number;
+    };
+    function change(fn, name, also) {
+      if (DrawingLock.held) {
+        msg("This drawing cannot be changed here.");
+        if (result && shown) preview(null);
+        return false;
+      }
+      draft = null;
+      const edited = Building.of(State.doc), before = JSON.stringify(edited.list);
+      const refused = fn(edited.list, { newId: () => newId(edited.list) });
+      if (refused && refused.refused) {
+        say(refused.refused.replace(/\.?$/, "."));
+        sync();
+        return false;
+      }
+      const held = State.doc.blockEdit ? follow(edited.list) : 0;
+      if (JSON.stringify(edited.list) === before && (held || !also)) {
+        if (held) say(HELD);
+        sync();
+        return false;
+      }
+      if (!State.doc.blockEdit) {
+        edited.list = PartStoreys.settled(State.doc, edited.list);
+        const why = PartStoreys.refusal(State.doc, Building.of(State.doc).list, edited.list);
+        if (why) {
+          say(why);
+          sync();
+          return false;
+        }
+      }
+      const now = resolved(edited, edited.list);
+      if (kit) {
+        SolidEngine.rebuild(now);
+        SolidEngine.remember(now);
+      }
+      const shifts = edited.list.filter((item) => item.shift).map((item) => ({ ids: /* @__PURE__ */ new Set([...sourceOf(item, edited.list), ...(item.lines || []).map((line) => line.drawn)]), by: takeShift(item) }));
+      for (const item of edited.list)
+        if (item.holeShift) {
+          if (!shifts.some(({ ids }) => ids.has(item.holeShift.id))) shifts.push({ ids: /* @__PURE__ */ new Set([item.holeShift.id]), by: item.holeShift.by });
+          delete item.holeShift;
+        }
+      Model.edit((doc) => {
+        for (const { ids, by } of shifts)
+          doc.objects = doc.objects.map(
+            (object) => ids.has(object.id) ? transformObject(object, (vertex) => vecAdd(vertex, by), 1, 1) : object
+          );
+        if (also) also(doc);
+        Building.put(doc, edited);
+        doc.nextId = Math.max(doc.nextId, next);
+      });
+      if (name || held) say(held ? HELD : name);
+      sync();
+      return true;
+    }
+    const HELD = "This size follows the block\u2019s parameters, so it stays. Change the parameter or the formula in the list.";
+    function follow(items2) {
+      const before = new Map(items2.map((item) => [item.id, JSON.stringify(item)]));
+      BlockDraft.settle(State.doc, items2);
+      return items2.filter((item) => item.formulas && before.get(item.id) !== JSON.stringify(item)).length;
+    }
+    function sourceOf(item, items2) {
+      if (item.from) return item.from;
+      const face = Building.pick(items2, item.via);
+      return face ? State.doc.objects.filter((object) => object.layer === face.layer).map((object) => object.id) : [];
+    }
+    function takeShift(item) {
+      const by = item.shift;
+      delete item.shift;
+      return by;
+    }
+    function preview(given, to = upto) {
+      draft = given && { list: given, upto: to };
+      built = "";
+      rebuild();
+      changed();
+    }
+    function insert(items2, item) {
+      items2.splice(upto === null ? items2.length : Math.min(upto, items2.length), 0, item);
+      if (upto !== null) upto++;
+      Bus.emit("building:inserted", item.id);
+    }
+    function say(words) {
+      text = words;
+      msg(words);
+      Bus.emit("building:overlay");
+    }
+    async function open(toolId = "select", given = null, { dock: dock2 = false } = {}) {
+      if (shown) {
+        if (dock2 || toolId === "select") return;
+        Bus.emit("building:front", true);
+        if (result) Bus.emit("building:asked", toolId);
+        return;
+      }
+      shown = true;
+      docked = dock2;
+      inFront = false;
+      const mine = ++session;
+      result = null;
+      built = "";
+      subject = given;
+      upto = null;
+      Bus.emit("building:opening");
+      Bus.emit("building:opened");
+      try {
+        kit = await SolidKit.load();
+      } catch (error) {
+        if (shown && mine === session) Bus.emit("building:failed", error.message);
+        return;
+      }
+      if (!shown || mine !== session) return;
+      sync();
+      Bus.emit("building:ready");
+      if (toolId !== "select") Bus.emit("building:asked", toolId);
+    }
+    function close() {
+      if (!shown) return;
+      Bus.emit("building:closing");
+      clearTimeout(timer);
+      shown = docked = stale = inFront = false;
+      draft = subject = looks = aim = null;
+      upto = null;
+      Bus.emit("building:closed");
+    }
+    const api = {
+      open,
+      close,
+      get front() {
+        return shown && (!docked || inFront);
+      },
+      setFront(on) {
+        inFront = on;
+        Bus.emit("building:fronted", api.front ? looks : null);
+      },
+      get view() {
+        return looks;
+      },
+      useView(given) {
+        looks = given;
+        if (api.front) Bus.emit("building:fronted", looks);
+      },
+      look(camera) {
+        if (looks) looks.look(camera);
+        else aim = camera;
+      },
+      takeAim() {
+        const camera = aim;
+        aim = null;
+        return camera;
+      },
+      sync,
+      settle: () => stale && sync(),
+      get isCurrent() {
+        return isCurrent();
+      },
+      get docked() {
+        return docked;
+      },
+      change,
+      preview,
+      insert,
+      say,
+      get shown() {
+        return shown;
+      },
+      get subject() {
+        return subject;
+      },
+      get ground() {
+        return ground;
+      },
+      get guides() {
+        return guides;
+      },
+      // changes when the model is built anew, or what it is made of may have changed
+      get epoch() {
+        return epoch;
+      },
+      get drawnEpoch() {
+        return drawnEpoch;
+      },
+      get origin() {
+        return model.origin;
+      },
+      get three() {
+        return kit && kit.three;
+      },
+      get list() {
+        return shown ? list() : modelParts(State.doc);
+      },
+      get items() {
+        return items;
+      },
+      get result() {
+        if (result && freed !== SolidEngine.freed) rebuild();
+        return result;
+      },
+      // is a tool showing the list as it would be?
+      get isDraft() {
+        return !!draft;
+      },
+      get limit() {
+        return limit();
+      },
+      get text() {
+        return text;
+      },
+      get upto() {
+        return upto;
+      },
+      showUpTo(count) {
+        upto = count === null || count >= model.list.length ? null : count;
+        sync();
+      },
+      sourceOf: (item, items2 = api.list) => sourceOf(item, items2),
+      solidNow,
+      load,
+      linesOf,
+      cornerOf
+    };
+    Bus.subscribe("panels:rendered", heed);
+    Bus.subscribe("blocks:changed", () => heed());
+    Bus.subscribe("drawing:opened", () => {
+      upto = null;
+    });
+    return api;
+  })();
+
   // controller/selection-place.js
   var SelectionPlace = /* @__PURE__ */ (() => {
-    const isOnSection = () => !activeSheet() && !!SectionLayers.viewNow(), isAway = (object) => isOnSection() && !LayerPlace.isInOpenDrawing(object), isElsewhere = () => DocView.selection.size > 0 && isOnSection() && State.doc.objects.some((object) => DocView.selection.has(object.id) && !LayerPlace.isInOpenDrawing(object));
-    return { isAway, isElsewhere };
+    const DRAWN_HELD = "This is an object of the plan: its options are in Properties. To move it, right-click it and choose Go to layer.", PART_HELD = "This part was made in the 3D view: its options are in Properties. To move it, choose Show in 3D there.";
+    const isOnSection = () => !activeSheet() && !!SectionLayers.viewNow(), isAway = (object) => isOnSection() && !LayerPlace.isInOpenDrawing(object), isElsewhere = () => isOnSection() && (DocView.selectedParts.size > 0 || DocView.selection.size > 0 && State.doc.objects.some((object) => DocView.selection.has(object.id) && !LayerPlace.isInOpenDrawing(object)));
+    function heldWords() {
+      const isPart = DocView.selectedParts.size > 0 && (!DocView.selection.size || isOnSection());
+      if (isPart) return BuildingSession.shown ? "" : PART_HELD;
+      return isElsewhere() ? DRAWN_HELD : "";
+    }
+    return { isAway, isElsewhere, heldWords };
   })();
 
   // controller/object-handles.js
@@ -41539,6 +41982,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     function keep() {
       return {
         selection: DocView.selection,
+        selectedParts: DocView.selectedParts,
         sheetId: DocView.sheetId,
         camera: DocView.camera,
         cameraAt: { ...DocView.camera },
@@ -41550,7 +41994,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     function back(place, parts = PARTS) {
       const wanted = new Set(parts);
-      if (wanted.has("selection")) Select.adopt(place.selection);
+      if (wanted.has("selection")) Select.adopt(place.selection, place.selectedParts);
       if (wanted.has("sheetId")) Place.openSheet(place.sheetId);
       if (wanted.has("modelCamera")) {
         Camera.setModel(place.modelCamera);
@@ -41863,413 +42307,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { start, create, setValues };
   })();
 
-  // model/section-cuts.js
-  var SectionCuts = (() => {
-    const { add, cross, dot, neg, size } = SolidMath, HAIR = 0.01;
-    const isSection = (view) => ["section", "freeform"].includes(view.kind) && !!view.at;
-    const list = (doc) => Views3d.all(doc).filter(isSection).map((view) => ({ choice: "view:" + view.id, name: view.name, isOn: !!view.cuts3d }));
-    const isOn = (doc, choice) => list(doc).some((section) => section.choice === choice && section.isOn);
-    function set(doc, choice, on) {
-      const view = Views3d.add(doc, choice, null);
-      if (!view) return;
-      if (on) view.cuts3d = 1;
-      else delete view.cuts3d;
-    }
-    const planes = (doc, origin) => Views3d.all(doc).filter((view) => view.cuts3d && isSection(view)).flatMap((view) => Views3d.cut(view, origin));
-    function piecesOf({ origin, normal, parts = [{ from: -Infinity, to: Infinity, back: 0 }] }) {
-      const level = cross([0, 0, 1], normal), across = add([0, 0, 0], level, 1 / size(level)), start = dot(origin, across), front = dot(origin, normal);
-      return parts.map(
-        ({ from, to, back }) => [
-          { normal, reach: front - back + HAIR },
-          { normal: across, reach: start + to },
-          { normal: neg(across), reach: -(start + from) }
-        ].filter(({ reach }) => reach < Infinity)
-      );
-    }
-    const beyond = (p, { normal, reach }) => dot(p, normal) - reach;
-    const between = (a, b, share) => add(a, add(b, a, -1), share);
-    function clipLine([a, b], half) {
-      const [da, db] = [beyond(a, half), beyond(b, half)];
-      if (da > 0 && db > 0) return null;
-      if (da <= 0 && db <= 0) return [a, b];
-      const meet = between(a, b, da / (da - db));
-      return da > 0 ? [meet, b] : [a, meet];
-    }
-    function clipRing(ring, half) {
-      const left = ring.flatMap((a, i) => {
-        const b = ring[(i + 1) % ring.length], [da, db] = [beyond(a, half), beyond(b, half)], own = da <= 0 ? [a] : [];
-        return da > 0 === db > 0 ? own : [...own, between(a, b, da / (da - db))];
-      });
-      return left.length > 2 ? left : null;
-    }
-    const cut = (given, items, clip) => given.reduce((left, plane) => {
-      const pieces = piecesOf(plane);
-      return left.flatMap((item) => pieces.map((halves) => halves.reduce((rest, half) => rest && clip(rest, half), item)).filter(Boolean));
-    }, items);
-    const lines = (given, items) => given.length ? cut(given, items, clipLine) : items;
-    function triangles(given, points) {
-      if (!given.length) return points;
-      const rings = [];
-      for (let i = 0; i < points.length; i += 3) rings.push(points.slice(i, i + 3));
-      return cut(given, rings, clipRing).flatMap((ring) => ring.slice(2).flatMap((p, i) => [ring[0], ring[i + 1], p]));
-    }
-    const leaves = (given, point) => given.every((plane) => piecesOf(plane).some((halves) => halves.every((half) => beyond(point, half) <= 0)));
-    return { list, isOn, set, planes, lines, triangles, leaves };
-  })();
-
-  // infra/solid-kit.js
-  var SolidKit = /* @__PURE__ */ (() => {
-    let loading = null;
-    const base = () => String(PageConfig.solid3dBase || new URL("solid3d", location.href).href).replace(/\/$/, "");
-    async function fetchAll() {
-      const [three, manifold] = await Promise.all([import(base() + "/three.min.js"), import(base() + "/manifold.js")]), library = await manifold.default({ locateFile: (name) => base() + "/" + name });
-      library.setup();
-      SolidEngine.start(library);
-      return { three };
-    }
-    function load() {
-      if (!loading)
-        loading = fetchAll().catch((error) => {
-          loading = null;
-          logProblem("solid:load", error);
-          throw new Error("The 3D engine could not be loaded. Check the connection and try again.");
-        });
-      return loading;
-    }
-    return { load };
-  })();
-
-  // controller/building-session.js
-  var BuildingSession = (() => {
-    const QUIET = 120, LONGEST = 1500;
-    const BARE = { lines: [], marks: [] };
-    let shown = false, docked = false, inFront = false, looks = null, aim = null, session = 0, stale = false, timer = 0, cost = 0, built = "", freed = 0, ground = BARE, guides = [], linework = /* @__PURE__ */ new Map(), items = [], epoch = 0, drawnEpoch = 0, kit = null, subject = null, model = { origin: [0, 0], list: [] }, draft = null, result = null, upto = null, text = "", next = 0;
-    const list = () => draft ? draft.list : model.list, limit = () => {
-      const to = draft ? draft.upto : upto;
-      return to === null ? list().length : Math.min(to, list().length);
-    }, changed = () => Bus.emit("building:changed");
-    const rebuild = () => {
-      epoch++;
-      items = resolved(model, list());
-      const cuts = cutsNow();
-      result = SolidEngine.shown(SolidEngine.rebuild(items, limit()), cuts);
-      freed = SolidEngine.freed;
-      guides = list().flatMap((item) => {
-        const sheet = item.op === "surface" && !item.quiet && SolidEngine.surfaceAt(result, item.id);
-        return sheet ? [
-          {
-            id: item.id,
-            frame: sheet.frame,
-            plane: sheet.plane,
-            free: sheet.free,
-            flush: sheet.flush,
-            ...left(linesOf(item.layer), sheet.frame, cuts)
-          }
-        ] : [];
-      });
-    };
-    const cutsNow = () => subject ? [] : SectionCuts.planes(State.doc, model.origin);
-    function left({ lines, marks }, frame, cuts) {
-      if (!cuts.length) return { lines, marks };
-      const put = (p) => SolidMath.toWorld(frame, p), back = (p) => SolidMath.toFace(frame, p).slice(0, 2);
-      return {
-        lines: SectionCuts.lines(
-          cuts,
-          lines.map((line) => line.map(put))
-        ).map((line) => line.map(back)),
-        marks: marks.filter((mark) => SectionCuts.leaves(cuts, put(mark)))
-      };
-    }
-    function linesOf(layer) {
-      if (!linework.has(layer)) linework.set(layer, SolidLines.of(SolidSource.onLayer(State.doc, layer)));
-      return linework.get(layer);
-    }
-    function cornerOf(layer) {
-      const points = layer ? linesOf(layer).lines.flat() : [];
-      return [0, 1].map((k) => points.length ? points.reduce((least, p) => Math.min(least, p[k]), Infinity) : 0);
-    }
-    const resolved = (from, items2) => {
-      const list2 = subject ? items2 : Storeys.shownIn3d(items2, Storeys.hidden(State.doc));
-      return BlockSolid.resolve(State.doc, { ...from, list: list2 }, Building.resolve(State.doc, { ...from, list: list2 }));
-    };
-    function sync() {
-      if (!shown || !kit || draft) return;
-      clearTimeout(timer);
-      stale = false;
-      const start = performance.now();
-      model = Building.of(State.doc);
-      ground = subject ? BlockDraft.ground(State.doc) : BARE;
-      linework.clear();
-      drawnEpoch = ++epoch;
-      Bus.emit("building:read");
-      if (upto !== null && upto >= model.list.length) upto = null;
-      const from = JSON.stringify([
-        model,
-        resolved(model, model.list),
-        upto,
-        cutsNow(),
-        ground.lines,
-        subject && State.doc.blockEdit,
-        // the list shows the parameters
-        model.list.filter((item) => item.op === "surface").map((item) => linesOf(item.layer).lines)
-      ]);
-      if (result && from === built) return Bus.emit("building:borders");
-      rebuild();
-      built = from;
-      changed();
-      cost = performance.now() - start;
-    }
-    function solidNow() {
-      if (shown) return docked ? result : null;
-      const now = Building.of(State.doc);
-      return kit && SolidEngine.rebuild(resolved(now, now.list));
-    }
-    async function load() {
-      try {
-        kit = await SolidKit.load();
-      } catch (error) {
-        msg(error.message);
-      }
-      return !!kit;
-    }
-    function heed(kind) {
-      if (kind === "selection" || !!subject !== !!State.doc.blockEdit) return;
-      if (!docked) return sync();
-      stale = true;
-      wait(Math.max(QUIET, Math.min(LONGEST, cost * 2)));
-    }
-    function wait(ms) {
-      clearTimeout(timer);
-      timer = setTimeout(() => drawingRepaintPending() ? wait(QUIET) : sync(), ms);
-    }
-    const newId = (items2) => {
-      let number = Math.max(next, State.doc.nextId);
-      while (items2.some((item) => item.id === "i" + number)) number++;
-      next = number + 1;
-      return "i" + number;
-    };
-    function change(fn, name, also) {
-      if (DrawingLock.held) {
-        msg("This drawing cannot be changed here.");
-        preview(null);
-        return false;
-      }
-      draft = null;
-      const edited = Building.of(State.doc), before = JSON.stringify(edited.list);
-      const refused = fn(edited.list, { newId: () => newId(edited.list) });
-      if (refused && refused.refused) {
-        say(refused.refused.replace(/\.?$/, "."));
-        sync();
-        return false;
-      }
-      const held = subject ? follow(edited.list) : 0;
-      if (JSON.stringify(edited.list) === before && (held || !also)) {
-        if (held) say(HELD);
-        sync();
-        return false;
-      }
-      if (!subject) {
-        edited.list = PartStoreys.settled(State.doc, edited.list);
-        const why = PartStoreys.refusal(State.doc, Building.of(State.doc).list, edited.list);
-        if (why) {
-          say(why);
-          sync();
-          return false;
-        }
-      }
-      const now = resolved(edited, edited.list);
-      SolidEngine.rebuild(now);
-      SolidEngine.remember(now);
-      const shifts = edited.list.filter((item) => item.shift).map((item) => ({ ids: /* @__PURE__ */ new Set([...sourceOf(item, edited.list), ...(item.lines || []).map((line) => line.drawn)]), by: takeShift(item) }));
-      for (const item of edited.list)
-        if (item.holeShift) {
-          if (!shifts.some(({ ids }) => ids.has(item.holeShift.id))) shifts.push({ ids: /* @__PURE__ */ new Set([item.holeShift.id]), by: item.holeShift.by });
-          delete item.holeShift;
-        }
-      Model.edit((doc) => {
-        for (const { ids, by } of shifts)
-          doc.objects = doc.objects.map(
-            (object) => ids.has(object.id) ? transformObject(object, (vertex) => vecAdd(vertex, by), 1, 1) : object
-          );
-        if (also) also(doc);
-        Building.put(doc, edited);
-        doc.nextId = Math.max(doc.nextId, next);
-      });
-      if (name || held) say(held ? HELD : name);
-      sync();
-      return true;
-    }
-    const HELD = "This size follows the block\u2019s parameters, so it stays. Change the parameter or the formula in the list.";
-    function follow(items2) {
-      const before = new Map(items2.map((item) => [item.id, JSON.stringify(item)]));
-      BlockDraft.settle(State.doc, items2);
-      return items2.filter((item) => item.formulas && before.get(item.id) !== JSON.stringify(item)).length;
-    }
-    function sourceOf(item, items2) {
-      if (item.from) return item.from;
-      const face = Building.pick(items2, item.via);
-      return face ? State.doc.objects.filter((object) => object.layer === face.layer).map((object) => object.id) : [];
-    }
-    function takeShift(item) {
-      const by = item.shift;
-      delete item.shift;
-      return by;
-    }
-    function preview(given, to = upto) {
-      draft = given && { list: given, upto: to };
-      built = "";
-      rebuild();
-      changed();
-    }
-    function insert(items2, item) {
-      items2.splice(upto === null ? items2.length : Math.min(upto, items2.length), 0, item);
-      if (upto !== null) upto++;
-      Bus.emit("building:inserted", item.id);
-    }
-    function say(words) {
-      text = words;
-      msg(words);
-      Bus.emit("building:overlay");
-    }
-    async function open(toolId = "select", given = null, { dock: dock2 = false } = {}) {
-      if (shown) {
-        if (dock2 || toolId === "select") return;
-        Bus.emit("building:front", true);
-        if (result) Bus.emit("building:asked", toolId);
-        return;
-      }
-      shown = true;
-      docked = dock2;
-      inFront = false;
-      const mine = ++session;
-      result = null;
-      built = "";
-      subject = given;
-      upto = null;
-      Bus.emit("building:opening");
-      Bus.emit("building:opened");
-      try {
-        kit = await SolidKit.load();
-      } catch (error) {
-        if (shown && mine === session) Bus.emit("building:failed", error.message);
-        return;
-      }
-      if (!shown || mine !== session) return;
-      sync();
-      Bus.emit("building:ready");
-      if (toolId !== "select") Bus.emit("building:asked", toolId);
-    }
-    function close() {
-      if (!shown) return;
-      Bus.emit("building:closing");
-      clearTimeout(timer);
-      shown = docked = stale = inFront = false;
-      draft = subject = looks = aim = null;
-      upto = null;
-      Bus.emit("building:closed");
-    }
-    const api = {
-      open,
-      close,
-      get front() {
-        return shown && (!docked || inFront);
-      },
-      setFront(on) {
-        inFront = on;
-        Bus.emit("building:fronted", api.front ? looks : null);
-      },
-      get view() {
-        return looks;
-      },
-      useView(given) {
-        looks = given;
-        if (api.front) Bus.emit("building:fronted", looks);
-      },
-      look(camera) {
-        if (looks) looks.look(camera);
-        else aim = camera;
-      },
-      takeAim() {
-        const camera = aim;
-        aim = null;
-        return camera;
-      },
-      sync,
-      settle: () => stale && sync(),
-      get docked() {
-        return docked;
-      },
-      change,
-      preview,
-      insert,
-      say,
-      get shown() {
-        return shown;
-      },
-      get subject() {
-        return subject;
-      },
-      get ground() {
-        return ground;
-      },
-      get guides() {
-        return guides;
-      },
-      // changes when the model is built anew, or what it is made of may have changed
-      get epoch() {
-        return epoch;
-      },
-      get drawnEpoch() {
-        return drawnEpoch;
-      },
-      get origin() {
-        return model.origin;
-      },
-      get three() {
-        return kit && kit.three;
-      },
-      get list() {
-        return list();
-      },
-      get items() {
-        return items;
-      },
-      get result() {
-        if (result && freed !== SolidEngine.freed) rebuild();
-        return result;
-      },
-      // is a tool showing the list as it would be?
-      get isDraft() {
-        return !!draft;
-      },
-      get limit() {
-        return limit();
-      },
-      get text() {
-        return text;
-      },
-      get upto() {
-        return upto;
-      },
-      showUpTo(count) {
-        upto = count === null || count >= model.list.length ? null : count;
-        sync();
-      },
-      freeId: newId,
-      sourceOf: (item, items2 = model.list) => sourceOf(item, items2),
-      solidNow,
-      load,
-      linesOf,
-      cornerOf
-    };
-    Bus.subscribe("panels:rendered", heed);
-    Bus.subscribe("blocks:changed", () => heed());
-    Bus.subscribe("drawing:opened", () => {
-      upto = null;
-    });
-    return api;
-  })();
-
   // controller/building-link.js
   var BuildingLink = /* @__PURE__ */ (() => {
     const LIFT = 3;
@@ -42290,6 +42327,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       if (item.op === "object") return idsOf(item);
       if (item.op === "push") return item.inside.filter((id) => /~\d/.test(id)).map((id) => +id.split("~")[1]);
       return [];
+    }
+    function behind(key, items, idsOf, point) {
+      const item = Building.pick(items, key.split("/")[0]);
+      return { part: item && PartStoreys.isOwn(item) ? item.id : null, drawn: sources(key, items, idsOf, point) };
     }
     function patch(ids, items, idsOf, view) {
       if (!ids.size) return [];
@@ -42328,15 +42369,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const built = State.doc.objects.find(({ id, storey }) => storey !== void 0 && ids.includes(id)), plan = built && !LayerMode.editable(built) && Storeys.sheetOf(State.doc, built);
       if (plan && !plan.locked) Act.layers.select(plan);
     }
-    function select(ids, { opensPlan = false, isOpen = open } = {}) {
+    function selectable(ids, { opensPlan = false, isOpen = open } = {}) {
       if (activeSheet() || UiState.tool !== "select") return [];
       if (opensPlan) openPlanOf(ids);
-      const found = whole(ids, isOpen);
-      Select.set(found);
-      selectionChanged();
-      return found;
+      return whole(ids, isOpen);
     }
-    return { sources, patch, whole, select };
+    return { sources, behind, patch, whole, selectable };
   })();
 
   // model/solid-box.js
@@ -42434,78 +42472,70 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
 
   // controller/building-selection.js
   var BuildingSelection = (() => {
-    let parts = [], linked = [], held = null;
-    const ids = () => [...new Set(parts.map(({ id }) => id))], chosen = () => ids().length === 1 ? parts[0].id : null, whole = (id) => ({ id, drawn: null }), changed = () => Bus.emit("building:changed"), isFromPlan = (id) => PartKinds.is(Building.pick(BuildingSession.items, id) || {}, "isFromPlan"), sourcesOf = (key, at = null) => BuildingLink.sources(key, BuildingSession.items, BuildingSession.sourceOf, at);
-    function take(wanted) {
+    const whole = (id) => ({ id, drawn: null }), isFromPlan = (id) => PartKinds.is(Building.pick(BuildingSession.list, id) || {}, "isFromPlan"), behind = (face, at) => BuildingLink.behind(face, BuildingSession.items, BuildingSession.sourceOf, at), outlinesOf = (id) => isFromPlan(id) ? [] : BuildingLink.sources(id + "/", BuildingSession.list, BuildingSession.sourceOf, null);
+    const own = () => [...DocView.selectedParts].filter((id) => Building.pick(BuildingSession.list, id));
+    function parts() {
+      const { list } = BuildingSession, drawn = DocView.selection.size ? State.doc.objects.filter(({ id }) => DocView.selection.has(id)) : [], standing = drawn.map((object) => ({ item: PartKinds.itemFor(list, object), drawn: object.id })).filter(({ item }) => item);
+      return [...own().map(whole), ...standing.map(({ item, drawn: drawn2 }) => ({ id: item.id, drawn: drawn2 }))];
+    }
+    const ids = () => [...new Set(parts().map(({ id }) => id))];
+    function select(drawn, instructions = []) {
+      Select.set(drawn, instructions);
+      selectionChanged();
       Bus.emit("building:chosen");
-      linked = BuildingLink.select(wanted.flatMap(({ id, drawn }) => drawn !== null ? [drawn] : isFromPlan(id) ? [] : sourcesOf(id + "/")));
-      parts = wanted.filter(({ drawn }) => drawn === null || linked.includes(drawn));
-      changed();
-      return wanted.length - parts.length;
+    }
+    const drawnOf = ({ id, drawn }) => drawn === null ? outlinesOf(id) : [drawn];
+    function take(wanted) {
+      const found = BuildingLink.selectable(wanted.flatMap(drawnOf)), lost = wanted.filter(({ drawn }) => drawn !== null && !found.includes(drawn));
+      select(
+        found,
+        wanted.filter(({ drawn }) => drawn === null).map(({ id }) => id)
+      );
+      return lost.length;
     }
     function choose(id, face = null, at = null, how = "new") {
-      const sources = face ? sourcesOf(face, at) : [];
-      if (how !== "new") {
-        if (!id) return;
-        const now = isFromPlan(id) && sources.length ? sources.map((drawn) => ({ id, drawn })) : [whole(id)];
-        return void take(BuildingBox.join(parts, now, how));
-      }
-      Bus.emit("building:chosen");
-      parts = id ? [whole(id)] : [];
-      if (face) linked = BuildingLink.select(sources, { opensPlan: true });
-      else linked = id ? [] : BuildingLink.select([]);
-      if (id && isFromPlan(id) && linked.length) parts = sources.filter((drawn) => linked.includes(drawn)).map((drawn) => ({ id, drawn }));
-      changed();
+      if (!id) return how === "new" ? select([]) : void 0;
+      const { part, drawn } = face ? behind(face, at) : { part: id, drawn: [] }, isDrawn = !part && drawn.length > 0;
+      if (how !== "new") return void take(BuildingBox.join(parts(), isDrawn ? drawn.map((each) => ({ id, drawn: each })) : [whole(id)], how));
+      const found = BuildingLink.selectable(drawn, { opensPlan: true });
+      select(found, isDrawn && found.length ? [] : [id]);
     }
     function chooseMarker(anchor) {
-      Bus.emit("building:chosen");
-      parts = [];
-      linked = BuildingLink.select([anchor.id], { isOpen: (object) => !ObjectLock.is(object) && !homeOf(object).locked });
-      changed();
-      return linked.length > 0;
+      const found = BuildingLink.selectable([anchor.id], { isOpen: (object) => !ObjectLock.is(object) && !homeOf(object).locked });
+      select(found);
+      return found.length > 0;
     }
     function chooseBox(wedge, cross, how) {
-      const { items, limit, result, guides } = BuildingSession, found = BuildingBox.parts(wedge, cross, { items, limit, result, guides }), lost = take(BuildingBox.join(parts, found, how)), count = parts.length;
+      const { items, limit, result, guides } = BuildingSession, found = BuildingBox.parts(wedge, cross, { items, limit, result, guides }), lost = take(BuildingBox.join(parts(), found, how)), count = parts().length;
       BuildingSession.say(
         (count ? `${count} ${count === 1 ? "part is" : "parts are"} selected.` : "Nothing is selected.") + (lost ? ` ${lost} from the plan cannot be selected there: locked, hidden, or a sheet is open.` : "")
       );
     }
-    function keepThose() {
-      const isThere = ({ id, drawn }) => Building.pick(BuildingSession.list, id) && (drawn === null || State.doc.objects.some((object) => object.id === drawn));
-      parts = parts.filter(isThere);
-    }
-    Bus.subscribe("building:inserted", (id) => void (parts = [whole(id)]));
-    Bus.subscribe("building:read", keepThose);
-    Bus.subscribe("building:opening", () => {
-      const again = held && held.block === !!BuildingSession.subject ? held : { parts: [], linked: [] };
-      ({ parts } = again);
-      linked = again.linked.filter((id) => DocView.selection.has(id));
-      held = null;
-    });
-    Bus.subscribe("building:closed", () => void (parts = []));
-    Bus.subscribe("drawing:opened", () => {
-      parts = [];
-      held = null;
-    });
+    Bus.subscribe("building:inserted", (id) => Select.set([], [id]));
     return {
       get parts() {
-        return parts;
+        return parts();
       },
       get ids() {
         return ids();
       },
       get chosen() {
-        return chosen();
+        const [id, ...others] = ids();
+        return id && !others.length ? id : null;
+      },
+      get own() {
+        return own();
+      },
+      get besides() {
+        const outlines = new Set(own().flatMap(outlinesOf));
+        return [...DocView.selection].filter((id) => !outlines.has(id));
       },
       get standing() {
         return Views3d.all(State.doc).find((view) => DocView.selection.has(SectionObjects.markerOf(State.doc, view)?.id)) || null;
       },
       // what is tinted by what it comes from on the plan (linkPatch) is not tinted twice
       get tinted() {
-        const on = new Set(linked);
-        return new Set(
-          parts.filter(({ id, drawn }) => drawn === null && !sourcesOf(id + "/").some((source) => on.has(source))).map(({ id }) => id)
-        );
+        return new Set(own().filter((id) => !outlinesOf(id).some((source) => DocView.selection.has(source))));
       },
       linkPatch() {
         const { result, isDraft, items, sourceOf } = BuildingSession;
@@ -42514,11 +42544,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       choose,
       chooseMarker,
       chooseBox,
-      chooseAll: (wanted) => void take(wanted.map(whole)),
-      hold(id = null) {
-        const isSame = !id || id === chosen();
-        held = { parts: isSame ? parts : [whole(id)], block: !!State.doc.blockEdit, linked: isSame ? linked : [] };
-      }
+      chooseAll: (wanted) => void take(wanted.map(whole))
     };
   })();
 
@@ -43054,7 +43080,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!BuildingSession.result) return;
         if (gesture) cancel();
         else if (inHand !== "select") set("select");
-        else if (BuildingSelection.parts.length || BuildingSelection.standing) BuildingSelection.choose(null);
+        else if (DocView.selection.size || BuildingSelection.own.length) BuildingSelection.choose(null);
         else if (BuildingSession.docked) Bus.emit("building:front", false);
       },
       get tool() {
@@ -43081,7 +43107,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     Bus.subscribe("building:ready", () => {
       set("select");
       const chosen = Building.pick(BuildingSession.list, BuildingSelection.chosen);
-      if (chosen) BuildingSession.say(`\u201C${chosen.name}\u201D is selected.`);
+      if (chosen) BuildingSession.say(`\u201C${PartKinds.nameOf(chosen)}\u201D is selected.`);
     });
     Bus.subscribe("building:asked", takeUp);
     Bus.subscribe("building:closing", cancel);
@@ -43572,8 +43598,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       });
     }
     const idsOf = (objects) => objects.map(({ id }) => id);
-    function isLocked(what) {
-      const { name, locked } = Storeys.find(State.doc, Storeys.current(State.doc)) || {};
+    function isLocked(what, storey = Storeys.current(State.doc)) {
+      const { name, locked } = Storeys.find(State.doc, storey) || {};
       if (locked) msg(`The storey \u201C${name}\u201D is locked, and ${what} on it.`);
       return !!locked;
     }
@@ -43628,7 +43654,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!missing.length && !list.some(isIdle)) return false;
         const model = Building.of(doc);
         model.list = model.list.filter((item) => !isIdle(item));
-        for (const storey of missing) model.list.push(Building.followerOf(op, storey, BuildingSession.freeId(model.list)));
+        for (const storey of missing) model.list.push(Building.followerOf(op, storey, "i" + doc.nextId++));
         Building.put(doc, model);
         return true;
       }
@@ -43919,8 +43945,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var FloorEdit = (() => {
     const { is, fits, isFinish, byHand, fresh } = FloorShape, selected = () => chosenObjects((object) => is(object)), chosenIds = (role) => ElementEdits.idsOf(chosenObjects((object) => is(object, role))), storeyNow = () => Storeys.current(State.doc), entryOf = (object) => FloorPlan.of(State.doc).get(object.id) || null, rounded = (points) => points.map((p) => p.map((value) => Math.round(value * 1e3) / 1e3)), square = (value) => (value / 1e6).toFixed(1) + " m\xB2";
     const drawsBy = () => byHand(Opts.floorRole) ? Opts.floorPartDraw : Opts.floorDraw;
-    function currentKind(role) {
-      const own = isFinish(role) ? Opts.floorFinish : Opts.floorKind, isUp = role === "storey" && Storeys.level(State.doc, storeyNow()) > 0;
+    function currentKind(role, storey = storeyNow()) {
+      const own = isFinish(role) ? Opts.floorFinish : Opts.floorKind, isUp = role === "storey" && Storeys.level(State.doc, storey) > 0;
       return FloorKinds.named(own || (isUp ? "ft-timber" : ""), role).id;
     }
     function recordOf(role, points) {
@@ -44062,22 +44088,33 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const storey = Storeys.ofLayer(State.doc, objects[0].layer);
       return { item, storey, level: (item.base || 0) + item.thickness, thickness: item.thickness, objects };
     }
-    const canTake = (id) => !!plainOf(id);
+    const canTake = (id) => !!plainOf(id), OPEN_WALLS = "The walls close no outline. Draw the floor with the Floor tool instead.";
+    const roundWalls = (storey) => ViewportBounds.region(SolidPlan.resolve(State.doc, { storey }).walls).filter((ring) => SolidMath.area(ring) > 0).map((ring) => RoomOutline.outer(State.doc, storey, SolidMath.innerPoint(ring))).filter(Boolean);
+    const layUnder = (doc, storey, rings, record) => rings.map((points) => {
+      const object = newObject({ kind: "poly", closed: 1, points, weight: 1 });
+      shape(doc, object, { points, record: { ...record }, follows: true });
+      StoreyHomes.standOn(object, storey);
+      lay(doc, object);
+      return object;
+    });
+    function addUnder(storey) {
+      const rings = roundWalls(storey), mark = Model.undoMark();
+      if (!rings.length) return msg(OPEN_WALLS);
+      if (ElementEdits.isLocked("this goes", storey)) return;
+      let made = [];
+      Model.edit((doc) => made = layUnder(doc, storey, rings, fresh("storey", { kind: currentKind("storey", storey), level: 0 })));
+      msg("Storey floor made. It follows the outside of the walls; select it to choose its type.");
+      void ToolTypeOffer.offer(made, mark);
+    }
     function take(id) {
-      const { storey, level, thickness, objects } = plainOf(id), above = level - Storeys.level(State.doc, storey), rings = objects.length ? [] : ViewportBounds.region(SolidPlan.resolve(State.doc, { storey }).walls).filter((ring) => SolidMath.area(ring) > 0).map((ring) => RoomOutline.outer(State.doc, storey, SolidMath.innerPoint(ring))).filter(Boolean);
-      if (!objects.length && !rings.length)
-        return msg("The walls over this floor close no outline. Draw the floor with the Floor tool instead.");
-      const made = [], mark = Model.undoMark();
+      const { storey, level, thickness, objects } = plainOf(id), above = level - Storeys.level(State.doc, storey), rings = objects.length ? [] : roundWalls(storey);
+      if (!objects.length && !rings.length) return msg(OPEN_WALLS);
+      const mark = Model.undoMark();
+      let made = [];
       Model.edit((doc) => {
         const kind = FloorKinds.plain(doc, thickness).id, record = () => fresh("storey", { kind, level: above });
         for (const object of objects) convert(doc, object, storey, record);
-        for (const points of rings) {
-          const object = newObject({ kind: "poly", closed: 1, points, weight: 1 });
-          shape(doc, object, { points, record: record(), follows: true });
-          StoreyHomes.standOn(object, storey);
-          lay(doc, object);
-          made.push(object);
-        }
+        made = layUnder(doc, storey, rings, record());
         Changes.touch(objects);
         replace3d(doc, id, storey);
       });
@@ -44175,6 +44212,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       add,
       room,
       roomAt,
+      addUnder,
       allRooms,
       canConvert,
       fromShapes,
@@ -61399,7 +61437,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     const built = (doc, name) => doc.objects.filter((object) => object.storey === name);
     function nextLevel(doc) {
       const [highest] = Storeys.rows(doc);
-      return highest ? Storeys.level(doc, highest.name) + Storeys.openings(doc, highest.name).top + FLOOR : 0;
+      return highest ? Storeys.level(doc, highest.name) + Storeys.heights(doc, highest.name).height + FLOOR : 0;
     }
     function add(name) {
       let made = null;
@@ -61448,7 +61486,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     function setLevel({ name }, level) {
       if (level !== Storeys.level(State.doc, name)) Undo.edit(() => LayerLevels.setOfStorey(State.doc, name, level));
     }
-    const setOpenings = ({ name }, heights) => Undo.edit(() => Storeys.setOpenings(State.doc, name, heights));
+    const setHeights = ({ name }, patch) => Undo.edit(() => Storeys.setHeights(State.doc, name, patch));
+    function setOpening({ name }, id, patch) {
+      const { openings = {} } = Storeys.wallsOf(State.doc, name);
+      setHeights({ name }, { openings: { ...openings, [id]: { ...openings[id], ...patch } } });
+    }
     function freeOpening({ cuts, stair, ...rest }, { isNamed, isFollowed }) {
       const kept = Array.isArray(cuts) ? cuts.filter(isNamed) : cuts;
       return { ...rest, ...kept && kept.length ? { cuts: kept } : {}, ...stair && isFollowed(stair) ? { stair } : {} };
@@ -61470,8 +61512,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       const doc = State.doc;
       let copy = null;
       Undo.edit(() => {
-        const { sill, head } = Storeys.openings(doc, source.name), { storey, drawing } = StoreyHomes.add(doc, source.name + " copy", level);
-        Object.assign(storey, { sill, head });
+        const { height, sill, head } = Storeys.heights(doc, source.name), { storey, drawing } = StoreyHomes.add(doc, source.name + " copy", level);
+        Object.assign(storey, { height, sill, head });
         if (isInPlace) ViewportVisibility.leaveOut(doc, storey.name);
         StoreyVersions.give(storey, source.version);
         pushAll(doc.objects, copiesFor(source.name, storey.name, isInPlace));
@@ -61516,7 +61558,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       dropCeilingPlan,
       rename,
       setLevel,
-      setOpenings,
+      setHeights,
+      setOpening,
       duplicate,
       duplicateInPlace,
       remove,
@@ -74664,23 +74707,64 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     return { element };
   })();
 
+  // view/storey-walls-card.js
+  var StoreyWallsCard = (() => {
+    const { row, number, buttons } = CardFields, open = /* @__PURE__ */ new Set();
+    function blocksTable(name) {
+      const blocks = Act.storeyWalls.blocks(name);
+      if (!blocks.length) return "";
+      const cell = (block, key) => `<td><input type="number" step="any" data-block="${block.id}" data-key="${key}" value="${block[key]}" aria-label="${esc(block.name)}: ${key}"></td>`;
+      return Field.fold(
+        `Openings (${blocks.length})`,
+        Field.table(
+          ["Block", "Sill", "Head"],
+          blocks.map((block) => `<tr><td>${esc(block.name)} ${block.width}</td>${cell(block, "sill")}${cell(block, "head")}</tr>`).join("")
+        ),
+        'data-group="blocks"'
+      );
+    }
+    function element(name) {
+      const { storeyWalls } = Act, { level, height, sill, head } = storeyWalls.heights(name), html = `<b>All walls on ${esc(name)}</b>` + row("Height (mm)", number("height", height, { min: 1 }), "How high the walls of this storey are") + row("Base level (mm)", number("level", level), "The level of the storey above the ground. All that stands on it goes along") + row("Window sill (mm)", number("sill", sill, { min: 0 }), "Above the floor, for windows without a sill of their own") + row("Opening head (mm)", number("head", head, { min: 1 }), "Above the floor, for doors and windows without a head of their own") + blocksTable(name) + buttons([storeyWalls.canAddFloor(name) && ["floor", "Add floor"]]), card = CardFields.card("storey-walls-card", html, {
+        onChange({ value, dataset: { control, block, key } }) {
+          const typed = parseFloat(value);
+          if (!Number.isFinite(typed)) return;
+          if (block) storeyWalls.setBlock(name, +block, key, typed);
+          else storeyWalls.set(name, control, typed);
+        },
+        commands: { floor: () => storeyWalls.addFloor(name) },
+        open
+      }), fold = card.querySelector("details");
+      if (fold) fold.open = open.has("blocks");
+      return card;
+    }
+    Bus.subscribe("ui:props", ({ sheet, panel, objects = [] }) => {
+      if (sheet || !panel) return;
+      const names = [...new Set(objects.filter(Walls.any).map(({ storey }) => storey))].filter((name) => Storeys.find(State.doc, name));
+      panel.prepend(...names.map(element));
+    });
+    return { element };
+  })();
+
+  // view/openings-table.js
+  var OpeningsTable = /* @__PURE__ */ (() => {
+    const mm = (value) => Math.round(value).toLocaleString("en-GB"), button = (act, id, label) => `<button type="button" data-hole="${act}" data-id="${id}">${label}</button>`;
+    function row(object) {
+      const [x0, y0, x1, y1] = bbox(object), size = `${mm(x1 - x0)} \xD7 ${mm(y1 - y0)}${object.opening.stair ? ", over a stair" : ""}`;
+      return `<tr><td>${size}</td><td>${button("show", object.id, "Show in drawing")}</td><td>${button("remove", object.id, "Delete")}</td></tr>`;
+    }
+    const html = (openings) => openings.length ? Field.fold(`Openings (${openings.length})`, Field.table(["Size", "", ""], openings.map(row).join(""))) : "";
+    function press({ dataset: { hole, id } }) {
+      const { make, openings } = Act.building;
+      if (hole === "show") make.showDrawn([+id]);
+      else if (hole === "remove") openings.remove(+id);
+    }
+    return { html, press };
+  })();
+
   // view/part-card.js
   var PartCard = (() => {
     const open = /* @__PURE__ */ new Set();
-    let workspace = null;
     const number = (id, value, attrs = "") => `<input type="number" id="${id}" step="any" value="${Math.round(value * 100) / 100}"${attrs ? " " + attrs : ""}>`;
-    function openingsOf(item) {
-      const openings = workspace.edit.openings(item);
-      if (!openings.length) return "";
-      const cell = (opening, key) => `<td><input type="number" step="any" data-opening="${opening.id}" data-key="${key}" value="${opening[key]}" aria-label="${esc(opening.name)}: ${key}"></td>`;
-      return Field.fold(
-        `Openings (${openings.length})`,
-        Field.table(
-          ["Block", "Sill", "Head"],
-          openings.map((opening) => `<tr><td>${esc(opening.name)} ${opening.width}</td>${cell(opening, "sill")}${cell(opening, "head")}</tr>`).join("")
-        )
-      );
-    }
     function cornersOf(item, input) {
       if (!Array.isArray(item.points) || item.op === "shape" && item.kind !== "poly" || item.points.length > 40) return "";
       const cell = (i, axis) => `<td>${input(`points.${i}.${axis}`, `Corner ${i + 1} ${item.op === "wire" ? ["red", "green", "blue"][axis] : axis ? "up" : "across"}`)}</td>`;
@@ -74693,7 +74777,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         )
       );
     }
-    const valuesOf = (item) => workspace.edit.blockValues(item).map(
+    const valuesOf = (item) => Act.building.edit.blockValues(item).map(
       ({ name, label, value, min, max }, i) => Field.row(
         esc(label),
         number(
@@ -74704,52 +74788,35 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         { id: "buildingValue" + i }
       )
     ).join("");
-    const hasFloor = (item) => workspace.session.list.some(
-      (other) => other.op === "floor" && other.on === item.id || other.op === "floors" && other.storey === item.storey
-    );
+    const hasFloor = ({ id }) => Act.building.session.list.some(({ op, on }) => op === "floor" && on === id);
     function buttonsOf(item) {
       const button = (label, act, kind) => Button.element(label, { kind, run: act });
-      if (item.op === "plan" || item.op === "walls")
-        return item.on || hasFloor(item) ? [] : [button("Add floor", () => workspace.make.floorUnder(item.id))];
+      const isOpen = !!Act.building.session.result && Act.building.session.shown, show = isOpen ? [] : [button("Show in 3D", () => Act.building.show(item.id))];
+      if (item.op === "surface" && !isOpen) return [button("Edit drawing", () => Act.building.surfaces.open(item.id), "on"), ...show];
       if (item.op === "surface")
         return [
-          button("Edit drawing", () => workspace.surfaces.open(item.id), "on"),
-          button("Turn by hand", () => workspace.tools.set("turn")),
-          button("Put on another face\u2026", () => workspace.tools.set("attach", { id: item.id })),
-          button("Pull all", () => workspace.make.pullAll(item.id, false)),
-          button("Cut all through", () => workspace.make.pullAll(item.id, true))
+          button("Edit drawing", () => Act.building.surfaces.open(item.id), "on"),
+          button("Turn by hand", () => Act.building.tools.set("turn")),
+          button("Put on another face\u2026", () => Act.building.tools.set("attach", { id: item.id })),
+          button("Pull all", () => Act.building.make.pullAll(item.id, false)),
+          button("Cut all through", () => Act.building.make.pullAll(item.id, true))
         ];
-      const lines = RoofLayout.isRoof(item) ? [button("Draw its lines", () => workspace.roofLines.draw()), button("Edit on the plan", () => workspace.roofLines.editPlan())] : [];
-      const plans = workspace.stairs.canTake(item.id) ? [button("Draw it on the plan", () => workspace.stairs.take(item.id))] : [];
-      const layers = workspace.floors.canTake(item.id) ? [button("Give it layers", () => workspace.floors.take(item.id))] : [];
-      if (item.op !== "object") return [...lines, ...layers];
+      const lines = RoofLayout.isRoof(item) ? [button("Draw its lines", () => Act.building.roofLines.draw()), button("Edit on the plan", () => Act.building.roofLines.editPlan())] : [];
+      const plans = Act.building.stairs.canTake(item.id) ? [button("Draw it on the plan", () => Act.building.stairs.take(item.id))] : [];
+      const layers = Act.building.floors.canTake(item.id) ? [button("Give it layers", () => Act.building.floors.take(item.id))] : [];
+      const floor = item.op === "walls" && !item.on && !hasFloor(item) ? [button("Add floor", () => Act.building.make.floorUnder(item.id))] : [];
+      if (item.op !== "object") return [...lines, ...layers, ...floor, ...show];
       return [
         ...lines,
         ...layers,
         ...plans,
-        button("Show in drawing", () => workspace.make.showSource(item.id)),
-        workspace.openings.canFollow(item) && button("Opening for this stair", () => workspace.openings.follow(item.id))
+        button("Show in drawing", () => Act.building.make.showSource(item.id)),
+        Act.building.openings.canFollow(item) && button("Opening for this stair", () => Act.building.openings.follow(item.id)),
+        ...show
       ].filter(Boolean);
     }
-    function holesOf(item) {
-      const openings = workspace.openings.of(item.id);
-      if (!openings.length) return "";
-      const size = (object) => {
-        const [x0, y0, x1, y1] = bbox(object);
-        return `${Math.round(x1 - x0).toLocaleString("en-GB")} \xD7 ${Math.round(y1 - y0).toLocaleString("en-GB")}`;
-      }, button = (act, id, label) => `<button type="button" data-hole="${act}" data-id="${id}">${label}</button>`;
-      return Field.fold(
-        `Openings (${openings.length})`,
-        Field.table(
-          ["Size", "", ""],
-          openings.map(
-            (object) => `<tr><td>${size(object)}${object.opening.stair ? ", over a stair" : ""}</td><td>${button("show", object.id, "Show in drawing")}</td><td>${button("remove", object.id, "Delete")}</td></tr>`
-          ).join("")
-        )
-      );
-    }
     function roofLinesOf(item) {
-      const lines = RoofLayout.isRoof(item) ? workspace.roofLines.of(item.id) : [];
+      const lines = RoofLayout.isRoof(item) ? Act.building.roofLines.of(item.id) : [];
       if (!lines.length) return "";
       const kinds = (takes) => [
         ...Object.entries(RoofLines.KINDS).filter(([, kind]) => kind.takes === takes).map(([as, { label }]) => [as, label]),
@@ -74766,7 +74833,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       );
     }
     function storeyOf(items) {
-      if (workspace.session.subject || !items.length || !items.every(PartStoreys.isOwn)) return "";
+      if (Act.building.subject || !items.length || !items.every(PartStoreys.isOwn)) return "";
       const [{ storey }] = items, isSame = items.every((item) => item.storey === storey);
       return Field.row(
         "Storey",
@@ -74776,13 +74843,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     const isStoreyField = ({ target }) => target.id === "buildingStorey";
     function editor(item) {
-      const box = document.createElement("div"), parameters = workspace.session.subject && workspace.session.subject.parameters;
+      const box = document.createElement("div"), parameters = Act.building.subject && Act.building.subject.parameters;
       const input = (key, label, id = "") => {
         const shown = parameters ? parameters.valueOf(item, key) : Math.round(Building.read(item, key) * 100) / 100, named = id ? ` id="${id}"` : ` aria-label="${label}"`;
         return parameters ? `<input type="text"${named} data-expr="formula" data-field="${key}" value="${esc(shown)}" autocomplete="off" spellcheck="false">` : `<input type="number" step="any"${named} data-field="${key}" value="${shown}">`;
       };
       box.className = "building-editor";
-      box.innerHTML = Field.row("Name", `<input type="text" id="buildingName" value="${esc(item.name)}" autocomplete="off">`, { id: "buildingName" }) + storeyOf([item]) + Building.fields(item).map(
+      box.innerHTML = (PartKinds.is(item, "isFromPlan") ? `<p>${esc(PartKinds.nameOf(item))}</p>` : Field.row("Name", `<input type="text" id="buildingName" value="${esc(item.name)}" autocomplete="off">`, { id: "buildingName" })) + storeyOf([item]) + Building.fields(item).map(
         ({ key, label, min }, i) => Field.row(
           label,
           parameters ? input(key, label, "buildingField" + i) : number("buildingField" + i, Building.read(item, key), `data-field="${key}"${min === void 0 ? "" : ` min="${min}"`}`),
@@ -74792,7 +74859,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         ({ key, label, options, value }) => Field.row(label, `<select id="building-${key}" data-choice="${key}">${Field.options(options, value)}</select>`, {
           id: "building-" + key
         })
-      ).join("") + Building.checks(item).map(({ key, label }) => Field.check(label, `id="building-${key}" data-check="${key}"${item[key] ? " checked" : ""}`)).join("") + (item.op === "plan" ? openingsOf(item) : "") + holesOf(item) + roofLinesOf(item) + (item.op === "block" ? valuesOf(item) : "") + cornersOf(item, input) + (parameters ? Field.row("Only if", input("show", "Only if", "buildingShow"), { id: "buildingShow" }) : "");
+      ).join("") + Building.checks(item).map(({ key, label }) => Field.check(label, `id="building-${key}" data-check="${key}"${item[key] ? " checked" : ""}`)).join("") + OpeningsTable.html(Act.building.openings.of(item.id)) + roofLinesOf(item) + (item.op === "block" ? valuesOf(item) : "") + cornersOf(item, input) + (parameters ? Field.row("Only if", input("show", "Only if", "buildingShow"), { id: "buildingShow" }) : "");
       const buttons = buttonsOf(item);
       if (buttons.length) {
         const row = document.createElement("div");
@@ -74807,71 +74874,74 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       }
       box.addEventListener("click", (event) => {
         const hole = event.target.closest("[data-hole]");
-        if (hole) hole.dataset.hole === "show" ? workspace.make.showDrawn([+hole.dataset.id]) : workspace.openings.remove(+hole.dataset.id);
+        if (hole) OpeningsTable.press(hole);
         const line = event.target.closest("[data-roof-remove]");
-        if (line) workspace.roofLines.remove(item.id, +line.dataset.roofRemove);
+        if (line) Act.building.roofLines.remove(item.id, +line.dataset.roofRemove);
       });
       box.addEventListener("change", (event) => {
         const { target } = event, value = parseFloat(target.value);
-        if (isStoreyField(event)) workspace.edit.setStorey([item.id], target.value);
-        else if (target.id === "buildingName") workspace.edit.rename(item.id, target.value);
-        else if (target.id === "buildingThrough") workspace.edit.setThrough(item.id, target.checked);
-        else if (target.id === "buildingWhole") workspace.edit.setWhole(item.id, target.checked);
+        if (isStoreyField(event)) Act.building.edit.setStorey([item.id], target.value);
+        else if (target.id === "buildingName") Act.building.edit.rename(item.id, target.value);
+        else if (target.id === "buildingThrough") Act.building.edit.setThrough(item.id, target.checked);
+        else if (target.id === "buildingWhole") Act.building.edit.setWhole(item.id, target.checked);
         else if (target.dataset.roofLine)
-          workspace.roofLines.set(item.id, +target.dataset.roofLine, {
+          Act.building.roofLines.set(item.id, +target.dataset.roofLine, {
             as: target.value
           });
         else if (target.dataset.roofValue)
-          workspace.roofLines.set(item.id, +target.dataset.roofValue, {
+          Act.building.roofLines.set(item.id, +target.dataset.roofValue, {
             value: value || 0
           });
-        else if (target.dataset.choice) workspace.edit.setField(item.id, target.dataset.choice, target.value);
-        else if (target.dataset.check) workspace.edit.setCheck(item.id, target.dataset.check, target.checked);
-        else if (parameters && target.dataset.field) workspace.edit.setFormula(item.id, target.dataset.field, target.value);
+        else if (target.dataset.choice) Act.building.edit.setField(item.id, target.dataset.choice, target.value);
+        else if (target.dataset.check) Act.building.edit.setCheck(item.id, target.dataset.check, target.checked);
+        else if (parameters && target.dataset.field) Act.building.edit.setFormula(item.id, target.dataset.field, target.value);
         else if (Number.isFinite(value)) {
-          if (target.dataset.value) workspace.edit.setBlockValue(item.id, target.dataset.value, value);
-          else if (target.dataset.opening) workspace.edit.setOpening(item.id, target.dataset.opening, target.dataset.key, value);
-          else if (target.dataset.field) workspace.edit.setField(item.id, target.dataset.field, value);
+          if (target.dataset.value) Act.building.edit.setBlockValue(item.id, target.dataset.value, value);
+          else if (target.dataset.field) Act.building.edit.setField(item.id, target.dataset.field, value);
         }
       });
       return box;
     }
-    function together(count) {
-      const box = document.createElement("div"), { ids } = workspace.selection, items = count === ids.length ? ids.map((id) => Building.pick(workspace.session.list, id)).filter(Boolean) : [];
+    const cardOf = (item) => item.op === "plan" ? [StoreyWallsCard.element(item.storey)] : [heading(Building.labelOf(item)), editor(item)];
+    function heading(words) {
+      const title = document.createElement("div");
+      title.className = "properties-head";
+      title.textContent = words;
+      return title;
+    }
+    function together(items) {
+      const box = document.createElement("div");
       box.className = "building-editor";
-      box.innerHTML = `<p>${count} parts are selected. Move, Copy part and Delete work on all of them.</p>${storeyOf(items)}`;
-      box.addEventListener("change", (event) => isStoreyField(event) && workspace.edit.setStorey(ids, event.target.value));
+      box.innerHTML = `<p>${items.length} parts are selected. Delete works on all of them, and in 3D Move and Copy part.</p>${storeyOf(items)}`;
+      box.addEventListener(
+        "change",
+        (event) => isStoreyField(event) && Act.building.edit.setStorey(
+          items.map(({ id }) => id),
+          event.target.value
+        )
+      );
       return box;
     }
     const panel = () => queryOne("#props");
     function draw() {
-      const host = panel(), before = host.querySelector(":scope > .part-card"), isShown = !!workspace && !!workspace.session.result, item = isShown && workspace.selection.chosen && Building.pick(workspace.session.list, workspace.selection.chosen), several = isShown && workspace.selection.ids.length > 1 ? workspace.selection.parts.length : 0, active = document.activeElement, focus = before && before.contains(active) && active.id ? "#" + active.id : "";
+      const host = panel(), before = host.querySelector(":scope > .part-card"), items = Act.building.selection.own.map((id) => Building.pick(Act.building.session.list, id)), active = document.activeElement, focus = before && before.contains(active) && active.id ? "#" + active.id : "";
       if (before) before.remove();
       const alone = !DocView.selection.size && !activeSheet();
-      palEmpty("properties", alone && !item && !several);
-      host.classList.toggle("part-alone", alone && (!!item || !!several));
-      if (!item && !several) return;
-      const card = document.createElement("div"), title = document.createElement("div");
+      palEmpty("properties", alone && !items.length);
+      host.classList.toggle("part-alone", alone && items.length > 0);
+      if (!items.length) return;
+      const card = document.createElement("div");
       card.className = "part-card";
-      title.className = "properties-head";
-      title.textContent = "In 3D";
-      card.append(title, item ? editor(item) : together(several));
+      card.append(...items.length === 1 ? cardOf(items[0]) : [heading("Parts of the 3D model"), together(items)]);
       host.append(card);
       const again = focus && card.querySelector(focus);
       if (again) again.focus({ preventScroll: true });
     }
     Bus.subscribe("ui:props", draw);
-    Bus.subscribe("building:closed", () => {
-      workspace = null;
-      draw();
-    });
     return {
-      render(given) {
-        workspace = given;
-        draw();
-      },
+      render: draw,
       open(id) {
-        if (workspace && workspace.selection.chosen !== id) workspace.selection.choose(id);
+        if (Act.building.selection.chosen !== id) Act.building.selection.choose(id);
         PaletteVisibility.set("properties", false);
         const { properties } = Palettes;
         if (properties.state.mode === "tab" && !properties.pop) PaletteTabs.toggle(properties);
@@ -75046,7 +75116,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       return {
         id: item.id,
         data: { kind: kindOf(item) },
-        name: item.name,
+        name: PartKinds.nameOf(item),
         sub: step && step.note ? step.note : "",
         meta: Building.brief(item),
         lead: { html: ActionIcon.building(kindOf(item), 18) },
@@ -75056,7 +75126,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         cls: STATE[status],
         attrs: { tabindex: 0, "aria-current": String(current) },
         onPick: (event) => event.target.closest("button") || workspace.selection.choose(alone ? null : item.id),
-        menu: (button) => PopMenu.open(button, { title: item.name, items: menuOf(item).map((entry) => ({ ...entry })) })
+        menu: (button) => PopMenu.open(button, { title: PartKinds.nameOf(item), items: menuOf(item).map((entry) => ({ ...entry })) })
       };
     }
     function focusOf(host) {
@@ -75366,7 +75436,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function set(mode) {
       const was = now();
       if (mode === was || mode !== "plan" && !canSolid()) return;
-      if (BuildingSession.shown) BuildingSelection.hold();
       if (was === "both") SplitSession.close();
       else if (was === "solid") BuildingSession.close();
       if (mode === "both") SplitSession.open();
@@ -75378,7 +75447,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function show(id) {
       if (now() === "face") return SurfaceSession.done(id);
-      BuildingSelection.hold(id);
+      if (id) BuildingSelection.choose(id);
       set("solid");
     }
     function look(camera) {
@@ -75440,7 +75509,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         row: (item) => ({
           id: item.id,
           data: { kind: BuildingTree.kindOf(item) },
-          name: item.name,
+          name: PartKinds.nameOf(item),
           meta: Building.brief(item),
           lead: { html: ActionIcon.building(BuildingTree.kindOf(item), 18) },
           dimmed: !!item.off,
@@ -75847,7 +75916,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           storey,
           {
             level,
-            height: Storeys.openings(doc, storey).top,
+            height: Storeys.heights(doc, storey).height,
             list: doc.objects.filter((object) => Walls.is(object) && object.storey === storey)
           }
         ])
@@ -84195,7 +84264,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         level: floor
       };
       if (values.top !== "roof") return { bottom, top: Math.max(bottom + 1, highest.level + values.topAt) };
-      const roof = roofAt(doc, object.storey, at) ?? highest.level + Storeys.openings(doc, highest.storey).top;
+      const roof = roofAt(doc, object.storey, at) ?? highest.level + Storeys.heights(doc, highest.storey).height;
       return { bottom, top: roof + values.over };
     }
     const LETTERS = { soil: "SVP", waste: "WS", vent: "VP", rain: "RWP" };
@@ -84722,7 +84791,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         const from = pipe(doc, object), storeys = Storeys.levels(doc, object.storey), floor = ServicePlace.floor(doc, object.storey, object.position).level, neck = from ? vecDistance(from.at, object.position) : 0, foot = values.foot === "roof" ? floor : Math.min(floor, storeys.length ? storeys[0].level : floor);
         return {
           bottom: foot + values.footAt,
-          top: from ? Math.max(foot + values.footAt + 1, from.z - neck) : (storeys.at(-1) || { level: floor }).level + Storeys.openings(doc, (storeys.at(-1) || { storey: object.storey }).storey).top
+          top: from ? Math.max(foot + values.footAt + 1, from.z - neck) : (storeys.at(-1) || { level: floor }).level + Storeys.heights(doc, (storeys.at(-1) || { storey: object.storey }).storey).height
         };
       },
       head(doc, object) {
@@ -85714,7 +85783,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     function of(doc, wall, side, p = null) {
       const face = FittedWalls.facesOn(doc, wall.storey).find(
         (each) => each.wall === wall && vecDot(each.normal, Walls.frame(wall).normal) * side > 0
-      ), { dir, normal } = face, [from, to] = p ? reachOf(doc, wall.storey, face, p) : [0, face.len], at = vecAdd(face.at, vecScale(dir, from)), long = to - from, high = Storeys.openings(doc, wall.storey).top, isTurned = dir[0] * -normal[1] + dir[1] * normal[0] < 0, place = (p2) => {
+      ), { dir, normal } = face, [from, to] = p ? reachOf(doc, wall.storey, face, p) : [0, face.len], at = vecAdd(face.at, vecScale(dir, from)), long = to - from, high = Storeys.heights(doc, wall.storey).height, isTurned = dir[0] * -normal[1] + dir[1] * normal[0] < 0, place = (p2) => {
         const x = vecDot(vecSub(p2, at), dir);
         return isTurned ? long - x : x;
       }, points = ElectricRoles.points(doc).filter((object) => {
@@ -90500,79 +90569,104 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     });
   }
 
-  // controller/section-pick.js
-  var SectionPick = (() => {
-    const HELD = "This is an object of the plan: its options are in Properties. To move it, right-click it and choose Go to layer.", NOT_DRAWN = "This part was made in the 3D view, not drawn on a plan. Open the 3D view to work on it.", LAYER_LOCKED = "That object is on a locked layer of the plan.", AROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]), VIEW_TOOLS = ["select", "pan", "zoom", "rotateView"];
-    const { isAway, isElsewhere } = SelectionPlace;
+  // controller/picture-pick.js
+  var PicturePick = (() => {
+    const LAYER_LOCKED = "That object is on a locked layer of the plan.", STOREY_LOCKED = "That part is on a locked storey.", AROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]), VIEW_TOOLS = ["select", "pan", "zoom", "rotateView"];
+    const { isAway, isElsewhere, heldWords } = SelectionPlace;
     function keepApart(away) {
-      if (DocView.selection.size && SectionLayers.viewNow() && isElsewhere() !== away) Select.clear();
+      if ((DocView.selection.size || DocView.selectedParts.size) && SectionLayers.viewNow() && isElsewhere() !== away) Select.clear();
     }
     const known = /* @__PURE__ */ new WeakMap();
-    const sourcesOf = ({ model: { items, list } }, key, point = null) => BuildingLink.sources(key, items, (item) => BuildingSession.sourceOf(item, list), point);
-    function idsOf(shot, key) {
+    const readAt = ({ model: { items, list } }, key, point = null) => BuildingLink.behind(key, items, (item) => BuildingSession.sourceOf(item, list), point);
+    function behind(shot, key) {
       if (!known.has(shot)) known.set(shot, /* @__PURE__ */ new Map());
       const held = known.get(shot);
-      if (!held.has(key)) held.set(key, sourcesOf(shot, key));
+      if (!held.has(key)) held.set(key, readAt(shot, key));
       return held.get(key);
     }
     function cutIds(shot, point) {
       const i = shot.layers.findLastIndex(({ points }, k) => shot.layerOwners[k] !== void 0 && SolidMath.inRings([points], point));
       return i < 0 ? [] : [shot.layerOwners[i]];
     }
-    function idsAt({ view, shot }, point) {
+    const asDrawn = (drawn) => ({ part: null, drawn });
+    function behindAt({ view, shot }, point) {
       const found = PictureParts.at(shot.parts, point);
       if (!found) return null;
-      const { key, w, isCut } = found, ids = isCut ? cutIds(shot, point) : [];
-      if (ids.length || !key) return ids;
-      const own = idsOf(shot, key);
-      return own.length || isCut || !Views3d.trueScale(view) ? own : sourcesOf(shot, key, SectionLayers.seenAt(view, [...point, w], shot.model.origin));
+      const { key, w, isCut } = found, cut = isCut ? cutIds(shot, point) : [];
+      if (cut.length || !key) return asDrawn(cut);
+      const own = behind(shot, key);
+      return own.part || own.drawn.length || isCut || !Views3d.trueScale(view) ? own : readAt(shot, key, SectionLayers.seenAt(view, [...point, w], shot.model.origin));
+    }
+    function nearest(picture, point) {
+      const reach = handleReach() / DocView.camera.z;
+      for (const way of AROUND) {
+        const found = behindAt(picture, vecAdd(point, vecScale(way, reach)));
+        if (found) return found;
+      }
+      return null;
+    }
+    const pictureNow = () => {
+      const picture = !activeSheet() && !BuildingSession.front && SectionLayers.picture();
+      return picture && picture.shot.parts ? picture : null;
+    };
+    function partAt({ shot }, { part, drawn }) {
+      const { storey } = Building.pick(shot.model.list, part);
+      if (Storeys.find(State.doc, storey)?.locked) return { words: STOREY_LOCKED };
+      return { part, object: null, ids: BuildingLink.selectable(drawn), isLocked: false };
+    }
+    function objectAt({ drawn }) {
+      const object = State.doc.objects.find(({ id }) => drawn.includes(id));
+      if (!object) return null;
+      if (homeOf(object)?.locked || typeLock(object)) return { words: LAYER_LOCKED };
+      return { part: null, object, ids: BlockSelect.whole(object), isLocked: ObjectLock.is(object) };
     }
     function at(point) {
-      const picture = !activeSheet() && !BuildingSession.front && SectionLayers.picture();
+      const picture = pictureNow();
       if (!picture) return null;
-      const reach = handleReach() / DocView.camera.z;
-      let ids = idsAt(picture, point);
-      for (let i = 0; !ids && i < AROUND.length; i++) ids = idsAt(picture, vecAdd(point, vecScale(AROUND[i], reach)));
-      if (!ids) return null;
-      const object = State.doc.objects.find(({ id }) => ids.includes(id));
-      if (!object) return { words: NOT_DRAWN };
-      if (homeOf(object)?.locked || typeLock(object)) return { words: LAYER_LOCKED };
-      return { object, ids: BlockSelect.whole(object), isLocked: ObjectLock.is(object) };
+      const isPlan = !!picture.view.ofPlan, found = behindAt(picture, point) || (isPlan ? null : nearest(picture, point));
+      if (!found) return null;
+      if (found.part) return partAt(picture, found);
+      return isPlan ? null : objectAt(found);
     }
-    function marksOf(shot, ids, role) {
+    const over = (object, point) => object && !FloorShape.is(object) ? null : at(point);
+    function marksOf(shot, { ids, parts }, role) {
+      const isMeant = ({ part, drawn }) => part ? parts.has(part) : drawn.some((id) => ids.has(id));
       return {
         role,
-        lines: PictureParts.linesOf(shot.parts, (key) => idsOf(shot, key).some((id) => ids.has(id))),
+        lines: PictureParts.linesOf(shot.parts, (key) => isMeant(behind(shot, key))),
         areas: shot.layers.filter((_, i) => ids.has(shot.layerOwners[i])).map(({ points }) => points)
       };
     }
+    function selectedHere() {
+      const { selection, selectedParts } = DocView;
+      if (!selectedParts.size && !isElsewhere()) return null;
+      return { ids: SectionLayers.viewNow() ? selection : /* @__PURE__ */ new Set(), parts: selectedParts };
+    }
+    function hoveredHere() {
+      const { hover, hoverPart } = Input;
+      if (hoverPart) return DocView.selectedParts.has(hoverPart) ? null : { ids: /* @__PURE__ */ new Set(), parts: /* @__PURE__ */ new Set([hoverPart]) };
+      return hover && isAway(hover) && !DocView.selection.has(hover.id) ? { ids: new Set(BlockSelect.whole(hover)), parts: /* @__PURE__ */ new Set() } : null;
+    }
     let last = {};
     function marks() {
-      const { hover } = Input, hovered = hover && isAway(hover) && !DocView.selection.has(hover.id) ? hover : null, isHeld = isElsewhere();
-      if (!hovered && !isHeld) return [];
-      const picture = SectionLayers.picture();
+      const selected = selectedHere(), hovered = hoveredHere(), picture = (selected || hovered) && pictureNow();
       if (!picture) return [];
-      const { shot } = picture, version = Select.version();
-      if (last.shot !== shot || last.version !== version || last.hovered !== hovered || last.doc !== State.doc)
+      const { shot } = picture, now = { shot, version: Select.version(), hover: Input.hover, hoverPart: Input.hoverPart, doc: State.doc };
+      if (Object.keys(now).some((key) => last[key] !== now[key]))
         last = {
-          shot,
-          version,
-          hovered,
-          doc: State.doc,
-          list: [
-            ...hovered ? [marksOf(shot, new Set(BlockSelect.whole(hovered)), "hover")] : [],
-            ...isHeld ? [marksOf(shot, DocView.selection, "selected")] : []
-          ]
+          ...now,
+          list: [...hovered ? [marksOf(shot, hovered, "hover")] : [], ...selected ? [marksOf(shot, selected, "selected")] : []]
         };
       return last.list;
     }
-    Cmd.guards.push((commandId) => Cmd.get(commandId).movesSelection && isElsewhere() ? HELD : "");
+    Cmd.guards.push((commandId) => Cmd.get(commandId).movesSelection ? heldWords() : "");
     ToolGuards.push((tool) => {
-      if (VIEW_TOOLS.includes(tool) || !isElsewhere()) return tool;
+      const words = heldWords();
+      if (VIEW_TOOLS.includes(tool) || !words) return tool;
       if (!MODIFY_TOOLS.includes(tool)) return void Select.clear();
-      return { tool: "select", words: HELD };
+      return { tool: "select", words };
     });
-    return { at, keepApart, marks };
+    return { at, over, keepApart, marks };
   })();
 
   // model/joinery-convert.js
@@ -93514,7 +93608,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       },
       blocksOf(storey) {
         change((items, { newId: id }) => {
-          insert(items, { id: id(), op: "blocks", name: "Blocks: " + storey, storey, base: Storeys.level(State.doc, storey) });
+          insert(items, { id: id(), op: "blocks", storey, base: Storeys.level(State.doc, storey) });
         }, "The 3D blocks of the plan stand in the model. They follow every change of the plan.");
       },
       block(block, on, at) {
@@ -93563,21 +93657,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     const listNow = () => Building.of(State.doc).list;
     function change(fn, also) {
-      if (isShown()) {
-        BuildingSession.settle();
-        return BuildingSession.change(fn, "", also);
-      }
-      if (DrawingLock.held) return msg("This drawing cannot be changed here."), false;
-      Model.edit((doc) => {
-        const model = Building.of(doc);
-        let next = doc.nextId;
-        fn(model.list, { newId: () => "i" + next++ });
-        if (also) also(doc);
-        Building.put(doc, model);
-        doc.nextId = Math.max(doc.nextId, next);
-      });
-      forget();
-      return true;
+      BuildingSession.settle();
+      return BuildingSession.change(fn, "", also);
     }
     function toDrawing({ frame, via }, p) {
       if (via) return p.slice(0, 2);
@@ -94334,8 +94415,8 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     // of the one line that is selected
     selectionScalable: () => selectionScalable(),
     markerHandles: () => markerHandles(),
-    sectionMarks: () => SectionPick.marks(),
-    // where the section that is open shows what is selected and what is under the pointer
+    pictureMarks: () => PicturePick.marks(),
+    // where the picture of the 3D model under the open drawing shows what is selected and what is under the pointer
     isAway: (object) => SelectionPlace.isAway(object),
     // it is on a plan, while a section is open
     handlePoints: (box) => handlePoints(box).map((item) => item.point),
@@ -99656,9 +99737,9 @@ poly 0,U, 0,0, L,0, L,-20, L+T,-20, L+T,T, T,T, T,U, close`
       return changed;
     }
     const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
-    function keepHeights(doc, { storey, base, sill, head }) {
+    function keepHeights(doc, { storey, base, height, sill, head }) {
       const own = Storeys.find(doc, storey);
-      if (own) Object.assign(own, { level: base || 0, sill, head });
+      if (own) Object.assign(own, { level: base || 0, height, sill, head });
     }
     function turnOn(doc, storey) {
       const isOurs = ({ op, storey: own, off }) => off && own === storey && (op === "plan" || PARTS.includes(op)), model = Building.of(doc);
@@ -103561,6 +103642,9 @@ line 0,D/2, W,D/2`;
         air ? `The windows of ${air.room.name || "its room"}: ${m2(air.glass)} glass, ${m2(air.open)} to open, ${air.share.toFixed(1)} % of the floor` : "",
         WindowSize.courses(size2)
       ];
+    }, openRow = function(storey) {
+      const doors = Act.building.edit.doorsOn(storey), tip = `How far all doors on ${storey} stand open in the 3D model`;
+      return doors ? row("Doors stand open (degrees)", CardFields.of("swing").number(doors.id, doors.open || 0, { min: 0 }), tip) : "";
     }, card = function(family, anchors) {
       const ids = anchors.map((anchor) => anchor.id), items = anchors.map((anchor) => Act.joinery.facts(anchor)), [first] = items, isOne = anchors.length === 1, isOwn = (key) => items.some(({ record }) => record.own[key] !== void 0), { word } = Joinery.maker(family), kinds = ElementKinds.table(family).list();
       const html = `<b>${word}${isOne ? " " + esc(first.record.number || "") : "s (" + anchors.length + ")"}</b>` + (isOne ? factsOf(family, first).map(info).join("") + first.warnings.map(warning).join("") : "") + (isOne ? row("Number", text("number", first.record.number)) : "") + SharedField.select(
@@ -103568,7 +103652,7 @@ line 0,D/2, W,D/2`;
         "Type",
         kinds.map(({ id, name }) => [id, name]),
         SharedField.of(items, ({ kind }) => kind.id)
-      ) + widthRows(family, items) + heightRows(family, items, isOwn) + buttons([...Object.entries(FLIPS[family]), ["storey", "Heights of the storey\u2026"]]) + ElementForm.groups(
+      ) + widthRows(family, items) + heightRows(family, items, isOwn) + (family === "door" ? openRow(anchors[0].storey) : "") + buttons([...Object.entries(FLIPS[family]), ["storey", "Heights of the storey\u2026"]]) + ElementForm.groups(
         family,
         items.map(({ values }) => values),
         { skip: ON_TOP, isOwn, open }
@@ -103577,11 +103661,12 @@ line 0,D/2, W,D/2`;
     }, actions = function(family, storey, ids, { record }) {
       const { joinery } = Act;
       function onChange(target) {
-        const { control, width, height } = target.dataset, value = parseFloat(target.value);
+        const { control, width, height, swing } = target.dataset, value = parseFloat(target.value);
         if (control === "number") return joinery.setNumber(ids[0], target.value);
         if (control === "kind") return joinery.setKind(ids, target.value);
-        if (width || height) {
+        if (width || height || swing) {
           if (!Number.isFinite(value)) return;
+          if (swing) return Act.building.edit.setField(swing, "open", value);
           return width ? joinery.setSize(ids, width, value) : joinery.setHeights(ids, { [height]: value });
         }
         const found = ElementForm.read(family, target);
@@ -104606,13 +104691,14 @@ line 0,D/2, W,D/2`;
         "Room for finishes (mm)",
         number("zone", floor.zone, { min: 0, placeholder: entry ? Math.round(entry.zone) : 0 }),
         "Between the layers and the top. Empty: as much as the thickest finish"
-      ) + joistRows(first) : "") + (role === "part" ? partRows(first) : "") + (role === "strip" ? row("Depth (mm)", number("depth", floor.depth, { min: 0 }), "How far it goes down under the main layer") : "") + (role === "finish" && isOne && entry ? doorRows(entry) : "") + (follows ? info(`Follows the walls${role === "finish" ? " of its room" : ""}. Changing the outline by hand lets go of them.`) : "") + buttons([
+      ) + joistRows(first) : "") + (role === "part" ? partRows(first) : "") + (role === "strip" ? row("Depth (mm)", number("depth", floor.depth, { min: 0 }), "How far it goes down under the main layer") : "") + (role === "finish" && isOne && entry ? doorRows(entry) : "") + (role === "storey" && isOne ? OpeningsTable.html(Act.building.openings.inDrawn(first)) : "") + (follows ? info(`Follows the walls${role === "finish" ? " of its room" : ""}. Changing the outline by hand lets go of them.`) : "") + buttons([
         hasKind && ["types", "Floor type\u2026"],
         hasKind && (follows ? ["release", "Stop following"] : ["follow", "Follow the walls"]),
         ["shape", "Back to a shape"]
       ]);
       return CardFields.card("floor-card", html, {
         onChange: (target) => changed(ids, first, target),
+        onPress: OpeningsTable.press,
         commands: {
           types: (button) => TypeMenu.open(button, { types: act.types, id: FloorKinds.of(first).id, ids, word: "floor type", edit: editKind, isLayered: true }),
           follow: () => act.follow(ids),
@@ -106854,7 +106940,7 @@ line 0,D/2, W,D/2`;
 
   // view/building-view.js
   var BuildingView = (() => {
-    let workspace = null, panel = null, canvas = null, offs = [], fitted = false, begun = false, look = "", front = null, nav = null, tap = null, rolled = null;
+    let workspace = null, panel = null, canvas = null, offs = [], fitted = false, begun = false, tinted = "", look = "", front = null, nav = null, tap = null, rolled = null;
     const cameras = /* @__PURE__ */ new Map();
     Bus.subscribe("drawing:opened", () => {
       cameras.clear();
@@ -106903,7 +106989,7 @@ line 0,D/2, W,D/2`;
       },
       // what is selected, or all of it
       fitChosen() {
-        const patch = workspace.selection.linkPatch(), { faces } = workspace.session.result.view, points = patch.length ? patch : faces.filter((face) => workspace.selection.ids.includes(face.key.split("/")[0])).flatMap((face) => face.edges.flatMap(({ a, b }) => [a, b]));
+        const patch = workspace.selection.linkPatch(), { faces } = workspace.session.result.view, points = patch.length ? patch : faces.filter((face) => workspace.selection.own.includes(face.key.split("/")[0])).flatMap((face) => face.edges.flatMap(({ a, b }) => [a, b]));
         if (!points.length) return looks.fit();
         BuildingScene.fit(workspace.session.result, { room: room(), points });
         looked();
@@ -106961,7 +107047,7 @@ line 0,D/2, W,D/2`;
         Bus.subscribe("building:ready", ready),
         Bus.subscribe("building:failed", (message) => part("wait").textContent = message),
         Bus.subscribe("building:closed", close),
-        Bus.subscribe("selection:changed", link)
+        Bus.subscribe("selection:changed", reselected)
       ];
       if (!workspace.session.docked) {
         toFront(true);
@@ -107006,6 +107092,15 @@ line 0,D/2, W,D/2`;
       ];
     }
     const link = () => workspace.session.result && BuildingScene.linked(workspace.selection.linkPatch());
+    const tint = () => [...workspace.selection.tinted].join();
+    function reselected() {
+      if (!workspace.session.isCurrent) return;
+      if (tint() !== tinted) return render2();
+      link();
+      if (!workspace.session.result || workspace.tools.busy) return;
+      overlay2();
+      SequencePalette.render(workspace);
+    }
     function ready() {
       try {
         BuildingScene.start(workspace.session.three, canvas);
@@ -107075,6 +107170,7 @@ line 0,D/2, W,D/2`;
       const layers = workspace.session.guides.flatMap(({ frame, lines }) => lines.map((line) => line.map((p) => SolidMath.toWorld(frame, p, 2))));
       BuildingScene.ground([...workspace.session.ground.lines, ...layers]);
       borders();
+      tinted = tint();
       BuildingScene.model(
         workspace.session.result,
         workspace.selection.tinted,
@@ -107091,7 +107187,7 @@ line 0,D/2, W,D/2`;
       if (!workspace.tools.busy) overlay2();
       if (!workspace.tools.busy) {
         SequencePalette.render(workspace);
-        PartCard.render(workspace);
+        PartCard.render();
       }
     }
     function overlay2() {
@@ -108230,8 +108326,9 @@ line 0,D/2, W,D/2`;
         items.push(...history2(), { sep: 1 }, item("layout.model"), item("view.zoomFit"));
         refreshPanels();
       } else {
-        const part = objectAtPoint(worldPoint) ? null : SectionPick.at(worldPoint);
-        if (part && part.object) return ContextMenu.show(ContextMenu.ofPart(part), [x, y]);
+        const found = PicturePick.over(objectAtPoint(worldPoint), worldPoint);
+        if (found && found.part) return ContextMenu.show(ContextMenu.ofPart(found), [x, y]);
+        if (found && found.object) return ContextMenu.show(ContextMenu.ofPictured(found), [x, y]);
         const object = objectAtPoint(worldPoint), locked = !object && objectAtPoint(worldPoint, 0, null, true);
         if (locked) items.push({ title: "Unlock", run: () => ContextMenu.unlock(locked) }, item("modify.unlockAll"), { sep: 1 });
         if (object && !DocView.selection.has(object.id)) Model.select(BlockSelect.whole(object));
@@ -108265,8 +108362,22 @@ line 0,D/2, W,D/2`;
       UiServices.openPopMenu(null, { items, at });
       redraw();
     },
-    // an object of a plan that the section which is open shows (controller/section-pick.js)
-    ofPart({ object, ids, isLocked }) {
+    // a part that was made in the 3D model, on the picture of it under a plan or a section (controller/picture-pick.js)
+    ofPart({ part, ids }) {
+      const { item, icons } = ContextMenu;
+      if (!DocView.selectedParts.has(part)) {
+        Select.set(ids, [part]);
+        selectionChanged();
+      }
+      return [
+        { title: "Show in 3D", run: () => ViewMode.show(part) },
+        icons("Part", "edit.delete"),
+        { sep: 1 },
+        ...["edit.undo", "edit.redo", "view.zoomFit"].map(item)
+      ];
+    },
+    // an object of a plan that the section which is open shows
+    ofPictured({ object, ids, isLocked }) {
       const { item, icons } = ContextMenu;
       if (!isLocked && !DocView.selection.has(object.id)) Model.select(ids);
       return [
@@ -108346,7 +108457,7 @@ line 0,D/2, W,D/2`;
   var handleAt = (point) => gripAt(point) !== -1 || lineEndAt(point) || TileFrame.at(point);
   ToolHandlers.def("select", {
     asks: "none",
-    cursor: () => Input.hover ? "pointer" : "default",
+    cursor: () => Input.hover || Input.hoverPart ? "pointer" : "default",
     finger(point) {
       if (handleAt(point)) return "drag";
       const object = objectAtPoint(point);
@@ -109929,8 +110040,7 @@ line 0,D/2, W,D/2`;
       trim: (view, on) => Model.edit(() => PlaneExtent.trim(view, on)),
       slide: (view, by) => Model.edit((doc) => SectionObjects.slide(doc, view, by)),
       turn,
-      mark,
-      remove: ({ marker }) => Model.remove(State.doc.objects.filter((object) => object.blockInstance === marker).map(({ id }) => id))
+      mark
     };
   })();
 
@@ -110034,13 +110144,18 @@ line 0,D/2, W,D/2`;
         (object) => OpeningShape.is(object) && FloorOpenings.cutBy(State.doc, BuildingSession.list, object).some((cut) => cut.id === id)
       ) : [];
     };
+    function inDrawn(floor) {
+      const item = PartKinds.itemFor(BuildingSession.list, floor), ring = FloorOpenings.ringOf(floor);
+      return item ? of(item.id).filter((opening) => SolidMath.inRings([ring], SolidMath.innerPoint(FloorOpenings.ringOf(opening)))) : [];
+    }
     const remove = (id) => redraw2((doc) => doc.objects = doc.objects.filter((object) => object.id !== id), "The opening is gone: the floor is whole there.");
     return {
       floorNow,
       add,
       of,
+      inDrawn,
       remove,
-      canFollow: (item) => !BuildingSession.subject && FloorOpenings.canFollow(item) && !OpeningEdit.followed({ id: item.id }),
+      canFollow: (item) => !State.doc.blockEdit && FloorOpenings.canFollow(item) && !OpeningEdit.followed({ id: item.id }),
       follow(id) {
         if (OpeningEdit.forStair(id)) say("The opening follows the stair. Its headroom is in Properties, on the plan.");
         BuildingSession.sync();
@@ -110057,14 +110172,13 @@ line 0,D/2, W,D/2`;
       if (!change(take, note, also) || upto === null) return;
       BuildingSession.showUpTo(before.slice(0, limit).filter(({ id }) => Building.pick(BuildingSession.list, id)).length);
     }
-    function removeParts(parts) {
-      const drawn = parts.filter((part) => part.drawn !== null).map((part) => part.drawn), ids = parts.filter((part) => part.drawn === null).map(({ id }) => id), gone = new Set(BuildingLink.whole(drawn));
-      if (ids.length) return removeAll(ids, drawn.length ? (doc) => doc.objects = doc.objects.filter(({ id }) => !gone.has(id)) : null);
-      BuildingSelection.choose(null);
-      Model.remove([...gone]);
+    function removeSelected() {
+      const { own, besides } = BuildingSelection, gone = new Set(besides);
+      if (own.length) removeAll(own, gone.size ? (doc) => doc.objects = doc.objects.filter(({ id }) => !gone.has(id)) : null);
+      else Model.remove(besides);
     }
     return {
-      removeParts,
+      removeSelected,
       showUpTo(count) {
         BuildingTools.cancel();
         BuildingSession.showUpTo(count);
@@ -110079,15 +110193,11 @@ line 0,D/2, W,D/2`;
         if (item.op === "surface") Building.replace(items, id, write, Building.of(State.doc).origin);
         else write();
       }),
+      doorsOn: (storey) => BuildingSession.list.find((item) => item.op === "joinery" && item.storey === storey) || null,
       setCheck: (id, key, on) => change((items) => {
         const item = Building.pick(items, id);
         if (on) item[key] = true;
         else delete item[key];
-      }),
-      // a door or window has heights of its own; those of a block are kept with the walls
-      setOpening: (id, opening, key, value) => State.doc.objects.some((object) => object.id === +opening && Joinery.is(object)) ? JoineryEdit.setHeights([+opening], { [key]: value }) : change((items) => {
-        const item = Building.pick(items, id);
-        item.openings = { ...item.openings, [opening]: { ...(item.openings || {})[opening], [key]: value } };
       }),
       rename: (id, name) => name.trim() && change((items) => Building.pick(items, id).name = name.trim()),
       toggle: (id) => change((items) => {
@@ -110098,7 +110208,7 @@ line 0,D/2, W,D/2`;
       // parts made in the 3D model, with what is built on them
       setStorey: (ids, storey) => change((items) => PartStoreys.give(items, ids, storey)),
       setThrough: (id, on) => change((items) => {
-        const item = Building.pick(items, id), step = BuildingSession.result.steps.find((played) => played.id === id);
+        const item = Building.pick(items, id), step = BuildingSession.result?.steps.find((played) => played.id === id);
         if (on) item.through = true;
         else {
           delete item.through;
@@ -110115,7 +110225,6 @@ line 0,D/2, W,D/2`;
         items.splice(at + by, 0, items.splice(at, 1)[0]);
       }),
       remove: (id) => removeAll([id]),
-      openings: (item) => SolidPlan.openings(State.doc, item),
       // the parameters of a placed block: [{name, label, value, min, max}]
       blockValues(item) {
         const def = BlockSolid.byId(State.doc, item.block);
@@ -110134,10 +110243,7 @@ line 0,D/2, W,D/2`;
       Opts.set("roofDraw", "whole");
       BuildingSession.open("roof", SurfaceSession.subject());
     }
-    const chosen = () => BuildingSession.shown && BuildingSession.list ? BuildingSelection.ids.filter((id) => {
-      const item = Building.pick(BuildingSession.list, id);
-      return !!item && RoofLayout.isRoof(item);
-    }) : [];
+    const chosen = () => BuildingSelection.own.filter((id) => RoofLayout.isRoof(Building.pick(BuildingSession.list, id)));
     const use = (ids, id) => BuildingSession.change((items) => ids.forEach((each) => Building.write(Building.pick(items, each), "roofKind", id)));
     const types = ElementEdits.types({
       table: RoofKinds,
@@ -111147,8 +111253,8 @@ line 0,D/2, W,D/2`;
         return void BuildingSession.change((items, { newId }) => Building.eraseEdge(items, found.id, found.index, newId), "Erased.");
       if (item.op === "plan") return say("This edge comes from the plan: change the walls in the drawing.");
       if (Building.standing(list, found.id).length)
-        return say(`Other parts are built on \u201C${item.name}\u201D. Delete it in the list to take it away anyway.`);
-      BuildingSession.change((items) => Building.remove(items, found.id), `\u201C${item.name}\u201D erased.`);
+        return say(`Other parts are built on \u201C${PartKinds.nameOf(item)}\u201D. Delete it in the list to take it away anyway.`);
+      BuildingSession.change((items) => Building.remove(items, found.id), `\u201C${PartKinds.nameOf(item)}\u201D erased.`);
     }
     BuildingTools.add("erase", {
       help,
@@ -111249,10 +111355,9 @@ line 0,D/2, W,D/2`;
           picked = null;
           return BuildingErase.erase(found);
         }
-        const { parts, standing } = BuildingSelection;
-        if (!parts.length && standing) return Act.sectionObjects.remove(standing);
-        if (parts.length) BuildingEdit.removeParts(parts);
-        else BuildingSession.say("Nothing is selected in the 3D model.");
+        const { own, besides } = BuildingSelection;
+        if (own.length || besides.length) BuildingEdit.removeSelected();
+        else BuildingSession.say("Nothing is selected.");
       }
     };
   })();
@@ -111260,7 +111365,7 @@ line 0,D/2, W,D/2`;
   // controller/building-move-tool.js
   (() => {
     const { GROUND, toWorld, dot, add } = SolidMath, { AXIS_KEYS, typeInto, typedNumber } = TypedDistance, { STEP } = FaceSnap, { size } = BuildingSketch, { onPlane, pixelAt, placeAt, edgeAt, openingOf, seat } = BuildingPointing, say = (words) => BuildingSession.say(words), helpOf = (name) => TOOLS_3D.find(({ id }) => id === name).help;
-    function partAt2(ray, there) {
+    function partAt(ray, there) {
       const near = edgeAt(ray);
       if (near && near.kind !== "part") return near.id;
       const { result } = BuildingSession, region = SolidEngine.regionAt(result, there.face, there.p, there.key), open = region ? SolidEngine.openShapes(result).filter(({ shape }) => region.inside.includes(shape.id)) : [];
@@ -111338,7 +111443,7 @@ line 0,D/2, W,D/2`;
       };
     }
     function loadAt(ray, there, copying) {
-      const { list } = BuildingSession, { ids } = BuildingSelection, found = Building.owner(partAt2(ray, there));
+      const { list } = BuildingSession, { ids } = BuildingSelection, found = Building.owner(partAt(ray, there));
       if (ids.length > 1 && found && ids.includes(found)) return partsLoad(found, there, copying);
       const hole = !copying && holeAt(ray, there);
       if (hole) return hole;
@@ -111366,7 +111471,7 @@ line 0,D/2, W,D/2`;
       let copy = {
         id,
         op: "copy",
-        name: "Copy of " + item.name,
+        name: "Copy of " + PartKinds.nameOf(item),
         on: item.on ? deepClone(item.on) : null,
         of: users.length ? users[0].id : of,
         // an outline is copied with what was made of it
@@ -111771,6 +111876,10 @@ line 0,D/2, W,D/2`;
     select: BuildingSelect,
     turn: BuildingTurn,
     planeUnder: PlaneTool.under,
+    show: (id) => ViewMode.show(id),
+    get subject() {
+      return SurfaceSession.subject();
+    },
     make: BuildingMake,
     sheets: BuildingSheets,
     openings: BuildingOpenings,
@@ -111782,6 +111891,7 @@ line 0,D/2, W,D/2`;
     undo: () => Cmd.run("edit.undo")
     // a shape being drawn loses its last click
   };
+  Object.assign(Act, { building: BuildingWorkspace });
   Bus.subscribe("building:opening", () => UiServices.showBuilding(BuildingWorkspace));
 
   // controller/basiltem-sheets.js
@@ -112425,7 +112535,7 @@ line 0,D/2, W,D/2`;
           deleteViewport();
           return;
         }
-        if (hasSel()) Model.remove(Model.selection);
+        BuildingEdit.removeSelected();
       },
       { key: "Del" }
     );
@@ -115180,7 +115290,7 @@ line 0,D/2, W,D/2`;
       "storey.openings",
       "Sills and heads of the storey\u2026",
       (given) => {
-        const storey = meant(given), now = Storeys.openings(State.doc, storey.name);
+        const storey = meant(given), now = Storeys.heights(State.doc, storey.name);
         UiServices.askText(`Windows and doors on \u201C${storey.name}\u201D`, `${now.sill}, ${now.head}`, {
           label: "Sill and head above the floor (mm)",
           confirmLabel: "Set"
@@ -115188,7 +115298,7 @@ line 0,D/2, W,D/2`;
           if (answer === null) return;
           const [sill, head] = answer.split(/[,;\s]+/).filter(Boolean).map(Number);
           if (!(sill >= 0 && head > sill)) return void msg("Type two heights in millimetres, the sill first, such as 900, 2100.");
-          StoreyEdits.setOpenings(storey, { sill, head });
+          StoreyEdits.setHeights(storey, { sill, head });
         });
       },
       onStorey
@@ -117975,7 +118085,7 @@ line 0,D/2, W,D/2`;
         if (DocView.selection.has(object.id))
           drawObject({ ...transformObject(object, xform.transform, xform.scale, xform.keep), lineStyle: 1, weight: 1 }, "#2f6fed");
     }
-    for (const mark of Preview.sectionMarks()) View3dRender.mark(mark);
+    for (const mark of Preview.pictureMarks()) View3dRender.mark(mark);
     if (Preview.hover && !Preview.isAway(Preview.hover) && !DocView.selection.has(Preview.hover.id) && State.doc.objects.includes(Preview.hover))
       drawHover(Preview.hover);
     drawToolOverlays();
@@ -118362,9 +118472,9 @@ line 0,D/2, W,D/2`;
     }
   };
   var BoxGesture = {
-    // ids: what a press that does not move picks: a floor, or what a section shows (controller/section-pick.js)
-    start(event, ids = []) {
-      const picks = !event.shiftKey && ids.some((id) => DocView.selection.has(id)) ? [] : ids;
+    // picks: what a press that does not move picks: a floor, or what the picture of the model shows (controller/picture-pick.js). ids: drawn objects;  part: one that was made in 3D
+    start(event, { ids = [], part = null } = {}) {
+      const isHeld = part ? DocView.selectedParts.has(part) : ids.some((id) => DocView.selection.has(id)), picks = isHeld && !event.shiftKey ? null : { ids, part };
       if (!event.shiftKey) Select.clear();
       Gesture.start("box", { start: Input.raw, end: Input.raw, picks });
       selectionChanged();
@@ -118386,11 +118496,19 @@ line 0,D/2, W,D/2`;
       controlPointBoxEnd(...BoxGesture.bounds(box), box.only);
       redraw();
     },
+    // in, or out when it was in
+    pick({ ids, part }) {
+      PicturePick.keepApart(!!part || SelectionPlace.isAway(State.doc.objects.find(({ id }) => id === ids[0])));
+      if (part) return Select.togglePart(part, ids);
+      const picked = new Set(ids);
+      if (ids.some((id) => DocView.selection.has(id))) Select.keep((id) => !picked.has(id));
+      else Select.addAll(ids);
+    },
     // a selection box: drawn left to right it picks what lies wholly inside; right to left (crossing) also what it touches
     end() {
       const [minX, minY, maxX, maxY] = BoxGesture.bounds(Input.box), cross = Input.box.end[0] < Input.box.start[0];
       if (maxX - minX > 2 / DocView.camera.z) {
-        SectionPick.keepApart(false);
+        PicturePick.keepApart(false);
         const list = State.doc.objects;
         for (const at of SpatialIndex.get().query(minX, minY, maxX, maxY)) {
           const object = list[at], layer = homeOf(object), box = bbox(object);
@@ -118400,12 +118518,7 @@ line 0,D/2, W,D/2`;
           if (cross ? hit && (inside || boxTouches(object, minX, minY, maxX, maxY) || stampTouches(object, minX, minY, maxX, maxY)) : inside)
             Select.add(object.id);
         }
-      } else if (Input.box.picks.length) {
-        SectionPick.keepApart(SelectionPlace.isAway(State.doc.objects.find(({ id }) => id === Input.box.picks[0])));
-        const picked = new Set(Input.box.picks);
-        if (Input.box.picks.some((id) => DocView.selection.has(id))) Select.keep((id) => !picked.has(id));
-        else Select.addAll(Input.box.picks);
-      }
+      } else if (Input.box.picks) BoxGesture.pick(Input.box.picks);
       Gesture.end("box");
       BlockSelect.expand();
       selectionChanged();
@@ -118450,7 +118563,8 @@ line 0,D/2, W,D/2`;
     redraw();
   }
   function pressWithSelect(event) {
-    const hit = objectAtPoint(Input.raw);
+    const hit = objectAtPoint(Input.raw), pictured = PicturePick.over(hit, Input.raw);
+    if (pictured) return pressOnPicture(event, pictured);
     let floor = FloorShape.is(hit) ? hit : null;
     if (!hit || floor) {
       const belowHit = objectAtPoint(Input.raw, 1);
@@ -118458,18 +118572,21 @@ line 0,D/2, W,D/2`;
       else if (!hit && belowHit && !State.doc.annotationViewport)
         msg(`That object is on the ${Storeys.homeName(belowHit)}. To work on it, choose Go to layer in its context menu.`);
     }
-    if (floor && !(floor === hit && DocView.selection.has(floor.id))) return BoxGesture.start(event, [floor.id]);
+    if (floor && !(floor === hit && DocView.selection.has(floor.id))) return BoxGesture.start(event, { ids: [floor.id] });
     if (!hit) return pressBesideObjects(event);
     const tapClears = !!(UiState.touchUI && !event.shiftKey && DocView.selection.has(hit.id) && hitDistance(hit, Input.raw) * DocView.camera.z >= 16);
-    SectionPick.keepApart(false);
+    PicturePick.keepApart(false);
     DragGesture.start(hit, tapClears, event);
   }
+  var LOCKED_HERE = "That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.";
   function pressBesideObjects(event) {
-    const part = SectionPick.at(Input.raw) || {};
-    if (part.words) msg(part.words);
-    if (part.isLocked || objectAtPoint(Input.raw, 1, null, true))
-      msg("That object is locked. Right-click it to unlock it, or Modify \u25B8 Unlock all.");
-    BoxGesture.start(event, part.isLocked ? [] : part.ids);
+    if (objectAtPoint(Input.raw, 1, null, true)) msg(LOCKED_HERE);
+    BoxGesture.start(event);
+  }
+  function pressOnPicture(event, pictured) {
+    const words = pictured.words || pictured.isLocked && LOCKED_HERE;
+    if (words) msg(words);
+    BoxGesture.start(event, words ? {} : pictured);
   }
   function draggedBy(shift) {
     const byPointer = () => {
@@ -118572,13 +118689,11 @@ line 0,D/2, W,D/2`;
     if (drawingStillOrDraggedOriginal && !Input.grip && !ToolGestures.changesDrawing()) redrawOverlay();
     else redraw();
   };
-  function partAt(point) {
-    const part = SectionPick.at(point);
-    return part && !part.isLocked && part.object || null;
-  }
   function hoverAt(event) {
     const looking = UiState.tool === "select" && event.target === canvasElement && !Input.drag && !Input.box && !UiState.touchUI;
-    Cursor.setHover(looking ? objectAtPoint(Input.raw) || partAt(Input.raw) : null);
+    const object = looking ? objectAtPoint(Input.raw) : null, pictured = looking ? PicturePick.over(object, Input.raw) : null;
+    if (pictured && !pictured.isLocked && !pictured.words) Cursor.setHover(pictured.object, pictured.part);
+    else Cursor.setHover(object);
     Gesture.setLegendHover(looking && !DrawingLock.held && Input.hover !== void 0 ? Legends.gripAt(Input.raw) : null);
     if (Input.legendHover) Cursor.setHover(Input.legendHover.legend);
     Bus.emit("cursor", Input.legendHover ? "grab" : toolCursor());
@@ -119335,6 +119450,40 @@ line 0,D/2, W,D/2`;
       }
     });
   }
+
+  // controller/storey-walls-edit.js
+  var StoreyWallsEdit = /* @__PURE__ */ (() => {
+    const isLocked = (name) => ElementEdits.isLocked("these walls stand", name), heights = (name) => Storeys.heights(State.doc, name);
+    function faultOf({ height, sill, head }) {
+      if (!(height > 0)) return "Walls are higher than 0 mm.";
+      return sill >= 0 && head > sill ? "" : "The head of an opening lies over its sill, and the sill not under the floor.";
+    }
+    function keep(name, next, change) {
+      const fault = faultOf(next);
+      if (fault) msg(fault);
+      if (fault || isLocked(name)) refreshPanels();
+      else change(Storeys.find(State.doc, name));
+    }
+    const set = (name, key, value) => keep(
+      name,
+      { ...heights(name), [key]: value },
+      (storey) => key === "level" ? StoreyEdits.setLevel(storey, value) : StoreyEdits.setHeights(storey, { [key]: value })
+    );
+    function blocks(name) {
+      const walls = Storeys.wallsOf(State.doc, name), own = new Set(Joinery.list(State.doc).map(({ id }) => id));
+      return walls ? SolidPlan.openings(State.doc, walls).filter(({ id }) => !own.has(id)) : [];
+    }
+    const setBlock = (name, id, key, value) => {
+      const { sill, head } = blocks(name).find((block) => block.id === id);
+      keep(name, { ...heights(name), sill, head, [key]: value }, (storey) => StoreyEdits.setOpening(storey, id, { [key]: value }));
+    };
+    function canAddFloor(name) {
+      const walls = Storeys.wallsOf(State.doc, name);
+      return !State.doc.objects.some((object) => object.storey === name && FloorShape.is(object, "storey")) && !(walls && modelParts(State.doc).some(({ op, on }) => op === "floor" && on === walls.id));
+    }
+    return { heights, set, blocks, setBlock, canAddFloor, addFloor: (name) => FloorEdit.addUnder(name) };
+  })();
+  Object.assign(Act, { storeyWalls: StoreyWallsEdit });
 
   // controller/stair-handles.js
   var StairHandles = (() => {
