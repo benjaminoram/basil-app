@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b739"><meta name="drafter-build" content="b739"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b740"><meta name="drafter-build" content="b740"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-wrkJgydbNsnO9BsM7DZfPazXv2oY/Ij76qMcEqEHyrQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-SZgdRhi4GiVML7jdPHdiXzXeoZ3hEOWlhJWJzGVOhGc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -2251,7 +2251,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       (State.draft || State.drawing).redo = steps;
     }
   };
-  var DOC_SCHEMA_VERSION = 15;
+  var DOC_SCHEMA_VERSION = 16;
   var DEFAULT_INK = "#222222";
   var newLayer = (name, colour = DEFAULT_INK) => ({ name, colour, visible: 1, locked: 0 });
   var newType = (name, appearance = {}) => ({ name, visible: 1, locked: 0, appearance });
@@ -3795,6 +3795,642 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     return { LIST, NAMED, of, nameOf, isWith, byName, give, adopt, isKnown };
   })();
 
+  // model/sheet-viewports.js
+  var SheetViewports = /* @__PURE__ */ (() => {
+    const of = (sheet) => (sheet && sheet.viewports || []).filter(Boolean), withPaperOf = (sheet) => [...of(sheet), ...sheet && sheet.paperViewport ? [sheet.paperViewport] : []];
+    return {
+      all: (doc) => (doc.sheets || []).flatMap(of),
+      withPaper: (doc) => (doc.sheets || []).flatMap(withPaperOf),
+      withPaperOf
+    };
+  })();
+
+  // model/plane-parts.js
+  var PlaneParts = /* @__PURE__ */ (() => {
+    const KINDS = { drawing: { label: "Drawing", key: "hidesDrawing" }, base: { label: "Base", key: "hidesBase" } }, LISTS = { drawing: ["hiddenDrawings", "greyDrawings"], base: ["hiddenBases", "greyBases"] };
+    const has = (doc) => !doc.blockEdit && !doc.tileEdit;
+    const isShown = (plane, part) => !plane[KINDS[part].key];
+    function setShown(plane, part, on) {
+      if (on) delete plane[KINDS[part].key];
+      else plane[KINDS[part].key] = 1;
+    }
+    const of = (layer, { storey }) => layer.laidOn ? "" : storey !== void 0 ? "base" : "drawing";
+    function hides(doc, layer, object) {
+      const part = of(layer, object);
+      return !!part && !isShown(layer, part) && (part === "base" || layer.name !== doc.currentLayer);
+    }
+    return { KINDS, LISTS, has, isShown, setShown, of, hides };
+  })();
+
+  // model/element-families.js
+  var ElementFamilies = /* @__PURE__ */ (() => {
+    const FAMILIES = {}, recorded = (object, test = () => true) => Object.values(FAMILIES).some((given) => given.record && test(given) && !!object[given.record]), first = (test) => Object.keys(FAMILIES).find((family) => test(FAMILIES[family])) || null;
+    return {
+      add: (family, given) => void (FAMILIES[family] = given),
+      get: (family) => FAMILIES[family],
+      of: (object) => first(({ is }) => is(object)),
+      isInCeiling(doc, object) {
+        const given = FAMILIES[first(({ is }) => is(object))];
+        return !!(given && given.isInCeiling && given.isInCeiling(doc, object));
+      },
+      ofTool: (id) => first(({ tool }) => tool(id)),
+      isElement: (object) => recorded(object),
+      standsOnStorey: (object) => recorded(object, ({ isOnStorey }) => isOnStorey),
+      isPlainShape: (object) => !recorded(object) && !object.callout && !object.cloud && !object.revCloud && !object.anchor && object.blockInstance == null
+    };
+  })();
+
+  // model/storeys.js
+  var Storeys = /* @__PURE__ */ (() => {
+    const UNASSIGNED = "Without a storey", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SAME = 1, SPLIT = 1500;
+    const all = (doc) => doc.storeys || [], find = (doc, name) => all(doc).find((storey) => storey.name === name) || null, wallsOf = (doc, name) => modelParts(doc).find((item) => item.op === "plan" && item.storey === name);
+    const newOne = (name, given = {}) => ({ name, visible: 1, locked: 0, ...given });
+    const isPlanCut = ({ storey, looksUp }) => storey !== void 0 && !looksUp;
+    const planesOf = (doc, name) => doc.layers.filter((layer) => layer.storey === name);
+    function planeOf(doc, name) {
+      return planesOf(doc, name).find(isPlanCut) || null;
+    }
+    function ceilingOf(doc, name) {
+      return planesOf(doc, name).find(({ looksUp }) => looksUp) || null;
+    }
+    function besides(doc, { storey, looksUp }) {
+      if (storey === void 0) return null;
+      return looksUp ? planeOf(doc, storey) : ceilingOf(doc, storey);
+    }
+    const drawingsOf = (doc, name) => {
+      const plane = planeOf(doc, name);
+      return plane ? doc.layers.filter((layer) => layer.laidOn === plane.name) : [];
+    };
+    function planLayer(doc, name) {
+      const layer = doc.layers.find((each) => each.name === name);
+      return layer && layer.laidOn && doc.layers.find((each) => each.name === layer.laidOn) || layer;
+    }
+    const ofLayer = (doc, name) => (planLayer(doc, name) || {}).storey || "", current = (doc) => ofLayer(doc, doc.currentLayer);
+    function openingLayer(doc, name) {
+      const drawings = drawingsOf(doc, name).filter(({ only, floors }) => !only && !floors);
+      return drawings.find(({ visible }) => visible) || planeOf(doc, name);
+    }
+    function turnTo(doc, name) {
+      const plane = planLayer(doc, name), other = plane && besides(doc, plane);
+      if (!other || !other.visible || plane.visible) return;
+      plane.visible = 1;
+      other.visible = 0;
+    }
+    const withPlane = (doc, name) => {
+      const plane = planLayer(doc, name);
+      return new Set(plane && plane.storey !== void 0 ? [name, plane.name] : [name]);
+    };
+    function layersOf(doc, name) {
+      const planes = new Set(planesOf(doc, name).map((plane) => plane.name));
+      return new Set(doc.layers.filter((layer) => planes.has(layer.name) || planes.has(layer.laidOn)).map((layer) => layer.name));
+    }
+    const kindOf = (object) => ElementFamilies.of(object) || "block";
+    const layerCalled = (doc, name) => doc.layers.find((layer) => layer.name === name) || null, isSheet = (doc, layer, storey) => layer.storey === storey || !!layer.only && !!layer.laidOn && (layerCalled(doc, layer.laidOn) || {}).storey === storey;
+    function sheetsFor(doc, object) {
+      const kind = kindOf(object), sheets = doc.layers.filter((layer) => isSheet(doc, layer, object.storey)), isApart = sheets.some(({ only, looksUp }) => only ? only.includes(kind) : looksUp && kind === "ceiling");
+      return sheets.filter(({ only, looksUp }) => only ? only.includes(kind) : looksUp ? ElementFamilies.isInCeiling(doc, object) : !isApart);
+    }
+    function sheetOf(doc, object) {
+      if (object.storey === void 0) return layerCalled(doc, object.layer);
+      const sheets = sheetsFor(doc, object), withBase = sheets.filter((sheet) => PlaneParts.isShown(sheet, "base")), isOpenOne = ({ name }) => name === doc.currentLayer;
+      return withBase.find(isOpenOne) || withBase.find(({ visible }) => visible) || withBase[0] || sheets[0] || null;
+    }
+    function layerIn(doc, object, isSeen) {
+      if (object.storey === void 0) return object.layer;
+      const sheets = sheetsFor(doc, object);
+      return (sheets.find(({ name }) => isSeen(name)) || sheets[0] || { name: null }).name;
+    }
+    const isOpen = (doc, object) => {
+      const open = planLayer(doc, doc.currentLayer);
+      return sheetsFor(doc, object).some((sheet) => sheet.name === doc.currentLayer || sheet === open && PlaneParts.isShown(sheet, "base"));
+    };
+    const isOn = (doc, object, names) => object.storey === void 0 ? names.has(object.layer) : sheetsFor(doc, object).some(({ name }) => names.has(name));
+    const asLayers = (doc, objects) => objects.flatMap((object) => {
+      if (object.storey === void 0) return [object];
+      const { storey, ...rest } = object, sheet = sheetOf(doc, object);
+      return sheet ? [{ ...rest, layer: sheet.name }] : [];
+    });
+    const homeKey = ({ storey, layer }) => storey === void 0 ? { layer } : { storey }, putWith = (object, other) => {
+      delete object.storey;
+      delete object.layer;
+      return Object.assign(object, homeKey(other));
+    }, homeName = ({ storey, layer }) => storey === void 0 ? `layer \u201C${layer}\u201D` : `storey \u201C${storey}\u201D`;
+    const rows = (doc) => [...all(doc)].sort((a, b) => level(doc, b.name) - level(doc, a.name));
+    function level(doc, name) {
+      const walls = wallsOf(doc, name);
+      return (walls ? walls.base : (find(doc, name) || {}).level) || 0;
+    }
+    const levels = (doc, beside) => all(doc).filter(({ name }) => StoreyVersions.isWith(doc, name, beside)).map(({ name }) => ({ storey: name, level: level(doc, name) })).sort((a, b) => a.level - b.level);
+    const isSameLevel = (one, two) => Math.abs(one - two) < SAME, isLevel = (doc, a, b) => isSameLevel(level(doc, a), level(doc, b));
+    function closest(doc, names, beside) {
+      const own = StoreyVersions.of(doc, beside), there = all(doc).filter(({ name }) => names.includes(name)), ofOwn = there.filter(({ version }) => version === own), found = ofOwn.length ? ofOwn : there;
+      return (found[0] || { name: null }).name;
+    }
+    function above(doc, name) {
+      const own = level(doc, name), over = levels(doc, name).filter((each) => each.level > own + SAME), next = over.filter((each) => each.level < over[0].level + SAME);
+      return closest(
+        doc,
+        next.map(({ storey }) => storey),
+        name
+      );
+    }
+    function openings(doc, name) {
+      const storey = find(doc, name) || {}, { sill = storey.sill ?? SILL, head = storey.head ?? HEAD, height: top = TOP } = wallsOf(doc, name) || {};
+      return { sill, head, top };
+    }
+    function rise(doc, name) {
+      const own = level(doc, name), above2 = levels(doc, name).map((each) => each.level - own).filter((height) => height >= SPLIT);
+      return above2.length ? Math.min(...above2) : Math.max(ROOM, Math.ceil(openings(doc, name).top / 500) * 500);
+    }
+    function setOpenings(doc, name, { sill, head }) {
+      const walls = wallsOf(doc, name);
+      Object.assign(find(doc, name), { sill, head });
+      if (walls) doc.model3d = { ...doc.model3d, list: modelParts(doc).map((item) => item === walls ? { ...item, sill, head } : item) };
+    }
+    const hidden = (doc) => all(doc).filter(({ visible }) => !visible).map(({ name }) => name);
+    const shownIn3d = (list, names) => names.length ? list.map((item) => names.includes(item.storey) && !item.off ? { ...item, off: true } : item) : list;
+    return {
+      UNASSIGNED,
+      newOne,
+      find,
+      planeOf,
+      isPlanCut,
+      openingLayer,
+      turnTo,
+      ceilingOf,
+      planesOf,
+      besides,
+      drawingsOf,
+      withPlane,
+      layersOf,
+      rows,
+      ofLayer,
+      current,
+      kindOf,
+      sheetsFor,
+      sheetOf,
+      layerIn,
+      homeKey,
+      putWith,
+      homeName,
+      isOpen,
+      isOn,
+      asLayers,
+      level,
+      levels,
+      above,
+      isLevel,
+      isSameLevel,
+      closest,
+      openings,
+      rise,
+      setOpenings,
+      hidden,
+      shownIn3d
+    };
+  })();
+  var homeOf = (object, doc = State.doc) => {
+    if (object.storey === void 0) {
+      const layer = layerOf(object.layer, doc);
+      return PlaneParts.hides(doc, layer, object) ? { ...layer, isOff: true } : layer;
+    }
+    const sheet = Storeys.sheetOf(doc, object), { visible = 1, locked = 0 } = Storeys.find(doc, object.storey) || {};
+    if (!sheet) return { ...newLayer(null), visible: 0, locked: 1 };
+    return { ...sheet, visible: visible && sheet.visible, locked, isOff: PlaneParts.hides(doc, sheet, object) };
+  };
+
+  // model/solid-math.js
+  var SolidMath = /* @__PURE__ */ (() => {
+    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], neg = (a) => [-a[0], -a[1], -a[2]], size = (a) => Math.hypot(a[0], a[1], a[2]);
+    const GROUND = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], normal: [0, 0, 1] };
+    function upright({ at, angle }) {
+      const turn = angle * Math.PI / 180, x = [Math.cos(turn), Math.sin(turn), 0];
+      return { origin: [at[0], at[1], 0], x, y: [0, 0, 1], normal: [x[1], -x[0], 0] };
+    }
+    function lookingFrom({ azimuth, height }) {
+      const a = azimuth * Math.PI / 180, h = height * Math.PI / 180, whole = (v) => v.map((x) => Math.abs(x) < 1e-12 ? 0 : x), dir = whole([-Math.cos(h) * Math.cos(a), -Math.cos(h) * Math.sin(a), -Math.sin(h)]), right = whole([-Math.sin(a), Math.cos(a), 0]);
+      return { right, up: whole(cross(right, dir)), dir };
+    }
+    const tilts = ({ tilt }) => !!tilt && tilt.some((angle) => angle !== 0);
+    const towards = (a, b, angle) => add(add([0, 0, 0], a, Math.cos(angle)), b, Math.sin(angle));
+    function sheet(face, { at, turn, lift, tilt, hold }) {
+      const base = lift ? { ...face, origin: add(face.origin, face.normal, lift) } : face, pivot = toWorld(base, at), across = towards(face.x, face.y, (turn || 0) * Math.PI / 180), up = cross(face.normal, across);
+      let own = { origin: pivot, x: across, y: up, normal: face.normal }, plane = base;
+      if (tilts({ tilt })) {
+        const [lean, swing] = tilt.map((angle) => angle * Math.PI / 180), y = towards(up, face.normal, lean), out = cross(across, y);
+        own = { origin: pivot, x: towards(across, out, swing), y, normal: towards(out, neg(across), swing) };
+        const tilted = (v) => add(add(add([0, 0, 0], own.x, dot(v, across)), own.y, dot(v, up)), own.normal, dot(v, face.normal));
+        plane = { origin: add(pivot, tilted(add(base.origin, pivot, -1))), x: tilted(base.x), y: tilted(base.y), normal: own.normal };
+      }
+      return { base, plane, frame: hold ? { ...own, origin: toWorld(own, [-hold[0], -hold[1]]) } : own, pivot };
+    }
+    function against(point, normal) {
+      const level = Math.hypot(normal[0], normal[1]), x = level < 0.014 ? [1, 0, 0] : [-normal[1] / level, normal[0] / level, 0], square = add(x, normal, -dot(x, normal)), long = size(square);
+      return { origin: point, x: square.map((v) => v / long), y: cross(normal, square).map((v) => v / long), normal };
+    }
+    const isFree = (on) => !on || on.key.endsWith("/plane");
+    const toWorld = (frame, p, h = 0) => add(add(add(frame.origin, frame.x, p[0]), frame.y, p[1]), frame.normal, h);
+    const toFace = (frame, p) => [
+      dot(add(p, frame.origin, -1), frame.x),
+      dot(add(p, frame.origin, -1), frame.y),
+      dot(add(p, frame.origin, -1), frame.normal)
+    ];
+    const flipped = (frame, origin = frame.origin) => ({ origin, x: neg(frame.x), y: frame.y, normal: neg(frame.normal) });
+    const area = (ring) => ring.reduce((sum, p, i) => sum + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0) / 2;
+    function inRings(rings, p) {
+      let inside = false;
+      for (const ring of rings)
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const a = ring[i], b = ring[j];
+          if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        }
+      return inside;
+    }
+    function spans(rings, at, along2) {
+      const across = [-along2[1], along2[0]], hits = [];
+      for (const ring of rings)
+        ring.forEach((a, i) => {
+          const b = ring[(i + 1) % ring.length], da = (a[0] - at[0]) * across[0] + (a[1] - at[1]) * across[1], db = (b[0] - at[0]) * across[0] + (b[1] - at[1]) * across[1];
+          if (da < 0 === db < 0 || da === db) return;
+          const t = da / (da - db), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+          hits.push((p[0] - at[0]) * along2[0] + (p[1] - at[1]) * along2[1]);
+        });
+      hits.sort((x, y) => x - y);
+      const out = [];
+      for (let i = 0; i + 1 < hits.length; i += 2) if (hits[i + 1] - hits[i] > 1e-6) out.push([hits[i], hits[i + 1]]);
+      return out;
+    }
+    function hull(points) {
+      const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      if (sorted.length < 3) return sorted;
+      const build = (list) => {
+        const out = [];
+        for (const point of list) {
+          while (out.length >= 2 && sideOf(out[out.length - 2], out[out.length - 1], point) <= 0) out.pop();
+          out.push(point);
+        }
+        out.pop();
+        return out;
+      };
+      return build(sorted).concat(build(sorted.slice().reverse()));
+    }
+    function innerPoint(ring) {
+      const whole = area(ring), centre = [0, 0], xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), [left, right, low, high] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], room = (p) => inRings([ring], p) ? Math.min(...ring.map((a, i) => toSegment(p, a, ring[(i + 1) % ring.length]))) : -1;
+      ring.forEach((a, i) => {
+        const [ax, ay, bx, by] = [a, ring[(i + 1) % ring.length]].flatMap((p) => [p[0] - ring[0][0], p[1] - ring[0][1]]), part = (ax * by - bx * ay) / (6 * whole);
+        centre[0] += (ax + bx) * part;
+        centre[1] += (ay + by) * part;
+      });
+      let best = [centre[0] + ring[0][0], centre[1] + ring[0][1]], most = room(best);
+      if (most > Math.min(right - left, high - low) * 0.15) return best;
+      const STEPS = 16;
+      for (let i = 1; i < STEPS; i++)
+        for (let k = 1; k < STEPS; k++) {
+          const p = [left + (right - left) * i / STEPS, low + (high - low) * k / STEPS], free = room(p);
+          if (free > most) [best, most] = [p, free];
+        }
+      return best;
+    }
+    function nearestOn(p, a, b) {
+      const run = [b[0] - a[0], b[1] - a[1]], l = run[0] * run[0] + run[1] * run[1], part = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * run[0] + (p[1] - a[1]) * run[1]) / l)) : 0;
+      return [a[0] + part * run[0], a[1] + part * run[1]];
+    }
+    function toSegment(p, a, b) {
+      const q = nearestOn(p, a, b);
+      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+    }
+    function crossing(a, b, c, d) {
+      const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
+      if (Math.abs(den) < 1e-9 * Math.hypot(...r) * Math.hypot(...q)) return null;
+      const w = [c[0] - a[0], c[1] - a[1]];
+      return [(w[0] * q[1] - w[1] * q[0]) / den, (w[0] * r[1] - w[1] * r[0]) / den];
+    }
+    const along = (a, b, part) => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+    const anchorOf = (shape) => shape.kind === "poly" ? shape.points[0] : [shape.x, shape.y];
+    function shapeRing(shape) {
+      if (shape.kind === "circle") {
+        const count = 48;
+        return {
+          ring: Array.from({ length: count }, (_, i) => [
+            shape.x + shape.r * Math.cos(i * 2 * Math.PI / count),
+            shape.y + shape.r * Math.sin(i * 2 * Math.PI / count)
+          ]),
+          names: Array(count).fill("curve")
+        };
+      }
+      const ring = shape.kind === "rect" ? [
+        [shape.x, shape.y],
+        [shape.x + shape.w, shape.y],
+        [shape.x + shape.w, shape.y + shape.h],
+        [shape.x, shape.y + shape.h]
+      ] : shape.points.map((p) => p.slice()), names = ring.map((_, i) => String(i));
+      if (area(ring) < 0) {
+        ring.reverse();
+        names.reverse();
+        names.push(names.shift());
+      }
+      return { ring, names };
+    }
+    const longestSide = (ring) => ring.map((a, i) => vecSub(ring[(i + 1) % ring.length], a)).reduce((best, side) => Math.hypot(...side) > Math.hypot(...best) + 1 ? side : best);
+    const sideNames = (ring, sides, unnamed = "edge") => ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length], hit = sides.find((side) => toSegment(a, side.a, side.b) < 0.02 && toSegment(b, side.a, side.b) < 0.02);
+      return hit ? hit.name : unnamed + i;
+    });
+    function mitres(points, closed, { foldedWords, shortest = 0 }) {
+      const count = points.length, way = (a, b) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < shortest) throw Error("two of its corners are in the same place");
+        return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+      };
+      return points.map((p, i) => {
+        const before = closed || i > 0 ? way(points[(i + count - 1) % count], p) : null, after = closed || i < count - 1 ? way(p, points[(i + 1) % count]) : null, a = before || after, b = after || before, share = 1 + a[0] * b[0] + a[1] * b[1];
+        if (share < 0.05) throw Error(foldedWords);
+        return { a, b, share };
+      });
+    }
+    function wallRings({ points, closed, thickness }) {
+      const count = points.length, h = thickness / 2, corners = mitres(points, closed, { foldedWords: "two walls fold back on each other", shortest: 1 }), side = (s) => points.map((p, i) => {
+        const { a, b, share } = corners[i];
+        return [p[0] + (-a[1] - b[1]) * s * h / share, p[1] + (a[0] + b[0]) * s * h / share];
+      }), left = side(1), right = side(-1);
+      if (closed) {
+        const turned = area(points) > 0, outer = turned ? right : left.slice().reverse(), inner = turned ? left.slice().reverse() : right, forward = (c) => points.map((_, i) => c + i), back = (c) => points.map((_, i) => c + (2 * count - 2 - i) % count);
+        return [
+          { ring: outer, names: turned ? forward("R") : back("L") },
+          { ring: inner, names: turned ? back("L") : forward("R") }
+        ];
+      }
+      return [
+        {
+          ring: [...right, ...left.slice().reverse()],
+          names: [...points.slice(1).map((_, i) => "R" + i), "tip1", ...points.slice(1).map((_, i) => "L" + (count - 2 - i)), "tip0"]
+        }
+      ];
+    }
+    return {
+      add,
+      dot,
+      cross,
+      neg,
+      size,
+      GROUND,
+      upright,
+      lookingFrom,
+      sheet,
+      isFree,
+      tilts,
+      against,
+      toWorld,
+      toFace,
+      flipped,
+      area,
+      inRings,
+      spans,
+      innerPoint,
+      hull,
+      nearestOn,
+      toSegment,
+      sideNames,
+      longestSide,
+      mitres,
+      crossing,
+      along,
+      anchorOf,
+      shapeRing,
+      wallRings
+    };
+  })();
+
+  // model/layer-place.js
+  var LayerPlace = /* @__PURE__ */ (() => {
+    const find = (doc, name) => (doc.layers || []).find((layer) => layer.name === name) || null;
+    const root = (doc, name) => {
+      const layer = find(doc, name);
+      return layer && layer.laidOn && find(doc, layer.laidOn) || layer;
+    };
+    const laid = (doc, name) => doc.layers.filter((layer) => layer.laidOn === name);
+    function rows(doc) {
+      const out = [];
+      for (const layer of doc.layers) {
+        if (layer.laidOn) continue;
+        for (const each of laid(doc, layer.name)) out.push({ layer: each, depth: 1 });
+        out.push({ layer, depth: 0 });
+      }
+      return out;
+    }
+    let kept = { epoch: -1, model: null, names: /* @__PURE__ */ new Set() };
+    function standing(doc) {
+      const model = doc.model3d || null, epoch = geometryEpoch();
+      if (kept.epoch !== epoch || kept.model !== model)
+        kept = {
+          epoch,
+          model,
+          names: new Set((model ? model.list : []).filter((item) => item.op === "surface" && !isFlat(item)).map((item) => item.layer))
+        };
+      return kept.names;
+    }
+    const isFlat = (item) => !item.on && !item.upright && !SolidMath.tilts(item);
+    function drawingName(doc, name) {
+      const layer = find(doc, name);
+      if (!layer) return "";
+      const base = root(doc, name);
+      if (base.view3d != null) return base.name;
+      if (!layer.laidOn) return "";
+      return standing(doc).has(layer.laidOn) ? layer.laidOn : "";
+    }
+    function isInOpenDrawing(object) {
+      if (State.draft) return true;
+      const now = root(State.doc, State.doc.currentLayer);
+      if (now && now.view3d != null) {
+        const plane = object.storey === void 0 && root(State.doc, object.layer);
+        return !!plane && (plane === now || (now.overlaidPlanes || []).includes(plane.name));
+      }
+      return object.storey !== void 0 || drawingName(State.doc, object.layer) === "";
+    }
+    const isPlan = (doc, name) => !!find(doc, name) && drawingName(doc, name) === "";
+    const hasLevel = (doc, name) => {
+      const { name: own, view3d } = root(doc, name) || {};
+      return view3d == null && !standing(doc).has(own);
+    };
+    const isFreeform = (view) => !!view && (view.kind === "freeform" || !!view.plane);
+    return { find, root, laid, rows, standing, isFlat, drawingName, isInOpenDrawing, isPlan, hasLevel, isFreeform };
+  })();
+
+  // model/part-kinds.js
+  var PartKinds = (() => {
+    const ON_STOREY = { isFromPlan: 1, hasStorey: 1 }, FOLLOWS = { ...ON_STOREY, isInPlan: 1, follows: 1 };
+    const KINDS = {
+      plan: { label: "Walls from plan", ...ON_STOREY, isInPlan: 1, letter: "w", height: "base" },
+      joinery: { label: "Doors and windows from plan", title: "Doors and windows", ...FOLLOWS, letter: "j" },
+      fitted: { label: "Fitted units from plan", title: "Fitted units", ...FOLLOWS, letter: "k" },
+      floors: { label: "Floors from plan", title: "Floors", ...FOLLOWS, letter: "f" },
+      ceilings: { label: "Ceilings from plan", title: "Ceilings", ...FOLLOWS, letter: "c" },
+      stairs: { label: "Stairs from plan", title: "Stairs", ...FOLLOWS, letter: "t" },
+      services: { label: "Services from plan", title: "Services", ...FOLLOWS, letter: "v" },
+      blocks: { label: "Blocks from plan", ...ON_STOREY, letter: "b", height: "base" },
+      site: { label: "Site", isFromPlan: 1, letter: "s" },
+      walls: { label: "Walls", height: "lift" },
+      floor: { label: "Floor" },
+      roof: { label: "Roof" },
+      shape: { label: "Shape", height: "lift" },
+      line: { label: "Line" },
+      wire: { label: "Free lines" },
+      push: { label: "Pull" },
+      copy: { label: "Copy" },
+      surface: { label: "Drawing on a face", height: "lift" },
+      object: { label: "Object", height: "base" },
+      block: { label: "Block", height: "lift" }
+    };
+    const has = (op) => Object.hasOwn(KINDS, op), is = ({ op }, field) => has(op) && !!KINDS[op][field], heightField = ({ op }) => has(op) && KINDS[op].height || null;
+    function sourceIn({ op }, part) {
+      const named = has(op) && KINDS[op].letter && part.match(/^([a-z])(\d+)\./);
+      return named && named[1] === KINDS[op].letter ? [+named[2]] : [];
+    }
+    return { KINDS, has, is, heightField, sourceIn };
+  })();
+
+  // model/part-place.js
+  var PartPlace = /* @__PURE__ */ (() => {
+    const makerOf = (on) => on && on.key ? on.key.split("/")[0] : null, owner = (id) => id ? id.split("~")[0] : id;
+    function hostOf(list, item) {
+      const reference = (typeof item.on === "string" ? item.on : makerOf(item.on)) || item.via || item.of || (item.inside || [])[0];
+      return reference && list.find(({ id }) => id === owner(reference)) || null;
+    }
+    const isPulled = (list, { id }) => list.some((item) => item.op === "push" && item.inside.includes(id)), plus = (value, by) => +((value || 0) + by).toFixed(6);
+    function height(item) {
+      if (item.op === "wire") return Math.min(...item.points.map(([, , z]) => z));
+      return (item.op === "surface" && item.upright ? item.at[1] : item[PartKinds.heightField(item)]) || 0;
+    }
+    function raised(list, item, by) {
+      const field = PartKinds.heightField(item);
+      if (item.op === "wire") return { ...item, points: item.points.map(([x, y, z]) => [x, y, plus(z, by)]) };
+      if (item.op === "surface" && item.upright) return { ...item, at: [item.at[0], plus(item.at[1], by)] };
+      return field && (item.op !== "shape" || isPulled(list, item)) ? { ...item, [field]: plus(item[field], by) } : item;
+    }
+    return { makerOf, owner, hostOf, height, raised };
+  })();
+
+  // model/layer-levels.js
+  var LayerLevels = /* @__PURE__ */ (() => {
+    function of(doc, name) {
+      const layer = LayerPlace.root(doc, name);
+      if (!layer) return 0;
+      if (layer.storey !== void 0) return Storeys.level(doc, layer.storey);
+      const flat = modelParts(doc).find((item) => item.op === "surface" && item.layer === layer.name && LayerPlace.isFlat(item));
+      return (flat ? flat.lift : layer.level) || 0;
+    }
+    function moveBy(doc, layers, by, storey = null) {
+      const names = new Set(layers.map((layer) => layer.name));
+      for (const { under } of layers) {
+        const cut = under && (doc.views3d || []).find(({ id }) => id === under.view3d);
+        if (cut) cut.level += by;
+      }
+      if (!doc.model3d) return;
+      const from = new Set(doc.objects.filter((object) => names.has(object.layer)).map((object) => object.id)), raised = (item, key) => ({ ...item, [key]: (item[key] || 0) + by }), list = modelParts(doc), isHere = (item) => storey !== null && item.storey === storey;
+      doc.model3d = {
+        ...doc.model3d,
+        list: list.map((item) => {
+          if (item.op === "surface" && names.has(item.layer) && LayerPlace.isFlat(item)) return raised(item, "lift");
+          return item.op === "object" && !item.via && !item.on && (item.from || []).some((id) => from.has(id)) ? raised(item, "base") : isHere(item) && !PartPlace.hostOf(list, item) ? PartPlace.raised(list, item, by) : item;
+        })
+      };
+    }
+    function set(doc, name, value) {
+      const layer = LayerPlace.root(doc, name), by = value - of(doc, name);
+      if (layer.storey !== void 0) return setOfStorey(doc, layer.storey, value);
+      layer.level = value;
+      if (by) moveBy(doc, [layer, ...LayerPlace.laid(doc, layer.name)], by);
+    }
+    function setOfStorey(doc, name, value) {
+      const by = value - Storeys.level(doc, name), storey = Storeys.find(doc, name), layers = Storeys.layersOf(doc, name);
+      if (value) storey.level = value;
+      else delete storey.level;
+      if (by)
+        moveBy(
+          doc,
+          doc.layers.filter((layer) => layers.has(layer.name)),
+          by,
+          name
+        );
+    }
+    const signed = (height) => {
+      const whole = Math.round(height);
+      return whole ? (whole > 0 ? "+" : "") + whole : "\xB10";
+    };
+    function note(doc, name) {
+      const layer = LayerPlace.find(doc, name);
+      if (!layer || layer.laidOn || layer.view3d != null || layer.storey !== void 0) return "";
+      if (!LayerPlace.hasLevel(doc, name))
+        return modelParts(doc).some((item) => item.op === "surface" && item.layer === name && item.upright) ? "upright" : "on a face";
+      const height = of(doc, name);
+      return height ? signed(height) : "";
+    }
+    return { of, set, setOfStorey, moveBy, signed, note };
+  })();
+
+  // model/viewport-content.js
+  var ViewportContent = /* @__PURE__ */ (() => {
+    const providers = [];
+    const of = (viewport) => viewport && providers.find((own) => !own.isOver && own.shows(viewport)) || null, hasPicture = (viewport) => !!of(viewport), is = (viewport) => hasPicture(viewport) && !of(viewport).isUnder, ask = (viewport, what, otherwise, ...rest) => {
+      const own = of(viewport);
+      return own && own[what] ? own[what](viewport, ...rest) : otherwise;
+    }, scale = (viewport) => ask(viewport, "scaled", true) ? "1:" + viewport.scale : "Not to scale";
+    return {
+      provide(given) {
+        providers.push(given);
+      },
+      is,
+      hasPicture,
+      scale,
+      about: (viewport) => is(viewport) ? of(viewport).about : "",
+      async ready(viewports) {
+        const said = await Promise.all(providers.map((own) => own.ready(viewports.filter(own.shows))));
+        return said.filter(Boolean).join(" ");
+      },
+      title: (viewport) => ask(viewport, "title", ""),
+      label(viewport) {
+        const title = viewport.title || ViewportContent.title(viewport);
+        return (title ? title + "   " : "") + scale(viewport);
+      },
+      box: (viewport) => ask(viewport, "box", null),
+      svg: (viewport, context) => ask(viewport, "svg", "", context),
+      segments: (viewport) => providers.filter((own) => own.segments && own.shows(viewport)).flatMap((own) => own.segments(viewport)),
+      objects: (viewport) => ask(viewport, "objects", []),
+      version: () => providers.reduce((sum, own) => sum + own.version(), 0)
+    };
+  })();
+
+  // model/viewport-planes.js
+  var ViewportPlanes = /* @__PURE__ */ (() => {
+    function inViewport(viewport, name, doc = State.doc) {
+      const base = LayerPlace.root(doc, name), plan = planShown(doc, viewport);
+      if (base && (viewport.overlaidPlanes || []).includes(base.name)) return true;
+      if (viewport.view3d != null) return !!base && base.view3d === viewport.view3d;
+      if (plan) return base === plan;
+      return !ViewportContent.is(viewport) && LayerPlace.drawingName(doc, name) === "";
+    }
+    const planShown = (doc, { plan }) => plan != null && LayerPlace.root(doc, plan) || null, mainPlane = (doc, viewport) => viewport.view3d != null ? doc.layers.find((layer) => layer.view3d === viewport.view3d) || null : planShown(doc, viewport), plans = (doc) => doc.layers.filter((layer) => !layer.laidOn && LayerPlace.drawingName(doc, layer.name) === ""), viewportsWith = (doc, test) => SheetViewports.all(doc).filter(test);
+    function firstPlan(doc) {
+      const height = (plan) => Math.abs(LayerLevels.of(doc, plan.name)), found = plans(doc).filter(Storeys.isPlanCut).sort((one, two) => height(one) - height(two));
+      return found.find(({ visible }) => visible) || found[0] || null;
+    }
+    const titleOf = (plane) => Storeys.isPlanCut(plane) ? plane.storey : plane.name;
+    function showInstead(doc, name, other) {
+      for (const viewport of viewportsWith(doc, ({ plan }) => plan === name))
+        if (other) viewport.plan = other.name;
+        else delete viewport.plan;
+    }
+    function overlayInstead(doc, name, other) {
+      for (const viewport of viewportsWith(doc, ({ overlaidPlanes = [] }) => overlaidPlanes.includes(name)))
+        viewport.overlaidPlanes = viewport.overlaidPlanes.map((each) => each === name ? other.name : each);
+    }
+    function clean(doc) {
+      for (const { plan } of viewportsWith(doc, (viewport) => viewport.plan != null && !planShown(doc, viewport)))
+        showInstead(doc, plan, firstPlan(doc));
+    }
+    return { inViewport, planShown, mainPlane, plans, clean, firstPlan, titleOf, showInstead, overlayInstead };
+  })();
+
   // model/detail-level.js
   var DetailLevel = /* @__PURE__ */ (() => {
     const LEVELS = [
@@ -3925,6 +4561,130 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     // is name inside group path (the group itself or any descendant)?
     within: (path, name) => name === path || name.startsWith(path + "-")
   };
+
+  // model/detail-callouts.js
+  var DetailCallouts = /* @__PURE__ */ (() => {
+    const of = ({ detail }) => detail ? [detail, ...detail.others || []] : [], has = (layer, id) => of(layer).some((each) => each.boundary === id), layerOf2 = (doc, id) => doc.layers.find((layer) => has(layer, id)) || null, viewports = (doc, id) => SheetViewports.all(doc).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.ceilings || layer.floors || layer.services || layer.detail && (id === null || !has(layer, id))).map((layer) => layer.name);
+    const hiddenTypes = ({ types = [] }) => types.filter(({ name }) => types.some((other) => other.apart && TypeTree.within(other.name, name))).map(({ name }) => name);
+    let parts = { epoch: -1, doc: null, of: /* @__PURE__ */ new Map() };
+    function markersOf(doc, id) {
+      if (parts.epoch !== geometryEpoch() || parts.doc !== doc) parts = { epoch: geometryEpoch(), doc, of: /* @__PURE__ */ new Map() };
+      if (!parts.of.has(id)) {
+        const boundary = doc.objects.find((object) => object.id === id), link = boundary && boundary.markerHost;
+        parts.of.set(
+          id,
+          new Set(
+            link == null ? [] : doc.objects.filter((object) => object.anchor && object.marker && object.marker.host === link).map((object) => object.blockInstance)
+          )
+        );
+      }
+      return parts.of.get(id);
+    }
+    const isOwn = ({ detail }, object, doc = State.doc) => !!detail && (object.id === detail.boundary || object.blockInstance != null && markersOf(doc, detail.boundary).has(object.blockInstance));
+    function clean(doc) {
+      for (const viewport of SheetViewports.all(doc)) {
+        const { detail } = viewport;
+        if (detail === void 0) continue;
+        const isGood = detail && Number.isFinite(detail.boundary) && Array.isArray(detail.box) && detail.box.length === 4;
+        if (!isGood || !detail.box.every(Number.isFinite)) delete viewport.detail;
+      }
+      for (const layer of doc.layers) {
+        if (layer.detail !== void 0 && !(layer.detail && Number.isFinite(layer.detail.boundary))) delete layer.detail;
+        const { others } = layer.detail || {};
+        if (others !== void 0)
+          layer.detail.others = Array.isArray(others) ? others.filter((each) => each && Number.isFinite(each.boundary)) : [];
+        if (layer.scale !== void 0 && !(Number.isFinite(layer.scale) && layer.scale > 0)) delete layer.scale;
+      }
+    }
+    return { of, layerOf: layerOf2, viewports, hidden, hiddenTypes, isOwn, clean };
+  })();
+
+  // model/viewport-vis.js
+  var ViewportVisibility = (() => {
+    const keys = {
+      layer: ["hiddenLayers", "greyLayers"],
+      ...PlaneParts.LISTS,
+      type: ["hiddenTypes", "greyTypes"],
+      storey: ["hiddenStoreys"]
+    }, has = (list, name) => (list || []).includes(name), get = (viewport, kind, name) => has(viewport[keys[kind][0]], name) ? 0 : has(viewport[keys[kind][1]], name) ? 2 : 1;
+    const isPicture = ({ id }) => id === -1;
+    const both = (first, second) => first && second ? Math.max(first, second) : 0, ofPart = (viewport, plane, part) => both(get(viewport, "layer", plane), get(viewport, part, plane));
+    function ofLayer(viewport, name, doc = State.doc) {
+      const { laidOn } = LayerPlace.find(doc, name) || {};
+      return laidOn ? both(get(viewport, "layer", laidOn), get(viewport, "layer", name)) : get(viewport, "layer", name);
+    }
+    function stateOf(viewport, object, doc) {
+      const name = layerFor(viewport, object, doc), part = PlaneParts.of(LayerPlace.find(doc, name) || {}, object);
+      return part ? ofPart(viewport, name, part) : ofLayer(viewport, name, doc);
+    }
+    const typesOf = ({ type, blockType, ownerType }, isPart) => [isPart ? type || void 0 : type || "", blockType || void 0, ownerType].filter((name) => name !== void 0);
+    const hasTypeIn = (state, viewport, object, isPart = isPicture(object)) => object.layer !== ANN_LAYER_NAME && typesOf(object, isPart).some((name) => get(viewport, "type", name) === state);
+    function layerFor(viewport, object, doc = State.doc) {
+      if (viewport) {
+        const stateIn = (name) => LayerPlace.find(doc, name).laidOn ? ofLayer(viewport, name, doc) : ofPart(viewport, name, "base"), isSeen = (name) => ViewportPlanes.inViewport(viewport, name, doc) && stateIn(name) !== 0;
+        return Storeys.layerIn(doc, object, isSeen);
+      }
+      return object.storey === void 0 ? object.layer : (Storeys.sheetOf(doc, object) || { name: null }).name;
+    }
+    function hiddenStoreys(doc, viewport) {
+      const isInModelSpace = viewport.id === void 0, off = viewport.hiddenStoreys || (isInModelSpace ? Storeys.hidden(doc) : []), plan = off.length > 0 && (isInModelSpace ? doc.layers.find(({ under }) => under && under.view3d === viewport.view3d) : ViewportPlanes.planShown(doc, viewport));
+      return plan ? off.filter((name) => name !== plan.storey) : off;
+    }
+    function hides(viewport, object, doc = State.doc) {
+      if (!viewport) return false;
+      const name = layerFor(viewport, object, doc);
+      return name === null || // built on a storey of which no sheet shows its kind
+      !!object.basiltemDetail || // a BasilTEM callout is a working aid of the model: it shows in no viewport
+      DetailLevel.hides(object, viewport) || DetailCallouts.isOwn(viewport, object, doc) || // the callout its window is cut from
+      !ViewportPlanes.inViewport(viewport, name, doc) || // the layers of another drawing, laid on one that stands on a face
+      stateOf(viewport, object, doc) === 0 || isVeiled(viewport, object) || object.storey !== void 0 && hiddenStoreys(doc, viewport).includes(object.storey) || hasTypeIn(0, viewport, object);
+    }
+    let isVeiled = () => false;
+    return {
+      LAYER_LISTS: ["overlaidPlanes"].concat(["layer", ...Object.keys(PlaneParts.LISTS)].flatMap((kind) => keys[kind])),
+      get,
+      ofLayer,
+      ofPart,
+      layerFor,
+      isPicture,
+      hiddenStoreys,
+      hidesType: (viewport, object) => hasTypeIn(0, viewport, object, true),
+      veil: (fn) => void (isVeiled = fn),
+      model(viewport, doc = State.doc) {
+        const own = ViewportPlanes.mainPlane(doc, viewport);
+        return own ? ofPart(viewport, own.name, "base") : 1;
+      },
+      hides,
+      grey: (viewport, object, doc = State.doc) => !!viewport && (stateOf(viewport, object, doc) === 2 || hasTypeIn(2, viewport, object)),
+      // map {name: state} for layers or types; the caller wraps it in an undo step
+      set(viewport, kind, map) {
+        const [hiddenKey, greyKey] = keys[kind];
+        for (const key of keys[kind]) viewport[key] = (viewport[key] || []).filter((name) => !(name in map));
+        for (const key in map) {
+          if (map[key] === 0) viewport[hiddenKey].push(key);
+          else if (map[key] === 2) viewport[greyKey].push(key);
+        }
+      },
+      // a new layer or storey is hidden in the viewports of which test(viewport) is true
+      hideWhere(doc, kind, name, test) {
+        for (const viewport of SheetViewports.all(doc).filter(test)) ViewportVisibility.set(viewport, kind, { [name]: 0 });
+      },
+      leaveOut(doc, storey) {
+        const isLaidOver = (viewport) => Storeys.planesOf(doc, storey).some((plane) => ViewportPlanes.inViewport(viewport, plane.name, doc));
+        ViewportVisibility.hideWhere(doc, "storey", storey, (viewport) => viewport.view3d != null && !isLaidOver(viewport));
+      },
+      reset(viewport) {
+        viewport.hiddenLayers = [];
+        viewport.hiddenTypes = [];
+        viewport.greyLayers = [];
+        viewport.greyTypes = [];
+        for (const key of ["hiddenStoreys", ...Object.values(PlaneParts.LISTS).flat()]) delete viewport[key];
+        delete viewport.overlaidPlanes;
+      },
+      // names a tab lists: every layer, or every type plus '' for none
+      names: (kind, viewport, doc = State.doc) => kind === "layer" ? LayerPlace.rows(doc).map((row) => row.layer.name).filter((name) => !viewport || ViewportPlanes.inViewport(viewport, name, doc)) : ["", ...(doc.types || []).map((item) => item.name)]
+    };
+  })();
 
   // model/obj-geom-registry.js
   var ObjectGeometry = {};
@@ -4288,200 +5048,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
     }
     return vector;
   }
-
-  // model/plane-parts.js
-  var PlaneParts = /* @__PURE__ */ (() => {
-    const KINDS = { drawing: { label: "Drawing", key: "hidesDrawing" }, base: { label: "Base", key: "hidesBase" } }, LISTS = { drawing: ["hiddenDrawings", "greyDrawings"], base: ["hiddenBases", "greyBases"] };
-    const has = (doc) => !doc.blockEdit && !doc.tileEdit;
-    const isShown = (plane, part) => !plane[KINDS[part].key];
-    function setShown(plane, part, on) {
-      if (on) delete plane[KINDS[part].key];
-      else plane[KINDS[part].key] = 1;
-    }
-    const of = (layer, { storey }) => layer.laidOn ? "" : storey !== void 0 ? "base" : "drawing";
-    function hides(doc, layer, object) {
-      const part = of(layer, object);
-      return !!part && !isShown(layer, part) && (part === "base" || layer.name !== doc.currentLayer);
-    }
-    return { KINDS, LISTS, has, isShown, setShown, of, hides };
-  })();
-
-  // model/element-families.js
-  var ElementFamilies = /* @__PURE__ */ (() => {
-    const FAMILIES = {}, recorded = (object, test = () => true) => Object.values(FAMILIES).some((given) => given.record && test(given) && !!object[given.record]), first = (test) => Object.keys(FAMILIES).find((family) => test(FAMILIES[family])) || null;
-    return {
-      add: (family, given) => void (FAMILIES[family] = given),
-      get: (family) => FAMILIES[family],
-      of: (object) => first(({ is }) => is(object)),
-      isInCeiling(doc, object) {
-        const given = FAMILIES[first(({ is }) => is(object))];
-        return !!(given && given.isInCeiling && given.isInCeiling(doc, object));
-      },
-      ofTool: (id) => first(({ tool }) => tool(id)),
-      isElement: (object) => recorded(object),
-      standsOnStorey: (object) => recorded(object, ({ isOnStorey }) => isOnStorey),
-      isPlainShape: (object) => !recorded(object) && !object.callout && !object.cloud && !object.revCloud && !object.anchor && object.blockInstance == null
-    };
-  })();
-
-  // model/storeys.js
-  var Storeys = /* @__PURE__ */ (() => {
-    const UNASSIGNED = "Without a storey", SILL = 900, HEAD = 2100, TOP = 2400, ROOM = 3e3, SAME = 1, SPLIT = 1500;
-    const all = (doc) => doc.storeys || [], find = (doc, name) => all(doc).find((storey) => storey.name === name) || null, wallsOf = (doc, name) => modelParts(doc).find((item) => item.op === "plan" && item.storey === name);
-    const newOne = (name, given = {}) => ({ name, visible: 1, locked: 0, ...given });
-    const isPlanCut = ({ storey, looksUp }) => storey !== void 0 && !looksUp;
-    const planesOf = (doc, name) => doc.layers.filter((layer) => layer.storey === name);
-    function planeOf(doc, name) {
-      return planesOf(doc, name).find(isPlanCut) || null;
-    }
-    function ceilingOf(doc, name) {
-      return planesOf(doc, name).find(({ looksUp }) => looksUp) || null;
-    }
-    function besides(doc, { storey, looksUp }) {
-      if (storey === void 0) return null;
-      return looksUp ? planeOf(doc, storey) : ceilingOf(doc, storey);
-    }
-    const drawingsOf = (doc, name) => {
-      const plane = planeOf(doc, name);
-      return plane ? doc.layers.filter((layer) => layer.laidOn === plane.name) : [];
-    };
-    function planLayer(doc, name) {
-      const layer = doc.layers.find((each) => each.name === name);
-      return layer && layer.laidOn && doc.layers.find((each) => each.name === layer.laidOn) || layer;
-    }
-    const ofLayer = (doc, name) => (planLayer(doc, name) || {}).storey || "", current = (doc) => ofLayer(doc, doc.currentLayer);
-    function openingLayer(doc, name) {
-      const drawings = drawingsOf(doc, name).filter(({ only, floors }) => !only && !floors);
-      return drawings.find(({ visible }) => visible) || planeOf(doc, name);
-    }
-    function turnTo(doc, name) {
-      const plane = planLayer(doc, name), other = plane && besides(doc, plane);
-      if (!other || !other.visible || plane.visible) return;
-      plane.visible = 1;
-      other.visible = 0;
-    }
-    const withPlane = (doc, name) => {
-      const plane = planLayer(doc, name);
-      return new Set(plane && plane.storey !== void 0 ? [name, plane.name] : [name]);
-    };
-    function layersOf(doc, name) {
-      const planes = new Set(planesOf(doc, name).map((plane) => plane.name));
-      return new Set(doc.layers.filter((layer) => planes.has(layer.name) || planes.has(layer.laidOn)).map((layer) => layer.name));
-    }
-    const kindOf = (object) => ElementFamilies.of(object) || "block";
-    const layerCalled = (doc, name) => doc.layers.find((layer) => layer.name === name) || null, isSheet = (doc, layer, storey) => layer.storey === storey || !!layer.only && !!layer.laidOn && (layerCalled(doc, layer.laidOn) || {}).storey === storey;
-    function sheetsFor(doc, object) {
-      const kind = kindOf(object), sheets = doc.layers.filter((layer) => isSheet(doc, layer, object.storey)), isApart = sheets.some(({ only, looksUp }) => only ? only.includes(kind) : looksUp && kind === "ceiling");
-      return sheets.filter(({ only, looksUp }) => only ? only.includes(kind) : looksUp ? ElementFamilies.isInCeiling(doc, object) : !isApart);
-    }
-    function sheetOf(doc, object) {
-      if (object.storey === void 0) return layerCalled(doc, object.layer);
-      const sheets = sheetsFor(doc, object), withBase = sheets.filter((sheet) => PlaneParts.isShown(sheet, "base")), isOpenOne = ({ name }) => name === doc.currentLayer;
-      return withBase.find(isOpenOne) || withBase.find(({ visible }) => visible) || withBase[0] || sheets[0] || null;
-    }
-    function layerIn(doc, object, isSeen) {
-      if (object.storey === void 0) return object.layer;
-      const sheets = sheetsFor(doc, object);
-      return (sheets.find(({ name }) => isSeen(name)) || sheets[0] || { name: null }).name;
-    }
-    const isOpen = (doc, object) => {
-      const open = planLayer(doc, doc.currentLayer);
-      return sheetsFor(doc, object).some((sheet) => sheet.name === doc.currentLayer || sheet === open && PlaneParts.isShown(sheet, "base"));
-    };
-    const isOn = (doc, object, names) => object.storey === void 0 ? names.has(object.layer) : sheetsFor(doc, object).some(({ name }) => names.has(name));
-    const asLayers = (doc, objects) => objects.flatMap((object) => {
-      if (object.storey === void 0) return [object];
-      const { storey, ...rest } = object, sheet = sheetOf(doc, object);
-      return sheet ? [{ ...rest, layer: sheet.name }] : [];
-    });
-    const homeKey = ({ storey, layer }) => storey === void 0 ? { layer } : { storey }, putWith = (object, other) => {
-      delete object.storey;
-      delete object.layer;
-      return Object.assign(object, homeKey(other));
-    }, homeName = ({ storey, layer }) => storey === void 0 ? `layer \u201C${layer}\u201D` : `storey \u201C${storey}\u201D`;
-    const rows = (doc) => [...all(doc)].sort((a, b) => level(doc, b.name) - level(doc, a.name));
-    function level(doc, name) {
-      const walls = wallsOf(doc, name);
-      return (walls ? walls.base : (find(doc, name) || {}).level) || 0;
-    }
-    const levels = (doc, beside) => all(doc).filter(({ name }) => StoreyVersions.isWith(doc, name, beside)).map(({ name }) => ({ storey: name, level: level(doc, name) })).sort((a, b) => a.level - b.level);
-    const isSameLevel = (one, two) => Math.abs(one - two) < SAME, isLevel = (doc, a, b) => isSameLevel(level(doc, a), level(doc, b));
-    function closest(doc, names, beside) {
-      const own = StoreyVersions.of(doc, beside), there = all(doc).filter(({ name }) => names.includes(name)), ofOwn = there.filter(({ version }) => version === own), found = ofOwn.length ? ofOwn : there;
-      return (found.find(({ flat }) => !flat) || found[0] || { name: null }).name;
-    }
-    function above(doc, name) {
-      const own = level(doc, name), over = levels(doc, name).filter((each) => each.level > own + SAME), next = over.filter((each) => each.level < over[0].level + SAME);
-      return closest(
-        doc,
-        next.map(({ storey }) => storey),
-        name
-      );
-    }
-    function openings(doc, name) {
-      const storey = find(doc, name) || {}, { sill = storey.sill ?? SILL, head = storey.head ?? HEAD, height: top = TOP } = wallsOf(doc, name) || {};
-      return { sill, head, top };
-    }
-    function rise(doc, name) {
-      const own = level(doc, name), above2 = levels(doc, name).map((each) => each.level - own).filter((height) => height >= SPLIT);
-      return above2.length ? Math.min(...above2) : Math.max(ROOM, Math.ceil(openings(doc, name).top / 500) * 500);
-    }
-    function setOpenings(doc, name, { sill, head }) {
-      const walls = wallsOf(doc, name);
-      Object.assign(find(doc, name), { sill, head });
-      if (walls) doc.model3d = { ...doc.model3d, list: modelParts(doc).map((item) => item === walls ? { ...item, sill, head } : item) };
-    }
-    const hidden = (doc) => all(doc).filter(({ visible }) => !visible).map(({ name }) => name);
-    const shownIn3d = (list, names) => names.length ? list.map((item) => names.includes(item.storey) && !item.off ? { ...item, off: true } : item) : list;
-    return {
-      UNASSIGNED,
-      newOne,
-      find,
-      planeOf,
-      isPlanCut,
-      openingLayer,
-      turnTo,
-      ceilingOf,
-      planesOf,
-      besides,
-      drawingsOf,
-      withPlane,
-      layersOf,
-      rows,
-      ofLayer,
-      current,
-      kindOf,
-      sheetsFor,
-      sheetOf,
-      layerIn,
-      homeKey,
-      putWith,
-      homeName,
-      isOpen,
-      isOn,
-      asLayers,
-      level,
-      levels,
-      above,
-      isLevel,
-      isSameLevel,
-      closest,
-      openings,
-      rise,
-      setOpenings,
-      hidden,
-      shownIn3d
-    };
-  })();
-  var homeOf = (object, doc = State.doc) => {
-    if (object.storey === void 0) {
-      const layer = layerOf(object.layer, doc);
-      return PlaneParts.hides(doc, layer, object) ? { ...layer, isOff: true } : layer;
-    }
-    const sheet = Storeys.sheetOf(doc, object), { visible = 1, locked = 0 } = Storeys.find(doc, object.storey) || {};
-    if (!sheet) return { ...newLayer(null), visible: 0, locked: 1 };
-    return { ...sheet, visible: visible && sheet.visible, locked, isOff: PlaneParts.hides(doc, sheet, object) };
-  };
 
   // model/model-vp.js
   var ModelViewport = {
@@ -4983,569 +5549,6 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       if (entry) entry.tag = { ...entry.tag, ...fields };
     }
   };
-
-  // model/sheet-viewports.js
-  var SheetViewports = /* @__PURE__ */ (() => {
-    const of = (sheet) => (sheet && sheet.viewports || []).filter(Boolean), withPaperOf = (sheet) => [...of(sheet), ...sheet && sheet.paperViewport ? [sheet.paperViewport] : []];
-    return {
-      all: (doc) => (doc.sheets || []).flatMap(of),
-      withPaper: (doc) => (doc.sheets || []).flatMap(withPaperOf),
-      withPaperOf
-    };
-  })();
-
-  // model/solid-math.js
-  var SolidMath = /* @__PURE__ */ (() => {
-    const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], neg = (a) => [-a[0], -a[1], -a[2]], size = (a) => Math.hypot(a[0], a[1], a[2]);
-    const GROUND = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], normal: [0, 0, 1] };
-    function upright({ at, angle }) {
-      const turn = angle * Math.PI / 180, x = [Math.cos(turn), Math.sin(turn), 0];
-      return { origin: [at[0], at[1], 0], x, y: [0, 0, 1], normal: [x[1], -x[0], 0] };
-    }
-    function lookingFrom({ azimuth, height }) {
-      const a = azimuth * Math.PI / 180, h = height * Math.PI / 180, whole = (v) => v.map((x) => Math.abs(x) < 1e-12 ? 0 : x), dir = whole([-Math.cos(h) * Math.cos(a), -Math.cos(h) * Math.sin(a), -Math.sin(h)]), right = whole([-Math.sin(a), Math.cos(a), 0]);
-      return { right, up: whole(cross(right, dir)), dir };
-    }
-    const tilts = ({ tilt }) => !!tilt && tilt.some((angle) => angle !== 0);
-    const towards = (a, b, angle) => add(add([0, 0, 0], a, Math.cos(angle)), b, Math.sin(angle));
-    function sheet(face, { at, turn, lift, tilt, hold }) {
-      const base = lift ? { ...face, origin: add(face.origin, face.normal, lift) } : face, pivot = toWorld(base, at), across = towards(face.x, face.y, (turn || 0) * Math.PI / 180), up = cross(face.normal, across);
-      let own = { origin: pivot, x: across, y: up, normal: face.normal }, plane = base;
-      if (tilts({ tilt })) {
-        const [lean, swing] = tilt.map((angle) => angle * Math.PI / 180), y = towards(up, face.normal, lean), out = cross(across, y);
-        own = { origin: pivot, x: towards(across, out, swing), y, normal: towards(out, neg(across), swing) };
-        const tilted = (v) => add(add(add([0, 0, 0], own.x, dot(v, across)), own.y, dot(v, up)), own.normal, dot(v, face.normal));
-        plane = { origin: add(pivot, tilted(add(base.origin, pivot, -1))), x: tilted(base.x), y: tilted(base.y), normal: own.normal };
-      }
-      return { base, plane, frame: hold ? { ...own, origin: toWorld(own, [-hold[0], -hold[1]]) } : own, pivot };
-    }
-    function against(point, normal) {
-      const level = Math.hypot(normal[0], normal[1]), x = level < 0.014 ? [1, 0, 0] : [-normal[1] / level, normal[0] / level, 0], square = add(x, normal, -dot(x, normal)), long = size(square);
-      return { origin: point, x: square.map((v) => v / long), y: cross(normal, square).map((v) => v / long), normal };
-    }
-    const isFree = (on) => !on || on.key.endsWith("/plane");
-    const toWorld = (frame, p, h = 0) => add(add(add(frame.origin, frame.x, p[0]), frame.y, p[1]), frame.normal, h);
-    const toFace = (frame, p) => [
-      dot(add(p, frame.origin, -1), frame.x),
-      dot(add(p, frame.origin, -1), frame.y),
-      dot(add(p, frame.origin, -1), frame.normal)
-    ];
-    const flipped = (frame, origin = frame.origin) => ({ origin, x: neg(frame.x), y: frame.y, normal: neg(frame.normal) });
-    const area = (ring) => ring.reduce((sum, p, i) => sum + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0) / 2;
-    function inRings(rings, p) {
-      let inside = false;
-      for (const ring of rings)
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const a = ring[i], b = ring[j];
-          if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
-        }
-      return inside;
-    }
-    function spans(rings, at, along2) {
-      const across = [-along2[1], along2[0]], hits = [];
-      for (const ring of rings)
-        ring.forEach((a, i) => {
-          const b = ring[(i + 1) % ring.length], da = (a[0] - at[0]) * across[0] + (a[1] - at[1]) * across[1], db = (b[0] - at[0]) * across[0] + (b[1] - at[1]) * across[1];
-          if (da < 0 === db < 0 || da === db) return;
-          const t = da / (da - db), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-          hits.push((p[0] - at[0]) * along2[0] + (p[1] - at[1]) * along2[1]);
-        });
-      hits.sort((x, y) => x - y);
-      const out = [];
-      for (let i = 0; i + 1 < hits.length; i += 2) if (hits[i + 1] - hits[i] > 1e-6) out.push([hits[i], hits[i + 1]]);
-      return out;
-    }
-    function hull(points) {
-      const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      if (sorted.length < 3) return sorted;
-      const build = (list) => {
-        const out = [];
-        for (const point of list) {
-          while (out.length >= 2 && sideOf(out[out.length - 2], out[out.length - 1], point) <= 0) out.pop();
-          out.push(point);
-        }
-        out.pop();
-        return out;
-      };
-      return build(sorted).concat(build(sorted.slice().reverse()));
-    }
-    function innerPoint(ring) {
-      const whole = area(ring), centre = [0, 0], xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), [left, right, low, high] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], room = (p) => inRings([ring], p) ? Math.min(...ring.map((a, i) => toSegment(p, a, ring[(i + 1) % ring.length]))) : -1;
-      ring.forEach((a, i) => {
-        const [ax, ay, bx, by] = [a, ring[(i + 1) % ring.length]].flatMap((p) => [p[0] - ring[0][0], p[1] - ring[0][1]]), part = (ax * by - bx * ay) / (6 * whole);
-        centre[0] += (ax + bx) * part;
-        centre[1] += (ay + by) * part;
-      });
-      let best = [centre[0] + ring[0][0], centre[1] + ring[0][1]], most = room(best);
-      if (most > Math.min(right - left, high - low) * 0.15) return best;
-      const STEPS = 16;
-      for (let i = 1; i < STEPS; i++)
-        for (let k = 1; k < STEPS; k++) {
-          const p = [left + (right - left) * i / STEPS, low + (high - low) * k / STEPS], free = room(p);
-          if (free > most) [best, most] = [p, free];
-        }
-      return best;
-    }
-    function nearestOn(p, a, b) {
-      const run = [b[0] - a[0], b[1] - a[1]], l = run[0] * run[0] + run[1] * run[1], part = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * run[0] + (p[1] - a[1]) * run[1]) / l)) : 0;
-      return [a[0] + part * run[0], a[1] + part * run[1]];
-    }
-    function toSegment(p, a, b) {
-      const q = nearestOn(p, a, b);
-      return Math.hypot(p[0] - q[0], p[1] - q[1]);
-    }
-    function crossing(a, b, c, d) {
-      const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
-      if (Math.abs(den) < 1e-9 * Math.hypot(...r) * Math.hypot(...q)) return null;
-      const w = [c[0] - a[0], c[1] - a[1]];
-      return [(w[0] * q[1] - w[1] * q[0]) / den, (w[0] * r[1] - w[1] * r[0]) / den];
-    }
-    const along = (a, b, part) => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
-    const anchorOf = (shape) => shape.kind === "poly" ? shape.points[0] : [shape.x, shape.y];
-    function shapeRing(shape) {
-      if (shape.kind === "circle") {
-        const count = 48;
-        return {
-          ring: Array.from({ length: count }, (_, i) => [
-            shape.x + shape.r * Math.cos(i * 2 * Math.PI / count),
-            shape.y + shape.r * Math.sin(i * 2 * Math.PI / count)
-          ]),
-          names: Array(count).fill("curve")
-        };
-      }
-      const ring = shape.kind === "rect" ? [
-        [shape.x, shape.y],
-        [shape.x + shape.w, shape.y],
-        [shape.x + shape.w, shape.y + shape.h],
-        [shape.x, shape.y + shape.h]
-      ] : shape.points.map((p) => p.slice()), names = ring.map((_, i) => String(i));
-      if (area(ring) < 0) {
-        ring.reverse();
-        names.reverse();
-        names.push(names.shift());
-      }
-      return { ring, names };
-    }
-    const longestSide = (ring) => ring.map((a, i) => vecSub(ring[(i + 1) % ring.length], a)).reduce((best, side) => Math.hypot(...side) > Math.hypot(...best) + 1 ? side : best);
-    const sideNames = (ring, sides, unnamed = "edge") => ring.map((a, i) => {
-      const b = ring[(i + 1) % ring.length], hit = sides.find((side) => toSegment(a, side.a, side.b) < 0.02 && toSegment(b, side.a, side.b) < 0.02);
-      return hit ? hit.name : unnamed + i;
-    });
-    function mitres(points, closed, { foldedWords, shortest = 0 }) {
-      const count = points.length, way = (a, b) => {
-        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (l < shortest) throw Error("two of its corners are in the same place");
-        return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-      };
-      return points.map((p, i) => {
-        const before = closed || i > 0 ? way(points[(i + count - 1) % count], p) : null, after = closed || i < count - 1 ? way(p, points[(i + 1) % count]) : null, a = before || after, b = after || before, share = 1 + a[0] * b[0] + a[1] * b[1];
-        if (share < 0.05) throw Error(foldedWords);
-        return { a, b, share };
-      });
-    }
-    function wallRings({ points, closed, thickness }) {
-      const count = points.length, h = thickness / 2, corners = mitres(points, closed, { foldedWords: "two walls fold back on each other", shortest: 1 }), side = (s) => points.map((p, i) => {
-        const { a, b, share } = corners[i];
-        return [p[0] + (-a[1] - b[1]) * s * h / share, p[1] + (a[0] + b[0]) * s * h / share];
-      }), left = side(1), right = side(-1);
-      if (closed) {
-        const turned = area(points) > 0, outer = turned ? right : left.slice().reverse(), inner = turned ? left.slice().reverse() : right, forward = (c) => points.map((_, i) => c + i), back = (c) => points.map((_, i) => c + (2 * count - 2 - i) % count);
-        return [
-          { ring: outer, names: turned ? forward("R") : back("L") },
-          { ring: inner, names: turned ? back("L") : forward("R") }
-        ];
-      }
-      return [
-        {
-          ring: [...right, ...left.slice().reverse()],
-          names: [...points.slice(1).map((_, i) => "R" + i), "tip1", ...points.slice(1).map((_, i) => "L" + (count - 2 - i)), "tip0"]
-        }
-      ];
-    }
-    return {
-      add,
-      dot,
-      cross,
-      neg,
-      size,
-      GROUND,
-      upright,
-      lookingFrom,
-      sheet,
-      isFree,
-      tilts,
-      against,
-      toWorld,
-      toFace,
-      flipped,
-      area,
-      inRings,
-      spans,
-      innerPoint,
-      hull,
-      nearestOn,
-      toSegment,
-      sideNames,
-      longestSide,
-      mitres,
-      crossing,
-      along,
-      anchorOf,
-      shapeRing,
-      wallRings
-    };
-  })();
-
-  // model/layer-place.js
-  var LayerPlace = /* @__PURE__ */ (() => {
-    const find = (doc, name) => (doc.layers || []).find((layer) => layer.name === name) || null;
-    const root = (doc, name) => {
-      const layer = find(doc, name);
-      return layer && layer.laidOn && find(doc, layer.laidOn) || layer;
-    };
-    const laid = (doc, name) => doc.layers.filter((layer) => layer.laidOn === name);
-    function rows(doc) {
-      const out = [];
-      for (const layer of doc.layers) {
-        if (layer.laidOn) continue;
-        for (const each of laid(doc, layer.name)) out.push({ layer: each, depth: 1 });
-        out.push({ layer, depth: 0 });
-      }
-      return out;
-    }
-    let kept = { epoch: -1, model: null, names: /* @__PURE__ */ new Set() };
-    function standing(doc) {
-      const model = doc.model3d || null, epoch = geometryEpoch();
-      if (kept.epoch !== epoch || kept.model !== model)
-        kept = {
-          epoch,
-          model,
-          names: new Set((model ? model.list : []).filter((item) => item.op === "surface" && !isFlat(item)).map((item) => item.layer))
-        };
-      return kept.names;
-    }
-    const isFlat = (item) => !item.on && !item.upright && !SolidMath.tilts(item);
-    function drawingName(doc, name) {
-      const layer = find(doc, name);
-      if (!layer) return "";
-      const base = root(doc, name);
-      if (base.view3d != null) return base.name;
-      if (!layer.laidOn) return "";
-      return standing(doc).has(layer.laidOn) ? layer.laidOn : "";
-    }
-    function isInOpenDrawing(object) {
-      if (State.draft) return true;
-      const now = root(State.doc, State.doc.currentLayer);
-      if (now && now.view3d != null) {
-        const plane = object.storey === void 0 && root(State.doc, object.layer);
-        return !!plane && (plane === now || (now.overlaidPlanes || []).includes(plane.name));
-      }
-      return object.storey !== void 0 || drawingName(State.doc, object.layer) === "";
-    }
-    const isPlan = (doc, name) => !!find(doc, name) && drawingName(doc, name) === "";
-    const hasLevel = (doc, name) => {
-      const { name: own, view3d } = root(doc, name) || {};
-      return view3d == null && !standing(doc).has(own);
-    };
-    const isFreeform = (view) => !!view && (view.kind === "freeform" || !!view.plane);
-    return { find, root, laid, rows, standing, isFlat, drawingName, isInOpenDrawing, isPlan, hasLevel, isFreeform };
-  })();
-
-  // model/part-kinds.js
-  var PartKinds = (() => {
-    const ON_STOREY = { isFromPlan: 1, hasStorey: 1 }, FOLLOWS = { ...ON_STOREY, isInPlan: 1, follows: 1 };
-    const KINDS = {
-      plan: { label: "Walls from plan", ...ON_STOREY, isInPlan: 1, letter: "w", height: "base" },
-      joinery: { label: "Doors and windows from plan", title: "Doors and windows", ...FOLLOWS, letter: "j" },
-      fitted: { label: "Fitted units from plan", title: "Fitted units", ...FOLLOWS, letter: "k" },
-      floors: { label: "Floors from plan", title: "Floors", ...FOLLOWS, letter: "f" },
-      ceilings: { label: "Ceilings from plan", title: "Ceilings", ...FOLLOWS, letter: "c" },
-      stairs: { label: "Stairs from plan", title: "Stairs", ...FOLLOWS, letter: "t" },
-      services: { label: "Services from plan", title: "Services", ...FOLLOWS, letter: "v" },
-      blocks: { label: "Blocks from plan", ...ON_STOREY, letter: "b", height: "base" },
-      site: { label: "Site", isFromPlan: 1, letter: "s" },
-      walls: { label: "Walls", height: "lift" },
-      floor: { label: "Floor" },
-      roof: { label: "Roof" },
-      shape: { label: "Shape", height: "lift" },
-      line: { label: "Line" },
-      wire: { label: "Free lines" },
-      push: { label: "Pull" },
-      copy: { label: "Copy" },
-      surface: { label: "Drawing on a face", height: "lift" },
-      object: { label: "Object", height: "base" },
-      block: { label: "Block", height: "lift" }
-    };
-    const has = (op) => Object.hasOwn(KINDS, op), is = ({ op }, field) => has(op) && !!KINDS[op][field], heightField = ({ op }) => has(op) && KINDS[op].height || null;
-    function sourceIn({ op }, part) {
-      const named = has(op) && KINDS[op].letter && part.match(/^([a-z])(\d+)\./);
-      return named && named[1] === KINDS[op].letter ? [+named[2]] : [];
-    }
-    return { KINDS, has, is, heightField, sourceIn };
-  })();
-
-  // model/part-place.js
-  var PartPlace = /* @__PURE__ */ (() => {
-    const makerOf = (on) => on && on.key ? on.key.split("/")[0] : null, owner = (id) => id ? id.split("~")[0] : id;
-    function hostOf(list, item) {
-      const reference = (typeof item.on === "string" ? item.on : makerOf(item.on)) || item.via || item.of || (item.inside || [])[0];
-      return reference && list.find(({ id }) => id === owner(reference)) || null;
-    }
-    const isPulled = (list, { id }) => list.some((item) => item.op === "push" && item.inside.includes(id)), plus = (value, by) => +((value || 0) + by).toFixed(6);
-    function height(item) {
-      if (item.op === "wire") return Math.min(...item.points.map(([, , z]) => z));
-      return (item.op === "surface" && item.upright ? item.at[1] : item[PartKinds.heightField(item)]) || 0;
-    }
-    function raised(list, item, by) {
-      const field = PartKinds.heightField(item);
-      if (item.op === "wire") return { ...item, points: item.points.map(([x, y, z]) => [x, y, plus(z, by)]) };
-      if (item.op === "surface" && item.upright) return { ...item, at: [item.at[0], plus(item.at[1], by)] };
-      return field && (item.op !== "shape" || isPulled(list, item)) ? { ...item, [field]: plus(item[field], by) } : item;
-    }
-    return { makerOf, owner, hostOf, height, raised };
-  })();
-
-  // model/layer-levels.js
-  var LayerLevels = /* @__PURE__ */ (() => {
-    function of(doc, name) {
-      const layer = LayerPlace.root(doc, name);
-      if (!layer) return 0;
-      if (layer.storey !== void 0) return Storeys.level(doc, layer.storey);
-      const flat = modelParts(doc).find((item) => item.op === "surface" && item.layer === layer.name && LayerPlace.isFlat(item));
-      return (flat ? flat.lift : layer.level) || 0;
-    }
-    function moveBy(doc, layers, by, storey = null) {
-      const names = new Set(layers.map((layer) => layer.name));
-      for (const { under } of layers) {
-        const cut = under && (doc.views3d || []).find(({ id }) => id === under.view3d);
-        if (cut) cut.level += by;
-      }
-      if (!doc.model3d) return;
-      const from = new Set(doc.objects.filter((object) => names.has(object.layer)).map((object) => object.id)), raised = (item, key) => ({ ...item, [key]: (item[key] || 0) + by }), list = modelParts(doc), isHere = (item) => storey !== null && item.storey === storey;
-      doc.model3d = {
-        ...doc.model3d,
-        list: list.map((item) => {
-          if (item.op === "surface" && names.has(item.layer) && LayerPlace.isFlat(item)) return raised(item, "lift");
-          return item.op === "object" && !item.via && !item.on && (item.from || []).some((id) => from.has(id)) ? raised(item, "base") : isHere(item) && !PartPlace.hostOf(list, item) ? PartPlace.raised(list, item, by) : item;
-        })
-      };
-    }
-    function set(doc, name, value) {
-      const layer = LayerPlace.root(doc, name), by = value - of(doc, name);
-      if (layer.storey !== void 0) return setOfStorey(doc, layer.storey, value);
-      layer.level = value;
-      if (by) moveBy(doc, [layer, ...LayerPlace.laid(doc, layer.name)], by);
-    }
-    function setOfStorey(doc, name, value) {
-      const by = value - Storeys.level(doc, name), storey = Storeys.find(doc, name), layers = Storeys.layersOf(doc, name);
-      if (value) storey.level = value;
-      else delete storey.level;
-      if (by)
-        moveBy(
-          doc,
-          doc.layers.filter((layer) => layers.has(layer.name)),
-          by,
-          name
-        );
-    }
-    const signed = (height) => {
-      const whole = Math.round(height);
-      return whole ? (whole > 0 ? "+" : "") + whole : "\xB10";
-    };
-    function note(doc, name) {
-      const layer = LayerPlace.find(doc, name);
-      if (!layer || layer.laidOn || layer.view3d != null || layer.storey !== void 0) return "";
-      if (!LayerPlace.hasLevel(doc, name))
-        return modelParts(doc).some((item) => item.op === "surface" && item.layer === name && item.upright) ? "upright" : "on a face";
-      const height = of(doc, name);
-      return height ? signed(height) : "";
-    }
-    return { of, set, setOfStorey, moveBy, signed, note };
-  })();
-
-  // model/viewport-content.js
-  var ViewportContent = /* @__PURE__ */ (() => {
-    const providers = [];
-    const of = (viewport) => viewport && providers.find((own) => !own.isOver && own.shows(viewport)) || null, hasPicture = (viewport) => !!of(viewport), is = (viewport) => hasPicture(viewport) && !of(viewport).isUnder, ask = (viewport, what, otherwise, ...rest) => {
-      const own = of(viewport);
-      return own && own[what] ? own[what](viewport, ...rest) : otherwise;
-    }, scale = (viewport) => ask(viewport, "scaled", true) ? "1:" + viewport.scale : "Not to scale";
-    return {
-      provide(given) {
-        providers.push(given);
-      },
-      is,
-      hasPicture,
-      scale,
-      about: (viewport) => is(viewport) ? of(viewport).about : "",
-      async ready(viewports) {
-        const said = await Promise.all(providers.map((own) => own.ready(viewports.filter(own.shows))));
-        return said.filter(Boolean).join(" ");
-      },
-      title: (viewport) => ask(viewport, "title", ""),
-      label(viewport) {
-        const title = viewport.title || ViewportContent.title(viewport);
-        return (title ? title + "   " : "") + scale(viewport);
-      },
-      box: (viewport) => ask(viewport, "box", null),
-      svg: (viewport, context) => ask(viewport, "svg", "", context),
-      segments: (viewport) => providers.filter((own) => own.segments && own.shows(viewport)).flatMap((own) => own.segments(viewport)),
-      objects: (viewport) => ask(viewport, "objects", []),
-      version: () => providers.reduce((sum, own) => sum + own.version(), 0)
-    };
-  })();
-
-  // model/viewport-planes.js
-  var ViewportPlanes = /* @__PURE__ */ (() => {
-    function inViewport(viewport, name, doc = State.doc) {
-      const base = LayerPlace.root(doc, name), plan = planShown(doc, viewport);
-      if (base && (viewport.overlaidPlanes || []).includes(base.name)) return true;
-      if (viewport.view3d != null) return !!base && base.view3d === viewport.view3d;
-      if (plan) return base === plan;
-      return !ViewportContent.is(viewport) && LayerPlace.drawingName(doc, name) === "";
-    }
-    const planShown = (doc, { plan }) => plan != null && LayerPlace.root(doc, plan) || null, mainPlane = (doc, viewport) => viewport.view3d != null ? doc.layers.find((layer) => layer.view3d === viewport.view3d) || null : planShown(doc, viewport), plans = (doc) => doc.layers.filter((layer) => !layer.laidOn && LayerPlace.drawingName(doc, layer.name) === ""), viewportsWith = (doc, test) => SheetViewports.all(doc).filter(test);
-    function firstPlan(doc) {
-      const height = (plan) => Math.abs(LayerLevels.of(doc, plan.name)), found = plans(doc).filter(Storeys.isPlanCut).sort((one, two) => height(one) - height(two));
-      return found.find(({ visible }) => visible) || found[0] || null;
-    }
-    const titleOf = (plane) => Storeys.isPlanCut(plane) ? plane.storey : plane.name;
-    function showInstead(doc, name, other) {
-      for (const viewport of viewportsWith(doc, ({ plan }) => plan === name))
-        if (other) viewport.plan = other.name;
-        else delete viewport.plan;
-    }
-    function overlayInstead(doc, name, other) {
-      for (const viewport of viewportsWith(doc, ({ overlaidPlanes = [] }) => overlaidPlanes.includes(name)))
-        viewport.overlaidPlanes = viewport.overlaidPlanes.map((each) => each === name ? other.name : each);
-    }
-    function clean(doc) {
-      for (const { plan } of viewportsWith(doc, (viewport) => viewport.plan != null && !planShown(doc, viewport)))
-        showInstead(doc, plan, firstPlan(doc));
-    }
-    return { inViewport, planShown, mainPlane, plans, clean, firstPlan, titleOf, showInstead, overlayInstead };
-  })();
-
-  // model/detail-callouts.js
-  var DetailCallouts = /* @__PURE__ */ (() => {
-    const of = ({ detail }) => detail ? [detail, ...detail.others || []] : [], has = (layer, id) => of(layer).some((each) => each.boundary === id), layerOf2 = (doc, id) => doc.layers.find((layer) => has(layer, id)) || null, viewports = (doc, id) => SheetViewports.all(doc).filter((item) => item.detail && item.detail.boundary === id), hidden = (doc, id = null) => doc.layers.filter((layer) => layer.ceilings || layer.floors || layer.services || layer.detail && (id === null || !has(layer, id))).map((layer) => layer.name);
-    const hiddenTypes = ({ types = [] }) => types.filter(({ name }) => types.some((other) => other.apart && TypeTree.within(other.name, name))).map(({ name }) => name);
-    let parts = { epoch: -1, doc: null, of: /* @__PURE__ */ new Map() };
-    function markersOf(doc, id) {
-      if (parts.epoch !== geometryEpoch() || parts.doc !== doc) parts = { epoch: geometryEpoch(), doc, of: /* @__PURE__ */ new Map() };
-      if (!parts.of.has(id)) {
-        const boundary = doc.objects.find((object) => object.id === id), link = boundary && boundary.markerHost;
-        parts.of.set(
-          id,
-          new Set(
-            link == null ? [] : doc.objects.filter((object) => object.anchor && object.marker && object.marker.host === link).map((object) => object.blockInstance)
-          )
-        );
-      }
-      return parts.of.get(id);
-    }
-    const isOwn = ({ detail }, object, doc = State.doc) => !!detail && (object.id === detail.boundary || object.blockInstance != null && markersOf(doc, detail.boundary).has(object.blockInstance));
-    function clean(doc) {
-      for (const viewport of SheetViewports.all(doc)) {
-        const { detail } = viewport;
-        if (detail === void 0) continue;
-        const isGood = detail && Number.isFinite(detail.boundary) && Array.isArray(detail.box) && detail.box.length === 4;
-        if (!isGood || !detail.box.every(Number.isFinite)) delete viewport.detail;
-      }
-      for (const layer of doc.layers) {
-        if (layer.detail !== void 0 && !(layer.detail && Number.isFinite(layer.detail.boundary))) delete layer.detail;
-        const { others } = layer.detail || {};
-        if (others !== void 0)
-          layer.detail.others = Array.isArray(others) ? others.filter((each) => each && Number.isFinite(each.boundary)) : [];
-        if (layer.scale !== void 0 && !(Number.isFinite(layer.scale) && layer.scale > 0)) delete layer.scale;
-      }
-    }
-    return { of, layerOf: layerOf2, viewports, hidden, hiddenTypes, isOwn, clean };
-  })();
-
-  // model/viewport-vis.js
-  var ViewportVisibility = (() => {
-    const keys = {
-      layer: ["hiddenLayers", "greyLayers"],
-      ...PlaneParts.LISTS,
-      type: ["hiddenTypes", "greyTypes"],
-      storey: ["hiddenStoreys"]
-    }, has = (list, name) => (list || []).includes(name), get = (viewport, kind, name) => has(viewport[keys[kind][0]], name) ? 0 : has(viewport[keys[kind][1]], name) ? 2 : 1;
-    const isPicture = ({ id }) => id === -1;
-    const both = (first, second) => first && second ? Math.max(first, second) : 0, ofPart = (viewport, plane, part) => both(get(viewport, "layer", plane), get(viewport, part, plane));
-    function ofLayer(viewport, name, doc = State.doc) {
-      const { laidOn } = LayerPlace.find(doc, name) || {};
-      return laidOn ? both(get(viewport, "layer", laidOn), get(viewport, "layer", name)) : get(viewport, "layer", name);
-    }
-    function stateOf(viewport, object, doc) {
-      const name = layerFor(viewport, object, doc), part = PlaneParts.of(LayerPlace.find(doc, name) || {}, object);
-      return part ? ofPart(viewport, name, part) : ofLayer(viewport, name, doc);
-    }
-    const typesOf = ({ type, blockType, ownerType }, isPart) => [isPart ? type || void 0 : type || "", blockType || void 0, ownerType].filter((name) => name !== void 0);
-    const hasTypeIn = (state, viewport, object, isPart = isPicture(object)) => object.layer !== ANN_LAYER_NAME && typesOf(object, isPart).some((name) => get(viewport, "type", name) === state);
-    function layerFor(viewport, object, doc = State.doc) {
-      if (viewport) {
-        const stateIn = (name) => LayerPlace.find(doc, name).laidOn ? ofLayer(viewport, name, doc) : ofPart(viewport, name, "base"), isSeen = (name) => ViewportPlanes.inViewport(viewport, name, doc) && stateIn(name) !== 0;
-        return Storeys.layerIn(doc, object, isSeen);
-      }
-      return object.storey === void 0 ? object.layer : (Storeys.sheetOf(doc, object) || { name: null }).name;
-    }
-    function hiddenStoreys(doc, viewport) {
-      const isInModelSpace = viewport.id === void 0, off = viewport.hiddenStoreys || (isInModelSpace ? Storeys.hidden(doc) : []), plan = off.length > 0 && (isInModelSpace ? doc.layers.find(({ under }) => under && under.view3d === viewport.view3d) : ViewportPlanes.planShown(doc, viewport));
-      return plan ? off.filter((name) => name !== plan.storey) : off;
-    }
-    function hides(viewport, object, doc = State.doc) {
-      if (!viewport) return false;
-      const name = layerFor(viewport, object, doc);
-      return name === null || // built on a storey of which no sheet shows its kind
-      !!object.basiltemDetail || // a BasilTEM callout is a working aid of the model: it shows in no viewport
-      DetailLevel.hides(object, viewport) || DetailCallouts.isOwn(viewport, object, doc) || // the callout its window is cut from
-      !ViewportPlanes.inViewport(viewport, name, doc) || // the layers of another drawing, laid on one that stands on a face
-      stateOf(viewport, object, doc) === 0 || isVeiled(viewport, object) || object.storey !== void 0 && hiddenStoreys(doc, viewport).includes(object.storey) || hasTypeIn(0, viewport, object);
-    }
-    let isVeiled = () => false;
-    return {
-      LAYER_LISTS: ["overlaidPlanes"].concat(["layer", ...Object.keys(PlaneParts.LISTS)].flatMap((kind) => keys[kind])),
-      get,
-      ofLayer,
-      ofPart,
-      layerFor,
-      isPicture,
-      hiddenStoreys,
-      hidesType: (viewport, object) => hasTypeIn(0, viewport, object, true),
-      veil: (fn) => void (isVeiled = fn),
-      model(viewport, doc = State.doc) {
-        const own = ViewportPlanes.mainPlane(doc, viewport);
-        return own ? ofPart(viewport, own.name, "base") : 1;
-      },
-      hides,
-      grey: (viewport, object, doc = State.doc) => !!viewport && (stateOf(viewport, object, doc) === 2 || hasTypeIn(2, viewport, object)),
-      // map {name: state} for layers or types; the caller wraps it in an undo step
-      set(viewport, kind, map) {
-        const [hiddenKey, greyKey] = keys[kind];
-        for (const key of keys[kind]) viewport[key] = (viewport[key] || []).filter((name) => !(name in map));
-        for (const key in map) {
-          if (map[key] === 0) viewport[hiddenKey].push(key);
-          else if (map[key] === 2) viewport[greyKey].push(key);
-        }
-      },
-      // a new layer is hidden in the viewports of which test(viewport) is true
-      hideWhere(doc, name, test) {
-        for (const sheet of doc.sheets || [])
-          for (const viewport of (sheet.viewports || []).filter(test)) ViewportVisibility.set(viewport, "layer", { [name]: 0 });
-      },
-      reset(viewport) {
-        viewport.hiddenLayers = [];
-        viewport.hiddenTypes = [];
-        viewport.greyLayers = [];
-        viewport.greyTypes = [];
-        for (const key of ["hiddenStoreys", ...Object.values(PlaneParts.LISTS).flat()]) delete viewport[key];
-        delete viewport.overlaidPlanes;
-      },
-      // names a tab lists: every layer, or every type plus '' for none
-      names: (kind, viewport, doc = State.doc) => kind === "layer" ? LayerPlace.rows(doc).map((row) => row.layer.name).filter((name) => !viewport || ViewportPlanes.inViewport(viewport, name, doc)) : ["", ...(doc.types || []).map((item) => item.name)]
-    };
-  })();
 
   // model/layer-mode.js
   var LayerMode = (() => {
@@ -10051,11 +10054,7 @@ paper_v|Vinyl wallpaper
     const FAR = 1e5, DOOR = /door|gate|entrance|opening|archway/i;
     const round = (value) => Math.round(value * 1e4) / 1e4;
     const wallsOf = (doc, storey) => doc.objects.filter((object) => Walls.any(object) && object.storey === storey);
-    function walled(doc) {
-      const count = /* @__PURE__ */ new Map();
-      for (const object of doc.objects) if (Walls.any(object) && object.storey) count.set(object.storey, (count.get(object.storey) || 0) + 1);
-      return [...count].map(([storey, walls]) => ({ storey, walls })).sort((a, b) => b.walls - a.walls);
-    }
+    const walled = (doc) => new Set(doc.objects.filter((object) => Walls.any(object) && object.storey).map(({ storey }) => storey));
     function origin(doc) {
       const first = doc.objects.find(Walls.any) || doc.objects.find((object) => CeilingShape.is(object) || FloorShape.is(object)), start = first && (first.start || first.points[0]);
       return first && Math.hypot(...start) > FAR ? start.map((value) => Math.round(value / 1e3) * 1e3) : [0, 0];
@@ -25835,7 +25834,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         State.doc.layers.push(layer);
         if (laidOn) {
           LayerStack.lay(State.doc, [layer], laidOn);
-          ViewportVisibility.hideWhere(State.doc, name, (viewport) => ViewportVisibility.get(viewport, "layer", laidOn) === 0);
+          ViewportVisibility.hideWhere(State.doc, "layer", name, (viewport) => ViewportVisibility.get(viewport, "layer", laidOn) === 0);
         }
         State.doc.currentLayer = name;
       });
@@ -31659,9 +31658,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const found = /* @__PURE__ */ new Map(), isKnown = (name) => !!name && !!Storeys.find(doc, name);
       function overWalls({ base = 0, height, storey }) {
         const top = base + height;
-        return doc.storeys.find(
-          ({ name, flat }) => !flat && StoreyVersions.isWith(doc, name, storey) && Storeys.isSameLevel(Storeys.level(doc, name), top)
-        );
+        return doc.storeys.find(({ name }) => StoreyVersions.isWith(doc, name, storey) && Storeys.isSameLevel(Storeys.level(doc, name), top));
       }
       function storeyOf(item) {
         if (isKnown(item.storey)) return item.storey;
@@ -32578,6 +32575,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       run: (drawing) => {
         StoreyVersions.adopt(drawing);
         for (const layer of drawing.layers || []) delete layer.omits;
+      }
+    },
+    {
+      to: 16,
+      why: "b740: the walls of every storey stand in the 3D model. One whose walls did not (storey.flat) is left out of the viewports that show the model, which look as before",
+      run: (drawing) => {
+        for (const storey of drawing.storeys || []) {
+          if (storey.flat) ViewportVisibility.leaveOut(drawing, storey.name);
+          delete storey.flat;
+        }
       }
     }
   ];
@@ -34555,7 +34562,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       id: "plan",
       title: "Add from the plan",
       key: "",
-      help: "Stand the walls or the 3D blocks of the plan up in the model. They follow every change of the plan."
+      help: "Stand the 3D blocks of the plan up in the model. They follow every change of the plan. Walls stand there by themselves."
     },
     {
       id: "layer",
@@ -61464,7 +61471,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       let copy = null;
       Undo.edit(() => {
         const { sill, head } = Storeys.openings(doc, source.name), { storey, drawing } = StoreyHomes.add(doc, source.name + " copy", level);
-        Object.assign(storey, { sill, head }, isInPlace ? { flat: 1 } : {});
+        Object.assign(storey, { sill, head });
+        if (isInPlace) ViewportVisibility.leaveOut(doc, storey.name);
         StoreyVersions.give(storey, source.version);
         pushAll(doc.objects, copiesFor(source.name, storey.name, isInPlace));
         doc.currentLayer = drawing.name;
@@ -75094,17 +75102,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     }
     function start() {
       if (workspace.session.subject) return startBlock();
-      const box = document.createElement("div"), flat = workspace.make.flatStoreys();
+      const box = document.createElement("div");
       box.className = "building-start";
       const note = document.createElement("p");
-      note.textContent = flat.length ? "Stand the walls of your plan up, or draw on the ground with the tools." : "Draw on the ground with the tools. Walls drawn with the Wall tool on the plan stand up here by themselves.";
-      box.append(
-        note,
-        ...flat.map(
-          ({ storey, walls }) => Button.element(`Walls of \u201C${storey}\u201D (${walls})`, { kind: "on", run: () => workspace.make.standStorey(storey) })
-        ),
-        Button.element("Example house", { run: () => workspace.make.example() })
-      );
+      note.textContent = "Draw on the ground with the tools. Walls drawn with the Wall tool on the plan stand up here by themselves.";
+      box.append(note, Button.element("Example house", { run: () => workspace.make.example() }));
       return box;
     }
     return { render: render2, kindOf, PLACE, SORT };
@@ -93402,64 +93404,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
   );
   Derive.register("markers", 30, () => MarkerTools.follow() ? "drawing" : void 0, { afterUndo: false });
 
-  // model/storey-solids.js
-  var StoreySolids = (() => {
-    const HAS = { joinery: JoinerySolid.hasOn, fitted: FittedSolid.hasOn }, PARTS = Object.keys(HAS);
-    const itemOf = (list, op, storey) => list.find((item) => item.op === op && item.storey === storey), walledNames = (doc) => new Set(SolidPlan.walled(doc).map(({ storey }) => storey));
-    function beside(doc, name, list) {
-      return doc.storeys.some((other) => other.name !== name && itemOf(list, "plan", other.name) && Storeys.isLevel(doc, other.name, name));
-    }
-    function isBuiltOn(list, { id }) {
-      const names = JSON.stringify([id]).slice(1, -2);
-      return list.some((item) => item.id !== id && JSON.stringify([item.on, item.of, item.inside]).includes(names));
-    }
-    function follow(doc, newId) {
-      const walled = walledNames(doc), held = [];
-      let list = modelParts(doc);
-      const add = (items) => list = [...list, ...items];
-      for (const { name } of doc.storeys.filter((storey) => walled.has(storey.name) && !storey.flat && !itemOf(list, "plan", storey.name))) {
-        if (beside(doc, name, list)) {
-          Storeys.find(doc, name).flat = 1;
-          held.push(name);
-        } else add(Building.fromPlan(doc, list, name, newId));
-      }
-      for (const { storey } of list.filter(({ op }) => op === "plan"))
-        add(PARTS.filter((op) => HAS[op](doc, storey) && !itemOf(list, op, storey)).map((op) => Building.followerOf(op, storey, newId())));
-      const isIdle = (item) => item.op === "plan" && !walled.has(item.storey) && !isBuiltOn(list, item) || PARTS.includes(item.op) && (!HAS[item.op](doc, item.storey) || !itemOf(list, "plan", item.storey));
-      for (const item of list.filter(({ op }) => op === "plan").filter(isIdle)) keepHeights(doc, item);
-      list = list.filter((item) => item.op !== "plan" || !isIdle(item));
-      list = list.filter((item) => !isIdle(item));
-      const before = modelParts(doc), changed = held.length > 0 || list.length !== before.length || list.some((item, i) => item !== before[i]);
-      if (changed) put(doc, list);
-      return { changed, held };
-    }
-    const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
-    function keepHeights(doc, { storey, base, sill, head }) {
-      const own = Storeys.find(doc, storey);
-      if (own) Object.assign(own, { level: base || 0, sill, head });
-    }
-    function stand(doc, name, newId) {
-      delete Storeys.find(doc, name).flat;
-      const list = modelParts(doc);
-      if (!itemOf(list, "plan", name)) put(doc, [...list, ...Building.fromPlan(doc, list, name, newId)]);
-    }
-    function lay(doc, name) {
-      const list = modelParts(doc), walls = itemOf(list, "plan", name);
-      Storeys.find(doc, name).flat = 1;
-      if (!walls) return;
-      keepHeights(doc, walls);
-      put(
-        doc,
-        list.filter((item) => item.storey !== name || item.op !== "plan" && !PARTS.includes(item.op))
-      );
-    }
-    const flat = (doc) => {
-      const list = modelParts(doc);
-      return SolidPlan.walled(doc).filter(({ storey }) => !itemOf(list, "plan", storey));
-    };
-    return { follow, stand, lay, flat };
-  })();
-
   // controller/building-make.js
   var BuildingMake = (() => {
     const say = (words) => BuildingSession.say(words), { change, insert } = BuildingSession;
@@ -93568,12 +93512,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           status === "error" ? `${note} Another shape can be chosen in Properties.` : "Roof made. It follows the walls; its shape and sizes are in Properties."
         );
       },
-      standStorey(storey) {
-        if (DrawingLock.held) return void msg("This drawing cannot be changed here.");
-        Model.edit((doc) => StoreySolids.stand(doc, storey, () => "i" + doc.nextId++));
-        say("The walls of the plan stand in the model. They follow every change of the plan.");
-        BuildingSession.sync();
-      },
       blocksOf(storey) {
         change((items, { newId: id }) => {
           insert(items, { id: id(), op: "blocks", name: "Blocks: " + storey, storey, base: Storeys.level(State.doc, storey) });
@@ -93598,7 +93536,6 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         if (added) BuildingTools.set("push");
         say(added ? "Drag a shape up to make a solid." : "The plan has no closed shapes to use.");
       },
-      flatStoreys: () => BuildingSession.subject ? [] : StoreySolids.flat(State.doc),
       blockChoices: () => ({
         storeys: BlockSolid.storeys(State.doc),
         blocks: BlockSolid.choices(State.doc).map(({ id, name }) => ({ id, name }))
@@ -99693,6 +99630,43 @@ poly 0,U, 0,0, L,0, L,-20, L+T,-20, L+T,T, T,T, T,U, close`
     return { FOLDER, PARTS, builtins };
   })();
   BlockStore.addBuiltins(3, DetailParts.builtins);
+
+  // model/storey-solids.js
+  var StoreySolids = (() => {
+    const HAS = { joinery: JoinerySolid.hasOn, fitted: FittedSolid.hasOn }, PARTS = Object.keys(HAS);
+    const itemOf = (list, op, storey) => list.find((item) => item.op === op && item.storey === storey);
+    function isBuiltOn(list, { id }) {
+      const names = JSON.stringify([id]).slice(1, -2);
+      return list.some((item) => item.id !== id && JSON.stringify([item.on, item.of, item.inside]).includes(names));
+    }
+    function follow(doc, newId) {
+      const walled = SolidPlan.walled(doc);
+      let list = modelParts(doc);
+      const add = (items) => list = [...list, ...items];
+      for (const { name } of doc.storeys.filter((storey) => walled.has(storey.name) && !itemOf(list, "plan", storey.name)))
+        add(Building.fromPlan(doc, list, name, newId));
+      for (const { storey } of list.filter(({ op }) => op === "plan"))
+        add(PARTS.filter((op) => HAS[op](doc, storey) && !itemOf(list, op, storey)).map((op) => Building.followerOf(op, storey, newId())));
+      const isIdle = (item) => item.op === "plan" && !walled.has(item.storey) && !isBuiltOn(list, item) || PARTS.includes(item.op) && (!HAS[item.op](doc, item.storey) || !itemOf(list, "plan", item.storey));
+      for (const item of list.filter(({ op }) => op === "plan").filter(isIdle)) keepHeights(doc, item);
+      list = list.filter((item) => item.op !== "plan" || !isIdle(item));
+      list = list.filter((item) => !isIdle(item));
+      const before = modelParts(doc), changed = list.length !== before.length || list.some((item, i) => item !== before[i]);
+      if (changed) put(doc, list);
+      return changed;
+    }
+    const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
+    function keepHeights(doc, { storey, base, sill, head }) {
+      const own = Storeys.find(doc, storey);
+      if (own) Object.assign(own, { level: base || 0, sill, head });
+    }
+    function turnOn(doc, storey) {
+      const isOurs = ({ op, storey: own, off }) => off && own === storey && (op === "plan" || PARTS.includes(op)), model = Building.of(doc);
+      for (const item of model.list.filter(isOurs)) delete item.off;
+      Building.put(doc, model);
+    }
+    return { follow, turnOn };
+  })();
 
   // model/fitted-views.js
   var FittedViews = /* @__PURE__ */ (() => {
@@ -107167,13 +107141,11 @@ line 0,D/2, W,D/2`;
         // roofs have a tool of their own
       }),
       plan() {
-        const flat = workspace.make.flatStoreys(), { storeys, blocks } = workspace.make.blockChoices();
+        const { storeys, blocks } = workspace.make.blockChoices();
         return {
           title: "Add from the plan",
-          note: flat.length || storeys.length || blocks.length ? "" : "Everything drawn on the plans stands in the model already.",
+          note: storeys.length || blocks.length ? "" : "Everything drawn on the plans stands in the model already.",
           items: [
-            ...flat.map(({ storey, walls }) => ({ title: `Walls of \u201C${storey}\u201D (${walls})`, run: () => workspace.make.standStorey(storey) })),
-            ...flat.length && storeys.length ? [{ sep: 1 }] : [],
             ...storeys.map(({ storey, blocks: count }) => ({
               title: `3D blocks on \u201C${storey}\u201D (${count})`,
               run: () => workspace.make.blocksOf(storey)
@@ -109987,7 +109959,7 @@ line 0,D/2, W,D/2`;
           if (layer) return;
           if (doc.blockEdit) return void doc.layers.push(BlockDraft.faceLayer(name));
           doc.layers.push({ ...newLayer(name), visible: 0 });
-          ViewportVisibility.hideWhere(doc, name, () => true);
+          ViewportVisibility.hideWhere(doc, "layer", name, () => true);
         }
       );
       return did && made;
@@ -110081,8 +110053,8 @@ line 0,D/2, W,D/2`;
     const { change } = BuildingSession;
     function removeAll(ids, also) {
       const { list: before, limit, upto } = BuildingSession;
-      const isKept = (id) => before.some((item) => item.id === id && PartKinds.is(item, "follows")), laid = before.filter(({ id, op }) => op === "plan" && ids.includes(id)).map(({ storey }) => storey), leaveFlat = (doc) => laid.forEach((storey) => StoreySolids.lay(doc, storey)), take = (items) => ids.forEach((id) => isKept(id) ? Building.pick(items, id).off = true : Building.remove(items, id)), note = ids.some(isKept) ? "Turned off in the 3D model. To delete these, delete them on the plan." : "";
-      if (!change(take, note, laid.length || also ? (doc) => (leaveFlat(doc), also && also(doc)) : void 0) || upto === null) return;
+      const isKept = (id) => before.some((item) => item.id === id && PartKinds.is(item, "isInPlan")), take = (items) => ids.forEach((id) => isKept(id) ? Building.pick(items, id).off = true : Building.remove(items, id)), note = ids.some(isKept) ? "Turned off in the 3D model. To delete these, delete them on the plan." : "";
+      if (!change(take, note, also) || upto === null) return;
       BuildingSession.showUpTo(before.slice(0, limit).filter(({ id }) => Building.pick(BuildingSession.list, id)).length);
     }
     function removeParts(parts) {
@@ -112197,19 +112169,12 @@ line 0,D/2, W,D/2`;
       const isCeiling = !!LayerPlace.root(State.doc, State.doc.currentLayer).looksUp;
       Act.layers.select(isCeiling && Storeys.ceilingOf(State.doc, twin.name) || Storeys.openingLayer(State.doc, twin.name));
     }
-    function sayFlat(id) {
-      const names = StoreySolids.flat(State.doc).map(({ storey }) => storey).filter((name) => StoreyVersions.of(State.doc, name) === id);
-      if (!names.length || ViewMode.now === "plan") return;
-      const list = names.map((name) => `\u201C${name}\u201D`).join(", ");
-      msg(`${list} ${names.length > 1 ? "do" : "does"} not stand in 3D. \u201CAdd from the plan\u201D in the 3D view stands the walls up.`);
-    }
     function show(id) {
       if (VersionSight.now() === id) return;
       LayerVisibility.turnToVersion(id);
       openTwin(id);
       Act.layers.pruneSelection();
       drawingChanged();
-      sayFlat(id);
     }
     return { isOffered, show };
   })();
@@ -112918,11 +112883,6 @@ line 0,D/2, W,D/2`;
   // controller/fitted-elevations.js
   var FittedElevations = (() => {
     const SCALES = [20, 25, 50, 100], PAPERS = ["A3", "A2", "A1", "A0"];
-    function stand(doc, storey) {
-      const newId = () => "i" + doc.nextId++;
-      StoreySolids.stand(doc, storey, newId);
-      StoreySolids.follow(doc, newId);
-    }
     function viewFor(doc, { object, leg }, number) {
       const held = Views3d.all(doc).find(({ fitted }) => fitted && fitted.run === object.id && fitted.leg === leg);
       if (held) return held;
@@ -112965,7 +112925,7 @@ line 0,D/2, W,D/2`;
       );
       if (answer == null) return;
       const mark = Model.undoMark();
-      Model.edit((doc) => stand(doc, storey));
+      Model.edit((doc) => StoreySolids.turnOn(doc, storey));
       if (!await SolidShots.measure()) return msg("The 3D engine could not be loaded, and the elevations are drawn by it.");
       const sheet = Act.onSheet.sheetFor(answer, "Kitchen elevations");
       Model.edit((doc) => {
@@ -115269,7 +115229,9 @@ line 0,D/2, W,D/2`;
       "Duplicate storey at the same level",
       (given) => {
         const { name } = StoreyEdits.duplicateInPlace(meant(given));
-        msg(`\u201C${name}\u201D is at the same level and does not stand in 3D. \u201CAdd from the plan\u201D in the 3D view stands its walls up.`);
+        msg(
+          `\u201C${name}\u201D is at the same level, also in 3D. Sections and elevations already on sheets leave it out; the eyes of a viewport bring it in.`
+        );
       },
       onStorey
     );
@@ -119144,12 +119106,8 @@ line 0,D/2, W,D/2`;
     Derive.register("storeys in 3D", 14, () => {
       const doc = State.doc;
       if (State.draft || doc.annotationViewport) return;
-      const { changed, held } = StoreySolids.follow(doc, () => "i" + doc.nextId++);
-      if (held.length)
-        msg(
-          `The walls of \u201C${held[0]}\u201D do not stand in 3D: another storey is at the same level. \u201CAdd from the plan\u201D in the 3D view stands them up.`
-        );
-      return PartStoreys.settle(doc) || changed ? "drawing" : void 0;
+      const isChanged = StoreySolids.follow(doc, () => "i" + doc.nextId++);
+      return PartStoreys.settle(doc) || isChanged ? "drawing" : void 0;
     });
   })();
 
@@ -119180,6 +119138,12 @@ line 0,D/2, W,D/2`;
         suffix: " before versions",
         says: "has its storeys in an existing and a proposed building now, by their names. The \u22EF of a storey changes that",
         did: (was, doc) => doc.storeys.some(({ version }) => version !== void 0)
+      },
+      {
+        schema: 16,
+        suffix: " before all in 3D",
+        says: "has the walls of all its storeys in 3D now. Sections and elevations on the sheets look as before",
+        did: (was) => (was.storeys || []).some(({ flat }) => flat)
       }
     ];
     const nameOfCopy = (name, suffix) => name.slice(0, LONGEST_NAME - suffix.length).trim() + suffix;
