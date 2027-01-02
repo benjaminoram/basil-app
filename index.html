@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b734"><meta name="drafter-build" content="b734"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b735"><meta name="drafter-build" content="b735"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-Wu1wJtgQ8HUMt+rUGhgD9xfPg0K6gs8bzXLpyRP94yM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-CzpPzLCs/oQGU4pQi4+0My8+PzfV8/QJnPMe6anh4gQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -17108,9 +17108,6 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         (each) => each.storey !== object.storey && StairLevels.isUpTo(doc, each, object.storey) && isIn(StairSteps.read(doc, each))
       );
     }
-    const isLeftTo = (doc, object, stair) => doc.objects.some(
-      (each) => each.id !== object.id && OpeningShape.is(each) && each.storey === object.storey && each.opening.stair?.of === stair.id
-    );
     function climbOf(doc, list, { id, of }) {
       if (of !== void 0) {
         const object = drawnById(doc, of);
@@ -17222,7 +17219,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return out;
     }
-    return { floors, over, cutBy, holes, overhead, stairs, canFollow, ringOf, stairsIn, isLeftTo, forStair, stale };
+    return { floors, over, cutBy, holes, overhead, stairs, canFollow, ringOf, stairsIn, forStair, stale };
   })();
 
   // model/details.js
@@ -22192,7 +22189,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const pairsOf = (path) => path.slice(1).map((end, i) => [path[i], end]);
     const seenThrough = (ring, { half, lane, lines }) => [...lines, ...[half, -half].flatMap((off) => pairsOf(flat(lane(off))))].flatMap((pair) => within(ring, pair));
-    const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).filter((stair) => opening.opening.stair || !FloorOpenings.isLeftTo(doc, opening, stair)).map((stair) => StairSteps.read(doc, stair)).filter(({ error }) => !error);
+    const isLeftTo = (doc, opening, stair) => doc.objects.some(
+      (each) => each.id !== opening.id && OpeningShape.is(each) && each.storey === opening.storey && each.opening.stair?.of === stair.id
+    );
+    const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).filter((stair) => opening.opening.stair || !isLeftTo(doc, opening, stair)).map((stair) => StairSteps.read(doc, stair)).filter(({ error }) => !error);
     const topPaths = (found) => found.values.rails ? [...StairRails.pathsAtTop(found), ...postsIn(StairRails.atTop(found)).map((post) => closed(post.ring))] : [];
     function edges(doc, object) {
       if (object.opening) {
@@ -26388,7 +26388,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const bands = (parts, { stand, base }, line, looks = {}) => parts.flatMap(
       (part) => slices(part, { stand: part.stand || stand, base }, line).map((points) => ({ part: part.part, look: part.look || looks[part.part], points }))
     );
-    return { make, bands };
+    return { make, solidOf, bands };
   })();
 
   // model/joinery-solid.js
@@ -27263,7 +27263,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const isReal = (part) => !!part && (part.z0 === void 0 || part.z1 - part.z0 > LEAST);
     const of = (found) => [...MADE[StairFields.carriedBy(found.values)](found), ...deck(found), ...StairRails.of(found)].filter(isReal);
-    function underside(found, { kind, level }) {
+    function depthUnder(found, { kind, level }) {
       const { rise, values } = found, { tread, deck: deck2, waist, beamDepth, stringDepth } = values, below = {
         strings: () => perSlope(stringDepth, found) - StairRails.stringTop,
         two: () => rise + tread + perSlope(beamDepth, found),
@@ -27272,8 +27272,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         slab: () => (kind === "landing" ? 0 : rise) + perSlope(waist, found),
         solid: () => level
       }[StairFields.carriedBy(values)]();
-      return Math.max(0, level - (kind === "landing" ? Math.max(below, deck2) : below));
+      return kind === "landing" ? Math.max(below, deck2) : below;
     }
+    const underside = (found, step) => Math.max(0, step.level - depthUnder(found, step));
     const fromSide = (found) => of(found).map(({ rings: [ring], stand, z0, z1 }) => {
       if (stand) return ring.map(([s, z]) => [stand.p[0] + s, z]);
       const xs = ring.map(([x]) => x), [from, to] = [Math.min(...xs), Math.max(...xs)];
@@ -27284,7 +27285,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         [from, z1]
       ];
     });
-    return { of, underside, fromSide, LOOKS, colours };
+    return { of, depthUnder, underside, fromSide, LOOKS, colours };
   })();
 
   // model/stair-solid.js
@@ -27320,6 +27321,71 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ({ id, base, parts }) => PartsSolid.bands(parts, { base }, { at, along }, StairParts.LOOKS).map((band) => ({ ...band, id }))
     );
     return { resolve, make, bands };
+  })();
+
+  // model/stair-walls.js
+  var StairWalls = (() => {
+    const BESIDE = 30, WELL = 300, LAP = 1, BEYOND = 1e4, { across, upright } = JoineryParts;
+    function overFlight(found, { start, dir, first, count, foot, rise }, wide) {
+      const { going, steps, total, values } = found, depth = StairParts.depthUnder(found, steps[first - 1]), lowAt = (s) => StairFields.carriedBy(values) === "solid" ? 0 : foot + rise + s * rise / going - depth, [from, to] = [-LAP, count * going + LAP], ring = [
+        [from, lowAt(from)],
+        [to, lowAt(to)],
+        [to, total + BEYOND],
+        [from, total + BEYOND]
+      ];
+      return across("flight", ring, -wide, wide, { stand: StairRuns.stand(start, dir) });
+    }
+    function over(doc, item, { list, origin }) {
+      if (!list.some(({ op, off, storey }) => op === "stairs" && !off && storey === item.storey)) return [];
+      const placed = (rings) => rings.map((ring) => ring.map((point) => vecSub(point, origin)));
+      return StairShape.all(doc).filter(({ storey }) => storey === item.storey).flatMap((object) => {
+        const found = StairSteps.read(doc, object);
+        if (found.error) return [];
+        const { half, total, steps } = found, flights = found.flights.filter(({ count }) => count > 0), isInFlight = ({ n }) => flights.some(({ first, count }) => n >= first && n < first + count), outlines = placed(steps.map(({ ring }) => ring)), overFlights = (wide) => flights.map((flight) => overFlight(found, { ...flight, start: vecSub(flight.start, origin) }, wide));
+        return [
+          {
+            id: object.id,
+            base: found.foot,
+            steps: outlines,
+            core: placed(StairLayout.rings(found, -Math.min(BESIDE, half / 2))),
+            parts: [
+              ...overFlights(half),
+              ...steps.flatMap(
+                (step, i) => isInFlight(step) ? [] : [upright("step", outlines[i], step.level - StairParts.depthUnder(found, step), total + BEYOND)]
+              )
+            ],
+            wellParts: overFlights(half + WELL)
+          }
+        ];
+      });
+    }
+    function overGround(ground, parts, base, { Manifold, CrossSection }, free) {
+      if (ground.isEmpty()) return null;
+      const solids = parts.map(
+        (part) => PartsSolid.solidOf(part, part.stand || { p: [0, 0], A: { a: 1, b: 0, c: 0, d: 1 } }, base, { Manifold, CrossSection })
+      ), made = solids.filter(Boolean).map(free);
+      if (!made.length) return null;
+      const box = free(Manifold.union(made)), { min, max } = box.boundingBox();
+      return free(box.intersect(free(free(Manifold.extrude(ground, max[2] - min[2] + 2 * LAP)).translate([0, 0, min[2] - LAP]))));
+    }
+    function cutFor({ id, base, steps, core, parts, wellParts }, walls, instruction, kit, free) {
+      const { CrossSection, Manifold, dress } = kit, ground = (rings) => free(new CrossSection(rings, "NonZero")), inside = ground(core), across2 = walls.filter((rings) => free(ground(rings).intersect(inside)).area() > LAP);
+      if (!across2.length) return [];
+      const own = ground(steps), well = free(free(free(own.offset(WELL / 2, "Miter", 4)).offset(-WELL / 2, "Miter", 4)).subtract(own)), wall = free(ground(across2.flat()).offset(LAP, "Miter", 4)), cuts = [
+        overGround(free(wall.intersect(own)), parts, base, kit, free),
+        overGround(free(wall.intersect(free(well.offset(LAP, "Miter", 4)))), wellParts, base, kit, free)
+      ].filter(Boolean);
+      return cuts.length ? [dress(instruction.id, free(Manifold.union(cuts)), SolidMath.GROUND, null, `under${id}.`)] : [];
+    }
+    function make(instruction, kit) {
+      const { walls, fills, stairs = [] } = instruction.plan, pieces = [...walls.map(({ ring, holes = [] }) => [ring, ...holes]), ...fills.map((ring) => [ring])], used = /* @__PURE__ */ new Set(), free = (made) => (used.add(made), made);
+      try {
+        return stairs.flatMap((stair) => cutFor(stair, pieces, instruction, kit, free));
+      } finally {
+        used.forEach((made) => made.delete());
+      }
+    }
+    return { over, make };
   })();
 
   // model/service-body.js
@@ -27587,7 +27653,14 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         const cut = holes.get(item.id);
         if (cut) item = { ...item, holes: cut };
         if (item.op === "plan")
-          return { ...item, plan: { ...SolidPlan.resolve(doc, item, model.origin), holes: ServiceSolid.holes(doc, item, model.origin) } };
+          return {
+            ...item,
+            plan: {
+              ...SolidPlan.resolve(doc, item, model.origin),
+              holes: ServiceSolid.holes(doc, item, model.origin),
+              stairs: StairWalls.over(doc, item, model)
+            }
+          };
         const solidOf = FROM_PLAN[item.op];
         if (solidOf) return solidOf().resolve(doc, item, model.origin);
         if (item.op === "surface") return SolidSource.surface(doc, item, model.origin);
@@ -30097,6 +30170,13 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         if (!(instruction.height > 0)) throw Error("its height must be more than 0");
         const frame = { ...GROUND, origin: [0, 0, instruction.base || 0] }, { rings: rings2, origins } = planRings(instruction.plan), walls = prism(instruction.id, rings2, { frame, low: -EPS, high: instruction.height }, { base: 0, origins }), frames = walls.frames;
         let solid = walls.solid;
+        function takeOff(tool) {
+          const before = solid;
+          for (const [key, fr] of tool.frames) frames.set(key, flipped(fr));
+          solid = before.subtract(tool.solid);
+          before.delete();
+          tool.solid.delete();
+        }
         for (const cut of [...instruction.plan.cuts, ...instruction.plan.holes || []]) {
           if (!(cut.head > cut.sill)) continue;
           const side = { origin: toWorld(frame, cut.at), x: [...cut.dir, 0], y: [0, 0, 1], normal: [cut.dir[1], -cut.dir[0], 0] }, low = cut.sill > 0 ? cut.sill : -1, high = cut.head < instruction.height ? cut.head : instruction.height + 1, square = [
@@ -30113,12 +30193,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
               end: `${cut.id}.near`,
               start: `${cut.id}.far`
             }
-          ), before = solid;
-          for (const [key, fr] of tool.frames) frames.set(key, flipped(fr));
-          solid = before.subtract(tool.solid);
-          before.delete();
-          tool.solid.delete();
+          );
+          takeOff(tool);
         }
+        StairWalls.make(instruction, { Manifold, CrossSection, dress }).forEach(takeOff);
         const outer = rings2.reduce((best, ring) => area(ring.ring) > area(best.ring) ? ring : best);
         return {
           tools: [{ solid, frames }],
