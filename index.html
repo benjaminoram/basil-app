@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b731"><meta name="drafter-build" content="b731"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b732"><meta name="drafter-build" content="b732"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-eNTNB5HJXIRNzyeFuC/+vr23RJrvQtSezwAG9TQiL7c=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-58eTcUh3aJu1N2Jq780zLq4+kcpnMjTQ2fQhTMgzjcc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -22167,20 +22167,17 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const pairsOf = (path) => path.slice(1).map((end, i) => [path[i], end]);
     const seenThrough = (ring, { half, lane, lines }) => [...lines, ...[half, -half].flatMap((off) => pairsOf(flat(lane(off))))].flatMap((pair) => within(ring, pair));
     const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).map((stair) => StairSteps.read(doc, stair)).filter(({ error }) => !error);
-    function topPaths(ring, found) {
-      const isHere = found.values.rails && SolidMath.inRings([ring], SolidMath.innerPoint(found.steps.at(-1).ring));
-      return isHere ? [...StairRails.pathsAtTop(found), ...postsIn(StairRails.atTop(found)).map((post) => closed(post.ring))] : [];
-    }
+    const topPaths = (found) => found.values.rails ? [...StairRails.pathsAtTop(found), ...postsIn(StairRails.atTop(found)).map((post) => closed(post.ring))] : [];
     function edges(doc, object) {
       if (object.opening) {
         const ring = FloorOpenings.ringOf(object);
-        return stairsUnder(doc, object).flatMap((found2) => [...seenThrough(ring, found2), ...topPaths(ring, found2).flatMap(pairsOf)]);
+        return stairsUnder(doc, object).flatMap((found2) => [...seenThrough(ring, found2), ...topPaths(found2).flatMap(pairsOf)]);
       }
       const found = StairSteps.read(doc, object);
       return found.error ? [] : drawn(found).paths.flatMap(({ path }) => pairsOf(path));
     }
     function partOf(ring, found, pen) {
-      const { lane } = found, way = pairsOf(flat(lane(0)).reverse()).flatMap((pair) => within(ring, pair)), top = lane(0).at(-1), rails = railLanes(found).flatMap((pieces) => pairsOf(flat(pieces))).flatMap((pair) => within(ring, pair)), posts = newels(found).flatMap((post) => post.ring.some((corner) => SolidMath.inRings([ring], corner)) ? [closed(post.ring)] : []), out = [...seenThrough(ring, found), ...rails, ...posts, ...topPaths(ring, found)].map((part) => pen.stroke(part, { width: 0.18 }));
+      const { lane } = found, way = pairsOf(flat(lane(0)).reverse()).flatMap((pair) => within(ring, pair)), top = lane(0).at(-1), rails = railLanes(found).flatMap((pieces) => pairsOf(flat(pieces))).flatMap((pair) => within(ring, pair)), posts = newels(found).flatMap((post) => post.ring.some((corner) => SolidMath.inRings([ring], corner)) ? [closed(post.ring)] : []), out = [...seenThrough(ring, found), ...rails, ...posts, ...topPaths(found)].map((part) => pen.stroke(part, { width: 0.18 }));
       if (!way.length) return out;
       const beyond = vecAdd(top.at(-1), vecScale(vecUnit(vecSub(top.at(-1), top.at(-2))), pen.size(2.5)));
       return [
