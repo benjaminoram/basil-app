@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b738"><meta name="drafter-build" content="b738"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b739"><meta name="drafter-build" content="b739"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-3WhuU/HcnIgN+6zNQI8IsbwJa+qTj9GAWfaINOG33Kg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-wrkJgydbNsnO9BsM7DZfPazXv2oY/Ij76qMcEqEHyrQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -497,11 +497,12 @@ body.touch .palette-frame button,body.touch .palette-frame select,body.touch .pa
 .acad-icon .icon-stroke{stroke:var(--ica)}.acad-icon .icon-fill{fill:var(--icf);stroke:var(--ica)}.acad-icon .icon-dot{fill:var(--ica);stroke:none}.acad-icon .icon-white{fill:var(--icw)}.acad-icon .icon-dashed{stroke-dasharray:2 1.6}
 .toolbar-button:hover svg.acad-icon{stroke:var(--ic)}
 
-/* status bar: what the canvas shows, and from where (view/view-switch.js) */
-#viewSwitch{display:inline-flex;flex:none}#viewSwitch button{display:inline-flex;align-items:center;gap:calc(4*var(--u));padding:calc(1*var(--u)) calc(9*var(--u));min-height:calc(24*var(--u));border-radius:0}#viewSwitch button+button{border-left:0}#viewSwitch svg{flex:none}
-#viewSwitch button:first-child{border-radius:calc(6*var(--u)) 0 0 calc(6*var(--u))}#viewSwitch button:last-child{border-radius:0 calc(6*var(--u)) calc(6*var(--u)) 0}#viewSwitch button:disabled{opacity:.45}
+/* status bar: what the canvas shows, and from where (view/view-switch.js), and which version of the building (view/version-switch.js) */
+:is(#viewSwitch,#versionSwitch){display:inline-flex;flex:none}:is(#viewSwitch,#versionSwitch) button{display:inline-flex;align-items:center;gap:calc(4*var(--u));padding:calc(1*var(--u)) calc(9*var(--u));min-height:calc(24*var(--u));border-radius:0}:is(#viewSwitch,#versionSwitch) button+button{border-left:0}:is(#viewSwitch,#versionSwitch) svg{flex:none}
+:is(#viewSwitch,#versionSwitch) button:first-child{border-radius:calc(6*var(--u)) 0 0 calc(6*var(--u))}:is(#viewSwitch,#versionSwitch) button:last-child{border-radius:0 calc(6*var(--u)) calc(6*var(--u)) 0}:is(#viewSwitch,#versionSwitch) button:disabled{opacity:.45}
 #viewsButton,#cutsButton,#captureButton,#viewFit{display:inline-flex;align-items:center;gap:calc(5*var(--u));flex:none}
-@media(max-width:700px){.view-words,#zoomOut,#zoomIn{display:none}#zoomControls input[type=range]{display:none}#statusBar{flex-wrap:nowrap}#statusBar:has(#coordinateEntry.show){flex-wrap:wrap}}
+.view-letter{display:none}
+@media(max-width:700px){.view-letter{display:inline}.view-words,#zoomOut,#zoomIn{display:none}#zoomControls input[type=range]{display:none}#statusBar{flex-wrap:nowrap}#statusBar:has(#coordinateEntry.show){flex-wrap:wrap}}
 @media(max-width:430px){#viewSwitch svg{display:none}#statusBar{column-gap:calc(8*var(--u))}}
 /* status-bar zoom controls */
 #zoomControls{display:flex;align-items:center;gap:calc(4*var(--u));margin-left:auto;flex:none}
@@ -1262,7 +1263,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
 <div id="layerPal"><div id="layerBar" class="list-actions" role="toolbar" aria-label="Layer actions" data-no-pick="1"><button id="addLayerButton" type="button" title="New layer" aria-label="New layer"></button><button id="addLayerFolderButton" type="button" title="New folder" aria-label="New folder"></button><button id="layerUpButton" type="button" title="Raise the active layer in the stack" aria-label="Raise layer"></button><button id="layerDownButton" type="button" title="Lower the active layer in the stack" aria-label="Lower layer"></button></div><div class="list-scroll"><div id="layers" class="item-list" role="list"></div></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Eye and lock buttons: Shift-click sets a range, Ctrl-click sets them all, Alt-click isolates one, and dragging over them paints the same setting." title="Eye and lock" aria-label="Eye and lock" aria-haspopup="dialog" aria-expanded="false"></button></div></div>
 <div id="sheetPal"><div id="sheetManagerBody" class="sheet-manager list-pane"></div></div><div id="typePal"><div id="typeBar" class="list-actions" role="toolbar" aria-label="Type actions" data-no-pick="1"><button id="addTypeButton" type="button" title="New type" aria-label="New type"></button></div><div id="typeSortHeader" class="sort-header" role="toolbar" aria-label="Sort types"></div><div id="types" class="item-list list-scroll" role="list"></div></div><div id="tools"></div><div id="tabs"></div><div id="actionBar"><div id="actionGrip" title="Drag to move. Drop near an edge to dock."><span class="fgrip-dots">⋮⋮</span></div><div id="actionButtons"><button id="actionUndo" title="Undo" aria-label="Undo" data-icon="actionUndo"></button><button id="actionRedo" title="Redo" aria-label="Redo" data-icon="actionRedo"></button><button id="actionDone" title="Done" aria-label="Done" class="fab-key" data-icon="actionDone"></button><button id="actionCancel" title="Cancel" aria-label="Cancel" class="fs" data-icon="actionCancel"></button><button id="actionDelete" title="Delete" aria-label="Delete" class="fx" data-icon="actionDelete"></button><button id="actionShift" class="fab-mod" type="button" aria-pressed="false" title="Shift: hold on for the next touches (add to the selection, constrain)">Shift</button><button id="actionCtrl" class="fab-mod" type="button" aria-pressed="false" title="Ctrl: hold on for the next touches (drag a copy)">Ctrl</button></div></div><div id="toolSlot" class="tool-slot" role="group" hidden><div class="tool-slot-clip"><div id="toolGroupZone" class="tool-group" role="group" hidden><div class="tool-group-row"></div><div class="tool-group-name" aria-live="polite"></div></div><div class="tool-slot-in"><div class="tool-slot-head"><span class="tool-slot-title"></span><button type="button" class="tool-slot-close" title="Close the options" aria-label="Close the options">⌃</button></div><div id="toolOptionsFields"></div></div></div><svg class="tool-slot-area" aria-hidden="true"><path class="opt-shape"/><path class="zone-fill"/></svg><svg class="tool-slot-shade" aria-hidden="true"><defs><clipPath id="optClip"><path class="opt-shape"/></clipPath><clipPath id="zoneClip"><path class="zone-shape"/></clipPath><filter id="optShade" filterUnits="userSpaceOnUse" x="-40" y="-40" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/><feOffset dy="2"/></filter></defs><g clip-path="url(#zoneClip)"><path class="zone-ring" fill-rule="evenodd" filter="url(#optShade)"/><path class="zone-triangle" filter="url(#optShade)"/></g><g clip-path="url(#optClip)"><path class="opt-ring" fill-rule="evenodd" filter="url(#optShade)"/><path class="opt-triangle" filter="url(#optShade)"/></g></svg></div><div id="paletteDropPreview" hidden></div><div id="toolSearch" hidden><input id="toolSearchField" type="text" placeholder="Tool name (e.g. line, trim, fillet)…" autocomplete="off" spellcheck="false"><div id="toolSearchResults"></div></div></div>
 <div id="propertiesPalette"><div id="props"></div></div>
-<div id="statusBar"><div id="viewSwitch" role="group" aria-label="What the canvas shows"></div><input id="coordinateEntry" type="text" data-expr="command" aria-label="Coordinates or distance" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><button id="viewAngleButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><span id="statusMessage"></span><button id="statusMessageMore" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="statusMessagePopup" role="note" hidden></div><button id="viewsButton" type="button" aria-haspopup="menu" aria-expanded="false"></button><button id="cutsButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><button id="captureButton" type="button" hidden title="Capture plane: a plane to draw on, facing you as the model is seen now" aria-label="Capture plane"></button><div id="zoomControls"><button id="viewFit" type="button" title="Zoom to fit" aria-label="Zoom to fit"></button><button id="zoomOut" title="Zoom out">−</button><input id="zoomSlider" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zoomIn" title="Zoom in">+</button><button id="zoomMenuButton" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
+<div id="statusBar"><div id="viewSwitch" role="group" aria-label="What the canvas shows"></div><div id="versionSwitch" role="group" aria-label="Version of the building" hidden></div><input id="coordinateEntry" type="text" data-expr="command" aria-label="Coordinates or distance" placeholder="x,y  @dx,dy  @dist&lt;angle  length" autocomplete="off"><button id="viewAngleButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><span id="statusMessage"></span><button id="statusMessageMore" type="button" hidden title="Show the full message" aria-label="Show the full message" aria-expanded="false">ⓘ</button><div id="statusMessagePopup" role="note" hidden></div><button id="viewsButton" type="button" aria-haspopup="menu" aria-expanded="false"></button><button id="cutsButton" type="button" hidden aria-haspopup="menu" aria-expanded="false"></button><button id="captureButton" type="button" hidden title="Capture plane: a plane to draw on, facing you as the model is seen now" aria-label="Capture plane"></button><div id="zoomControls"><button id="viewFit" type="button" title="Zoom to fit" aria-label="Zoom to fit"></button><button id="zoomOut" title="Zoom out">−</button><input id="zoomSlider" type="range" min="0" max="1000" step="1" title="Zoom"><button id="zoomIn" title="Zoom in">+</button><button id="zoomMenuButton" type="button" title="Zoom options" aria-label="Zoom options" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
 <div id="cloudPanel" class="dialog-backdrop" aria-hidden="true"><section class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="cloudTitle"><div class="dialog-header"><b id="cloudTitle">User Management<button type="button" class="info-tip" data-info="Manage your Basil account here. Open Drawings to browse, organise and open drawings. Offline edits are saved on this device and queued for upload." title="About your account" aria-label="About your account" aria-haspopup="dialog" aria-expanded="false"></button></b><button id="cloudClose" type="button" title="Close" aria-label="Close">✕</button></div><div class="dialog-body"><div id="cloudAuth"></div><div id="cloudStatus" class="status-line" role="status" aria-live="polite">Local projects are available offline.</div></div><div class="dialog-footer"><button id="cloudSync" type="button">Sync now</button><button id="cloudRefresh" type="button">Refresh account data</button></div></section></div>
 <div id="drawingsPanel" class="dialog-backdrop" aria-hidden="true"><section class="dialog-box finder-card" role="dialog" aria-modal="true" aria-labelledby="drawingsTitle"><div class="dialog-header"><b id="drawingsTitle">Drawings<button type="button" class="info-tip" data-info="Browse and organise your drawing library." title="About Drawings" aria-label="About Drawings" aria-haspopup="dialog" aria-expanded="false"></button></b><button id="drawingsClose" type="button" title="Close" aria-label="Close">✕</button></div><div class="dialog-body"><div class="finder-toolbar"><div class="list-actions" role="toolbar" aria-label="Drawing actions" data-no-pick="1"><button id="folderNew" type="button" title="New folder" aria-label="New folder"></button><button id="drawingNew" type="button" title="New drawing" aria-label="New drawing"></button><button id="drawingRefresh" type="button" title="Refresh" aria-label="Refresh"></button><span class="list-actions-gap"></span></div></div><div class="finder-body"><main class="finder-list"><div id="drawingRows" class="item-list" role="tree" aria-label="Drawings"></div><div class="list-info" data-no-pick="1"><button type="button" class="info-tip" data-info="Names: 1–64 characters; start with a letter or number; use letters, numbers, spaces, underscores, hyphens, dots or parentheses. Names must be unique within a folder." title="Naming drawings and folders" aria-label="Naming drawings and folders" aria-haspopup="dialog" aria-expanded="false"></button></div></main></div><div id="drawingStatus" class="status-line" role="status" aria-live="polite">Drawings are available offline.</div></div></section></div>
 <script>
@@ -3791,7 +3792,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       for (const { storey, id } of found) give(storey, id);
     }
     const isKnown = (id) => LIST.some((each) => each.id === id);
-    return { LIST, of, nameOf, isWith, byName, give, adopt, isKnown };
+    return { LIST, NAMED, of, nameOf, isWith, byName, give, adopt, isKnown };
   })();
 
   // model/detail-level.js
@@ -4349,6 +4350,10 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       return layer && layer.laidOn && doc.layers.find((each) => each.name === layer.laidOn) || layer;
     }
     const ofLayer = (doc, name) => (planLayer(doc, name) || {}).storey || "", current = (doc) => ofLayer(doc, doc.currentLayer);
+    function openingLayer(doc, name) {
+      const drawings = drawingsOf(doc, name).filter(({ only, floors }) => !only && !floors);
+      return drawings.find(({ visible }) => visible) || planeOf(doc, name);
+    }
     function turnTo(doc, name) {
       const plane = planLayer(doc, name), other = plane && besides(doc, plane);
       if (!other || !other.visible || plane.visible) return;
@@ -4434,6 +4439,7 @@ body.touch .list-actions>button,body.touch .list-actions>input{height:calc(34*va
       find,
       planeOf,
       isPlanCut,
+      openingLayer,
       turnTo,
       ceilingOf,
       planesOf,
@@ -38903,6 +38909,35 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { of, ofAll, ofGroup, isLeftOut, set };
   })();
 
+  // model/version-sight.js
+  var VersionSight = /* @__PURE__ */ (() => {
+    const storeys = () => State.doc.storeys || [], isPlanSeen = ({ name }) => Storeys.planesOf(State.doc, name).some((plane) => Sight.ofPlane(State.doc, plane)), isSeen = (storey) => !!storey.visible || isPlanSeen(storey), isBeside = (one, other) => Storeys.isLevel(State.doc, one.name, other.name);
+    const isOffered = () => StoreyVersions.NAMED.every(({ id }) => storeys().some(({ version }) => version === id));
+    function now() {
+      const seen = new Set(storeys().flatMap((storey) => storey.version && isSeen(storey) ? [storey.version] : []));
+      return seen.size === 1 ? [...seen][0] : null;
+    }
+    function twinOf(name, id) {
+      const storey = Storeys.find(State.doc, name);
+      if (!storey || !storey.version || storey.version === id) return storey;
+      return storeys().find((other) => other.version === id && isBeside(other, storey)) || null;
+    }
+    function bring(storey, hasPlan) {
+      if (hasPlan) return LayerEyes.set(storey, true);
+      storey.visible = 1;
+      for (const plane of Storeys.planesOf(State.doc, storey.name)) plane.visible = 0;
+    }
+    function show(id) {
+      const ofEither = storeys().filter(({ version }) => version), wanted = ofEither.filter(({ version }) => version === id), seen = ofEither.filter(isSeen).map((storey) => ({ storey, hasPlan: isPlanSeen(storey) })), coming = wanted.flatMap((storey) => {
+        const there = seen.filter((each) => isBeside(each.storey, storey));
+        return there.length ? [{ storey, hasPlan: there.some(({ hasPlan }) => hasPlan) }] : [];
+      });
+      for (const { storey, hasPlan } of coming.length ? coming : wanted.map((each) => ({ storey: each, hasPlan: true }))) bring(storey, hasPlan);
+      for (const storey of ofEither) if (storey.version !== id) LayerEyes.set(storey, false);
+    }
+    return { isOffered, now, twinOf, show };
+  })();
+
   // controller/snap-drag.js
   var dragSnapOn = () => SnapEngineState.snapModes.enabled && SnapEngineState.snapModes.drag && Opts.snapObjects;
   var gridOrPoint = (point) => Opts.snapGrid ? gridPoint(point) : point;
@@ -61240,6 +61275,12 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       if (!isShown) showLeftOut(items);
       drawingChanged();
     },
+    // the storeys of one version of the building for those of the other (model/version-sight.js), one step to undo. controller/version-view.js says when the drawing has changed
+    turnToVersion(id) {
+      Model.undoStep();
+      VisibilityState.soloMem = null;
+      VersionSight.show(id);
+    },
     // 'Show only this' of a layer, one step to undo; again, it ends
     showOnly(layer) {
       Model.undoStep("flags");
@@ -61480,10 +61521,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
 
   // view/storey-row.js
   var StoreyRow = /* @__PURE__ */ (() => {
-    function openPlan({ name }) {
-      const drawings = Storeys.drawingsOf(State.doc, name).filter(({ only, floors }) => !only && !floors);
-      Act.layers.select(drawings.find(({ visible }) => visible) || Storeys.planeOf(State.doc, name));
-    }
+    const openPlan = ({ name }) => Act.layers.select(Storeys.openingLayer(State.doc, name));
     function menu(button, storey) {
       const { name } = storey, given = { storey: name }, item = (title, id) => ({ title, isDisabled: !Cmd.can(id, given), run: () => Cmd.run(id, given) });
       ListMenu.open(button, [
@@ -107901,6 +107939,10 @@ line 0,D/2, W,D/2`;
         "align.spaceH": "Equal gaps across",
         "align.spaceV": "Equal gaps up"
       },
+      Building: {
+        "view.version.existing": "Existing",
+        "view.version.proposed": "Proposed"
+      },
       Storeys: {
         "storey.new": "New\u2026",
         "storey.newDrawing": "New drawing",
@@ -112146,6 +112188,56 @@ line 0,D/2, W,D/2`;
     return { show };
   })();
 
+  // controller/version-view.js
+  var VersionView = /* @__PURE__ */ (() => {
+    const isOnSheet = () => !!activeSheet() && ViewMode.now === "plan", isOffered = () => !EditStage.active && !State.doc.annotationViewport && !isOnSheet() && VersionSight.isOffered();
+    function openTwin(id) {
+      const open = Storeys.current(State.doc), twin = open && VersionSight.twinOf(open, id);
+      if (!twin || twin.name === open) return;
+      const isCeiling = !!LayerPlace.root(State.doc, State.doc.currentLayer).looksUp;
+      Act.layers.select(isCeiling && Storeys.ceilingOf(State.doc, twin.name) || Storeys.openingLayer(State.doc, twin.name));
+    }
+    function sayFlat(id) {
+      const names = StoreySolids.flat(State.doc).map(({ storey }) => storey).filter((name) => StoreyVersions.of(State.doc, name) === id);
+      if (!names.length || ViewMode.now === "plan") return;
+      const list = names.map((name) => `\u201C${name}\u201D`).join(", ");
+      msg(`${list} ${names.length > 1 ? "do" : "does"} not stand in 3D. \u201CAdd from the plan\u201D in the 3D view stands the walls up.`);
+    }
+    function show(id) {
+      if (VersionSight.now() === id) return;
+      LayerVisibility.turnToVersion(id);
+      openTwin(id);
+      Act.layers.pruneSelection();
+      drawingChanged();
+      sayFlat(id);
+    }
+    return { isOffered, show };
+  })();
+
+  // view/version-switch.js
+  var VersionSwitch = (() => {
+    const bar = queryOne("#versionSwitch"), commandOf = (id) => "view.version." + id;
+    bar.innerHTML = StoreyVersions.NAMED.map(
+      ({ id, name }) => `<button type="button" data-version="${id}" aria-pressed="false" aria-label="${name}" title="Show the ${name.toLowerCase()} building"><span class="view-words">${name}</span><span class="view-letter">${name[0]}</span></button>`
+    ).join("");
+    bar.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-version]");
+      if (button) Cmd.run(commandOf(button.dataset.version));
+    });
+    function show() {
+      bar.hidden = !StoreyVersions.NAMED.every(({ id }) => Cmd.can(commandOf(id)));
+      if (bar.hidden) return;
+      const now = VersionSight.now();
+      for (const button of bar.children) {
+        const isOn = button.dataset.version === now;
+        button.classList.toggle("on", isOn);
+        button.setAttribute("aria-pressed", String(isOn));
+      }
+    }
+    for (const eventName of ["viewmode:changed", "ui:render"]) Bus.subscribe(eventName, show);
+    return { show };
+  })();
+
   // controller/commands-file.js
   {
     const { def } = CmdKit;
@@ -112701,6 +112793,11 @@ line 0,D/2, W,D/2`;
       isDisabled: () => !SplitSession.shown && noModel(),
       isOn: () => SplitSession.shown
     });
+    for (const { id, name } of StoreyVersions.NAMED)
+      def(`view.version.${id}`, `Show the ${name.toLowerCase()} building`, () => VersionView.show(id), {
+        isDisabled: () => !VersionView.isOffered(),
+        isOn: () => VersionSight.now() === id
+      });
     def("view.back", "Back to the previous view", () => WayBack.back(), { isDisabled: () => !WayBack.isAway });
     def("surface.done", "Back to 3D from the drawing on a face", () => SurfaceSession.done(), {
       isDisabled: () => !SurfaceSession.active
@@ -115586,6 +115683,7 @@ line 0,D/2, W,D/2`;
         icons("Zoom", "view.zoomOut", "view.zoomIn", "view.zoomFit", "view.zoomSel", "view.zoom11"),
         "-",
         icons("Show", "view.plan", "building.open", "view.split"),
+        submenu("Building", ...StoreyVersions.NAMED.map(({ id }) => "view.version." + id)),
         "view.back",
         "surface.done",
         submenu("3D tools", ...TOOLS_3D.filter((tool) => !tool.twin).map((tool) => command3d(tool.id))),
