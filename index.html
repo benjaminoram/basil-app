@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b743"><meta name="drafter-build" content="b743"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b744"><meta name="drafter-build" content="b744"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-DJZmD5xRC5lnJQM980jviGzSNgbTBI7ITx9wO5lQcGI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-i5bqIESXeICXXezlrfKb6er4bAoB0E2912jJWhonQR0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -15111,7 +15111,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return [...corners.slice(first), ...corners.slice(0, first)];
     }
     const widest = (rings) => rings.reduce((best, ring) => !best || Math.abs(area(ring)) > Math.abs(area(best)) ? ring : best, null);
-    function roofOf(doc, list, item) {
+    function outline(doc, item) {
+      const list = modelParts(doc);
       let ring, top, storey;
       if (item.op === "roof") {
         const under = list.find((other) => other.id === item.on);
@@ -15125,24 +15126,28 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         ring = widest(SolidSource.object(doc, item, list, [0, 0]).source.outlines.map((outline2) => outline2.ring));
         top = item.base || 0;
       }
-      if (!ring) return null;
-      const shaped = RoofLayout.shaped(item), outline = eaves(ring), made = { id: item.id, name: item.name, item: shaped, ring: outline, top, storey, notes: [] };
+      return ring ? { ring: eaves(ring), top, storey } : null;
+    }
+    function roofOf(doc, item) {
+      const found = outline(doc, item);
+      if (!found) return null;
+      const { ring, top } = found, shaped = RoofLayout.shaped(item), made = { id: item.id, name: item.name, item: shaped, ...found, notes: [] };
       if (shaped.form === "flat") return { ...made, surface: CeilingHeights.level(top) };
       try {
-        const plan = RoofLines.solve(outline, RoofLayout.how(shaped, outline), SolidSource.guides(doc, shaped, [0, 0]));
-        return { ...made, surface: CeilingHeights.roof(plan, RoofLines.formula(outline), top) };
+        const plan = RoofLines.solve(ring, RoofLayout.how(shaped, ring), SolidSource.guides(doc, shaped, [0, 0]));
+        return { ...made, surface: CeilingHeights.roof(plan, RoofLines.formula(ring), top) };
       } catch {
         return null;
       }
     }
-    const work = (doc) => modelParts(doc).filter((item) => !item.off && RoofLayout.isRoof(item)).map((item) => roofOf(doc, doc.model3d.list, item)).filter(Boolean);
+    const work = (doc) => modelParts(doc).filter((item) => !item.off && RoofLayout.isRoof(item)).map((item) => roofOf(doc, item)).filter(Boolean);
     const of = keptWhileSame(work);
     const beside = (doc, storey) => of(doc).filter((roof) => StoreyVersions.isWith(doc, roof.item.storey, storey));
     function over(doc, storey, point) {
       const floor = Storeys.level(doc, storey);
       return beside(doc, storey).find((roof) => (roof.storey ? roof.storey === storey : roof.top > floor + 1e3) && inRings([roof.ring], point)) || null;
     }
-    return { of, beside, over };
+    return { of, outline, beside, over };
   })();
 
   // model/rooflight.js
@@ -61584,6 +61589,130 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
   addEventListener("pointerup", () => LayerVisibility.end());
   addEventListener("pointercancel", () => LayerVisibility.cancel());
 
+  // model/storey-solids.js
+  var StoreySolids = (() => {
+    const HAS = { joinery: JoinerySolid.hasOn, fitted: FittedSolid.hasOn }, PARTS = Object.keys(HAS);
+    const itemOf = (list, op, storey) => list.find((item) => item.op === op && item.storey === storey);
+    function isBuiltOn(list, { id }) {
+      const names = JSON.stringify([id]).slice(1, -2);
+      return list.some((item) => item.id !== id && JSON.stringify([item.on, item.of, item.inside]).includes(names));
+    }
+    function follow(doc, newId) {
+      const walled = SolidPlan.walled(doc);
+      let list = modelParts(doc);
+      const add = (items) => list = [...list, ...items];
+      for (const { name } of doc.storeys.filter((storey) => walled.has(storey.name) && !itemOf(list, "plan", storey.name)))
+        add(Building.fromPlan(doc, list, name, newId));
+      for (const { storey } of list.filter(({ op }) => op === "plan"))
+        add(PARTS.filter((op) => HAS[op](doc, storey) && !itemOf(list, op, storey)).map((op) => Building.followerOf(op, storey, newId())));
+      const isIdle = (item) => item.op === "plan" && !walled.has(item.storey) && !isBuiltOn(list, item) || PARTS.includes(item.op) && (!HAS[item.op](doc, item.storey) || !itemOf(list, "plan", item.storey));
+      for (const item of list.filter(({ op }) => op === "plan").filter(isIdle)) keepHeights(doc, item);
+      list = list.filter((item) => item.op !== "plan" || !isIdle(item));
+      list = list.filter((item) => !isIdle(item));
+      const before = modelParts(doc), changed = list.length !== before.length || list.some((item, i) => item !== before[i]);
+      if (changed) put(doc, list);
+      return changed;
+    }
+    const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
+    function keepHeights(doc, { storey, base, height, sill, head }) {
+      const own = Storeys.find(doc, storey);
+      if (own) Object.assign(own, { level: base || 0, height, sill, head });
+    }
+    function turnOn(doc, storey) {
+      const isOurs = ({ op, storey: own, off }) => off && own === storey && (op === "plan" || PARTS.includes(op)), model = Building.of(doc);
+      for (const item of model.list.filter(isOurs)) delete item.off;
+      Building.put(doc, model);
+    }
+    return { follow, turnOn };
+  })();
+
+  // model/roof-copies.js
+  var RoofCopies = /* @__PURE__ */ (() => {
+    const KEPT = ["name", "form", "pitch", "ridge", "side", "overhang", "thickness", "ends", "roofKind"];
+    const among = (doc, ids) => modelParts(doc).filter((item) => ids.has(item.id) && RoofLayout.isRoof(item));
+    const drawnFor = (roof) => (roof.lines || []).map(({ drawn }) => drawn);
+    function linesOf(doc, roofs) {
+      const ids = new Set(roofs.flatMap(drawnFor));
+      return doc.objects.filter(({ id }) => ids.has(id));
+    }
+    function loose(doc, roofs) {
+      const held = new Set(
+        modelParts(doc).filter((item) => !roofs.includes(item)).flatMap(drawnFor)
+      );
+      return linesOf(doc, roofs).filter(
+        (object) => !held.has(object.id) && !ObjectLock.is(object) && !LayerPlace.find(doc, object.layer)?.locked
+      );
+    }
+    const sourcesOf = (roofs) => roofs.flatMap(({ from }) => from || []);
+    function take(doc, roofs) {
+      return roofs.map((roof) => {
+        const byId = new Map(linesOf(doc, [roof]).map((object) => [object.id, object])), outline = RoofSurfaces.outline(doc, roof);
+        return deepClone({
+          roof: Object.fromEntries(KEPT.filter((key) => roof[key] !== void 0).map((key) => [key, roof[key]])),
+          kind: roof.roofKind ? RoofKinds.byId(roof.roofKind, doc) : null,
+          ring: outline && outline.ring,
+          lines: (roof.lines || []).filter(({ drawn }) => byId.has(drawn)).map(({ drawn, as, value }) => ({ object: byId.get(drawn), as, value }))
+        });
+      });
+    }
+    function wallsFor(doc, storey) {
+      const own = Storeys.find(doc, storey);
+      if (!own) return { refused: "A roof goes over the walls of a storey: open a plan or drawing of that storey first." };
+      if (own.locked) return { refused: `The storey \u201C${storey}\u201D is locked.` };
+      const list = modelParts(doc), plans = list.filter((item) => item.op === "plan" && !item.off), levelOf = (plan) => Storeys.level(doc, plan.storey), level = Storeys.level(doc, storey), under = plans.filter((plan) => StoreyVersions.isWith(doc, storey, plan.storey) && levelOf(plan) < level), highest = Math.max(...under.map(levelOf)), ownWalls = plans.filter((plan) => plan.storey === storey), near = ownWalls.length ? ownWalls : under.filter((plan) => Storeys.isSameLevel(levelOf(plan), highest)), walls = near.find(({ id }) => !list.some((item) => item.op === "roof" && item.on === id));
+      if (walls) return { walls };
+      return {
+        refused: near.length ? `The walls on \u201C${near[0].storey}\u201D have a roof already, and walls carry one roof.` : `There are no walls on \u201C${storey}\u201D, or under it, for a roof to stand on.`
+      };
+    }
+    const centreOf = (ring) => [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
+    const overlap = (ring, other) => [0, 1].every((k) => {
+      const [one, two] = [ring, other].map((points) => points.map((p) => p[k]));
+      return Math.min(...one) < Math.max(...two) && Math.min(...two) < Math.max(...one);
+    });
+    function between(ring, other) {
+      if (!ring || !other || overlap(ring, other)) return [0, 0];
+      const [from, to] = [ring, other].map(centreOf);
+      return [to[0] - from[0], to[1] - from[1]];
+    }
+    function sideOver(ring, other, side) {
+      if (!ring || !other || !ring[side - 1]) return 1;
+      const by = between(ring, other), wayOf = (points, i) => {
+        const [a, b] = [points[i], points[(i + 1) % points.length]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return { way: [(b[0] - a[0]) / length, (b[1] - a[1]) / length], middle: SolidMath.along(a, b, 0.5) };
+      }, was = wayOf(ring, side - 1), place = [was.middle[0] + by[0], was.middle[1] + by[1]], sides = other.map((_, i) => ({ i, ...wayOf(other, i) })).filter(({ i }) => SolidObjects.fallsTo(other, i)).map(({ i, way, middle }) => ({
+        i,
+        turned: 1 - (way[0] * was.way[0] + way[1] * was.way[1]),
+        far: Math.hypot(middle[0] - place[0], middle[1] - place[1])
+      })).sort((one, two) => Math.abs(one.turned - two.turned) > 0.01 ? one.turned - two.turned : one.far - two.far);
+      return sides.length ? sides[0].i + 1 : 1;
+    }
+    function putOne(doc, taken, storey, walls) {
+      const { roof, kind, ring, lines } = taken, made = { id: "i" + doc.nextId++, op: "roof", ...deepClone(roof), on: walls.id, storey }, outline = RoofSurfaces.outline(doc, made), by = between(ring, outline && outline.ring);
+      if (roof.side !== void 0) made.side = sideOver(ring, outline && outline.ring, roof.side);
+      if (kind && !RoofKinds.byId(kind.id, doc)) RoofKinds.save(doc, kind);
+      const drawn = lines.map(({ object }) => ({ ...transformObject(object, (point) => vecAdd(point, by), 1, 1), id: doc.nextId++ }));
+      StoreyHomes.putAll(doc, drawn);
+      pushAll(doc.objects, drawn);
+      if (lines.length) made.lines = lines.map(({ as, value }, i) => ({ drawn: drawn[i].id, as, value }));
+      const model = Building.of(doc);
+      model.list.push(made);
+      Building.put(doc, model);
+      return made.id;
+    }
+    function put(doc, taken, storey) {
+      const ids = [];
+      doc.objects = doc.objects.slice();
+      for (const each of taken) {
+        const { walls, refused } = wallsFor(doc, storey);
+        if (refused) return { ids, refused };
+        ids.push(putOne(doc, each, storey, walls));
+      }
+      return { ids, refused: "" };
+    }
+    return { among, take, linesOf, loose, sourcesOf, wallsFor, put };
+  })();
+
   // model/storey-edits.js
   var StoreyEdits = /* @__PURE__ */ (() => {
     const FLOOR = 300;
@@ -61672,6 +61801,11 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
         StoreyVersions.give(storey, source.version);
         pushAll(doc.objects, copiesFor(source.name, storey.name, isInPlace));
         doc.currentLayer = drawing.name;
+        const roofs = PartStoreys.on(doc, source.name).filter(RoofLayout.isRoof);
+        if (roofs.length) {
+          StoreySolids.follow(doc, () => "i" + doc.nextId++);
+          RoofCopies.put(doc, RoofCopies.take(doc, roofs), storey.name);
+        }
         copy = storey;
       });
       return copy;
@@ -98727,14 +98861,16 @@ const passes = (value, test, wanted) => {
         return copy;
       },
       has: () => (adopt(), !!data),
-      count: () => (adopt(), data ? data.objs.length : 0),
-      // copy the selection; returns how many objects were copied
+      count: () => (adopt(), data ? data.objs.length + (data.roofs || []).length : 0),
+      canCopy: () => DocView.selection.size > 0 || RoofCopies.among(State.doc, DocView.selectedParts).length > 0,
+      // the lines of a roof, and the outline it is made from, are not copied beside it
       copy() {
-        const objs = chosenObjects();
-        if (!objs.length) return 0;
-        const types = new Set(objs.map((item) => item.type).filter(Boolean)), blocks = new Set(objs.map((item) => item.blockName).filter(Boolean)), blockTable = State.doc.blocks = State.doc.blocks || {};
+        const roofs = RoofCopies.among(State.doc, DocView.selectedParts), lines = RoofCopies.linesOf(State.doc, roofs), withRoofs = /* @__PURE__ */ new Set([...lines.map(({ id }) => id), ...RoofCopies.sourcesOf(roofs)]), objs = chosenObjects(({ id }) => !withRoofs.has(id));
+        if (!objs.length && !roofs.length) return null;
+        const types = new Set([...objs, ...lines].map((item) => item.type).filter(Boolean)), blocks = new Set(objs.map((item) => item.blockName).filter(Boolean)), blockTable = State.doc.blocks = State.doc.blocks || {};
         data = {
           objs: deepClone(objs),
+          roofs: RoofCopies.take(State.doc, roofs),
           types: deepClone((State.doc.types || []).filter((item) => types.has(item.name))),
           blocks: Object.fromEntries([...blocks].filter((item) => blockTable[item]).map((item) => [item, deepClone(blockTable[item])])),
           pdfs: [...new Set(objs.map(PdfBook.of).filter(Boolean))],
@@ -98745,14 +98881,19 @@ const passes = (value, test, wanted) => {
         };
         FontBook.keepUsed(objs);
         share();
-        return objs.length;
+        return { objects: [...objs, ...RoofCopies.loose(State.doc, roofs)].map(({ id }) => id), roofs: roofs.map(({ id }) => id) };
       },
       // paste as new objects; `at` = world point to centre them on, or null to paste in their original position
       paste(pastePoint) {
         adopt();
-        if (!data) return 0;
+        if (!data) return { count: 0, refused: "" };
+        const drawing = State.doc, roofs = data.roofs || [], storey = StoreyHomes.forDrawing(drawing);
+        if (!data.objs.length) {
+          const { refused: refused2 } = RoofCopies.wallsFor(drawing, storey);
+          if (refused2) return { count: 0, refused: refused2 };
+        }
         Undo.step();
-        const drawing = State.doc, direction = pastePoint ? [pastePoint[0] - centre(data.objs)[0], pastePoint[1] - centre(data.objs)[1]] : [0, 0];
+        const from = centre(data.objs), direction = pastePoint ? [pastePoint[0] - from[0], pastePoint[1] - from[1]] : [0, 0];
         if (data.types.length) {
           data.types.forEach((docType) => Types.ensure(drawing, deepClone(docType)));
         }
@@ -98771,10 +98912,15 @@ const passes = (value, test, wanted) => {
         attachAnnotationsTo(list);
         drawing.objects.push(...list);
         Walls.Host.sync(drawing);
-        Select.set(list.map((object) => object.id));
-        Bus.emit("clip:pasted", list.length);
+        if (roofs.length) StoreySolids.follow(drawing, () => "i" + drawing.nextId++);
+        const { ids, refused } = RoofCopies.put(drawing, roofs, storey), count = list.length + ids.length;
+        Select.set(
+          list.map((object) => object.id),
+          ids
+        );
+        Bus.emit("clip:pasted", count);
         drawingChanged();
-        return list.length;
+        return { count, refused };
       }
     };
   })();
@@ -99959,43 +100105,6 @@ poly 0,U, 0,0, L,0, L,-20, L+T,-20, L+T,T, T,T, T,U, close`
     return { FOLDER, PARTS, builtins };
   })();
   BlockStore.addBuiltins(3, DetailParts.builtins);
-
-  // model/storey-solids.js
-  var StoreySolids = (() => {
-    const HAS = { joinery: JoinerySolid.hasOn, fitted: FittedSolid.hasOn }, PARTS = Object.keys(HAS);
-    const itemOf = (list, op, storey) => list.find((item) => item.op === op && item.storey === storey);
-    function isBuiltOn(list, { id }) {
-      const names = JSON.stringify([id]).slice(1, -2);
-      return list.some((item) => item.id !== id && JSON.stringify([item.on, item.of, item.inside]).includes(names));
-    }
-    function follow(doc, newId) {
-      const walled = SolidPlan.walled(doc);
-      let list = modelParts(doc);
-      const add = (items) => list = [...list, ...items];
-      for (const { name } of doc.storeys.filter((storey) => walled.has(storey.name) && !itemOf(list, "plan", storey.name)))
-        add(Building.fromPlan(doc, list, name, newId));
-      for (const { storey } of list.filter(({ op }) => op === "plan"))
-        add(PARTS.filter((op) => HAS[op](doc, storey) && !itemOf(list, op, storey)).map((op) => Building.followerOf(op, storey, newId())));
-      const isIdle = (item) => item.op === "plan" && !walled.has(item.storey) && !isBuiltOn(list, item) || PARTS.includes(item.op) && (!HAS[item.op](doc, item.storey) || !itemOf(list, "plan", item.storey));
-      for (const item of list.filter(({ op }) => op === "plan").filter(isIdle)) keepHeights(doc, item);
-      list = list.filter((item) => item.op !== "plan" || !isIdle(item));
-      list = list.filter((item) => !isIdle(item));
-      const before = modelParts(doc), changed = list.length !== before.length || list.some((item, i) => item !== before[i]);
-      if (changed) put(doc, list);
-      return changed;
-    }
-    const put = (doc, list) => Building.put(doc, { origin: Building.of(doc).origin, list });
-    function keepHeights(doc, { storey, base, height, sill, head }) {
-      const own = Storeys.find(doc, storey);
-      if (own) Object.assign(own, { level: base || 0, height, sill, head });
-    }
-    function turnOn(doc, storey) {
-      const isOurs = ({ op, storey: own, off }) => off && own === storey && (op === "plan" || PARTS.includes(op)), model = Building.of(doc);
-      for (const item of model.list.filter(isOurs)) delete item.off;
-      Building.put(doc, model);
-    }
-    return { follow, turnOn };
-  })();
 
   // model/fitted-views.js
   var FittedViews = /* @__PURE__ */ (() => {
@@ -108843,7 +108952,7 @@ line 0,D/2, W,D/2`;
       }
       return [
         { title: "Show in 3D", run: () => ViewMode.show(part) },
-        icons("Part", "edit.delete"),
+        icons("Part", "edit.cut", "edit.copy", "edit.paste", "edit.delete"),
         { sep: 1 },
         ...["edit.undo", "edit.redo", "view.zoomFit"].map(item)
       ];
@@ -110644,13 +110753,14 @@ line 0,D/2, W,D/2`;
       if (!change(take, note, also) || upto === null) return;
       BuildingSession.showUpTo(before.slice(0, limit).filter(({ id }) => Building.pick(BuildingSession.list, id)).length);
     }
-    function removeSelected() {
-      const { own, besides } = BuildingSelection, gone = new Set(besides);
-      if (own.length) removeAll(own, gone.size ? (doc) => doc.objects = doc.objects.filter(({ id }) => !gone.has(id)) : null);
-      else Model.remove(besides);
+    function removeTogether(parts, objects) {
+      const gone = new Set(objects);
+      if (parts.length) removeAll(parts, gone.size ? (doc) => doc.objects = doc.objects.filter(({ id }) => !gone.has(id)) : null);
+      else Model.remove(objects);
     }
     return {
-      removeSelected,
+      removeTogether,
+      removeSelected: () => removeTogether(BuildingSelection.own, BuildingSelection.besides),
       showUpTo(count) {
         BuildingTools.cancel();
         BuildingSession.showUpTo(count);
@@ -112902,6 +113012,10 @@ line 0,D/2, W,D/2`;
 
   // controller/commands-edit.js
   {
+    let pasteObjects = function(point) {
+      const { refused } = DrawingClipboard.paste(point);
+      if (refused) msg(refused);
+    };
     const { def, inSheet, hasSel, chosen, pasteAt } = CmdKit;
     def("edit.undo", "Undo", () => SyncedUndo.undo(), { key: "Ctrl+Z", describe: () => SyncedUndo.title(true) });
     def("edit.redo", "Redo", () => SyncedUndo.redo(), {
@@ -112970,31 +113084,31 @@ line 0,D/2, W,D/2`;
     });
     const doCopy = () => {
       if (inSheet()) {
-        if (!DrawingClipboard.copyViewport(activeSheet(), DocView.soleVpId)) return 0;
-        msg("Copied viewport");
-        return 1;
+        if (DrawingClipboard.copyViewport(activeSheet(), DocView.soleVpId)) msg("Copied viewport");
+        return null;
       }
-      const count = DrawingClipboard.copy();
-      if (count) msg(`Copied ${count} object${count > 1 ? "s" : ""}`);
-      return count;
+      const copied = DrawingClipboard.copy(), count = DrawingClipboard.count();
+      if (copied) msg(`Copied ${count} object${count > 1 ? "s" : ""}`);
+      return copied;
     };
+    const hasNoCopy = () => inSheet() ? !DocView.soleVpId : !DrawingClipboard.canCopy();
     def(
       "edit.cut",
       "Cut",
       () => {
-        if (!doCopy()) return;
+        const copied = doCopy();
         if (inSheet()) Cmd.run("edit.delete");
-        else Model.remove(Model.selection);
+        else if (copied) BuildingEdit.removeTogether(copied.roofs, copied.objects);
       },
-      { key: "Ctrl+X", isDisabled: () => inSheet() ? !DocView.soleVpId : !hasSel() }
+      { key: "Ctrl+X", isDisabled: hasNoCopy }
     );
-    def("edit.copy", "Copy", doCopy, { key: "Ctrl+C", isDisabled: () => inSheet() ? !DocView.soleVpId : !hasSel() });
+    def("edit.copy", "Copy", () => void doCopy(), { key: "Ctrl+C", isDisabled: hasNoCopy });
     const pasteViewport = () => Model.edit(() => DrawingClipboard.pasteViewport(activeSheet()));
-    def("edit.paste", "Paste", () => inSheet() ? pasteViewport() : DrawingClipboard.paste(pasteAt()), {
+    def("edit.paste", "Paste", () => inSheet() ? pasteViewport() : pasteObjects(pasteAt()), {
       key: "Ctrl+V",
       isDisabled: () => inSheet() ? !DrawingClipboard.hasViewport() : !DrawingClipboard.has()
     });
-    def("edit.pasteInPlace", "Paste in position", () => inSheet() ? pasteViewport() : DrawingClipboard.paste(null), {
+    def("edit.pasteInPlace", "Paste in position", () => inSheet() ? pasteViewport() : pasteObjects(null), {
       key: "Ctrl+Shift+V",
       isDisabled: () => inSheet() ? !DrawingClipboard.hasViewport() : !DrawingClipboard.has()
     });
@@ -115713,6 +115827,9 @@ line 0,D/2, W,D/2`;
     let planeMeant = function(given) {
       const storey = meant(given), plane = LayerPlace.root(State.doc, given && given.plane || State.doc.currentLayer);
       return plane && plane.storey === storey.name ? plane : Storeys.planeOf(State.doc, storey.name);
+    }, roofWords = function(source, copy) {
+      const [had, has] = [source, copy].map(({ name }) => PartStoreys.on(State.doc, name).filter(RoofLayout.isRoof).length);
+      return has < had ? " The roof was not copied: there are no walls without a roof for it." : "";
     };
     const { def } = CmdKit;
     const meant = ({ storey } = {}) => Storeys.find(State.doc, storey || Storeys.current(State.doc));
@@ -115805,14 +115922,22 @@ line 0,D/2, W,D/2`;
     def("storey.dropCeilingPlan", "Remove the ceiling plan of the storey", (given) => StoreyEdits.dropCeilingPlan(meant(given)), {
       isDisabled: (given) => isIdle(given) || !StoreyEdits.canDropCeilingPlan(meant(given))
     });
-    def("storey.duplicate", "Duplicate storey", (given) => void StoreyEdits.duplicate(meant(given)), onStorey);
+    def(
+      "storey.duplicate",
+      "Duplicate storey",
+      (given) => {
+        const source = meant(given), copy = StoreyEdits.duplicate(source);
+        msg(`\u201C${copy.name}\u201D is made, on top.${roofWords(source, copy)}`);
+      },
+      onStorey
+    );
     def(
       "storey.duplicateInPlace",
       "Duplicate storey at the same level",
       (given) => {
-        const { name } = StoreyEdits.duplicateInPlace(meant(given));
+        const source = meant(given), copy = StoreyEdits.duplicateInPlace(source);
         msg(
-          `\u201C${name}\u201D is at the same level, also in 3D. Sections and elevations already on sheets leave it out; the eyes of a viewport bring it in.`
+          `\u201C${copy.name}\u201D is at the same level, also in 3D. Sections and elevations already on sheets leave it out; the eyes of a viewport bring it in.` + roofWords(source, copy)
         );
       },
       onStorey
