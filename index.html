@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Basil – 2D CAD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#202938">
-<meta name="basil-build" content="b729"><meta name="drafter-build" content="b729"><!-- legacy name: builds from before the rename look for it when they self-update -->
+<meta name="basil-build" content="b730"><meta name="drafter-build" content="b730"><!-- legacy name: builds from before the rename look for it when they self-update -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basil">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-wSfCFBk0AUsFwTB3UlGIeA0cSde9cRCOA16PZROYEvs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-GolOcD6BcWGrFtA9awWckW0IsROTL1jNmKGCif3uS9M=' 'sha256-eYzu+CDd/XPQFqnu2NSuxQc2ikZI3NGii6nQsIZjsPU=' 'sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=' 'sha256-QU27NxSAxqqxFLIuDVyEuXJWv/4ys2aXckK3EtKVvPg=' 'sha256-FScycL+o1/52dRoAYMljtZfAojUk4MkgvYyK5iCgK+g=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self' https://benjaminoram.github.io https://challenges.cloudflare.com">
 <script>/* Basil window identity (runs first, before the app). Several documents at once = several browser windows or tabs of this same page.
    Every window gets its own id (?w=<id>), kept in the address so a reload comes back to the same document. The first window keeps the classic,
    unscoped storage; every other window keeps its own copy of the per-document records (see TabScope in core/store.js), so documents never share a record.
@@ -15077,6 +15077,32 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     return { find, nameFor, claim, tag, own };
   })();
 
+  // model/opening-outline.js
+  var OpeningOutline = (() => {
+    const { area } = SolidMath, SAME = 0.01;
+    function boxAlong(rings, [dx, dy]) {
+      const turned = rings.flat().map(([x, y]) => [x * dx + y * dy, y * dx - x * dy]), [x0, y0, x1, y1] = boxOfPoints(turned);
+      return [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ].map(([x, y]) => [x * dx - y * dy, x * dy + y * dx]);
+    }
+    const without = (ground, other) => ViewportBounds.region(
+      [...ground, ...other].map((ring) => ({ ring })),
+      (covers) => covers.slice(0, ground.length).some(Boolean) && !covers.slice(ground.length).some(Boolean)
+    ).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
+    function cornersOf(ring) {
+      const points = ring.map((p) => p.map((value) => Math.round(value * 1e3) / 1e3));
+      return points.filter((p, i) => {
+        const a = points[(i + points.length - 1) % points.length], b = points[(i + 1) % points.length];
+        return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > SAME * Math.hypot(b[0] - a[0], b[1] - a[1]);
+      });
+    }
+    return { boxAlong, without, cornersOf };
+  })();
+
   // model/floor-kinds.js
   var FloorKinds = (() => {
     const REACHES = [
@@ -16349,14 +16375,35 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return { turns: out.map((turn) => ({ reachAfter: turn.reach, ...turn })) };
     }
-    function divided(points, values) {
+    const isLanding = ({ lie }) => lie === void 0, shapeOf = ({ from, to, angle }) => to - from > 1 ? "half" : Math.abs(angle) < SLIGHT ? "straight" : "quarter";
+    function sized(turn, size, { width }) {
+      if (!size) return turn;
+      const half = width / 2, [into, out] = size, least = Math.min(turn.tight, half * Math.tan(Math.abs(turn.angle) / 2)), taken = (long, now) => long ? Math.max(least, long - half) : now;
+      return {
+        straight: () => ({
+          ...turn,
+          reach: into ? Math.max(least, into / 2) : turn.reach,
+          reachAfter: into ? Math.max(least, into / 2) : turn.reachAfter
+        }),
+        quarter: () => ({ ...turn, reach: taken(into, turn.reach), reachAfter: taken(out, turn.reachAfter) }),
+        half: () => {
+          const reach = into ? Math.max(turn.tight, into - half) : turn.reach;
+          return { ...turn, reach, reachAfter: into ? reach : turn.reachAfter };
+        }
+      }[shapeOf(turn)]();
+    }
+    function withSizes(turns, values, given) {
+      let n = 0;
+      return turns.map((turn) => isLanding(turn) ? sized(turn, given[n++]?.size, values) : turn);
+    }
+    function divided(points, values, given) {
       const legs = legsOf(points);
       if (!legs.length) return { error: "Its line has no length." };
       const all = legs.slice(1).map((_, i) => turnAt(legs, i + 1, values));
       if (all.some(({ angle }) => Math.abs(angle) > SHARPEST)) return { error: "One of its turns is sharper than 135\xB0." };
-      const { turns, error } = joined(all, legs, values);
+      const { turns: found, error } = joined(all, legs, values);
       if (error) return { error };
-      const flights = [0, ...turns.map(({ to }) => to)].map((leg, i) => ({
+      const turns = withSizes(found, values, given), flights = [0, ...turns.map(({ to }) => to)].map((leg, i) => ({
         leg,
         from: i ? turns[i - 1].reachAfter : 0,
         to: legs[leg].len - (i < turns.length ? turns[i].reach : 0)
@@ -16371,8 +16418,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return counts;
     }
-    function spreadBetween(flights, turns, risers, parts) {
-      const fixed = turns.filter(({ lie }) => lie === void 0).flatMap((turn, k) => parts[k] ? [{ after: turns.indexOf(turn), part: parts[k] }] : []).concat({ after: turns.length, part: 1 }), counts = [];
+    function spreadBetween(flights, turns, risers, given) {
+      const fixed = turns.filter(isLanding).flatMap((turn, k) => given[k]?.part ? [{ after: turns.indexOf(turn), part: given[k].part }] : []).concat({ after: turns.length, part: 1 }), counts = [];
       let below = 0, first = 0;
       for (const [k, { after, part }] of fixed.entries()) {
         const taken = (from, to) => 1 + turns.slice(from, to).reduce((sum, { count }) => sum + count, 0), least = below + taken(first, after), above = fixed.slice(k + 1).reduce((sum, next, i) => sum + taken(fixed[k + i].after + 1, next.after), 0), riser = Math.max(least, Math.min(risers - above, Math.round(part * risers)));
@@ -16391,16 +16438,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       };
     }
     const treadsFor = (risers, turns) => risers - 1 - turns.reduce((sum, { count }) => sum + count, 0);
-    function counted(points, values, risers, parts) {
-      const found = divided(points, values);
+    function counted(points, values, risers, given) {
+      const found = divided(points, values, given);
       if (found.error) return found;
       const { turns, flights } = found, treads = treadsFor(risers, turns);
       if (treads < 0) return { error: `Its turns alone need ${risers - treads} risers.` };
-      const typed = typedCounts(values, flights, treads), placed = spreadBetween(flights, turns, risers, parts);
+      const typed = typedCounts(values, flights, treads), placed = spreadBetween(flights, turns, risers, given);
       return {
         ...found,
         counts: typed.counts || placed || spread(flights, treads),
-        parts: placed ? parts : [],
+        partOf: (k) => placed && given[k]?.part || null,
         note: typed.note || (placed ? void 0 : "The heights typed for its landings do not fit between its floors.")
       };
     }
@@ -16432,21 +16479,18 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       });
       return pieces;
     }
-    function landingsOf({ legs, turns, counts, parts }, { width }) {
+    function landingsOf({ legs, turns, counts, partOf }, { width }) {
       let n = 0;
       return turns.map((turn, i) => {
         n += counts[i] + turn.count;
         return { ...turn, n };
-      }).filter(({ lie }) => lie === void 0).map(({ n: step, from, to, angle, reach }, k) => ({
-        n: step,
-        part: parts[k] ?? null,
-        leg: to - from === 2 ? legs[from + 1].i : null,
-        side: Math.sign(angle),
-        depth: reach + width / 2
-      }));
+      }).filter(isLanding).map((turn, k) => {
+        const { from, to, angle, reach, reachAfter } = turn, shape = shapeOf(turn), size = shape === "straight" ? [reach * 2, reachAfter * 2] : [reach + width / 2, reachAfter + width / 2];
+        return { n: turn.n, part: partOf(k), leg: to - from === 2 ? legs[from + 1].i : null, side: Math.sign(angle), shape, size };
+      });
     }
-    function flightsOf(points, values, risers, parts) {
-      const found = counted(points, values, risers, parts);
+    function flightsOf(points, values, risers, given) {
+      const found = counted(points, values, risers, given);
       if (found.error) return found;
       const { legs, turns, flights, counts, note } = found, half = values.width / 2, goings = flights.flatMap(({ from, to }, i) => counts[i] ? [(to - from) / counts[i]] : []), going = goings.length ? Math.min(...goings) : null;
       if (going !== null && going < NEAR) return { error: "Its line is too short for its steps." };
@@ -16507,21 +16551,21 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         )
       };
     }
-    function of(points, values, risers, parts = []) {
+    function of(points, values, risers, given = []) {
       if (!isSpiral(values))
-        return hasMiddle(points, values) ? flightsOf(middleOf(points, values), values, risers, parts) : { error: "Two corners of its line are at the same place." };
+        return hasMiddle(points, values) ? flightsOf(middleOf(points, values), values, risers, given) : { error: "Two corners of its line are at the same place." };
       return points.length === 2 ? spiralOf(points, values, risers) : { error: "The line of a spiral runs straight from its centre to its outside." };
     }
     function rings({ lane, half }, side = 0) {
       const [left2, right] = [lane(half + side), lane(-half - side)];
       return right.map((piece, i) => [...piece, ...left2[i].slice().reverse()]);
     }
-    const stretched = (points, values, risers, going, parts = []) => {
-      const middle = isSpiral(values) ? null : stretchedMiddle(middleOf(points, values), values, risers, going, parts);
+    const stretched = (points, values, risers, going, given = []) => {
+      const middle = isSpiral(values) ? null : stretchedMiddle(middleOf(points, values), values, risers, going, given);
       return middle && lineOf(middle, values);
     };
-    function stretchedMiddle(points, values, risers, going, parts) {
-      const found = counted(points, values, risers, parts);
+    function stretchedMiddle(points, values, risers, going, given) {
+      const found = counted(points, values, risers, given);
       if (found.error) return null;
       const { legs, flights, counts } = found, out = [points[0]];
       legs.forEach(({ dir, len }, i) => {
@@ -16549,9 +16593,29 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
   var StairShape = (() => {
     const MOST_RISERS = 200, is = (object) => !!object && !!object.stair && DrawnForm.isLine(object), { points } = DrawnForm, all = (doc) => doc.objects.filter(is), fits = (object) => DrawnForm.isLine(object) && ElementFamilies.isPlainShape(object);
     const OPTIONS = { stairTurn: ["quarter", "half"], stairSide: ["straight", "quarter", "half", "line"] }, shows = (id) => !Object.hasOwn(OPTIONS, id) || OPTIONS[id].includes(Opts.stairDraw);
-    function cleanLandings(given) {
+    function cleanHeights(given) {
       const landings = (Array.isArray(given) ? given : []).map((height) => Number.isFinite(height) && height > 0 ? height : null);
       return landings.slice(0, landings.findLastIndex((height) => height !== null) + 1);
+    }
+    function cleanSizes(given) {
+      const isSize = (long) => Number.isFinite(long) && long > 0, sizes = (Array.isArray(given) ? given : []).map((size) => {
+        const pair = [0, 1].map((k) => Array.isArray(size) && isSize(size[k]) ? size[k] : null);
+        return pair.some(isSize) ? pair : null;
+      });
+      return sizes.slice(0, sizes.findLastIndex((size) => size !== null) + 1);
+    }
+    const LISTS = { landings: cleanHeights, landingSizes: cleanSizes };
+    function withLandings(stair, key, list) {
+      const { [key]: _, ...rest } = stair, kept = LISTS[key](list);
+      return kept.length ? { ...rest, [key]: kept } : rest;
+    }
+    function withLanding(stair, key, which, value) {
+      const list = stair[key] || [], count = Math.max(list.length, which + 1);
+      return withLandings(
+        stair,
+        key,
+        Array.from({ length: count }, (_, i) => i === which ? value : list[i])
+      );
     }
     const isCount = (value) => Number.isInteger(value) && value >= 2 && value <= MOST_RISERS;
     function withSides(own, points2, flipped) {
@@ -16564,17 +16628,16 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         delete object.stair;
         return;
       }
-      const { kind, own, total, risers, number, flipped, line } = stair, landings = cleanLandings(stair.landings);
-      object.stair = {
+      const { kind, own, total, risers, number, flipped, line } = stair, known = {
         kind,
         own: ElementFields.clean("stair", withSides(own || {}, points(object), flipped)),
         total,
         risers,
         ...typeof number === "string" && number ? { number: number.slice(0, 16) } : {},
         ...flipped ? { flipped: 1 } : {},
-        ...line === "left" || line === "right" ? { line } : {},
-        ...landings.length ? { landings } : {}
+        ...line === "left" || line === "right" ? { line } : {}
       };
+      object.stair = Object.keys(LISTS).reduce((made, key) => withLandings(made, key, stair[key]), known);
     }
     ElementFamilies.add("stair", {
       name: "Stairs",
@@ -16585,7 +16648,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       tool: (id) => id === "stair",
       takesCurrent: true
     });
-    return { MOST_RISERS, is, points, all, fits, shows, clean, cleanLandings };
+    return { MOST_RISERS, is, points, all, fits, shows, clean, withLandings, withLanding };
   })();
 
   // model/stair-fields.js
@@ -16595,7 +16658,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       ["rail", "Handrail"],
       ["balusters", "Handrail with balusters"],
       ["glass", "Handrail with glass"]
-    ], hasRail = (kind) => (v) => (isSpiral(v) ? [v.outside] : [v.inner, v.outer]).some((side) => kind ? side === kind : side !== "none");
+    ], hasTop = (v) => hasFlights(v) && v.topLanding > 0, railsOf = (v) => isSpiral(v) ? [v.outside] : [v.inner, v.outer, ...hasTop(v) ? [v.topInner, v.topOuter] : []], hasRail = (kind) => (v) => railsOf(v).some((side) => kind ? side === kind : side !== "none");
     ElementFields.add("stair", [
       ...inGroup("Steps", [
         choice("form", "Form", "flights", [
@@ -16664,6 +16727,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         number("round", "Turns in all (degrees)", 300, { min: 30, max: 1080, when: isSpiral }),
         check("clockwise", "Goes up clockwise", false, { when: isSpiral }),
         number("pole", "Pole (mm)", 100, { min: 10, tip: "Its diameter", when: isSpiral })
+      ]),
+      ...inGroup("Landing at the top", [
+        number("topLanding", "Length (mm)", 0, {
+          min: 0,
+          tip: "From the last riser on, level with the floor it arrives at; 0: none that belongs to the stair",
+          when: hasFlights
+        }),
+        choice("topInner", "Inner side", "balusters", RAILS, { tip: "The side to which the stair turns", when: hasTop }),
+        choice("topOuter", "Outer side", "none", RAILS, { tip: "The side from which the stair turns away", when: hasTop }),
+        check("topAcross", "On across the opening", true, {
+          tip: "At the far end of the landing its rail turns and goes on across the opening, as far as the stair reaches",
+          when: hasTop
+        }),
+        check("topDeck", "A floor of its own", false, { tip: "For a landing that no floor of the storey above carries", when: hasTop })
       ]),
       ...inGroup("On the plan", [
         number("cutAt", "Cut at (mm)", 1200, { min: 0, tip: "Above the floor at its foot: the steps above that are shown in another way" }),
@@ -16815,9 +16892,12 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return levels;
     }
     const different = (rises) => rises.reduce((list, rise) => list.some((each) => Math.abs(rise - each) < SAME) ? list : [...list, rise], []);
-    const partsOf = ({ total, landings = [] }) => landings.map((height) => height && height / total);
-    function made(points, values, { total, risers, landings = [] }) {
-      const layout = StairLayout.of(points, values, risers, partsOf({ total, landings }));
+    const landingsOf = ({ total, landings = [], landingSizes = [] }) => Array.from({ length: Math.max(landings.length, landingSizes.length) }, (_, i) => ({
+      part: landings[i] ? landings[i] / total : null,
+      size: landingSizes[i] || null
+    }));
+    function made(points, values, stair) {
+      const { total, risers } = stair, layout = StairLayout.of(points, values, risers, landingsOf(stair));
       if (layout.error) return { error: layout.error, values };
       const { half, lane, going } = layout, levels = levelsOf(layout.landings, risers, total), riseOf = (n) => levels[n] - levels[n - 1], rises = different(levels.slice(1).map((_, i) => riseOf(i + 1))), rise = Math.max(...rises), sides = [lane(half), lane(-half)], measured = (half * 2 < WIDE ? [0] : [half - FROM_SIDE, FROM_SIDE - half]).map(lane), shortest = (lanes, i) => Math.min(...lanes.map((pieces) => chord(pieces[i]))), steps = StairLayout.rings(layout).map((ring, i) => {
         const step = { n: i + 1, kind: layout.steps[i], level: levels[i + 1], rise: riseOf(i + 1), next: riseOf(i + 2), ring };
@@ -16853,12 +16933,61 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     }
     const highest = ({ level, kind, next }) => level + (kind === "landing" ? 0 : next), cover = (found, clear, side) => StairLayout.rings(found, side).filter((_, i) => highest(found.steps[i]) > clear + 0.01);
     const stepAt = ({ steps = [] }, point) => steps.find(({ ring }) => SolidMath.inRings([ring], point)) || null;
-    return { partsOf, made, read, cover, stepAt };
+    return { landingsOf, made, read, cover, stepAt };
+  })();
+
+  // model/stair-top.js
+  var StairTop = /* @__PURE__ */ (() => {
+    const LEAST = 100, FAR = 1e5;
+    const left = ([x, y]) => [-y, x];
+    function standOf({ values, lines, flights }) {
+      return values.form === "spiral" || !(values.topLanding > 0) ? null : { start: vecMid(...lines.at(-1)), dir: flights.at(-1).dir };
+    }
+    const at = ({ start, dir }, along, off) => vecAdd(start, vecAdd(vecScale(dir, along), vecScale(left(dir), off))), boxOn = (stand, [x0, x1], [y0, y1]) => [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1]
+    ].map(([x, y]) => at(stand, x, y));
+    const reachOf = ({ steps }, { start, dir }, side) => Math.max(...steps.flatMap(({ ring }) => ring.map((point) => side * vecDot(vecSub(point, start), left(dir))))), isBeside = (found, stand, side) => reachOf(found, stand, side) > found.half + LEAST, goesAcross = (found, stand, side) => found.values.topAcross && kindAt(found, side) !== "none" && isBeside(found, stand, side), kindAt = ({ values, inner }, side) => side === inner ? values.topInner : values.topOuter;
+    function of(found) {
+      const stand = standOf(found);
+      return stand && { ring: boxOn(stand, [0, found.values.topLanding], [-found.half, found.half]), level: found.total };
+    }
+    function runs(found, side, inset) {
+      const stand = standOf(found);
+      if (!stand) return [];
+      const { topLanding } = found.values, off = found.half - inset, isAcross = goesAcross(found, stand, side), long = topLanding + (isAcross ? inset : 0), bend = isAcross ? side * Math.PI / 2 : 0, level = (start, dir, far, bends) => ({
+        start,
+        dir,
+        long: far,
+        bends,
+        line: [
+          [0, found.total],
+          [far, found.total]
+        ],
+        tops: [{ from: 0, to: far, level: found.total, isLanding: true }]
+      });
+      return [
+        level(at(stand, 0, side * off), stand.dir, long, [0, bend]),
+        ...isAcross ? [level(at(stand, long, side * off), vecScale(left(stand.dir), side), reachOf(found, stand, side) - off, [bend, 0])] : []
+      ];
+    }
+    function floors(found, room) {
+      const stand = standOf(found);
+      if (!stand) return [];
+      const { topLanding } = found.values, edge = (side) => side * (isBeside(found, stand, side) ? found.half - room : FAR);
+      return [
+        boxOn(stand, [0, topLanding], [edge(-1), edge(1)]),
+        ...[1, -1].some((side) => goesAcross(found, stand, side)) ? [boxOn(stand, [topLanding, FAR], [-FAR, FAR])] : []
+      ];
+    }
+    return { of, kindAt, runs, floors };
   })();
 
   // model/floor-openings.js
   var FloorOpenings = (() => {
-    const { area } = SolidMath, THICKEST = 1e3, SAME = 0.01, HEADROOM = 2e3, USUAL = 300;
+    const { area } = SolidMath, { boxAlong, without, cornersOf } = OpeningOutline, THICKEST = 1e3, HEADROOM = 2e3, USUAL = 300;
     const listOf = (doc) => doc.model3d ? doc.model3d.list : [], pick = (list, id) => list.find((item) => item.id === id), levelOf = (item) => item.on && item.on.point ? item.on.point[2] : 0, isLevel = (item) => !item.on || (item.on.normal || [0, 0, 1])[2] > 0.999;
     function slabPlace(doc, list, item) {
       const sheet = item.via && pick(list, item.via);
@@ -16932,7 +17061,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         well(clear, side) {
           if (!path) throw Error("its line is no longer in the drawing");
           return SolidObjects.well(item, path, clear, side);
-        }
+        },
+        floors: () => []
       };
     }
     function drawnClimb(doc, object) {
@@ -16946,7 +17076,8 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         well(clear, side) {
           if (error) throw Error(error);
           return { rings: StairSteps.cover(found, clear, side), dir: flights.length ? flights.at(-1).dir : [1, 0] };
-        }
+        },
+        floors: (side) => error ? [] : StairTop.floors(found, side)
       };
     }
     const reaches = (floor, { foot, head, storey }) => floor.plain && !floor.own && floor.top > foot + 10 && floor.bottom < head && (storey === void 0 || floor.storey !== storey);
@@ -16977,33 +17108,27 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return out;
     }
-    function boxAlong(rings, [dx, dy]) {
-      const turned = rings.flat().map(([x, y]) => [x * dx + y * dy, y * dx - x * dy]), [x0, y0, x1, y1] = boxOfPoints(turned);
-      return [
-        [x0, y0],
-        [x1, y0],
-        [x1, y1],
-        [x0, y1]
-      ].map(([x, y]) => [x * dx - y * dy, x * dy + y * dx]);
-    }
-    function outlineFor(doc, list, { foot, head, well: wellOf }, object) {
-      const { headroom, side, square } = object.opening.stair, above = cutBy(doc, list, object), under = above.length ? Math.min(...above.map((floor) => floor.bottom)) : head - USUAL;
+    function outlineFor(doc, list, { foot, head, well: wellOf, floors: floorsAt }, object) {
+      const { headroom, side, square, whole } = object.opening.stair, above = cutBy(doc, list, object), under = above.length ? Math.min(...above.map((floor) => floor.bottom)) : head - USUAL;
       let well;
       try {
-        well = wellOf(under - headroom - foot, side);
+        well = wellOf(whole ? -Infinity : under - headroom - foot, side);
       } catch (error) {
         return { error: `The stair cannot be made: ${error.message.replace(/\.$/, "")}.` };
       }
       if (!well.rings.length) return { error: "The stair ends too far below the floor to need an opening." };
-      const rings = square ? [boxAlong(well.rings, well.dir)] : ViewportBounds.region(well.rings.map((ring) => ({ ring }))).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a))), points = rings[0].map((p) => p.map((value) => Math.round(value * 1e3) / 1e3)), corners = points.filter((p, i) => {
-        const a = points[(i + points.length - 1) % points.length], b = points[(i + 1) % points.length];
-        return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > SAME * Math.hypot(b[0] - a[0], b[1] - a[1]);
-      });
-      return { points: corners };
+      const rings = square ? without([boxAlong(well.rings, well.dir)], floorsAt(side)) : without(well.rings, []);
+      if (!rings.length) return { error: "The landing at its top leaves no room for an opening." };
+      return { points: cornersOf(rings[0]) };
     }
     const tied = (object, points) => ({ ...object.opening, stair: { ...object.opening.stair, fingerprint: pointsPrint(points) } });
-    function forStair(doc, list, link, { headroom = HEADROOM, side = 0, square, storey } = {}) {
-      const climb = climbOf(doc, list, link), wide = square ?? climb.corners > 1, object = { kind: "poly", closed: 1, storey, opening: { stair: { ...link, headroom, side, square: wide } } }, { error, points } = outlineFor(doc, list, climb, object);
+    function forStair(doc, list, link, { headroom = HEADROOM, side = 0, square, whole, storey, cuts } = {}) {
+      const climb = climbOf(doc, list, link), wide = square ?? climb.corners > 1, object = {
+        kind: "poly",
+        closed: 1,
+        storey,
+        opening: { ...cuts ? { cuts } : {}, stair: { ...link, headroom, side, square: wide, ...whole ? { whole } : {} } }
+      }, { error, points } = outlineFor(doc, list, climb, object);
       return error ? { error } : { kind: "poly", closed: 1, points, opening: tied(object, points) };
     }
     const alike = (a, b) => a.length === b.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.1);
@@ -21891,39 +22016,57 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       }
       return spans;
     }
-    function balusters(span, values, newel) {
-      const { balusterSize: size, balusterGap: gap, railHeight, railSize } = values, long = span.reduce((sum, run) => sum + run.long, 0) - newel, count = Math.max(0, Math.ceil((long - gap) / (gap + size))), space = (long - count * size) / (count + 1), footOf = hasStrings(values) ? (run, s) => StairRuns.nosingAt(run, s) + STRING_TOP - size : StairRuns.topAt;
+    const onStair = ({ rise, values }) => hasStrings(values) ? {
+      newel: rise + values.stringDepth,
+      glass: STRING_TOP,
+      baluster: (run, s) => StairRuns.nosingAt(run, s) + STRING_TOP - values.balusterSize
+    } : { newel: rise, glass: -rise, baluster: StairRuns.topAt }, ON_FLOOR = { newel: 0, glass: 0, baluster: StairRuns.topAt };
+    function balusters(span, values, footOf, newel) {
+      const { balusterSize: size, balusterGap: gap, railHeight, railSize } = values, long = span.reduce((sum, run) => sum + run.long, 0) - newel, count = Math.max(0, Math.ceil((long - gap) / (gap + size))), space = (long - count * size) / (count + 1);
       return Array.from({ length: count }, (_, i) => {
         let s = newel / 2 + space * (i + 1) + size * (i + 0.5), k = 0;
         for (; k < span.length - 1 && s > span[k].long; k++) s -= span[k].long;
         return post("baluster", span[k], s, size, [footOf(span[k], s), StairRuns.nosingAt(span[k], s) + railHeight - railSize / 2]);
       });
     }
-    function newels(spans, { rise, values }) {
-      const { newel, railHeight } = values, foot = rise + (hasStrings(values) ? values.stringDepth : 0), made = (run, s, low, high) => post("newel", run, s, newel, [Math.max(0, low - foot), high + railHeight + OVER_NEWEL]), lowest = (run) => run.line[0][1], highest = (run) => run.line.at(-1)[1], last = spans.at(-1).at(-1);
+    function newels(spans, { newel, railHeight }, foot, isFree) {
+      const made = (run, s, low, high) => post("newel", run, s, newel, [Math.max(0, low - foot), high + railHeight + OVER_NEWEL]), lowest = (run) => run.line[0][1], highest = (run) => run.line.at(-1)[1], last = spans.at(-1).at(-1);
       return [
-        ...spans.map((span, i) => made(span[0], 0, i ? highest(spans[i - 1].at(-1)) : lowest(span[0]), lowest(span[0]))),
-        made(last, last.long, highest(last), highest(last))
+        ...spans.flatMap(
+          (span, i) => i || isFree[0] ? [made(span[0], 0, i ? highest(spans[i - 1].at(-1)) : lowest(span[0]), lowest(span[0]))] : []
+        ),
+        ...isFree[1] ? [made(last, last.long, highest(last), highest(last))] : []
       ];
     }
-    function sideOf2({ kind, side }, found) {
-      const { values, half, rise } = found, { railHeight, railSize, newel } = values;
-      if (kind === "none") return [];
-      const runs = StairRuns.along(found, side * (half - insetOf(kind, values))), rail = runs.map((run) => StairRuns.band("rail", run, railSize, [railHeight - railSize, railHeight], ALWAYS));
+    function railOn(kind, runs, values, stand, isFree) {
+      const { railHeight, railSize, newel } = values, rail = runs.map((run) => StairRuns.band("rail", run, railSize, [railHeight - railSize, railHeight], ALWAYS));
       if (kind === "rail") return rail;
-      if (kind === "glass") {
-        const foot = hasStrings(values) ? STRING_TOP : -rise;
-        return [...rail, ...runs.map((run) => StairRuns.band("glass", run, GLASS, [foot, railHeight - railSize / 2], [0, Infinity]))];
-      }
+      if (kind === "glass")
+        return [...rail, ...runs.map((run) => StairRuns.band("glass", run, GLASS, [stand.glass, railHeight - railSize / 2], [0, Infinity]))];
       const spans = spansOf(runs);
-      return [...rail, ...spans.flatMap((span) => balusters(span, values, newel)), ...newel > 0 ? newels(spans, found) : []];
+      return [
+        ...rail,
+        ...spans.flatMap((span) => balusters(span, values, stand.baluster, newel)),
+        ...newel > 0 ? newels(spans, values, stand.newel, isFree) : []
+      ];
     }
+    const along = (found) => sidesOf(found).filter(({ kind }) => kind !== "none").flatMap(
+      ({ kind, side }) => railOn(kind, StairRuns.along(found, side * (found.half - insetOf(kind, found.values))), found.values, onStair(found), [true, true])
+    );
+    const railsAtTop = (found) => [1, -1].flatMap((side) => {
+      const kind = StairTop.kindAt(found, side), runs = kind === "none" ? [] : StairTop.runs(found, side, insetOf(kind, found.values)), hasPost = sidesOf(found).some((each) => each.side === side && each.kind === "balusters");
+      return runs.length ? [{ kind, runs, isFree: [!hasPost, runs.length === 1] }] : [];
+    });
+    const atTop = (found) => railsAtTop(found).flatMap(({ kind, runs, isFree }) => railOn(kind, runs, found.values, ON_FLOOR, isFree)), of = (found) => [...along(found), ...atTop(found)];
     const lanesOf = (found) => sidesOf(found).filter(({ kind }) => kind !== "none").flatMap(({ kind, side }) => {
       const middle = found.half - insetOf(kind, found.values), { railSize } = found.values;
       return [middle + railSize / 2, middle - railSize / 2].map((off) => side * off);
     });
-    const of = (found) => sidesOf(found).flatMap((side) => sideOf2(side, found));
-    return { of, lanesOf, sidesOf, stringTop: STRING_TOP };
+    const pathsAtTop = (found) => railsAtTop(found).flatMap(({ runs }) => {
+      const path = [runs[0].start, ...runs.map(({ start, dir, long }) => vecAdd(start, vecScale(dir, long)))];
+      return [1, -1].map((side) => polylineOffset(path, side * found.values.railSize / 2, false));
+    });
+    return { of, along, atTop, pathsAtTop, lanesOf, sidesOf, stringTop: STRING_TOP };
   })();
 
   // model/stair-plan.js
@@ -21950,7 +22093,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       const { values, lane } = found, text = { none: "", number, steps: wordsOf(found), both: `${number}  ${wordsOf(found)}` }[values.tag], [start, next] = flat(lane(0)), [x, y] = vecUnit(vecSub(next, start)), place = vecAdd(vecSub(start, vecScale([x, y], pen.size(2.5))), [0, pen.size(y < -0.5 ? 3 : -3)]);
       return text ? [pen.write(text, place, { size: 1.8, colour, align: x > 0.5 ? "r" : x < -0.5 ? "l" : "c" })] : [];
     }
-    const railLanes = (found) => found.values.rails ? StairRails.lanesOf(found).map(found.lane) : [], newels = (found) => found.values.rails ? StairRails.of(found).flatMap(({ part, rings, z0 }) => part === "newel" ? [{ ring: rings[0], level: z0 }] : []) : [], closed = (ring) => [...ring, ring[0]];
+    const railLanes = (found) => found.values.rails ? StairRails.lanesOf(found).map(found.lane) : [], postsIn = (parts) => parts.flatMap(({ part, rings, z0 }) => part === "newel" ? [{ ring: rings[0], level: z0 }] : []), newels = (found) => found.values.rails ? postsIn(StairRails.along(found)) : [], closed = (ring) => [...ring, ring[0]];
     function drawn(found) {
       const { half, lane, steps, lines, values } = found, cut = values.over === "solid" ? -1 : steps.findIndex(({ level }) => level > values.cutAt), isOver = (i) => cut >= 0 && i > cut, isShown = (i) => !isOver(i) || values.over !== "none", sides = [lane(half), lane(-half)], pathsOf = (lists) => lists.flatMap((list) => list.flatMap((path, i) => isShown(i) ? [{ path, isOver: isOver(i) }] : []));
       return { cut, isShown, sides, paths: pathsOf([lines, ...sides]), railPaths: pathsOf(railLanes(found)) };
@@ -21984,16 +22127,20 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
     const pairsOf = (path) => path.slice(1).map((end, i) => [path[i], end]);
     const seenThrough = (ring, { half, lane, lines }) => [...lines, ...[half, -half].flatMap((off) => pairsOf(flat(lane(off))))].flatMap((pair) => within(ring, pair));
     const stairsUnder = (doc, opening) => FloorOpenings.stairsIn(doc, opening).map((stair) => StairSteps.read(doc, stair)).filter(({ error }) => !error);
+    function topPaths(ring, found) {
+      const isHere = found.values.rails && SolidMath.inRings([ring], SolidMath.innerPoint(found.steps.at(-1).ring));
+      return isHere ? [...StairRails.pathsAtTop(found), ...postsIn(StairRails.atTop(found)).map((post) => closed(post.ring))] : [];
+    }
     function edges(doc, object) {
       if (object.opening) {
         const ring = FloorOpenings.ringOf(object);
-        return stairsUnder(doc, object).flatMap((found2) => seenThrough(ring, found2));
+        return stairsUnder(doc, object).flatMap((found2) => [...seenThrough(ring, found2), ...topPaths(ring, found2).flatMap(pairsOf)]);
       }
       const found = StairSteps.read(doc, object);
       return found.error ? [] : drawn(found).paths.flatMap(({ path }) => pairsOf(path));
     }
     function partOf(ring, found, pen) {
-      const { lane } = found, way = pairsOf(flat(lane(0)).reverse()).flatMap((pair) => within(ring, pair)), top = lane(0).at(-1), rails = [...railLanes(found).flatMap((pieces) => pairsOf(flat(pieces))), ...newels(found).flatMap((post) => pairsOf(closed(post.ring)))], out = [...seenThrough(ring, found), ...rails.flatMap((pair) => within(ring, pair))].map((part) => pen.stroke(part, { width: 0.18 }));
+      const { lane } = found, way = pairsOf(flat(lane(0)).reverse()).flatMap((pair) => within(ring, pair)), top = lane(0).at(-1), rails = railLanes(found).flatMap((pieces) => pairsOf(flat(pieces))).flatMap((pair) => within(ring, pair)), posts = newels(found).flatMap((post) => post.ring.some((corner) => SolidMath.inRings([ring], corner)) ? [closed(post.ring)] : []), out = [...seenThrough(ring, found), ...rails, ...posts, ...topPaths(ring, found)].map((part) => pen.stroke(part, { width: 0.18 }));
       if (!way.length) return out;
       const beyond = vecAdd(top.at(-1), vecScale(vecUnit(vecSub(top.at(-1), top.at(-2))), pen.size(2.5)));
       return [
@@ -26977,9 +27124,9 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       return { right, left, moved: [moved(right), moved(left)] };
     }
     function treads(found) {
-      const { steps, values } = found, { tread, riser, nosing, deck } = values, inset = StairFields.carriedBy(values) === "strings" ? values.string : 0;
+      const { steps, values } = found, { tread, riser, nosing, deck: deck2 } = values, inset = StairFields.carriedBy(values) === "strings" ? values.string : 0;
       return StairLayout.rings(found, -inset).flatMap((ring, i) => {
-        const { level, kind, rise } = steps[i], thick = kind === "landing" ? deck : tread, [right, left] = frontOf(ring, -nosing).moved, board = upright("tread", nosing > 0 ? [right, ...ring, left] : ring, Math.max(0, level - thick), level);
+        const { level, kind, rise } = steps[i], thick = kind === "landing" ? deck2 : tread, [right, left] = frontOf(ring, -nosing).moved, board = upright("tread", nosing > 0 ? [right, ...ring, left] : ring, Math.max(0, level - thick), level);
         if (!(riser > 0)) return [board];
         const front = frontOf(ring, riser);
         return [board, upright("riser", [front.right, front.moved[0], front.moved[1], front.left], level - rise, level - thick)];
@@ -26994,10 +27141,10 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       );
     }
     function beams(found, offs) {
-      const { rise, values } = found, { beam, beamDepth, tread, deck } = values, low = -rise - tread - perSlope(beamDepth, found);
+      const { rise, values } = found, { beam, beamDepth, tread, deck: deck2 } = values, low = -rise - tread - perSlope(beamDepth, found);
       return offs.flatMap(
         (off) => StairRuns.along(found, off).map(
-          (run) => StairRuns.stepped("beam", run, beam, low, (isLanding) => isLanding ? deck : tread, [0, found.total])
+          (run) => StairRuns.stepped("beam", run, beam, low, (isLanding) => isLanding ? deck2 : tread, [0, found.total])
         )
       );
     }
@@ -27019,10 +27166,21 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
       slab,
       solid: filled
     };
+    function deck(found) {
+      const top = found.values.topDeck ? StairTop.of(found) : null, { waist, deck: thick } = found.values;
+      return top ? [
+        upright(
+          "slab",
+          top.ring,
+          top.level - (["slab", "solid"].includes(StairFields.carriedBy(found.values)) ? waist : thick),
+          top.level
+        )
+      ] : [];
+    }
     const isReal = (part) => !!part && (part.z0 === void 0 || part.z1 - part.z0 > LEAST);
-    const of = (found) => [...MADE[StairFields.carriedBy(found.values)](found), ...StairRails.of(found)].filter(isReal);
+    const of = (found) => [...MADE[StairFields.carriedBy(found.values)](found), ...deck(found), ...StairRails.of(found)].filter(isReal);
     function underside(found, { kind, level }) {
-      const { rise, values } = found, { tread, deck, waist, beamDepth, stringDepth } = values, below = {
+      const { rise, values } = found, { tread, deck: deck2, waist, beamDepth, stringDepth } = values, below = {
         strings: () => perSlope(stringDepth, found) - StairRails.stringTop,
         two: () => rise + tread + perSlope(beamDepth, found),
         one: () => rise + tread + perSlope(beamDepth, found),
@@ -27030,7 +27188,7 @@ text 0,-r-H*1.4, H*0.8, "{@name}" align c`
         slab: () => (kind === "landing" ? 0 : rise) + perSlope(waist, found),
         solid: () => level
       }[StairFields.carriedBy(values)]();
-      return Math.max(0, level - (kind === "landing" ? Math.max(below, deck) : below));
+      return Math.max(0, level - (kind === "landing" ? Math.max(below, deck2) : below));
     }
     const fromSide = (found) => of(found).map(({ rings: [ring], stand, z0, z1 }) => {
       if (stand) return ring.map(([s, z]) => [stand.p[0] + s, z]);
@@ -48967,8 +49125,25 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
     };
   })();
 
+  // model/opening-fit.js
+  var OpeningFit = /* @__PURE__ */ (() => {
+    const apart = (a, b) => Math.abs(
+      ViewportBounds.region([{ ring: a }, { ring: b }], ([inA, inB]) => inA !== inB).reduce((sum, ring) => sum + SolidMath.area(ring), 0)
+    );
+    function best(doc, list, link, object) {
+      const ring = FloorOpenings.ringOf(object), made = [true, false].flatMap(
+        (whole) => [true, false].map(
+          (square) => FloorOpenings.forStair(doc, list, link, { square, whole, storey: object.storey, cuts: object.opening.cuts })
+        )
+      ), found = made.filter(({ error }) => !error);
+      return found.length ? found.reduce((nearest, each) => apart(each.points, ring) < apart(nearest.points, ring) ? each : nearest) : made[0];
+    }
+    return { best };
+  })();
+
   // controller/opening-edit.js
   var OpeningEdit = (() => {
+    const GEOMETRY = ["start", "end", "centre", "radius", "ratio", "rotation", "nodes", "parametric", "round", "compound"];
     const listNow = () => Building.of(State.doc).list, chosen = (test) => State.doc.objects.filter((object) => DocView.selection.has(object.id) && test(object)), selected = () => chosen(OpeningShape.is), floors = () => FloorOpenings.floors(State.doc, listNow()), cutBy = (object) => FloorOpenings.cutBy(State.doc, listNow(), object);
     function made(doc, storey, floor = null) {
       const all = FloorOpenings.floors(doc, Building.of(doc).list), usable = all.filter((one) => one.plain && !one.own), byStorey = all.filter((one) => one.plain && one.storey === storey);
@@ -49050,11 +49225,23 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       );
       return true;
     }
+    const stairIn = (object) => object.opening.stair ? void 0 : FloorOpenings.stairsIn(State.doc, object).find((stair) => !followed({ of: stair.id })), canFollow = (object) => !!stairIn(object);
+    function follow(id) {
+      const object = selected().find((each) => each.id === id), stair = object && stairIn(object);
+      if (!stair) return msg("No stair without an opening of its own comes up in this opening.");
+      const shape = OpeningFit.best(State.doc, listNow(), { of: stair.id }, object);
+      if (shape.error) return msg(shape.error);
+      change([id], (each) => {
+        for (const key of GEOMETRY) delete each[key];
+        Object.assign(each, shape);
+      });
+      msg(`The opening follows stair ${stair.stair.number || ""} from now on, and has its outline.`);
+    }
     function untied(object) {
       const { stair: _, ...rest } = object.opening, before = cutBy(object).map((floor) => floor.id), after = cutBy({ ...object, opening: rest }).map((floor) => floor.id);
       return !rest.cuts && before.length && before.join() !== after.join() ? { ...rest, cuts: before } : rest;
     }
-    function follow() {
+    function keepUp() {
       const stale = FloorOpenings.stale(State.doc);
       for (const { object, points, opening, why } of stale) {
         if (points) object.points = points;
@@ -49069,7 +49256,7 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       change([id], (object) => object.opening = { ...object.opening, stair: { ...object.opening.stair, ...patch } });
     }
     const release = (ids) => change(ids, (object) => object.opening = untied(object));
-    Derive.register("stair openings", 15, () => State.doc.annotationViewport ? void 0 : follow() ? "drawing" : void 0, {
+    Derive.register("stair openings", 15, () => State.doc.annotationViewport ? void 0 : keepUp() ? "drawing" : void 0, {
       afterUndo: false
     });
     return {
@@ -49088,6 +49275,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       canOpen,
       forDrawn,
       forStair,
+      canFollow,
+      follow,
       setStair,
       release
     };
@@ -49100,6 +49289,8 @@ ${count} text${count === 1 ? " uses" : "s use"} it and will be shown like ${Font
       cutBy: (object) => OpeningEdit.cutBy(object),
       cuts: (ids, cuts) => OpeningEdit.setCuts(ids, cuts),
       stair: (id, patch) => OpeningEdit.setStair(id, patch),
+      canFollow: (object) => OpeningEdit.canFollow(object),
+      follow: (id) => OpeningEdit.follow(id),
       release: (ids) => OpeningEdit.release(ids),
       toShapes: (ids) => OpeningEdit.toShapes(ids)
     }
@@ -92164,7 +92355,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           StairFields.values(doc, object),
           stair.risers,
           going,
-          StairSteps.partsOf(stair)
+          StairSteps.landingsOf(stair)
         );
         if (points && points.length === StairShape.points(object).length) put(object, points);
       });
@@ -92178,19 +92369,11 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
         return void 0;
       });
     }
-    const withLandings = ({ landings: _, ...stair }, landings) => {
-      const kept = StairShape.cleanLandings(landings);
-      return kept.length ? { ...stair, landings: kept } : stair;
-    };
-    function setLanding(ids, which, height) {
-      change(ids, (object) => {
-        const { landings = [] } = object.stair, count = Math.max(landings.length, which + 1);
-        object.stair = withLandings(
-          object.stair,
-          Array.from({ length: count }, (_, i) => i === which ? height : landings[i])
-        );
-      });
-    }
+    const setLanding = (ids, which, height) => change(ids, (object) => object.stair = StairShape.withLanding(object.stair, "landings", which, height)), setLandingSize = (ids, which, end, long) => change(ids, (object) => {
+      const size = [...(object.stair.landingSizes || [])[which] || [null, null]];
+      size[end] = long;
+      object.stair = StairShape.withLanding(object.stair, "landingSizes", which, size);
+    });
     function share(ids) {
       change(ids, (object, doc) => object.stair = StairLevels.shared(doc, object));
       msg("The steps are shared out over the height there is now.");
@@ -92202,7 +92385,13 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
           const { line } = values, other = { left: "right", right: "left" }[line] || line;
           put(object, StairShape.points(object).slice().reverse());
           object.stair = StairFields.withLine(object.stair, other);
-          if (!error) object.stair = withLandings(object.stair, landings.map(({ part }) => part && total * (1 - part)).reverse());
+          if (error) return;
+          const sizes = landings.map(({ shape }, i) => {
+            const size = (object.stair.landingSizes || [])[i];
+            return size && shape === "quarter" ? [size[1], size[0]] : size;
+          });
+          object.stair = StairShape.withLandings(object.stair, "landings", landings.map(({ part }) => part && total * (1 - part)).reverse());
+          object.stair = StairShape.withLandings(object.stair, "landingSizes", sizes.reverse());
           return;
         }
         if (error) return;
@@ -92270,6 +92459,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
       setGoing,
       setLine,
       setLanding,
+      setLandingSize,
       share,
       turnRound,
       types,
@@ -92376,6 +92566,102 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     return { preview, drawWith, askList, check };
   })();
   Object.assign(Act, { stairTool: StairTool });
+
+  // controller/stair-edges.js
+  var StairEdges = /* @__PURE__ */ (() => {
+    const LEAST_WIDTH = 300, NO_TURN = 1e-3, leftOf = ([x, y]) => [-y, x], valuesOf = (object) => StairFields.values(State.doc, object), middleOf = (object) => StairLayout.middleOf(StairShape.points(object), valuesOf(object)), dirsOf = (line) => line.slice(1).map((end, i) => vecUnit(vecSub(end, line[i])));
+    const withMiddle = (object, middle) => LegLines.isLong(middle, middleOf(object)) ? StairEdit.along(object, StairLayout.lineOf(middle, valuesOf(object))) : null;
+    const inLineWith = (middle, dirs, own) => (i) => vecDot(dirs[i], dirs[own]) > 1 - NO_TURN && Math.abs(vecDot(vecSub(middle[i], middle[own]), leftOf(dirs[own]))) < 1;
+    function list(object) {
+      const middle = middleOf(object), half = valuesOf(object).width / 2;
+      return dirsOf(middle).flatMap(
+        (dir, leg) => [1, -1].map((side) => {
+          const out = vecScale(leftOf(dir), side), [from, to] = [middle[leg], middle[leg + 1]].map((point) => vecAdd(point, vecScale(out, half)));
+          return { leg, side, from, to, out };
+        })
+      );
+    }
+    function isBetween(middle, dirs, leg) {
+      const isInLine = inLineWith(middle, dirs, leg);
+      return !isInLine(0) && !isInLine(dirs.length - 1);
+    }
+    function moved(object, { leg, side }, by, round = (width) => width) {
+      const middle = middleOf(object), dirs = dirsOf(middle);
+      return isBetween(middle, dirs, leg) ? withMiddle(object, LegLines.moved(middle, "leg", leg, vecAdd(middle[leg], vecScale(leftOf(dirs[leg]), side * by)))) : widened(object, { middle, dirs, leg, side }, by, round);
+    }
+    function widened(object, { middle, dirs, leg, side }, by, round) {
+      const { width: before } = valuesOf(object), turned = dirs.slice(1).reduce((sum, next, i) => sum + dirs[i][0] * next[1] - dirs[i][1] * next[0], 0), isOutside = side * turned < -NO_TURN, isShared2 = isOutside && dirs.some((dir) => vecDot(dir, dirs[leg]) < -1 + NO_TURN), width = Math.max(LEAST_WIDTH, round(before + (isShared2 ? by / 2 : by))), wider = width - before, ofOwn = side * ((isShared2 ? 2 * wider : wider) - wider / 2), ofOthers = (isOutside ? -side : side) * (wider / 2), isInLine = inLineWith(middle, dirs, leg), made = { ...object, stair: StairFields.withOwn(object.stair, "width", width) };
+      return StairEdit.along(
+        made,
+        StairLayout.lineOf(
+          LegLines.shifted(
+            middle,
+            dirs.map((_, i) => isInLine(i) ? ofOwn : ofOthers)
+          ),
+          valuesOf(made)
+        )
+      );
+    }
+    return { middleOf, withMiddle, isBetween: (object, leg) => isBetween(middleOf(object), dirsOf(middleOf(object)), leg), list, moved };
+  })();
+
+  // controller/stair-fit.js
+  var StairFit = (() => {
+    const REACH = 20, ALONG = 0.999, NEAR = 0.5;
+    let stairId = null;
+    const stair = () => State.doc.objects.find((object) => object.id === stairId && StairShape.is(object)) || null;
+    function storeysOf(object) {
+      const { doc } = State;
+      return [.../* @__PURE__ */ new Set([object.storey, StairLevels.of(doc, object).above, Storeys.current(doc)])].filter(
+        (name) => (Storeys.find(doc, name) || {}).visible
+      );
+    }
+    const faceAt = (object, point) => storeysOf(object).map((storey) => FittedWalls.faceAt(State.doc, storey, point, ObjectHandles.apart(REACH), true)).filter(Boolean).sort((a, b) => vecDistance(a.point, point) - vecDistance(b.point, point))[0] || null;
+    function sideAt(object, { normal }) {
+      const outOf = ({ from, out }) => vecDot(from, out), sides = StairEdges.list(object).filter(({ out }) => vecDot(out, normal) < -ALONG);
+      return sides.length ? sides.reduce((best, each) => outOf(each) > outOf(best) ? each : best) : null;
+    }
+    function fitted(object, face) {
+      const side = sideAt(object, face), offOf = ({ from, out }) => vecDot(vecSub(face.point, from), out);
+      if (!side) return { error: "No side of the stair runs along this wall and looks at it." };
+      const made = StairEdges.moved(object, side, offOf(side)), { error } = made ? StairSteps.read(State.doc, made) : { error: "The stair would get too short or too narrow." };
+      if (error) return { error };
+      return Math.abs(offOf(sideAt(made, face))) < NEAR ? { made } : { error: "The stair would get too narrow." };
+    }
+    function start(id) {
+      stairId = id;
+      setTool("stairFit");
+    }
+    ToolHandlers.def("stairFit", {
+      asks: "none",
+      click() {
+        const object = stair(), face = object && faceAt(object, Input.raw);
+        if (!object) return setTool("select");
+        if (!face) return msg("Click the face of a wall beside the stair.");
+        const { made, error } = fitted(object, face);
+        if (error) return msg(error);
+        Model.edit(() => ObjectHandles.put(made));
+        const { half } = StairSteps.read(State.doc, stair());
+        msg(`The stair stands against this wall. It is ${Math.round(half * 2)} mm wide. Click the next wall, or press Enter.`);
+      },
+      finish() {
+        setTool("select");
+        if (stair()) Model.select([stairId]);
+      }
+    });
+    addToolHints({ stairFit: "Click the face of each wall that the stair stands against. Enter ends it." });
+    function preview() {
+      const object = stair(), face = object && Input.raw && faceAt(object, Input.raw);
+      if (!face) return [];
+      const { made } = fitted(object, face), mark = vecScale(face.dir, ObjectHandles.apart(REACH));
+      return [
+        { kind: "line", start: vecSub(face.point, mark), end: vecAdd(face.point, mark) },
+        ...made ? StairSteps.read(State.doc, made).steps.map(({ ring }) => ({ kind: "poly", closed: 1, points: ring })) : []
+      ];
+    }
+    return { start, preview };
+  })();
+  Object.assign(Act, { stairFit: StairFit });
 
   // controller/line-handles.js
   var LineHandles = (() => {
@@ -94028,6 +94314,7 @@ ${Field.check("Show note ID above the text, in bold", `class="keynote-show-id"${
     joinery: () => JoineryEdit.preview(),
     fitted: () => FittedTool.preview(),
     stair: () => StairTool.preview(),
+    stairFit: () => StairFit.preview(),
     site: () => SiteTool.preview(),
     service: () => ServiceTool.preview(),
     // the handle of an object that is dragged, or the corner of a pipe, cable, duct or drain with Reshape: {name, words, spans: the distances it shows, point} or null
@@ -102851,25 +103138,43 @@ line 0,D/2, W,D/2`;
         "Cuts",
         select("openingCuts", choices, same ? cutsOf(first) : "mixed"),
         "The floor of the 3D model this opening goes through: the one under the walls of its storey, all of them, or the one chosen here"
-      ) + (stair ? info("Follows its stair. Changing the outline by hand lets go of it.") + row(
+      ) + (stair ? info("Follows its stair. Changing the outline by hand lets go of it.") + check(
+        "whole",
+        "Over the whole stair",
+        stair.whole,
+        "From its first step to its last, not only where there is less than the headroom"
+      ) + (stair.whole ? "" : row(
         "Headroom (mm)",
         number("headroom", stair.headroom, { min: 0 }),
         "The opening begins where there is less than this between a step and the floor above"
-      ) + row(
+      )) + row(
         "Room at the sides (mm)",
         number("side", stair.side, { min: 0 }),
         "How much wider than the stair the opening is, on each side"
-      ) + check("square", "One rectangle round the stair", stair.square) : "") + buttons([stair && ["release", "Stop following"], ["shape", "Back to a shape"]]);
+      ) + check(
+        "square",
+        "One rectangle round the stair",
+        stair.square,
+        "Also over the space between its flights, but not where the landing at its top is"
+      ) : "") + buttons([
+        openings.length === 1 && Act.openings.canFollow(first) && ["follow", "Follow the stair in it"],
+        stair && ["release", "Stop following"],
+        ["shape", "Back to a shape"]
+      ]);
       function changed(target) {
         const key = target.dataset.control;
         if (key === "openingCuts") {
           if (target.value !== "mixed") Act.openings.cuts(ids, target.value);
-        } else if (key === "square") Act.openings.stair(first.id, { square: target.checked });
+        } else if (key === "square" || key === "whole") Act.openings.stair(first.id, { [key]: target.checked });
         else if (parseFloat(target.value) >= 0) Act.openings.stair(first.id, { [key]: parseFloat(target.value) });
       }
       return CardFields.card("opening-card", html, {
         onChange: changed,
-        commands: { shape: () => Act.openings.toShapes(ids), release: () => Act.openings.release(ids) }
+        commands: {
+          follow: () => Act.openings.follow(first.id),
+          shape: () => Act.openings.toShapes(ids),
+          release: () => Act.openings.release(ids)
+        }
       });
     };
     const { row, number, select, check, info, buttons } = CardFields;
@@ -103461,18 +103766,28 @@ line 0,D/2, W,D/2`;
         ...least && least.room > 0 ? [`Headroom ${mm(least.room)} mm at step ${least.n}, under ${least.name}`] : []
       ];
     }, landingRows = function(items, shared) {
-      const count = Math.min(...items.map(({ found }) => found.landings.length));
+      const count = Math.min(...items.map(({ found }) => found.landings.length)), nameOf = (i) => count > 1 ? `Landing ${i + 1}` : "Landing", sizeRows = (i) => (SIZES[shared(({ found }) => found.landings[i].shape)] || []).map(
+        ([end, words, tip]) => row(
+          `${nameOf(i)} ${words} (mm)`,
+          number(
+            `size:${i}:${end}`,
+            shared(({ found }) => found.landings[i].size[end]),
+            { min: 1, digits: 1, placeholder: "Varies" }
+          ),
+          `${tip}. Never less than the stair needs to turn; what is left over of its line goes into it too. Empty: as its type says`
+        )
+      ).join("");
       return Array.from(
         { length: count },
         (_, i) => row(
-          count > 1 ? `Landing ${i + 1} at (mm)` : "Landing at (mm)",
+          `${nameOf(i)} at (mm)`,
           number(
             `landing:${i}`,
             shared(({ found }) => found.steps[found.landings[i].n - 1].level),
             { min: 1, digits: 1, placeholder: "Varies" }
           ),
           "Above the floor at the foot of the stair. The risers below it are equal, and so are those above it. Empty: all risers of the stair are equal"
-        )
+        ) + sizeRows(i)
       ).join("");
     }, card = function(stairs) {
       const ids = stairs.map(({ id }) => id), items = stairs.map((stair) => ({ stair: stair.stair, ...Act.stair.facts(stair) })), [first] = items, isOne = stairs.length === 1, canGo = items.every(({ found }) => !found.error && found.values.form !== "spiral"), isOwn = (key) => stairs.some(({ stair }) => StairFields.ownOf(stair, key) !== void 0), shared = (read) => {
@@ -103511,6 +103826,7 @@ line 0,D/2, W,D/2`;
       ) + buttons([
         ["types", "Type\u2026"],
         Act.openings.canOpen(ids) && ["opening", "Opening in the floor above"],
+        isOne && canGo && ["fit", "Fit between walls"],
         ["round", "Other way up"],
         ["lines", "Plain line"]
       ]);
@@ -103523,6 +103839,10 @@ line 0,D/2, W,D/2`;
           if (control === "line") return Act.stair.setLine(ids, target.value);
           if (control && control.startsWith("landing:"))
             return Act.stair.setLanding(ids, +control.slice("landing:".length), value > 0 ? value : void 0);
+          if (control && control.startsWith("size:")) {
+            const [, which, end] = control.split(":");
+            return Act.stair.setLandingSize(ids, +which, +end, value > 0 ? value : void 0);
+          }
           if (control) return value > 0 && (control === "risers" ? Act.stair.setRisers(ids, value) : Act.stair.setGoing(ids, value));
           const found = ElementForm.read("stair", target);
           if (found) Act.stair.setField(ids, found.key, found.value);
@@ -103531,6 +103851,7 @@ line 0,D/2, W,D/2`;
         commands: {
           share: () => Act.stair.share(ids),
           opening: () => Act.openings.forDrawn(ids),
+          fit: () => Act.stairFit.start(ids[0]),
           round: () => Act.stair.turnRound(ids),
           lines: () => Act.stair.toLines(ids),
           types: (button) => editTypes(button, "stair", { types: Act.stair.types(), id: stair.kind, ids })
@@ -103543,6 +103864,14 @@ line 0,D/2, W,D/2`;
       return BlockGeom.svg(objects, BlockGeom.bounds(objects));
     };
     const open = /* @__PURE__ */ new Set(["Steps"]), { row, info, warning, buttons, number } = CardFields, table = () => ElementKinds.table("stair"), PICTURE_GAP = 400, mm = (value) => Math.round(value).toLocaleString("en-GB");
+    const SIZES = {
+      straight: [[0, "length", "From the flight below it to the flight above"]],
+      half: [[0, "depth", "From the last riser of the flight below it to its far side"]],
+      quarter: [
+        [0, "from below", "From the last riser of the flight below it to its far side"],
+        [1, "from above", "From its far side to the first riser of the flight above"]
+      ]
+    };
     ElementForm.shownAs("stair", { word: "Stair type", picture });
     ElementTypes.add({
       key: "stairs",
@@ -114067,6 +114396,9 @@ line 0,D/2, W,D/2`;
       isDisabled: () => inSheet() || !EditStage.onPlan() || !StairEdit.canConvert()
     });
     def("stair.toLines", "Turn stairs into plain lines", () => StairEdit.toLines(), { isDisabled: noStairSelected });
+    def("stair.fit", "Fit stair between walls", () => StairFit.start(StairEdit.single().id), {
+      isDisabled: () => inSheet() || !EditStage.onPlan() || !StairEdit.single()
+    });
     def("stair.turnRound", "Stair the other way up", () => StairEdit.turnRound(), { isDisabled: noStairSelected });
     def("stair.share", "Share out the steps again", () => StairEdit.share(chosenStairs()), { isDisabled: noStairSelected });
     def("stair.opening", "Opening over this stair", () => OpeningEdit.forDrawn(chosenStairs()), {
@@ -115377,6 +115709,7 @@ line 0,D/2, W,D/2`;
           "stair.fromLines",
           "stair.toLines",
           "-",
+          "stair.fit",
           "stair.turnRound",
           "stair.share",
           "stair.opening",
@@ -116487,6 +116820,8 @@ line 0,D/2, W,D/2`;
     fitted: (preview) => preview(Preview.fitted()),
     // the stair it would make, with its steps
     stair: (preview) => preview(Preview.stair()),
+    // the same against the wall at the pointer
+    stairFit: (preview) => preview(Preview.stairFit()),
     // the ground, roads, surfaces, plants and walls
     ...Object.fromEntries(SiteOptions.TOOLS.map((tool) => [tool, (preview) => preview(Preview.site())])),
     // pipes, cables, ducts and equipment
@@ -118853,9 +119188,9 @@ line 0,D/2, W,D/2`;
 
   // controller/stair-handles.js
   var StairHandles = (() => {
-    const { find, partsOf, put } = ObjectHandles, LEAST_WIDTH = 300, NO_TURN = 1e-3, ROUND = { least: 30, most: 1080, step: 15 };
+    const { find, partsOf, put } = ObjectHandles, LEAST_TOP = 100, ROUND = { least: 30, most: 1080, step: 15 };
     const takes = (object) => StairShape.is(object), isSpiral = (object) => StairFields.values(State.doc, object).form === "spiral", leftOf = ([x, y]) => [-y, x], flightAt = (flight, along, off) => vecAdd(flight.start, vecAdd(vecScale(flight.dir, along), vecScale(leftOf(flight.dir), off)));
-    const SIDES = { left: 1, right: -1 }, middleOf = (object) => StairLayout.middleOf(StairShape.points(object), StairFields.values(State.doc, object)), bar = (name, point, along) => ({ name, point, look: "leg", along }), onFlight = ({ half }, flight, side, along) => flightAt(flight, along, side * half);
+    const SIDES = { left: 1, right: -1 }, { middleOf, withMiddle } = StairEdges, bar = (name, point, along) => ({ name, point, look: "leg", along }), onFlight = ({ half }, flight, side, along) => flightAt(flight, along, side * half);
     const flightEdges = (found) => found.flights.flatMap((flight, i) => {
       const long = flight.count * (found.going || 0);
       return ObjectHandles.isApart(long) ? Object.entries(SIDES).map(([what, side]) => bar(`${what}:${i}`, onFlight(found, flight, side, long / 2), leftOf(flight.dir))) : [];
@@ -118869,10 +119204,11 @@ line 0,D/2, W,D/2`;
       const { middle, out, long } = landingAt(line, landing, half);
       return [
         bar("outside:" + i, vecAdd(middle, vecScale(out, half)), out),
-        ...ObjectHandles.isApart(long) ? [bar("inside:" + i, vecAdd(middle, vecScale(out, half - landing.depth)), out)] : []
+        ...ObjectHandles.isApart(long) ? [bar("inside:" + i, vecAdd(middle, vecScale(out, half - landing.size[0])), out)] : []
       ];
     });
     const jointHandles = ({ flights, going }) => going ? flights.slice(0, -1).map((flight, i) => ({ name: "joint:" + i, point: flightAt(flight, flight.count * going, 0), look: "joint", along: flight.dir })) : [];
+    const topEnd = ({ flights, lines, values }) => vecAdd(vecMid(...lines.at(-1)), vecScale(flights.at(-1).dir, values.topLanding)), topHandles = (found) => StairTop.of(found) && ObjectHandles.isApart(found.values.topLanding) ? [bar("top:0", topEnd(found), found.flights.at(-1).dir)] : [];
     function spiralHandles([centre, foot], { lines, values, error }) {
       const along = vecUnit(vecSub(foot, centre)), ends = [
         { name: "corner:0", point: centre, look: "corner", along },
@@ -118889,11 +119225,10 @@ line 0,D/2, W,D/2`;
       return [
         ...ofLine(middle, true),
         ...ofLine(points, false),
-        ...isRoomy ? [...flightEdges(found), ...landingEdges(found, middle), ...jointHandles(found)] : []
+        ...isRoomy ? [...flightEdges(found), ...landingEdges(found, middle), ...jointHandles(found), ...topHandles(found)] : []
       ];
     }
     const withOwn = (object, key, value) => ({ ...object, stair: StairFields.withOwn(object.stair, key, value) });
-    const withMiddle = (object, middle) => LegLines.isLong(middle, middleOf(object)) ? StairEdit.along(object, StairLayout.lineOf(middle, StairFields.values(State.doc, object))) : null;
     function lineMoved(object, what, n, place, isShift) {
       const points = StairShape.points(object);
       if (isSpiral(object)) {
@@ -118914,17 +119249,16 @@ line 0,D/2, W,D/2`;
       const moved = LegLines.moved(points, what, n, place);
       return LegLines.isLong(moved, points) ? StairEdit.along(object, moved) : null;
     }
-    const isBetween = (flights, n) => [flights[n - 1], flights[n + 1]].every((beside) => !!beside && !LegLines.isStraight(beside.dir, flights[n].dir));
     function edgeMoved(object, side, n, place) {
-      const { flights, half } = StairSteps.read(State.doc, object), { dir, leg } = flights[n];
-      return isBetween(flights, n) ? withMiddle(object, LegLines.moved(middleOf(object), "leg", leg, vecSub(place, vecScale(leftOf(dir), side * half)))) : widened(object, side, n, place);
+      const { flights, half } = StairSteps.read(State.doc, object), { start, dir, leg } = flights[n], by = side * vecDot(vecSub(place, start), leftOf(dir)) - half;
+      return StairEdges.moved(object, { leg, side }, by, Math.round);
     }
-    function widened(object, side, n, place) {
-      const { flights, half } = StairSteps.read(State.doc, object), { start, dir, leg: own } = flights[n], middle = middleOf(object), dirs = middle.slice(1).map((end, i) => vecUnit(vecSub(end, middle[i]))), turned2 = dirs.slice(1).reduce((sum, next, i) => sum + dirs[i][0] * next[1] - dirs[i][1] * next[0], 0), isOutside = side * turned2 < -NO_TURN, isShared2 = isOutside && flights.some((flight) => vecDot(flight.dir, dir) < -1 + NO_TURN), pulled = side * vecDot(vecSub(place, start), leftOf(dir)) - half, width = Math.max(LEAST_WIDTH, Math.round(2 * half + (isShared2 ? pulled / 2 : pulled))), wider = width - 2 * half, ofOwn = side * ((isShared2 ? 2 * wider : wider) - wider / 2), ofOthers = (isOutside ? -side : side) * (wider / 2), inLine = (i) => vecDot(dirs[i], dir) > 1 - NO_TURN && Math.abs(vecDot(vecSub(middle[i], middle[own]), leftOf(dir))) < 1, offs = dirs.map((_, i) => inLine(i) ? ofOwn : ofOthers), made = withOwn(object, "width", width);
-      return StairEdit.along(made, StairLayout.lineOf(LegLines.shifted(middle, offs), StairFields.values(State.doc, made)));
+    function topMoved(object, place) {
+      const found = StairSteps.read(State.doc, object), pulled = vecDot(vecSub(place, topEnd(found)), found.flights.at(-1).dir);
+      return withOwn(object, "topLanding", Math.max(LEAST_TOP, Math.round(found.values.topLanding + pulled)));
     }
     function deepened(object, isFarEdge, n, place) {
-      const { landings, half, values } = StairSteps.read(State.doc, object), { leg, depth, ...landing } = landings[n], line = middleOf(object), { middle, out } = landingAt(line, { leg, ...landing }, half), pulled = Math.round(vecDot(vecSub(place, middle), out) - (isFarEdge ? half : half - depth)), deep = Math.max(2 * half, Math.round(depth) + (isFarEdge ? pulled : -pulled)), made = withOwn(object, "cornerLanding", deep > 2 * half ? deep : values.cornerLanding > 0 ? 0 : void 0);
+      const { landings, half, values } = StairSteps.read(State.doc, object), { leg, size, ...landing } = landings[n], depth = size[0], line = middleOf(object), { middle, out } = landingAt(line, { leg, ...landing }, half), pulled = Math.round(vecDot(vecSub(place, middle), out) - (isFarEdge ? half : half - depth)), deep = Math.max(2 * half, Math.round(depth) + (isFarEdge ? pulled : -pulled)), own = deep > 2 * half || values.cornerLanding > 2 * half ? [deep, null] : null, made = { ...object, stair: StairShape.withLanding(object.stair, "landingSizes", n, own) };
       return isFarEdge ? withMiddle(made, LegLines.moved(line, "leg", leg, vecAdd(middle, vecScale(out, pulled)))) : made;
     }
     function shared(object, n, place) {
@@ -118940,6 +119274,7 @@ line 0,D/2, W,D/2`;
       leg: (object, n, place) => lineMoved(object, "leg", n, place),
       left: (object, n, place) => edgeMoved(object, SIDES.left, n, place),
       right: (object, n, place) => edgeMoved(object, SIDES.right, n, place),
+      top: (object, n, place) => topMoved(object, place),
       outside: (object, n, place) => deepened(object, true, n, place),
       inside: (object, n, place) => deepened(object, false, n, place),
       joint: shared,
@@ -118962,8 +119297,11 @@ line 0,D/2, W,D/2`;
     function wordsOf(id, name) {
       const [what, n] = partsOf(name), found = StairSteps.read(State.doc, find(id)), { error, going, half, flights, landings, values } = found;
       if (error) return error;
-      if (what in SIDES && !isBetween(flights, n)) return `Width ${Math.round(half * 2)}`;
-      if (what === "outside" || what === "inside") return `Landing ${Math.round(landings[n].depth)} deep`;
+      const dragged = { left: flights[n], right: flights[n], joint: flights[n + 1], outside: landings[n], inside: landings[n] };
+      if (what in dragged && !dragged[what]) return StairPlan.sayingOf(found);
+      if (what in SIDES && !StairEdges.isBetween(find(id), flights[n].leg)) return `Width ${Math.round(half * 2)}`;
+      if (what === "outside" || what === "inside") return `Landing ${Math.round(landings[n].size[0])} deep`;
+      if (what === "top") return `Landing ${Math.round(values.topLanding)} long`;
       if (what === "joint") return `${flights[n].count + 1} and ${flights[n + 1].count + 1} risers`;
       if (what === "round") return `Turns ${values.round}\xB0, going ${Math.round(going)}`;
       return StairPlan.sayingOf(found);
